@@ -308,3 +308,41 @@ def test_bmr_facts_a_running_series_has_no_end_date_and_an_episode_no_title_lang
     ep = c.bmr_facts("episode", "1:1:1")["facts"]
     assert (ep["Title"], ep["Title Language"], ep["Approx Length"]) == ("Pilot", "", 50)
     assert ep["Original Language"] == []
+
+
+def test_bmr_facts_an_english_title_equal_ignoring_case_and_whitespace_is_not_repeated():
+    # eidr-imdb ruling D13: every distinct string once, ignoring case and
+    # whitespace (all whitespace, as eidr-imdb's _title_key removes it).
+    # Punctuation is NOT ignored: a colon against a dash is two titles.
+    def alts(original, english):
+        c, _op = _client(Resp({"original_title": original, "title": english,
+                               "original_language": "en"}))
+        return c.bmr_facts("movie", "1")["facts"]["Alternate Title"]
+    assert alts("The Matrix", "THE MATRIX") == []
+    assert alts("The Matrix", "The  Matrix ") == []
+    assert alts("The Matrix", "TheMatrix") == []
+    assert alts("Le Samouraï", "le" + chr(0xA0) + "samouraï") == []   # no-break space
+    assert alts("Star Wars: A New Hope", "Star Wars - A New Hope") == [
+        ("Star Wars - A New Hope", "en")]
+
+
+@pytest.mark.parametrize("status,end", [
+    ("Ended", "1991-06-01"), ("Canceled", "1991-06-01"), ("Cancelled", "1991-06-01"),
+    ("Returning Series", ""), ("In Production", ""), ("Planned", ""), ("Pilot", ""),
+    (None, ""), ("ended", ""),
+])
+def test_bmr_facts_end_date_only_for_ended_or_canceled(status, end):
+    # Operator ruling, confirmed 2026-11-28: a series' last_air_date is an
+    # End Date only when TMDb's status is Ended or Canceled. Any other
+    # status (a running series' last_air_date is its latest episode) gives
+    # none. The match is exact: TMDb's statuses are a fixed vocabulary, and
+    # a lower-cased "ended" is not one of them.
+    c, _op = _client(Resp({"name": "S", "original_name": "S", "status": status,
+                           "last_air_date": "1991-06-01"}))
+    assert c.bmr_facts("tv", "1")["facts"]["End Date"] == end
+
+
+def test_bmr_facts_a_movie_never_has_an_end_date_whatever_its_status():
+    c, _op = _client(Resp({"title": "M", "original_title": "M", "status": "Ended",
+                           "last_air_date": "1991-06-01"}))
+    assert c.bmr_facts("movie", "1")["facts"]["End Date"] == ""

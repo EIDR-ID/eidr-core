@@ -306,6 +306,42 @@ porting requirement, pinned by the golden pair
   similarity). A non-bool value is refused; set without `TITLE_DATE_TOKENS`
   it does nothing.
 
+**Reserved, not landed (shipped inert after eidr-core 0.82.0; no
+compare-spec version assigned).** Read from an OPTIONAL parameter as above:
+absent, the engine scores exactly as before. It is NOT in
+`compare-spec.json`, and no porting requirement follows from it. It exists so
+BMR-Review can measure the rule; if BMR-Review lands it, eidr-core assigns the
+compare-spec version then and this entry moves up beside the others. The
+whole golden corpus is unchanged with it absent, false, or true (no fixture
+yet carries the shape).
+
+* **`TITLE_STOPWORD_OVERLAP_NO_PARTIAL` = true/false (BMR-Review title-floor
+  lead, round 11; all title pairs, not only Episode/Season).**
+  `titles.fuzzy` is `max(token_set_ratio, WRatio)`. Once one title is at
+  least 1.5x longer, WRatio's partial scaling scores any pair that shares ONE
+  token at 100 x 0.95 x 0.9 = 85.5, so unrelated titles sharing only a
+  stopword score 0.855: "Mr. & Mrs. Christmas" against "Sugar & Vice: A
+  Hannah Swensen Mystery" (only "and"), "Dream in the Front, Party in the
+  Back" against "Barbie: Out of the Box" (only "the"). Round 11 had 16 such
+  candidates, all rejected by reviewers. With the knob true, a pair of
+  normalised titles that shares at least one token, where every shared token
+  is a stopword, scores `token_set_ratio` alone (0.41 and 0.52 for the two
+  examples): WRatio gets no credit. A pair sharing no token at all is not
+  affected. The rule applies to every fuzzy comparison inside
+  `title_similarity` (the flat comparison, part bases, segments), because
+  each is gated at 0.85, which 0.855 clears; `titles.fuzzy` itself, which
+  persons and organisations also use, is unchanged. The stopwords are
+  `normalize`'s leading-article set (`_ARTICLES`: en, fr, es, de, it) plus a
+  short list of connectors in the same languages kept in
+  `compare/titles.py` (`_TITLE_CONNECTORS`: and, or, of, in, on, at, to,
+  for, with, from, by, vs; et, ou, de, du, au, aux, en, sur, pour, avec; y,
+  e, o, del, con, por, para; und, oder, von, vom, im, mit, zu, zum, zur; di,
+  della, dello, dei, da, nel, per). `normalize` holds no stopword list of its
+  own. "&" and "+" are already read as "and" by `norm_title`. Pairs that
+  share a content word ("Legacy" against "Legacy West", "Ludovico Einaudi -
+  Le Onde" against "Le Onde") keep their score. A non-bool value is refused.
+  No meta key or detail text is added.
+
 ## Date profiles: the ANCHOR is per creation type, the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) gives each creation type a table:

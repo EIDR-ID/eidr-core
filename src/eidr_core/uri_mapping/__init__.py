@@ -39,7 +39,23 @@ WHAT AN ANSWER MEANS
 38 "Allow without URL" entries (``ui: false``, no template) give
 ``url=None`` with ``reason=NO_URL``. ``url`` is set only when the value has
 a page of its own; a landing-page template (no ``{0}``: Luminate's login
-page, kukla.tv) gives ``url=None`` and names the page in ``detail``.
+page, kukla.tv) gives ``url=None``. ``page`` is the link a person can be
+given either way: the value's own URL, or the Kind's landing page. It is
+data so a caller never has to parse it out of ``detail`` (eidr-wikidata's
+``resolution_url`` did, 2026-11-28).
+
+"RESOLVES" MEANS A URL CAN BE BUILT, NOT THAT IT OPENS THE RIGHT PAGE
+-------------------------------------------------------------------
+``resolvable`` reads the mapping and nothing else: it says the entry has a
+template and the value fits its pattern, so a URL can be BUILT. It never
+fetches the URL, and the answer does not say the URL opens the page for
+that value. The two differ in practice: eidr-metadata-sources' OD-79c
+(2026-11-25) found ``https://www.c-span.org/program/{id}`` returns HTTP 200
+with a generic page, a soft 404, so a status check would not have caught it
+either. Do not add a probe here to close that gap: some sites must never be
+fetched by program at all (c-span.org, OD-78b, until C-SPAN grants
+permission), and the mapping cannot say which. Whether a pattern really
+opens the page is checked by a person and fixed in the authority file.
 
 R8 also forbids the other use: a resolution URL is for a PERSON to open.
 It never decides whether two Alt IDs are duplicates (identity is Kind
@@ -107,13 +123,25 @@ class Resolvability(NamedTuple):
     ``url`` is the value's own page, or None. ``reason`` is one of
     ``REASONS``. ``kind`` is the mapping key that answered (``"IMDB"``,
     ``"themoviedb.org/movie"``), or ``""`` when none did. ``detail`` is a
-    sentence fit for a help-desk ticket (it names no local path).
+    sentence fit for a help-desk ticket (it names no local path). ``page``
+    is the link to give a person: ``url`` for ``RESOLVES``, the Kind's one
+    landing page for ``LANDING_PAGE``, None for every other reason.
+
+    Every URL here was BUILT from the mapping, never fetched: ``RESOLVES``
+    does not promise the page is the right one (a soft 404 such as
+    c-span.org's ``/program/{id}`` answers 200 with a generic page; see the
+    module docstring).
+
+    ``page`` is the fifth field, added after the first four, with a default
+    so the four-argument constructor still works. A caller that unpacks the
+    tuple into exactly four names must switch to attribute access.
     """
 
     url: str | None
     reason: str
     kind: str
     detail: str
+    page: str | None = None
 
 
 def _kind_key(alt_type: str | None, domain: str | None) -> str:
@@ -202,7 +230,10 @@ class UriMapping:
 
     def resolvable(self, alt_type: str | None, domain: str | None,
                    value: str | None) -> Resolvability:
-        """Whether this Alt ID has a page of its own, and its URL.
+        """Whether a URL can be built for this Alt ID, and the URL.
+
+        Read from the mapping alone: nothing is fetched, so ``RESOLVES``
+        means "a URL can be built", not "the URL opens this value's page".
 
         ``alt_type`` is the registry's Alt ID type (``IMDB``, ``ISAN``,
         ``Proprietary``); ``domain`` is read for a Proprietary one (and when
@@ -251,9 +282,9 @@ class UriMapping:
         if "{0}" not in template:
             return Resolvability(None, LANDING_PAGE, kind,
                                  f"{kind} has no page per value; its link is the landing "
-                                 f"page {template}")
+                                 f"page {template}", page=template)
         url = template.replace("{0}", urllib.parse.quote(v, safe=_SAFE))
-        return Resolvability(url, RESOLVES, kind, f"{kind} resolves to {url}")
+        return Resolvability(url, RESOLVES, kind, f"{kind} resolves to {url}", page=url)
 
 
 def load_entries(path: str | os.PathLike[str]) -> list[dict] | dict:

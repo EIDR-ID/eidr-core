@@ -1,6 +1,6 @@
 # Vendoring — one implementation inside a package that cannot depend on eidr-core
 
-**Version:** 1.0.0 — LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
+**Version:** 1.1.0 (history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
 **Proposed by:** python-tools (2026-09-08). **Accepted:** 2026-09-10.
 **First consumer shape:** python-sdk (2026-09-10). **Owner of the mechanism:** eidr-core.
 
@@ -79,7 +79,10 @@ python -m eidr_core.vendor check --config vendor.toml --resync   # also re-copy 
 
 Exit 1 with a list of problems, or 0. Always: `MANIFEST.json` present and
 at this contract; its commit equals the pin (a moved pin without a sync is
-drift); every tracked file's hash matches (a local edit is drift); no extra
+drift); its `modules` and its `package` equal `vendor.toml`'s (the package
+since 1.1.0: the import rewrite writes the package name into the copied
+files, so a package changed without a sync left every hash matching while
+the copy still imported the old name); every tracked file's hash matches (a local edit is drift); no extra
 or missing files; no residual `eidr_core` text. With `--resync` or
 `--from`, additionally a fresh copy of the pin is made in a temporary
 directory and compared byte-for-byte, which catches a hand-edit that kept
@@ -132,13 +135,43 @@ every public function here fully annotated (`write_lines` was not, 0.33.0).
 
 ## 7. What is vendorable today
 
-| module | closed under imports | package data | residual `eidr_core` text |
-|---|---|---|---|
-| `ids` | yes (`re` only) | none | none |
-| `codes`, `normalize`, `ordering`, `altidtool_io` | to be verified by `sync` at the consumer's pin | `normalize/data/*.csv` copied | to be verified |
-| `compare` | reads `eidr_core.specs` by package name | `specs/` | **not vendorable as-is** |
+Regenerated 2026-11-28 from a trial `sync` of every top-level module into a
+temporary consumer (eidr-core after 0.82.0). Each module was synced alone;
+when `sync` refused it for a missing import, the named module was added and
+the sync retried, so "closure" is the smallest `modules` list that syncs.
+Third-party extras are not part of the closure (section 6): `compare` needs
+rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 
-`sync` is the verifier; this table is not. A module that fails step 4
+| module | closure (`modules` to list) | package data copied | `sync` |
+|---|---|---|---|
+| `ids` | `ids` | none | vendors |
+| `codes` | `codes` | none | vendors |
+| `ordering` | `ordering` | none | vendors |
+| `inheritance` | `inheritance` | none | vendors |
+| `swap` | `swap` | none | vendors |
+| `verify` | `verify` | none | vendors |
+| `secrets_loader` | `secrets_loader` | none | vendors |
+| `uri_mapping` | `uri_mapping` | none | vendors |
+| `altidtool_io` | `altidtool_io` | none | vendors |
+| `altid_apply` | + `altidtool_io` | none | vendors |
+| `normalize` | + `codes` | `normalize/data/*.csv` | vendors |
+| `mddf_json` | `mddf_json` | `mddf_json/schemas/` (the EIDR XSDs) | vendors |
+| `bmr_io` | + `ids` | none | vendors |
+| `lookup` | + `ids` | none | vendors |
+| `bmr_rows` | + `swap` | none | vendors |
+| `verdicts` | + `bmr_io`, `ids` | none | vendors |
+| `bmr_map` | + `bmr_io`, `inheritance`, `mddf_json`, `ordering`, `ids` | `mddf_json/schemas/` | vendors |
+| `confirmed_pairs` | + `altidtool_io`, `bmr_rows`, `ids`, `lookup`, `verdicts`, `swap`, `bmr_io` | none | vendors |
+| `merge` | + `altidtool_io`, `bmr_map`, `inheritance`, `mddf_json`, `normalize`, `bmr_io`, `ordering`, `codes`, `ids` | `normalize/data/`, `mddf_json/schemas/` | vendors |
+| `external` | + `codes` | none | **refused**, step 4: `eidr_core.` named in docstrings of `external/__init__.py` and `external/tmdb.py` (prose only; no runtime reference, so rewording is the whole seam) |
+| `registry` | `registry` | none | **refused**, step 4: a runtime string in `registry/__init__.py` (`"Configured via eidr_core.registry.get_registry_client"`) |
+| `db_schemas` | `db_schemas` | none | **refused**, step 4: `files("eidr_core")` reads its manifests by package name |
+| `altid_audit` | + `altidtool_io`, `db_schemas`, `ids` | none | **refused**, step 4: comments in `altid_audit/__init__.py`, and `db_schemas` above |
+| `compare` | + `normalize`, `inheritance`, `altidtool_io`, `ordering`, `codes` | none | **refused**, step 4: `compare/spec.py` reads `files("eidr_core") / "specs"`; `_params.py` names the package in its error text |
+| `vendor`, `dictionary`, `scripts` | itself | none | **refused**, step 4: tooling that names `eidr_core` in commands and help; not meant to be vendored |
+
+`sync` is the verifier; this table is not, and it is true only of the tree
+it was made from: run `sync` at your own pin. A module that fails step 4
 needs a seam in eidr-core before it can be vendored, and that is a proposal
 like any other.
 
@@ -149,3 +182,10 @@ manifest format, the generated files, or what `check` refuses is a bump
 here and a note in `eidr_core.vendor.SPEC_VERSION`; `check` refuses a
 `MANIFEST.json` written under a different contract version until the
 consumer re-syncs.
+
+## 9. History
+
+| version | date | change | what a consumer does |
+|---|---|---|---|
+| 1.0.0 | 2026-09-11 | First contract (eidr-core 0.31.0). | — |
+| 1.1.0 | 2026-11-28 | `check` also refuses a `vendor.toml` whose `package` differs from the one `MANIFEST.json` recorded (audit #134). Section 7 regenerated from a trial `sync` of every module (audit #138). Manifest format and generated files unchanged except the contract version they carry. | Re-run `sync` at the same pin: `check` refuses a 1.0.0 `MANIFEST.json` (section 8) until then. |

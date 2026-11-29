@@ -202,6 +202,31 @@ def _title_date_vs_release_date():
     return v
 
 
+def _title_stopword_overlap_no_partial():
+    """Does a title pair sharing only stopwords lose WRatio's partial credit?
+
+    RESERVED, NOT LANDED: no compare-spec value, no version assigned. Read
+    OPTIONALLY, as ``TITLE_DATE_VS_RELEASE_DATE`` was before it landed:
+    absent (or no source registered) means today's behaviour byte for byte.
+    BMR-Review measured the lead (title floor, round 11): ``titles.fuzzy`` is
+    ``max(token_set_ratio, WRatio)``, and once one title is 1.5x longer
+    WRatio scores any pair sharing one token at 100 x 0.95 x 0.9 = 85.5, so
+    "Mr. & Mrs. Christmas" against "Sugar & Vice: A Hannah Swensen Mystery"
+    (sharing only "and") scored 0.855; 16 such candidates, all rejected by
+    reviewers. The knob exists so BMR-Review can measure the rule; the
+    compare-spec number is assigned only after it has. A present value must
+    be a bool. Applies to every title pair (not only Episode/Season).
+    """
+    if config.get_source() is None:
+        return False
+    v = getattr(config, "TITLE_STOPWORD_OVERLAP_NO_PARTIAL", None)
+    if v is None:
+        return False
+    if not isinstance(v, bool):
+        raise ValueError(f"TITLE_STOPWORD_OVERLAP_NO_PARTIAL must be true or false, got {v!r}")
+    return v
+
+
 def _release_day(rec):
     """``rec``'s release date as (y, m, d) when it may stand for the day an
     undated title would name, else None.
@@ -249,8 +274,13 @@ def _title_simf(a, b):
     if dates_on and vs_release:
         days = (_release_day(a), _release_day(b))
         release_dates = days if days != (None, None) else None
+    # Read for every pair, like the knobs above, so a malformed value fails
+    # on the first comparison. Passed only when on, so the knob-absent call
+    # is exactly the call before it existed.
+    stop = _title_stopword_overlap_no_partial()
     simf = partial(title_similarity, episodic=episodic, dates=dates_on,
-                   release_dates=release_dates)
+                   release_dates=release_dates,
+                   **({"stopword_overlap_no_partial": True} if stop else {}))
     return simf, episodic, dates_on, release_dates
 
 

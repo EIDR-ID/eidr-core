@@ -126,11 +126,10 @@ def test_rule_18_agrees_with_the_audit_ladder(name):
     assert withheld == c5_withheld
 
 
-# bmr_io.SCHEMA_MAX says "Alternate No." is unbounded (md-v2.8 SequenceInfo);
-# the bundled md-v28-eidr.xsd, which carries EIDR's redefinitions, says 32.
-# Merge reads the schema; the bmr_io entry is reported to the operator
-# (S3 report, 2026-11-26) rather than changed here.
-_KNOWN_DIVERGENCE = {"Alternate No."}
+# "Alternate No." diverged until 0.8x: bmr_io.SCHEMA_MAX said unbounded
+# (md-v2.8 SequenceInfo), the bundled md-v28-eidr.xsd, which carries EIDR's
+# redefinitions, says 32. The XSD is the authority; bmr_io now says 32, so
+# every family is asserted to agree and no divergence is tolerated.
 _FAMILY = {"Original Language": ("base", "OriginalLanguage"),
            "Version Language": ("base", "VersionLanguage"),
            "Alternate Title": ("base", "AlternateResourceName"),
@@ -148,9 +147,6 @@ _FAMILY = {"Original Language": ("base", "OriginalLanguage"),
 def test_caps_from_the_schema_agree_with_bmr_io(family):
     cap = _cap(*_FAMILY[family])
     expected = SCHEMA_MAX[family]
-    if family in _KNOWN_DIVERGENCE:
-        assert (cap, expected) == (32, None), "the known divergence moved: update both"
-        return
     assert cap == (float("inf") if expected is None else expected)
 
 

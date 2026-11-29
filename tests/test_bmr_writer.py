@@ -310,11 +310,13 @@ def test_metadata_authority_is_an_expandable_family(template, tmp_path):
         write_sheet(template, SHEET, rows, out, caps={"Metadata Authority": 5})
 
 
-def test_alternate_no_is_an_episodic_family_and_unbounded():
+def test_alternate_no_is_an_episodic_family_capped_at_32():
+    # 32 from EIDR's md-v28-eidr.xsd SequenceInfo (not md-v2.8's unbounded),
+    # so a cap above it is refused like any other schema maximum.
     fams = families_for("episodic")
     alt = next(f for f in fams if f.primary == "Alternate No.")
     assert alt.anchor_members == ("Alternate No.", "Alt. No. Domain")
-    assert SCHEMA_MAX["Alternate No."] is None
+    assert SCHEMA_MAX["Alternate No."] == 32
     assert max_counts([{"Alt. No. Domain 3": "x"}], fams) == {"Alternate No.": 3}
     # Not on the Stand-Alone sheet, so not a family there: nothing to expand.
     assert "Alternate No." not in {f.primary for f in families_for("non_episodic")}

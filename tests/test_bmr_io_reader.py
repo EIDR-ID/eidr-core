@@ -425,3 +425,27 @@ def test_skip_blank_first_col_skips_and_keeps_reading(tmp_path):
         got = [(n, r.get("Title")) for n, r in rows]
     assert got == [(4, "First"), (6, "Third"), (8, "After the gap")]
 
+
+def test_duplicate_headers_last_non_empty_cell_wins(tmp_path):
+    # eidr-core ruling 2026-11-28 (audit #23): for two columns with the same
+    # header (after trimming), the rightmost cell WITH A VALUE wins; an empty
+    # cell never overwrites a value to its left. BMR-Review's own loader took
+    # the last cell even when empty, so the two disagreed silently on rows 1
+    # and 4 below. Pinned because every open_sheet consumer depends on it.
+    headers = ["Unique Row ID", "Title", "Notes", " Title "]
+    rows = [["1", "Left only", None, None],
+            ["2", "Left", None, "Right"],
+            ["3", None, None, "Right only"],
+            ["4", "Left kept", "n", None],
+            ["5", None, "n", None]]
+    path = _write_sheet(tmp_path, headers, rows)
+    with open_sheet(path, SHEET) as (hdrs, it):
+        got = [(r["Unique Row ID"], r.get("Title")) for _n, r in it]
+    assert got == [("1", "Left only"), ("2", "Right"), ("3", "Right only"),
+                   ("4", "Left kept"), ("5", None)]
+    # Both columns stay in the header map under their own indices.
+    assert hdrs == {1: "Unique Row ID", 2: "Title", 3: "Notes", 4: "Title"}
+    # read_sheet is a list() over open_sheet: same answer.
+    _h, materialized = read_sheet(path, SHEET)
+    assert [r.get("Title") for r in materialized] == [t for _id, t in got]
+

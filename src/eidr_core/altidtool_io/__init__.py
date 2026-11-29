@@ -394,6 +394,16 @@ ALT_ID_RELATIONS: frozenset[str] = frozenset({
     "IsPartiallyContainedBy", "IsSameAs", "IsSourceOf", "Other",
 })
 
+
+def _relation_accepted(relation: str | None) -> bool:
+    """Would the registry take this relation as written? Blank (IsSameAs)
+    or exactly one of ``ALT_ID_RELATIONS`` after stripping. One predicate for
+    ``emission_problem``'s refusal and ``offered_once``'s choice of which
+    repeat to keep, so the copy offered_once keeps is never the one the
+    emission check then refuses while an acceptable copy was dropped."""
+    rel = (relation or "").strip()
+    return not rel or rel in ALT_ID_RELATIONS
+
 # Alt ID types the registry assigns itself and never accepts from a
 # submitter (operator ruling 2026-11-28: "A ShortDOI Alt ID is assigned by
 # the registry and must never be supplied"). Compared case-insensitively: a
@@ -439,8 +449,7 @@ def emission_problem(row: AltIdRow, *, source: str = "") -> tuple[str, str] | No
         return ("ALT_ID_SYSTEM_ASSIGNED",
                 f"Alt ID Type {row.alt_type!r} is assigned by the registry and must never "
                 f"be supplied (value {row.value!r}).")
-    relation = (row.relation or "").strip()
-    if relation and relation not in ALT_ID_RELATIONS:
+    if not _relation_accepted(row.relation):
         # BMRtoAltID measured 45 such cells over 228 sheets (2026-11-28):
         # QIDs and column-shifted values in the relation column. Written,
         # each was a line the registry refuses.
@@ -543,8 +552,17 @@ def offered_once(alts: Iterable[AltId]
 
     Operator, 2026-11-24: one Kind+value never sits on a record twice,
     whatever the relation. A repeat under the same relation (blank =
-    IsSameAs, otherwise case-insensitive, as ``same_relation``) is one line,
-    the first occurrence winning. Under two relations the source contradicts
+    IsSameAs, otherwise case-insensitive, as ``same_relation``) is one line.
+    The copy kept is the first whose relation the registry accepts as
+    written (blank, or spelled exactly as in ``ALT_ID_RELATIONS``, the test
+    ``emission_problem`` applies); when no copy is spelled acceptably, the
+    first occurrence, as before. The kept copy takes the first occurrence's
+    place in the output, so column order moves no line. (2026-11-29,
+    BMRtoAltID's handoff of 2026-11-28 section 4: with columns
+    ``deprecated``, ``Deprecated`` the first occurrence was kept, which the
+    emission check then refused, so C5 wrote nothing while merge, which
+    validates before collapsing, wrote ``Deprecated``; column order decided
+    whether the valid copy was written.) Under two relations the source contradicts
     itself and nothing here can say which it means, so the CALLER withholds
     every copy of each Kind+value in ``split`` (``ALT_ID_RELATION_CONFLICT``);
     this function only names them, because what "withheld" means (a finding,
@@ -560,16 +578,22 @@ def offered_once(alts: Iterable[AltId]
     -- and became this one function on 2026-11-28 (BMRtoAltID's proposal).
     The return shape is BMRtoAltID's, so its callers can switch unchanged.
     """
-    seen: set[tuple[tuple[str, str, str], str]] = set()
+    # Where each (Kind+value, relation) group's kept copy sits in ``out``, so
+    # a later, acceptably spelled repeat can replace a miscased first one in
+    # place.
+    kept: dict[tuple[tuple[str, str, str], str], int] = {}
     relations: dict[tuple[str, str, str], set[str]] = {}
     out: list[AltId] = []
     for alt in alts:
         key, rel = kind_key(alt), _norm_relation(alt.relation)
         relations.setdefault(key, set()).add(rel)
-        if (key, rel) in seen:
-            continue
-        seen.add((key, rel))
-        out.append(alt)
+        at = kept.get((key, rel))
+        if at is None:
+            kept[(key, rel)] = len(out)
+            out.append(alt)
+        elif (not _relation_accepted(out[at].relation)
+              and _relation_accepted(alt.relation)):
+            out[at] = alt
     split = frozenset(k for k, rels in relations.items() if len(rels) > 1 and k[2])
     return out, split
 

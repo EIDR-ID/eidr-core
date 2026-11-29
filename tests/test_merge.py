@@ -136,6 +136,30 @@ def test_rule_18_agrees_with_the_audit_ladder(name):
     assert withheld == c5_withheld
 
 
+# 2026-11-29 (BMRtoAltID's handoff of 2026-11-28, section 4): one Alt ID
+# offered twice with relations that differ only in case. merge validates
+# before it collapses repeats, so it always wrote `Deprecated`; C5 collapsed
+# first and, with `deprecated` in the earlier column, kept the copy the
+# emission check refuses and wrote nothing. The written LINES are compared,
+# relation included, in both column orders and both quarantine modes. The
+# findings still differ by design: merge reports the miscased copy as
+# ALT_ID_INVALID_RELATION, C5 drops it silently as a repeat.
+
+@pytest.mark.parametrize("order", [("Deprecated", "deprecated"), ("deprecated", "Deprecated"),
+                                   ("isSameAs", ""), ("", "isSameAs")])
+@pytest.mark.parametrize("quarantine", ["alt_id", "row"])
+def test_case_variant_repeats_write_the_same_line_in_merge_and_c5(order, quarantine):
+    for base in (IMDB, TMDB):
+        offered = [base._replace(relation=rel) for rel in order]
+        rep = merge(_xml([]), _supplied(offered), MergeOptions(multi_form_domains=MFD))
+        row = AuditRow(1, "1", E1, E1, False, alt_ids=tuple(
+            a._replace(source=f"Alt ID {i}") for i, a in enumerate(offered, 1)))
+        [audit] = audit_rows([row], OneRecordMirror([]), quarantine=quarantine,
+                             multi_form_domains=MFD)
+        assert len(rep.altid_lines) == 1
+        assert list(rep.altid_lines) == list(audit.lines), (order, base)
+
+
 # "Alternate No." diverged until 0.8x: bmr_io.SCHEMA_MAX said unbounded
 # (md-v2.8 SequenceInfo), the bundled md-v28-eidr.xsd, which carries EIDR's
 # redefinitions, says 32. The XSD is the authority; bmr_io now says 32, so

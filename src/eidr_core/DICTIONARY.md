@@ -1269,10 +1269,10 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 |---|---|---|---|
 | `alts` | `Iterable[AltId]` | required | The Alt IDs one source offers for one record, in source order. |
 
-**Returns** `tuple[list[AltId], frozenset[tuple[str, str, str]]]` -- `(unique, split)`: the Alt IDs with exact repeats dropped (first occurrence wins), and the `kind_key`s offered under more than one relation.
+**Returns** `tuple[list[AltId], frozenset[tuple[str, str, str]]]` -- `(unique, split)`: the Alt IDs with exact repeats dropped (the first copy whose relation the registry accepts as written is kept, in the first occurrence's place; the first occurrence when none is), and the `kind_key`s offered under more than one relation.
 <!-- /dict -->
 
-**Does.** The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. A repeat under the same relation (blank and `IsSameAs` are one; other names fold case) is one Alt ID; under two relations the source contradicts itself, and the caller withholds EVERY copy of each Kind+value in `split` (`ALT_ID_RELATION_CONFLICT`). A blank value is never in `split`: the emission or schema check refuses it anyway. Use it instead of writing the loop: it was three drifting copies (C5's private `_unique`, merge rule 18's inline block, BMRtoAltID's `extract.offered_once`) until 2026-11-28; C5 and merge call it now, and the return shape is BMRtoAltID's so it can switch unchanged.
+**Does.** The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. A repeat under the same relation (blank and `IsSameAs` are one; other names fold case) is one Alt ID. Of repeats whose relations differ only in case, the copy kept is the first that `emission_problem` would accept (blank, or spelled exactly as in `ALT_ID_RELATIONS`), so `deprecated`, `Deprecated` keeps `Deprecated` in either column order (2026-11-29; before, the first occurrence was kept, the emission check refused it, and C5 wrote nothing where merge wrote `Deprecated`). Under two relations the source contradicts itself, and the caller withholds EVERY copy of each Kind+value in `split` (`ALT_ID_RELATION_CONFLICT`). A blank value is never in `split`: the emission or schema check refuses it anyway. Use it instead of writing the loop: it was three drifting copies (C5's private `_unique`, merge rule 18's inline block, BMRtoAltID's `extract.offered_once`) until 2026-11-28; C5 and merge call it now, and the return shape is BMRtoAltID's so it can switch unchanged.
 
 ### `value_uri_problem`
 

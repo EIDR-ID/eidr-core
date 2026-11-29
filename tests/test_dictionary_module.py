@@ -38,8 +38,15 @@ def test_a_miss_is_none():
 
 
 def test_changes_since_a_version_leaves_that_version_out():
-    newer = dictionary.changes("0.44.0")
-    assert "### 0.45.0" in newer and "### 0.44.0" not in newer
+    newer = dictionary.changes("0.75.0")
+    assert "### 0.76.0" in newer and "### 0.75.0" not in newer
+    assert "### Before" not in newer
+
+
+def test_changes_from_before_the_archive_line_points_at_the_archive():
+    # 0.44.0's entry moved to DICTIONARY-CHANGES-ARCHIVE.md at 0.83.0.
+    old = dictionary.changes("0.44.0")
+    assert "### 0.70.0" in old and "DICTIONARY-CHANGES-ARCHIVE.md" in old
     assert dictionary.changes().startswith("## Changes")
 
 

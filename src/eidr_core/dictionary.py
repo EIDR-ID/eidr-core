@@ -83,7 +83,9 @@ def _version_key(v: str) -> tuple[int, ...]:
 
 def changes(since: str | None = None) -> str:
     """The Changes entries, newest first; with ``since``, only the versions
-    newer than it (``changes("0.44.0")`` is everything after 0.44.0)."""
+    newer than it (``changes("0.75.0")`` is everything after 0.75.0). Entries
+    before 0.70.0 are in ``DICTIONARY-CHANGES-ARCHIVE.md`` in the repository;
+    asking from before the oldest entry here adds the note that says so."""
     doc = text()
     start = doc.find("\n## Changes")
     end = doc.find("\n## ", start + 1)
@@ -92,8 +94,15 @@ def changes(since: str | None = None) -> str:
         return section.rstrip() + "\n"
     floor = _version_key(since)
     parts = re.split(r"(?m)^(?=### )", section)
-    keep = [p for p in parts[1:]
-            if re.match(r"### \d+\.\d+\.\d+", p) and _version_key(p[4:20]) > floor]
+    numbered = [p for p in parts[1:] if re.match(r"### \d+\.\d+\.\d+", p)]
+    keep = [p for p in numbered if _version_key(p[4:20]) > floor]
+    # Older entries move to DICTIONARY-CHANGES-ARCHIVE.md (0.83.0). A caller
+    # asking from before the oldest entry kept here would otherwise get a
+    # history that silently starts in the middle, so the section's closing
+    # "### Before ..." note, which says where the rest is, comes too.
+    oldest = min((_version_key(p[4:20]) for p in numbered), default=None)
+    if oldest is not None and floor < oldest:
+        keep += [p for p in parts[1:] if p.startswith("### Before")]
     return "".join(keep).rstrip() + "\n" if keep else f"No changes after {since}.\n"
 
 

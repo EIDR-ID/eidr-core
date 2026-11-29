@@ -40,6 +40,15 @@ The contract (``specs/vendoring.md``):
 * A vendored module is read-only in the consumer. Fixes go to eidr-core
   and reach the consumer by moving the pin. Tests for the logic stay
   here; the consumer runs ``check`` and its own conformance tests.
+* **The pin and the contract version move together** (2026-11-29). ``sync``
+  refuses when the pinned commit's own tool implements a different
+  contract (``SPEC_VERSION``) from the running tool: a consumer whose CI
+  installs the tool from the pin would refuse the manifest written. When a
+  release bumps the contract, a consumer re-syncs by moving its pin to that
+  release (or a later one), never by re-syncing at the old pin with the new
+  tool. (Stated here rather than in ``specs/vendoring.md``, whose version is
+  this ``SPEC_VERSION``: amending the document would bump the contract and
+  make every consumer re-sync.)
 """
 from __future__ import annotations
 
@@ -220,6 +229,47 @@ def _source_version(src: Path) -> str:
     return m.group(1)
 
 
+_SPEC_VERSION_RE = re.compile(r'(?m)^SPEC_VERSION\s*=\s*"([^"]+)"')
+
+
+def _source_contract(src: Path) -> str | None:
+    """The vendoring contract the source checkout's OWN tool implements
+    (``SPEC_VERSION`` in its ``src/eidr_core/vendor``), None when the commit
+    predates the tool, ``"unknown"`` when the constant cannot be read. Read
+    as text: importing the pinned tree would run its code and could shadow
+    the running tool."""
+    tool = src / "src" / "eidr_core" / "vendor" / "__init__.py"
+    if not tool.is_file():
+        return None
+    m = _SPEC_VERSION_RE.search(tool.read_text(encoding="utf-8"))
+    return m.group(1) if m else "unknown"
+
+
+def _require_pinned_contract(src: Path, manifest: Manifest) -> None:
+    """Refuse a sync whose pin carries a different vendoring contract.
+
+    The pin and the contract move together. A consumer's CI may install the
+    tool FROM THE PIN (python-sdk does: ``pip install eidr-core@<pin>`` then
+    ``check --resync``), and ``check`` refuses a manifest written under
+    another contract. So a newer tool re-syncing at an old pin writes a
+    manifest that the consumer's own CI then refuses: python-sdk's
+    ``b7f6ada`` (2026-11-28) re-synced at 0.78.0's pin with the 0.83.0 tool,
+    wrote a contract-1.1.0 manifest, and the pinned 1.0.0 tool turned every
+    CI job red. Refusing here, before anything is written, says what to do.
+    ``check --resync`` re-runs sync, so it meets the same refusal.
+    """
+    theirs = _source_contract(src)
+    if theirs == SPEC_VERSION:
+        return
+    held = (f"carries vendoring contract {theirs}" if theirs is not None
+            else "predates the vendoring tool")
+    raise VendorError(
+        f"the pinned commit {manifest.commit[:12]} {held}, and this tool writes contract "
+        f"{SPEC_VERSION}: a manifest written now would be refused by the tool installed "
+        f"from the pin. Move the pin to a release that carries contract {SPEC_VERSION}, "
+        f"or run the tool installed from the pin (pin and contract move together)")
+
+
 # ── copy and rewrite ─────────────────────────────────────────────────────
 
 _IMPORT_RE = re.compile(
@@ -362,9 +412,15 @@ def _write_generated(target: Path, manifest: Manifest, version: str) -> None:
 
 def sync(manifest: Manifest, *, source_path: str | os.PathLike[str] | None = None) -> SyncReport:
     """Replace ``manifest.target_dir`` with the listed modules from the
-    pinned commit, rewritten, plus the generated files and MANIFEST.json."""
+    pinned commit, rewritten, plus the generated files and MANIFEST.json.
+
+    Raises ``VendorError``, before writing anything, when the pinned commit's
+    own tool implements a different vendoring contract (``SPEC_VERSION``)
+    from this one: the pin and the contract move together (2026-11-29), so a
+    contract bump is adopted by moving the pin to a release that carries it."""
     target = manifest.target_dir
     with _source_checkout(manifest, source_path) as src:
+        _require_pinned_contract(src, manifest)
         version = _source_version(src)
         staged: dict[str, bytes] = {}
         for module in manifest.modules:
@@ -488,8 +544,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                                  description="Vendor eidr-core modules into a self-contained "
                                              "package (specs/vendoring.md).")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    # The pin/contract rule lives in the help text and docstrings, not in
+    # specs/vendoring.md, because that document's version IS SPEC_VERSION
+    # and amending it would force every consumer to re-sync (2026-11-29).
+    helps = {
+        "sync": (f"Copy the pinned modules into the target and write MANIFEST.json "
+                 f"(contract {SPEC_VERSION}). Refused when the pinned commit's own tool "
+                 f"implements a different contract: the pin and the contract move "
+                 f"together, so after a contract bump move the pin to a release that "
+                 f"carries it rather than re-syncing the old pin with a newer tool."),
+        "check": ("Verify the vendored copy against MANIFEST.json and the pin (the CI "
+                  "gate); --resync also re-copies the pin, under sync's rules."),
+    }
     for name in ("sync", "check"):
-        s = sub.add_parser(name)
+        s = sub.add_parser(name, help=helps[name], description=helps[name])
         s.add_argument("--config", default="vendor.toml", help="path to vendor.toml")
         s.add_argument("--from", dest="source_path", default=None,
                        help="local eidr-core checkout at the pinned commit (no fetch)")

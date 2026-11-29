@@ -23,6 +23,7 @@ import pytest
 
 from eidr_core.vendor import (
     MANIFEST_FILE,
+    SPEC_VERSION,
     VendorError,
     _parse_flat_toml,
     check,
@@ -67,6 +68,10 @@ def source(tmp_path):
     (pkg / "normalize" / "data" / "__init__.py").write_text("X = 1\n")
     (pkg / "normalize" / "data" / "table.csv").write_text("a,b\n1,2\n")
     (src / "pyproject.toml").write_text('[project]\nname = "eidr-core"\nversion = "9.9.9"\n')
+    # The source's own vendoring tool, at THIS tool's contract: sync refuses
+    # a pin whose tool implements another one (2026-11-29).
+    (pkg / "vendor").mkdir()
+    (pkg / "vendor" / "__init__.py").write_text(f'SPEC_VERSION = "{SPEC_VERSION}"\n')
     _git("init", "-q", cwd=src)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=src)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "seed", cwd=src)
@@ -312,6 +317,68 @@ def test_cli_exit_codes(tmp_path, source, capsys):
     assert "extra file" in capsys.readouterr().err
     bad = _manifest(tmp_path, source, ["reaches_out"])
     assert main(["sync", "--config", str(bad.path), "--from", str(source)]) == 2
+
+
+# -- the pin and the contract move together (2026-11-29) ---------------------
+# python-sdk's b7f6ada re-synced at 0.78.0's pin with the 0.83.0 tool: the
+# manifest said contract 1.1.0, its CI installed the tool FROM THE PIN
+# (contract 1.0.0), and check refused it on every job while every local run
+# passed. sync now refuses a pin whose own tool implements another contract,
+# before writing anything, and check --resync (which re-runs sync) too.
+
+def _commit_tool(source, text):
+    (source / "src" / "eidr_core" / "vendor" / "__init__.py").write_text(text)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "tool", cwd=source)
+
+
+@pytest.mark.parametrize("tool_text,said", [
+    ('SPEC_VERSION = "1.0.0"\n', "carries vendoring contract 1.0.0"),
+    ('"""a tree with no contract constant"""\n', "carries vendoring contract unknown"),
+])
+def test_sync_refuses_a_pin_whose_tool_has_another_contract(tmp_path, source, tool_text, said):
+    m = _manifest(tmp_path, source, ["ids"])
+    sync(m, source_path=source)                        # the matching pin syncs
+    before = (m.target_dir / MANIFEST_FILE).read_bytes()
+    _commit_tool(source, tool_text)
+    moved = _manifest(tmp_path, source, ["ids"])       # same tree, pin at the new commit
+    with pytest.raises(VendorError) as e:
+        sync(moved, source_path=source)
+    msg = str(e.value)
+    assert said in msg and f"contract {SPEC_VERSION}" in msg and "Move the pin" in msg
+    # Nothing written: the copy from the matching pin is untouched.
+    assert (m.target_dir / MANIFEST_FILE).read_bytes() == before
+    assert main(["sync", "--config", str(moved.path), "--from", str(source)]) == 2
+
+
+def test_sync_refuses_a_pin_older_than_the_tool(tmp_path, source):
+    import shutil as _shutil
+    _shutil.rmtree(source / "src" / "eidr_core" / "vendor")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "no tool", cwd=source)
+    with pytest.raises(VendorError, match="predates the vendoring tool"):
+        sync(_manifest(tmp_path, source, ["ids"]), source_path=source)
+
+
+def test_check_resync_meets_the_same_refusal(tmp_path, source):
+    m = _manifest(tmp_path, source, ["ids"])
+    sync(m, source_path=source)
+    head = _git("rev-parse", "HEAD", cwd=source)
+    assert check(m, source_path=source) == []          # matching contract: clean
+    _commit_tool(source, 'SPEC_VERSION = "0.9.0"\n')
+    # A copy pinned at the commit with the other contract cannot be
+    # re-derived, so check --resync stops with sync's message. (The
+    # manifest's commit is moved by hand so the cheap checks pass and the
+    # re-sync runs; ids is byte-identical at both commits.) Fetch mode, no
+    # --from: the shape of python-sdk's CI, a clone of the source at the pin.
+    # The refusal comes before any byte comparison, so a clone's line-ending
+    # conversion on Windows cannot mask it.
+    newer = _git("rev-parse", "HEAD", cwd=source)
+    assert newer != head
+    m2 = _manifest(tmp_path, source, ["ids"], commit=newer)
+    recorded = json.loads((m.target_dir / MANIFEST_FILE).read_text(encoding="utf-8"))
+    recorded["commit"] = newer
+    (m.target_dir / MANIFEST_FILE).write_text(json.dumps(recorded))
+    with pytest.raises(VendorError, match="Move the pin"):
+        check(m2, resync=True)
 
 
 # -- the REAL vendored modules stay vendorable (2026-10-02) ------------------

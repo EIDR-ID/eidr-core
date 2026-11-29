@@ -5208,6 +5208,7 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 * The dependency direction forbids it (the SDK), or the deliverable must run without it (the CLI tools), yet it needs shared logic.
 * For the CI gate, run `python -m eidr_core.vendor check --config vendor.toml`. Add `--resync` where eidr-core is installed at the pin.
 * To refresh the copy after moving the pin, run `python -m eidr_core.vendor sync --config vendor.toml`. Add `--from <eidr-core checkout at the pin>` to skip the clone.
+* The pin and the contract version move together. When a release bumps `SPEC_VERSION`, move the pin to that release (or a later one) and sync; never re-sync the old pin with the newer tool. A consumer whose CI installs the tool from its pin (python-sdk) would refuse the manifest that writes, and since 2026-11-29 `sync` refuses it first (exit 2, "Move the pin to a release that carries contract X").
 * CLI exit codes: 0 means OK, 1 means `check` found drift, 2 means a `VendorError` (or an argument error). Since 0.68.0 a missing or unreadable `vendor.toml`, a TOML syntax error, `git` missing from PATH and a corrupt `MANIFEST.json` are all `VendorError`s (exit 2); before, they printed a traceback and exited 1, which read as drift.
 
 **Do not use it when.** Another route applies:
@@ -5242,7 +5243,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `list[str]` -- Human-readable drift problems. An empty list means the copy is clean.
 <!-- /dict -->
 
-**Does.** Returns the drift problems between a vendored copy and its manifest; an empty list means clean. It always checks that `MANIFEST.json` exists and was written under this `SPEC_VERSION`, that its commit, module list and package match `vendor.toml` (the package since contract 1.1.0), that every file's SHA-256 matches with none extra or missing, and that no `.py` file still contains `eidr_core`. A missing `MANIFEST.json` returns that single problem at once. The byte-for-byte re-copy runs only when those checks pass and `resync` or `source_path` is given, and it can raise VendorError (git failure, checkout not at the pin, module not vendorable).
+**Does.** Returns the drift problems between a vendored copy and its manifest; an empty list means clean. It always checks that `MANIFEST.json` exists and was written under this `SPEC_VERSION`, that its commit, module list and package match `vendor.toml` (the package since contract 1.1.0), that every file's SHA-256 matches with none extra or missing, and that no `.py` file still contains `eidr_core`. A missing `MANIFEST.json` returns that single problem at once. The byte-for-byte re-copy runs only when those checks pass and `resync` or `source_path` is given, and it can raise VendorError (git failure, checkout not at the pin, a pin whose own tool implements another contract, module not vendorable).
 
 **Notes.** Read-only on the vendored tree; the re-copy goes to a temporary directory. The generated `README.md` is left out of the re-copy comparison.
 
@@ -5283,7 +5284,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `SyncReport` -- The absolute target directory, the pinned commit, the eidr-core version at that commit, and the SHA-256 of every file written except `MANIFEST.json`.
 <!-- /dict -->
 
-**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, or `pyproject.toml` has no version. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
+**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, the pinned commit's own tool implements a different contract (`SPEC_VERSION`, read as text from the checkout; also when it has no tool) from the running one (since 2026-11-29: the pin and the contract move together), a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, or `pyproject.toml` has no version. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
 
 ### `Manifest` (class)
 

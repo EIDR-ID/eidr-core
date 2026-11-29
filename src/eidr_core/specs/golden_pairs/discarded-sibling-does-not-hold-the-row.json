@@ -1,0 +1,118 @@
+{
+  "id": "discarded-sibling-does-not-hold-the-row",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). De-Dupe UI S-47: a discarded candidate is not presented, so it must not hold the row either. The submission 'Episode 683' (generic) shares number 683 and IMDb tt7654321 with candidate A, 'The Big Day': a sole Accept anchored by the Alt ID. Sibling B, 'The Big Day' numbered 684 with no Alt ID, is discarded by the episode-number rule (a real title on one side only, numbers differ). Before the fix B stayed in the records the automatch blockers read, and blocker 7 ('multiple siblings under the same parent share this title') held A at 'Disagree: other match' because of a record the reviewer could not see.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Episode 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7654321",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "683",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Big Day",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "tt7654321",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ]
+    },
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Big Day",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E2-1"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "notes_match": [
+      "not shown (episode number rule)"
+    ],
+    "notes_not_match": [
+      "multiple siblings"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0",
+      "1 candidate(s) not shown (episode number rule): same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E2-1"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

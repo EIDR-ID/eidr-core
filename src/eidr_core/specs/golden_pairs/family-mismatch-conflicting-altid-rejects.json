@@ -1,0 +1,105 @@
+{
+  "id": "family-mismatch-conflicting-altid-rejects",
+  "added": "2026-11-28",
+  "mode": "pair",
+  "creation_type": "Episode",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). De-Dupe UI S-45 (2026-11-27): no fixture pinned Guard 3's `and not crosstype_gated` -- the alt-ID penalty floor must not lift a family-mismatch pair. Two Episodes titled 'The Big Day' under seasons of DIFFERENT series (both Family IDs known) with CONFLICTING IMDb ids: the pair scorer rejects it. With the condition removed it reaches 30.0 Review. Pair mode on purpose: in a case the pair is not even presented (discard rule 1, `family-mismatch-conflicting-altid-not-presented`), so only the pair scorer can still exercise the guard.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "The Big Day",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt1000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidate": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+    "distribution_number": "12",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "The Big Day",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "alt_ids": [
+      {
+        "value": "tt1000002",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "invariants": {
+    "verdict_in": [
+      "Reject"
+    ],
+    "score_max": 29.9,
+    "alt_id_conflicts_min": 1
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "confidence": 10.7,
+    "verdict": "Reject",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 1.0,
+      "director": null,
+      "actor": null,
+      "country": 1.0,
+      "assoc_org": null,
+      "length": 1.0,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "identical",
+      "director": "neutral",
+      "actor": "neutral",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "duration": "identical",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 1
+  }
+}

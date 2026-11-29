@@ -112,7 +112,7 @@ name = "eidr-core"
 # moved, but T6 makes this repo's CI gate the precondition for consumers
 # pinning @main, so WHICH checker verified the py.typed annotations is part
 # of what that version identifies.
-version = "0.83.0"
+version = "0.84.0"
 description = "Shared library, specifications, and reference data contracts for the EIDR tool portfolio"
 readme = "README.md"
 # Floor set by the oldest consumer (eidr-dq targets 3.10+); other consumers
@@ -277,6 +277,9 @@ where = ["src"]
 # DICTIONARY.md ships too, so `python -m eidr_core.dictionary` answers for
 # exactly the installed version (0.46.0).
 "eidr_core" = ["py.typed", "DICTIONARY.md", "specs/*.json", "specs/golden_pairs/*.json",
+               # discard-rule vectors (compare-spec 2.27.0, S-46a): BMR-Review's and
+               # De-Dupe UI's conformance tests read them via importlib.resources.
+               "specs/discard_vectors/*.json",
                "specs/db_schemas/*/manifest.json",
                "specs/db_schemas/*/schema.sql",
                "specs/db_schemas/*/CHANGES.md",

@@ -50,13 +50,13 @@
     ]
   },
   "expected": {
-    "spec_version": "2.26.0",
+    "spec_version": "2.27.0",
     "assessment": "Agree: no match",
     "proposed_id": "NO MATCH",
-    "confidence": 10.7,
+    "confidence": 0.0,
     "clears_without_review": true,
     "notes": [
-      "ineligible match: episodes: no common Family ID (not the same series)"
+      "1 candidate(s) not shown (family rule): same creation type (Episode), no common Family ID and no common identity Alt ID -- 10.5240/FEED-0000-0000-0016-0002-H"
     ],
     "reason": ""
   }

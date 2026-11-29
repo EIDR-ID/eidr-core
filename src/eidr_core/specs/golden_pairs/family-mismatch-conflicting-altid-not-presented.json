@@ -1,0 +1,91 @@
+{
+  "id": "family-mismatch-conflicting-altid-not-presented",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "AUTO",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). Rule 1: same child creation type, no common Family ID and no common identity Alt ID (here the IMDb ids CONFLICT) -> the candidate is not presented. Tamr auto-matched it; with it discarded nothing is left, so the row is a demonstrable no-match that clears without a reviewer (the API Shim answers No Match in the same case). Before the rule the candidate was shown as a Reject and the row read 'Disagree: no match', which goes to a reviewer.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "The Big Day",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt1000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+      "distribution_number": "12",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Big Day",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "tt1000002",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (family rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (family rule): same creation type (Episode), no common Family ID and no common identity Alt ID -- 10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, or a same-parent Episode with a different number): no match."
+  }
+}

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.83.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.84.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,34 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.84.0 (2026-11-29)
+
+* **compare-spec 2.27.0: candidates that are never presented** (operator
+  rulings 2026-11-28 and 2026-11-29; De-Dupe UI S-46, S-47; numbered and
+  executed by eidr-core from BMR-Review's branch). No value moves (digest as
+  2.26.0). Two discard rules decide which candidates are presented: a family
+  mismatch with no common identity Alt ID, and same-parent Episodes told
+  apart only by their numbers. A shared identity Alt ID overrides both. A
+  discarded candidate never reaches the auto-match blockers, and discarding
+  never raises the remaining candidate's verdict. `compare-spec.md` porting
+  requirement 9 states all of it.
+  * **Corpus 60 -> 70.** One snapshot moves:
+    `family-unknown-different-parents-rejects` now reads No Match at 0.0,
+    because the candidate it rejected is no longer presented.
+  * **`specs/golden-pairs.md`:** four fixtures now carry `ancestry`. The
+    block was removed from seven discard fixtures where it was inert, so
+    that a loader ignoring the block still fails every fixture that has one.
+  * **New package data:** `specs/discard_vectors/discard-rules.json`, the
+    43 language-neutral discard vectors (S-46a, the API Shim's test set).
+    Read it through `importlib.resources`.
+* **`specs/dedupe-worklist.md` v2.1 (De-Dupe UI S-49), additive;
+  `format_version` stays "2.0".** A §4 candidate gains `verdict`, the
+  engine's final verdict, and a §6 `decision` line's `context` gains
+  `verdict` beside `band`. `scoring.band` bands the score alone, so the two
+  differ wherever the extra-info gate holds or rejects an Accept-scoring
+  Edit or Manifestation. A consumer shows `verdict` and must never present
+  `scoring.band` as the verdict. BMR-Review's `run_worklist.py` now emits it.
 
 ### 0.83.0 (2026-11-28)
 
@@ -9514,9 +9542,9 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 |---|---|---|---|---|
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.3 (2026-11-17; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
-| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.20.0 on 2026-10-13 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 44 fixtures at compare-spec 2.20.0 (three carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
-| `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2 (2026-08-30) | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
+| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.27.0 on 2026-11-29 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 70 fixtures at compare-spec 2.27.0 (four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (2.27.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.5 (2026-10-02) | `src/eidr_core/specs/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |

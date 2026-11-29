@@ -122,14 +122,19 @@ confirms No Match, and the match stays in the registry.
   submission nor a candidate, so without it no fixture can pin them and a
   port that cannot climb loses those matches silently (compare-spec.md,
   porting requirement 1). Rule, as for `related_targets`: a loader that
-  ignores the block must make its fixture FAIL loudly, never pass. **Three
-  fixtures carry it (since 2.20.0):**
+  ignores the block must make its fixture FAIL loudly, never pass. So a
+  fixture carries the block only when its verdict depends on it. **Four
+  fixtures carry it:** since 2.20.0
   `crosstype-anthology-episode-meets-basic-at-review`,
   `crosstype-pilot-meets-basic-under-series-title` and
-  `crosstype-retitled-edit-meets-ancestor-sibling-at-review`. Each fails with
-  its block removed and under its own rule switched off (BMR-Review measured;
-  its `tests/test_golden_ancestry.py` checks the block-removed half on the
-  live corpus). An engine's record source must hand out a FRESH record per
+  `crosstype-retitled-edit-meets-ancestor-sibling-at-review`; since 2.27.0
+  `episode-series-season-title-same-number-is-not-counted` (S-46b: a Season
+  or Series title, found by climbing, is not a real title). Each fails with
+  its block removed (BMR-Review's `tests/test_golden_ancestry.py` checks
+  this on the live corpus). At 2.27.0 seven discard fixtures arrived with
+  a Season/Series block they did not depend on: each held without it, and
+  each rules-off or override-off mutant failed with or without it. The block
+  was removed from those seven so that the rule above stays true. An engine's record source must hand out a FRESH record per
   `load`: the engine materializes records in place, so a shared object leaks
   between comparisons. The pilot fixture's episode is user-titled "Pilot",
   not system-titled as S-32 first described it: a pilot's system title

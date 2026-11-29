@@ -1,0 +1,75 @@
+{
+  "id": "episode-one-real-title-different-number-not-presented",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). Rule 2, extended by the operator the same day from 'neither record' to 'at most one record' has a real title (round 11: 134 such candidates with different numbers, every one rejected by the reviewer, none chosen). The submission is titled 'The Big Day'; the sibling's only title is 'Episode 684', generic for its number. Different numbers -> not presented.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "The Big Day",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Episode 684",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (episode number rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (episode number rule): same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, or a same-parent Episode with a different number): no match."
+  }
+}

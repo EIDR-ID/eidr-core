@@ -1,4 +1,14 @@
-# De-Dupe Work-List & Results File Formats (SPEC v2)
+# De-Dupe Work-List & Results File Formats (SPEC v2.1)
+
+**v2.1 (2026-11-29) -- additive, `format_version` stays `"2.0"` (De-Dupe UI
+S-49).** A §4 candidate gains `verdict`, the engine's FINAL verdict, and a §6
+`decision` line's `context` gains `verdict` beside `band`. `scoring.band`
+bands the score alone, and the extra-info gate rewrites an Accept-scoring
+Edit or Manifestation to Review or Reject without moving its score, so on
+exactly those candidates the two differ (`edit-info-absent-holds-for-review`:
+verdict Review, band Accept, score 100.0). A reviewer must see the verdict.
+Both keys are additive: a file from an older producer lacks them, and the
+rule for that case is in §4.
 
 **v2 (2026-08-30) — BREAKING field rename.** The two candidate-context
 fields carrying the upstream matcher's own verdict are now
@@ -105,9 +115,10 @@ One line per reviewable transaction:
 {"candidate_id": "10.5240/XXXX-…",       // EIDR ID of the candidate record
  "upstream_bucket": "Very High" | "High" | "Medium" | null,   // null = user-added (0th bucket)
  "record": { <record view> },             // §5
+ "verdict": "Accept" | "Review" | "Reject",  // v2.1: the engine's FINAL verdict; present with scoring
  "scoring": {                             // ABSENT only on not-yet-scored user-added candidates
    "score": 87.3,                         // engine confidence, 0–100, calibrated per creation type
-   "band": "Accept" | "Review" | "Reject",// <30 Reject, 30–<80 Review, ≥80 Accept
+   "band": "Accept" | "Review" | "Reject",// banding of `score` ALONE: <30 Reject, 30–<80 Review, ≥80 Accept
    "creation_type": "Basic" | "Series" | …,// weight profile used (per-type tuning provenance)
    "field_states":    {"<fieldKey>": "identical"|"similar"|"mismatch"|"neutral", …},
    "field_qualities": {"<fieldKey>": 0.0–1.0+, …},   // continuous q behind each state
@@ -126,6 +137,12 @@ Rules:
   MUST NOT recompute or override them.
 * A candidate with no `scoring` renders **Unscored**, sorts after scored
   candidates within its bucket, and MUST NOT be approximated client-side.
+* **`verdict` is what the reviewer is shown as the engine's verdict;
+  `scoring.band` is not** (v2.1, S-49). They differ wherever a gate or cap
+  overrides the score without moving it (the extra-info gate today). It is
+  present exactly when `scoring` is. A file from a producer older than v2.1
+  has no `verdict`: a consumer then shows no verdict (or labels `band` as the
+  score band), and MUST NOT present `scoring.band` as the verdict.
 
 ## 5. Record view
 
@@ -144,6 +161,7 @@ re-ordering (e.g. IMDb-first Alt IDs) is applied by the UI per
  "reason": "<ui_labels reason code>" | null,      // reject/skip reasons
  "note": "…" | null,
  "context": {"score": 87.3, "band": "Accept", "upstream_bucket": "High",
+             "verdict": "Review",                // v2.1: the candidate's FINAL verdict, as shown
              "compare_spec_version": "…"} }       // copied from the payload for the eval set
 
 {"type": "unscored_request", "at": "…", "operator": "10.5237/…",
@@ -154,6 +172,14 @@ re-ordering (e.g. IMDb-first Alt IDs) is applied by the UI per
 `context` is what makes each decision usable as an evaluation/tuning example
 without re-joining files — the human verdict and the engine's verdict travel
 together.
+
+`context.band` copies `scoring.band` (the score's band) and `context.verdict`
+copies the candidate's `verdict` (v2.1, S-49). Both are kept, rather than
+`band` being redefined as the verdict, for two reasons: rows already written
+keep their meaning, and a row whose `band` and `verdict` differ marks a
+gated candidate, which a tuning pass needs to see. The human decision was
+made against `verdict`; an evaluation that compares the reviewer with the
+engine reads `verdict`.
 
 ## 7. Supplement line
 

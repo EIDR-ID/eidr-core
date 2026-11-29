@@ -1,0 +1,75 @@
+{
+  "id": "episode-generic-titles-different-number-not-presented",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "AUTO",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). Rule 2: two Episodes under the SAME parent, both with a Distribution Number. 'Fox & Friends - 05 - 683' is the Series title, the parent Season's Sequence Number and the record's own number, so it says nothing else; the candidate's title is system-generated. Neither has a real title left and the numbers differ (683 vs 684): the candidate is not presented, and with nothing left the row clears as a no-match. Before the rule Tamr's match was AGREED at 100.0: the two titles compare at 1.0, and with the same parent, full air date and title the different numbers were read as source numbering variance and ignored -- a false positive on a sibling.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Fox & Friends - 05 - 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Fox & Friends: Season 5: Episode 684",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": true
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (episode number rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (episode number rule): same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, or a same-parent Episode with a different number): no match."
+  }
+}

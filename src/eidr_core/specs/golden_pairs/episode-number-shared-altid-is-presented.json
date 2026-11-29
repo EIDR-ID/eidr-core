@@ -1,0 +1,92 @@
+{
+  "id": "episode-number-shared-altid-is-presented",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). De-Dupe UI S-48, operator ruling 2026-11-28: 'The Alt ID rule overrides the discard rule, so if there's a common Alt ID, you report it as a candidate even if you would have discarded it otherwise.' 'Episode 683' against 'Episode 684' under the same parent would be discarded by the episode-number rule, but both carry IMDb tt7654321: a true duplicate with a mistyped Distribution Number looks exactly like this, so the candidate is presented and a reviewer decides. Before the ruling it was not shown and the row cleared as 'Disagree: all candidates rejected'.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Episode 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7654321",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Episode 684",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "tt7654321",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Disagree: all candidates rejected",
+      "Agree: no match"
+    ],
+    "clears_without_review": false,
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 79.4,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

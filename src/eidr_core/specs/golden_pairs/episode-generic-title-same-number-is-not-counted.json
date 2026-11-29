@@ -1,0 +1,70 @@
+{
+  "id": "episode-generic-title-same-number-is-not-counted",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). Rule 2's scoring half: same parent, same Distribution Number (683 vs 0683), the submission titled 'Episode 683' (generic) and the candidate 'The Big Day'. The generic title is dropped before scoring, so the title neither confirms nor contradicts: the pair is the same episode on parent, number, date and length. Before the rule the unequal titles held it below Accept.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Episode 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "0683",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Big Day",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3"
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

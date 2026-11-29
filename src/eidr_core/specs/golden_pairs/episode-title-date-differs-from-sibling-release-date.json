@@ -72,7 +72,7 @@
     "clears_without_review": true
   },
   "expected": {
-    "spec_version": "2.26.0",
+    "spec_version": "2.27.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/E5A0-2026-0904-0000-0177-N",
     "confidence": 100.0,

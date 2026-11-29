@@ -1,0 +1,102 @@
+{
+  "id": "episode-series-season-title-same-number-is-not-counted",
+  "added": "2026-11-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-28 (discard rules; eidr_dedup_score/discard.py). De-Dupe UI S-46b: the scoring half on the Series-plus-Season form. 'Fox & Friends - 05 - 683' is generic for season 5 / episode 683 (the parent Season's Sequence Number and the record's own number), so it is dropped before scoring; against 'The Big Day' with the same number the pair is the same episode on parent, number, date and length. Fails when the Series or the Season form is not recognised (the title then counts, and the unequal titles hold it below Accept).",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Fox & Friends - 05 - 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "683",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Big Day",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "creation_type": "Series",
+      "titles": [
+        [
+          "Fox & Friends",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ]
+    },
+    {
+      "eidr_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "creation_type": "Season",
+      "parent_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "sequence_number": 5,
+      "titles": [
+        [
+          "Fox & Friends: Season 5",
+          "en",
+          false,
+          true,
+          "",
+          true
+        ]
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3"
+  },
+  "expected": {
+    "spec_version": "2.27.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

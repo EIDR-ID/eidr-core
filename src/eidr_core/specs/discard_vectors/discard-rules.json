@@ -1,0 +1,3679 @@
+{
+ "about": "Test vectors for tickets 2 and 3. Each case: the submitted record, the context the Shim resolves from its parent, the candidates, and the expected kept / discarded candidates and the answer.",
+ "generated_by": "the EIDR de-duplication audit engine (BMR-Review), which applies the same rules",
+ "cases": [
+  {
+   "id": "family-different-family-no-alt-id",
+   "source": "synthetic",
+   "why": "Same child type, different Family ID, no Alt IDs: discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "family"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "family-conflicting-alt-ids-are-nothing-in-common",
+   "source": "synthetic",
+   "why": "Different families, IMDb ids that differ: discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "tt1000001",
+      "type": "IMDB",
+      "domain": "IMDB",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "tt1000002",
+       "type": "IMDB",
+       "domain": "IMDB",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "family"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "family-shared-identity-alt-id-keeps",
+   "source": "synthetic",
+   "why": "Different families but the same IMDb id (IsSameAs vs absent): kept.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "tt1000001",
+      "type": "IMDB",
+      "domain": "IMDB",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "TT1000001 ",
+       "type": "IMDB",
+       "domain": "imdb",
+       "relation": ""
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "family-non-identity-relation-is-not-shared",
+   "source": "synthetic",
+   "why": "Same IMDb value but IsDerivedFrom on one side: not shared, discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "tt1000001",
+      "type": "IMDB",
+      "domain": "IMDB",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "tt1000001",
+       "type": "IMDB",
+       "domain": "IMDB",
+       "relation": "IsDerivedFrom"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "family"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "family-same-family-other-season-kept",
+   "source": "synthetic",
+   "why": "Same family (Series), different Season: kept by the family rule (and the episode-number rule needs the same parent).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "Episode 12",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0003-M",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "13",
+     "titles": [
+      {
+       "text": "Episode 13",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "family-basic-records-untouched",
+   "source": "synthetic",
+   "why": "Basic records: the family rule does not apply.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "distribution_number": null,
+    "titles": [
+     {
+      "text": "Stolen",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": null,
+    "series_titles": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Stolen",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "family-cross-type-untouched",
+   "source": "synthetic",
+   "why": "Different creation types: the family rule does not apply.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "1",
+    "titles": [
+     {
+      "text": "Pilot",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Pilot",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "family-missing-family-same-parent-kept",
+   "source": "synthetic",
+   "why": "Family ID missing (processing error): the same Parent ID is a common family.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": null,
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": null,
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "family-missing-family-other-parent-discarded",
+   "source": "synthetic",
+   "why": "Family ID missing and the parents differ: no common family, discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": null,
+    "distribution_number": "12",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": null,
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "family"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-episode-word-titles",
+   "source": "synthetic",
+   "why": "'Episode 683' vs 'Episode 684': both generic, numbers differ -> discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-series-season-episode-title",
+   "source": "synthetic",
+   "why": "'Fox & Friends - 05 - 683' is generic for season 5 / episode 683; the candidate's title is system-generated.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Fox & Friends - 05 - 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Fox & Friends: Season 5: Episode 684",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-markers",
+   "source": "synthetic",
+   "why": "'Fox & Friends S05E683' and 'FOX & FRIENDS 5x684' are generic.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Fox & Friends S05E683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "FOX & FRIENDS 5x684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-season-episode-words",
+   "source": "synthetic",
+   "why": "'Season 5 Episode 683' (Season word, Season Number, Episode word, the record's number) is generic under a season-5 parent; numbers differ -> discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Season 5 Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Season 5 Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-other-languages",
+   "source": "synthetic",
+   "why": "'Épisode 066' (number 66) and 'Folge 67' (67): generic in French and German.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "066",
+    "titles": [
+     {
+      "text": "Épisode 066",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "67",
+     "titles": [
+      {
+       "text": "Folge 67",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-one-real-title",
+   "source": "synthetic",
+   "why": "A real title on ONE side only, numbers differ: discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-real-titles-both-sides-kept",
+   "source": "synthetic",
+   "why": "Real titles on both sides: not discarded; titles decide.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "The Small Night",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-same-number-kept",
+   "source": "synthetic",
+   "why": "Same number after dropping leading zeros (683 vs 0683): kept.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "0683",
+     "titles": [
+      {
+       "text": "Episode 0683",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-number-case-ignored",
+   "source": "synthetic",
+   "why": "'12A' vs '12a' are the same number: kept.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "12A",
+    "titles": [
+     {
+      "text": "Episode 12A",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "12a",
+     "titles": [
+      {
+       "text": "Episode 12a",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-wrong-season-is-not-generic",
+   "source": "synthetic",
+   "why": "'Fox & Friends - 04 - 683' names season 4 under a season-5 parent: a real title.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Fox & Friends - 04 - 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "The Small Night",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-title-with-more-words-is-real",
+   "source": "synthetic",
+   "why": "'Episode 66: The Return' says more than the number: a real title.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "66",
+    "titles": [
+     {
+      "text": "Episode 66: The Return",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "67",
+     "titles": [
+      {
+       "text": "Episode 67: The End",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-different-parent-not-applied",
+   "source": "synthetic",
+   "why": "Same family, different Season: the episode-number rule needs the same Parent ID.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0003-M",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-no-number-on-one-side",
+   "source": "synthetic",
+   "why": "The episode-number rule needs a Distribution Number on both records.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-alternate-titles-count",
+   "source": "synthetic",
+   "why": "A real ALTERNATE title counts as a real title on that record.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     },
+     {
+      "text": "The Big Day",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      },
+      {
+       "text": "The Small Night",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "list-all-discarded-is-no-match",
+   "source": "synthetic",
+   "why": "Every candidate discarded: the answer is No Match.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E2-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "683",
+     "titles": [
+      {
+       "text": "Episode 683",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E3-0",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "685",
+     "titles": [
+      {
+       "text": "Fox & Friends: Season 5: Episode 685",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number",
+     "10.5240/D15C-0000-0000-0000-00E2-1": "family",
+     "10.5240/D15C-0000-0000-0000-00E3-0": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "list-one-left-is-single-match",
+   "source": "synthetic",
+   "why": "Two of three discarded: act on the one left.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E2-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "683",
+     "titles": [
+      {
+       "text": "The Big Day",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E3-0",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0002-O",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A2-H",
+     "distribution_number": "683",
+     "titles": [
+      {
+       "text": "Episode 683",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E2-1"
+    ],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number",
+     "10.5240/D15C-0000-0000-0000-00E3-0": "family"
+    },
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-shared-identity-alt-id-keeps",
+   "source": "synthetic",
+   "why": "A shared identity Alt ID overrides the episode-number rule: 'Episode 683' and 'Episode 684' under one parent with the same IMDb ID are kept (a true duplicate with a mistyped number looks exactly like this).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "tt1000001",
+      "type": "IMDB",
+      "domain": "IMDB",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "tt1000001",
+       "type": "IMDB",
+       "domain": "IMDB",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "episode-number-conflicting-alt-id-does-not-keep",
+   "source": "synthetic",
+   "why": "Two different IMDb IDs are nothing in common: the episode-number rule still discards.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "Episode 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "tt1000001",
+      "type": "IMDB",
+      "domain": "IMDB",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "Episode 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "tt1000002",
+       "type": "IMDB",
+       "domain": "IMDB",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1795320602990055110",
+   "source": "audit data",
+   "why": "Audit transaction 1795320602990055110; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D75E-480D-88CF-D7E1-9880-J",
+    "family_id": "10.5240/DFFB-8CEE-A689-7772-6ADD-J",
+    "distribution_number": "10",
+    "titles": [
+     {
+      "text": "Episode 10",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI702138JSLH",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 2,
+    "series_titles": [
+     "Live From New Birth with Dr. Jamal Bryant"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/1B8D-4F6B-12A5-C872-DB9A-S",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/DA08-0419-B503-5E78-F59D-T",
+     "family_id": "10.5240/DFFB-8CEE-A689-7772-6ADD-J",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI199816JSLH",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/B6F7-213C-357A-7A1E-803F-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/872D-62EE-ABD4-7D0A-2221-U",
+     "family_id": "10.5240/4F3E-9B01-6051-0CCC-B9CD-1",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "0000-0000-FBA2-0008-I-0000-0000-K",
+       "type": "ISAN",
+       "domain": "",
+       "relation": null
+      },
+      {
+       "value": "S0616393010",
+       "type": "Proprietary",
+       "domain": "spe.sony.com/MPM",
+       "relation": null
+      },
+      {
+       "value": "8856",
+       "type": "Proprietary",
+       "domain": "spe.sony.com/ProductID",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/0728-7653-830F-2EF8-6ED5-I",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/5C82-6BDB-8771-6008-C9EF-E",
+     "family_id": "10.5240/2CF6-50C1-BE41-050F-D7A9-M",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI701978NZXX",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/0F50-1F74-DEA3-8BC8-1D24-L",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D940-99C7-2B53-9C50-FBFC-1",
+     "family_id": "10.5240/2A14-1D67-8BFA-5142-D79A-O",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI483214GGXC",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/14CC-A545-42E4-52C5-833B-2",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/7D00-A0A1-4BEC-FE24-5EF9-0",
+     "family_id": "10.5240/06E9-B63B-848D-C538-C48C-E",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI452445YNMQ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/1558-DC0E-BEDB-3317-B024-L",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/B24D-9D69-2424-F64F-1C2F-C",
+     "family_id": "10.5240/0253-3729-3B6B-F6EE-E537-S",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI261028LUSJ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/403D-F169-0144-E353-06C1-D",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/61C6-6B57-3B50-A912-C5C5-J",
+     "family_id": "10.5240/35C5-8609-CB4E-B512-CE98-X",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI702081OCWZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/5CAA-BE34-1688-36E3-0433-6",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/E8F4-669B-AE1D-7B29-5A42-J",
+     "family_id": "10.5240/6213-762D-92D2-966D-3FD4-R",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI230289DPIE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/6B98-2795-0682-F83D-7E68-V",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/2587-516C-F048-3334-1FC5-T",
+     "family_id": "10.5240/7DB5-D369-7A78-6633-62F1-Q",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI230157FSBE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/7500-C91C-E05B-63E6-B587-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/124B-ECD3-D0D2-5E7F-6992-K",
+     "family_id": "10.5240/35C5-8609-CB4E-B512-CE98-X",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI192684OCWZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/7972-0915-3D5D-7AC8-96D4-X",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/AED8-5017-FF08-BA64-B249-6",
+     "family_id": "10.5240/C526-C72E-E63A-A12F-9139-A",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI456427SGQK",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/CEBD-6E67-05EE-1C66-C8D6-6",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/15D1-5B64-9920-B011-60CD-8",
+     "family_id": "10.5240/2CF6-50C1-BE41-050F-D7A9-M",
+     "distribution_number": "10",
+     "titles": [
+      {
+       "text": "Episode 10",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI188902NZXX",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/1B8D-4F6B-12A5-C872-DB9A-S"
+    ],
+    "discarded": {
+     "10.5240/B6F7-213C-357A-7A1E-803F-1": "family",
+     "10.5240/0728-7653-830F-2EF8-6ED5-I": "family",
+     "10.5240/0F50-1F74-DEA3-8BC8-1D24-L": "family",
+     "10.5240/14CC-A545-42E4-52C5-833B-2": "family",
+     "10.5240/1558-DC0E-BEDB-3317-B024-L": "family",
+     "10.5240/403D-F169-0144-E353-06C1-D": "family",
+     "10.5240/5CAA-BE34-1688-36E3-0433-6": "family",
+     "10.5240/6B98-2795-0682-F83D-7E68-V": "family",
+     "10.5240/7500-C91C-E05B-63E6-B587-1": "family",
+     "10.5240/7972-0915-3D5D-7AC8-96D4-X": "family",
+     "10.5240/CEBD-6E67-05EE-1C66-C8D6-6": "family"
+    },
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "audit-1794789933609017546",
+   "source": "audit data",
+   "why": "Audit transaction 1794789933609017546; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/3268-0460-90D2-1ED8-D96E-T",
+    "family_id": "10.5240/6213-762D-92D2-966D-3FD4-R",
+    "distribution_number": "62",
+    "titles": [
+     {
+      "text": "Episode 62",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI850033DPIE",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 2,
+    "series_titles": [
+     "The Believer's Walk of Faith"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/893A-0993-B145-B875-1162-O",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/3268-0460-90D2-1ED8-D96E-T",
+     "family_id": "10.5240/6213-762D-92D2-966D-3FD4-R",
+     "distribution_number": "63",
+     "titles": [
+      {
+       "text": "Episode 63",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI850069DPIE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/8167-2B20-5260-7DE4-F9A4-V",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/15D1-5B64-9920-B011-60CD-8",
+     "family_id": "10.5240/2CF6-50C1-BE41-050F-D7A9-M",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI237589NZXX",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/945A-EDF5-D593-2E48-D038-L",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/0543-2712-E6F3-DB9E-A88B-4",
+     "family_id": "10.5240/A9E3-C16E-161A-4F7E-2C74-D",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI236649UWNA",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/B4AB-3A4C-CCD3-0FCA-A4B9-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/124B-ECD3-D0D2-5E7F-6992-K",
+     "family_id": "10.5240/35C5-8609-CB4E-B512-CE98-X",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI237655OCWZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/D4F1-837D-EB5D-EB6D-98E2-S",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D940-99C7-2B53-9C50-FBFC-1",
+     "family_id": "10.5240/2A14-1D67-8BFA-5142-D79A-O",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI486665GGXC",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/DD83-43C3-31D3-BD35-FAD0-E",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/DA08-0419-B503-5E78-F59D-T",
+     "family_id": "10.5240/DFFB-8CEE-A689-7772-6ADD-J",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI261904JSLH",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/E7BF-86B2-E5B2-05A6-1999-Z",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/E484-ED0C-CA3D-446E-22E4-4",
+     "family_id": "10.5240/A9E3-C16E-161A-4F7E-2C74-D",
+     "distribution_number": "62",
+     "titles": [
+      {
+       "text": "Episode 62",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI474066UWNA",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/893A-0993-B145-B875-1162-O": "episode number",
+     "10.5240/8167-2B20-5260-7DE4-F9A4-V": "family",
+     "10.5240/945A-EDF5-D593-2E48-D038-L": "family",
+     "10.5240/B4AB-3A4C-CCD3-0FCA-A4B9-1": "family",
+     "10.5240/D4F1-837D-EB5D-EB6D-98E2-S": "family",
+     "10.5240/DD83-43C3-31D3-BD35-FAD0-E": "family",
+     "10.5240/E7BF-86B2-E5B2-05A6-1999-Z": "family"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794868790132030932",
+   "source": "audit data",
+   "why": "Audit transaction 1794868790132030932; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/3488-C95E-3555-4D13-0CDC-4",
+    "family_id": "10.5240/9C73-5F57-A095-3B26-6245-R",
+    "distribution_number": "5",
+    "titles": [
+     {
+      "text": "Extreme Deserts",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "304495",
+      "type": "disney.com/ProductID",
+      "domain": "disney.com/ProductID",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 3,
+    "series_titles": [
+     "Primal Survivor",
+     "部落求生攻略",
+     "Tribe Survival Strategy"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/A2D5-9197-5EB5-56A7-ECF6-H",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/3488-C95E-3555-4D13-0CDC-4",
+     "family_id": "10.5240/9C73-5F57-A095-3B26-6245-R",
+     "distribution_number": "4",
+     "titles": [
+      {
+       "text": "Extreme Mountains",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "304494",
+       "type": "Proprietary",
+       "domain": "disney.com/ProductID",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/B323-2E05-130D-BD0B-0944-0",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/1231-86FF-BE2E-C5A8-21E8-4",
+     "family_id": "10.5240/8CE7-563D-EE22-E627-7DA7-J",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Extreme Connect Four",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "2/4912/0073",
+       "type": "Proprietary",
+       "domain": "itv.com",
+       "relation": "Deprecated"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/A2D5-9197-5EB5-56A7-ECF6-H"
+    ],
+    "discarded": {
+     "10.5240/B323-2E05-130D-BD0B-0944-0": "family"
+    },
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "audit-1795049130024023916",
+   "source": "audit data",
+   "why": "Audit transaction 1795049130024023916; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/61C6-6B57-3B50-A912-C5C5-J",
+    "family_id": "10.5240/35C5-8609-CB4E-B512-CE98-X",
+    "distribution_number": "28",
+    "titles": [
+     {
+      "text": "Episode 28",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI702065OCWZ",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 2,
+    "series_titles": [
+     "Trinity United Church of Christ"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/E0FA-4FB2-D879-EC6F-57CB-B",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/124B-ECD3-D0D2-5E7F-6992-K",
+     "family_id": "10.5240/35C5-8609-CB4E-B512-CE98-X",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI203280OCWZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/0DE9-49AC-0B1F-BDEA-D559-N",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A186-9B35-8B0B-D2F9-E59A-X",
+     "family_id": "10.5240/E98B-4BBF-D33F-C0B2-57F4-H",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI446000PSSV",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/15C4-E827-F2B6-DD27-F426-8",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/3268-0460-90D2-1ED8-D96E-T",
+     "family_id": "10.5240/6213-762D-92D2-966D-3FD4-R",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI850059DPIE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/3023-F5F5-EEE9-48D9-9153-Y",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/0543-2712-E6F3-DB9E-A88B-4",
+     "family_id": "10.5240/A9E3-C16E-161A-4F7E-2C74-D",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI225256UWNA",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/47AA-938C-977F-B112-E92D-0",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/DA08-0419-B503-5E78-F59D-T",
+     "family_id": "10.5240/DFFB-8CEE-A689-7772-6ADD-J",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI213297JSLH",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/48B3-E6CB-7627-02FA-7E27-I",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/AED8-5017-FF08-BA64-B249-6",
+     "family_id": "10.5240/C526-C72E-E63A-A12F-9139-A",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI479468SGQK",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/61C5-CDA8-7238-C85C-F4C8-X",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/E8F4-669B-AE1D-7B29-5A42-J",
+     "family_id": "10.5240/6213-762D-92D2-966D-3FD4-R",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI238854DPIE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/720B-7DF8-64A0-6BD9-87DA-V",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D940-99C7-2B53-9C50-FBFC-1",
+     "family_id": "10.5240/2A14-1D67-8BFA-5142-D79A-O",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI483184GGXC",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/81A9-357B-06DC-E5F7-2E50-5",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/2587-516C-F048-3334-1FC5-T",
+     "family_id": "10.5240/7DB5-D369-7A78-6633-62F1-Q",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI243481FSBE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/92DF-2C05-4B18-4F96-AC94-6",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/E484-ED0C-CA3D-446E-22E4-4",
+     "family_id": "10.5240/A9E3-C16E-161A-4F7E-2C74-D",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI474119UWNA",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/C1DF-95AC-F082-1D96-1460-H",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/15D1-5B64-9920-B011-60CD-8",
+     "family_id": "10.5240/2CF6-50C1-BE41-050F-D7A9-M",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI197074NZXX",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/F35B-FDF4-B10C-E7A3-8895-Y",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/4636-D642-7E6B-3711-2EBA-3",
+     "family_id": "10.5240/DD63-D53D-EFA8-529D-1C56-T",
+     "distribution_number": "28",
+     "titles": [
+      {
+       "text": "Episode 28",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI483149DWAT",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/E0FA-4FB2-D879-EC6F-57CB-B"
+    ],
+    "discarded": {
+     "10.5240/0DE9-49AC-0B1F-BDEA-D559-N": "family",
+     "10.5240/15C4-E827-F2B6-DD27-F426-8": "family",
+     "10.5240/3023-F5F5-EEE9-48D9-9153-Y": "family",
+     "10.5240/47AA-938C-977F-B112-E92D-0": "family",
+     "10.5240/48B3-E6CB-7627-02FA-7E27-I": "family",
+     "10.5240/61C5-CDA8-7238-C85C-F4C8-X": "family",
+     "10.5240/720B-7DF8-64A0-6BD9-87DA-V": "family",
+     "10.5240/81A9-357B-06DC-E5F7-2E50-5": "family",
+     "10.5240/92DF-2C05-4B18-4F96-AC94-6": "family",
+     "10.5240/C1DF-95AC-F082-1D96-1460-H": "family",
+     "10.5240/F35B-FDF4-B10C-E7A3-8895-Y": "family"
+    },
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "audit-1794874525286031920",
+   "source": "audit data",
+   "why": "Audit transaction 1794874525286031920; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/51DD-FF16-F8F9-AC11-2A05-F",
+    "family_id": "10.5240/197F-A17A-1F15-301C-8D73-5",
+    "distribution_number": "451",
+    "titles": [
+     {
+      "text": "America's Newsroom - 05 - 451",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI01610335LJWO",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "America's Newsroom"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/A4E7-B2D5-ABD9-DB05-13A0-A",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/51DD-FF16-F8F9-AC11-2A05-F",
+     "family_id": "10.5240/197F-A17A-1F15-301C-8D73-5",
+     "distribution_number": "452",
+     "titles": [
+      {
+       "text": "America's Newsroom - 05 - 452",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01610260LJWO",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/A4E7-B2D5-ABD9-DB05-13A0-A": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794819689820022141",
+   "source": "audit data",
+   "why": "Audit transaction 1794819689820022141; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/C24E-A4E2-64B8-FF57-DB13-Y",
+    "family_id": "10.5240/3129-065C-6690-B7A7-66EA-Q",
+    "distribution_number": "44",
+    "titles": [
+     {
+      "text": "Sportstalk: Season 2026: Episode 44",
+      "system_generated": true
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 2026,
+    "series_titles": [
+     "Sportstalk"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/910E-6754-2C84-31F5-2D64-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/C24E-A4E2-64B8-FF57-DB13-Y",
+     "family_id": "10.5240/3129-065C-6690-B7A7-66EA-Q",
+     "distribution_number": "42",
+     "titles": [
+      {
+       "text": "Sportstalk: Season 2026: Episode 42",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/AB72-FD41-C448-C778-EE2B-R",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/C24E-A4E2-64B8-FF57-DB13-Y",
+     "family_id": "10.5240/3129-065C-6690-B7A7-66EA-Q",
+     "distribution_number": "43",
+     "titles": [
+      {
+       "text": "Sportstalk: Season 2026: Episode 43",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/910E-6754-2C84-31F5-2D64-3": "episode number",
+     "10.5240/AB72-FD41-C448-C778-EE2B-R": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794873630550031485",
+   "source": "audit data",
+   "why": "Audit transaction 1794873630550031485; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/51DD-FF16-F8F9-AC11-2A05-F",
+    "family_id": "10.5240/197F-A17A-1F15-301C-8D73-5",
+    "distribution_number": "450",
+    "titles": [
+     {
+      "text": "America's Newsroom - 05 - 450",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI01610315LJWO",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "America's Newsroom"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/AF20-75D4-6DDF-F7D3-AC52-I",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/51DD-FF16-F8F9-AC11-2A05-F",
+     "family_id": "10.5240/197F-A17A-1F15-301C-8D73-5",
+     "distribution_number": "449",
+     "titles": [
+      {
+       "text": "America's Newsroom - 05 - 449",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01610299LJWO",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/AF20-75D4-6DDF-F7D3-AC52-I": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1795180737442102708",
+   "source": "audit data",
+   "why": "Audit transaction 1795180737442102708; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+    "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+    "distribution_number": "22",
+    "titles": [
+     {
+      "text": "Viaplay Vinter-minnen: Season 1: Episode 22",
+      "system_generated": true
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 1,
+    "series_titles": [
+     "Viaplay Vinter-minnen"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/0D16-0839-2459-656F-2E07-V",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "19",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 19",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/1EA7-3F3B-C4AA-E4C9-4FD8-5",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "21",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 21",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/35C6-0097-00A8-A063-36A2-8",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "2",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 2",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/3B5D-506C-84DE-EE88-F827-1",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 5",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/3C6F-F6E0-112F-E5F9-DAE9-V",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "7",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 7",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/3FAD-AE63-203E-20E1-BF17-W",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "14",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 14",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/9490-062B-0BAD-AE6A-B9E8-R",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "11",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 11",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/9521-E7D2-947A-B04D-3E45-S",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "18",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 18",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/98CF-7E0E-9132-A2E8-9CA5-7",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "12",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 12",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/9F5E-100F-200C-A9CF-1B58-W",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "15",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 15",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/A404-3C67-3F8D-9324-BBD0-P",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "6",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 6",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/A589-E31D-FA71-D2F0-F07D-E",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/65F0-DC35-E90F-181D-50FA-T",
+     "family_id": "10.5240/3BD5-4B69-6B43-0248-4904-G",
+     "distribution_number": "20",
+     "titles": [
+      {
+       "text": "Viaplay Vinter-minnen: Season 1: Episode 20",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/0D16-0839-2459-656F-2E07-V": "episode number",
+     "10.5240/1EA7-3F3B-C4AA-E4C9-4FD8-5": "episode number",
+     "10.5240/35C6-0097-00A8-A063-36A2-8": "episode number",
+     "10.5240/3B5D-506C-84DE-EE88-F827-1": "episode number",
+     "10.5240/3C6F-F6E0-112F-E5F9-DAE9-V": "episode number",
+     "10.5240/3FAD-AE63-203E-20E1-BF17-W": "episode number",
+     "10.5240/9490-062B-0BAD-AE6A-B9E8-R": "episode number",
+     "10.5240/9521-E7D2-947A-B04D-3E45-S": "episode number",
+     "10.5240/98CF-7E0E-9132-A2E8-9CA5-7": "episode number",
+     "10.5240/9F5E-100F-200C-A9CF-1B58-W": "episode number",
+     "10.5240/A404-3C67-3F8D-9324-BBD0-P": "episode number",
+     "10.5240/A589-E31D-FA71-D2F0-F07D-E": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794995000179001138",
+   "source": "audit data",
+   "why": "Audit transaction 1794995000179001138; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/06C6-D19C-8C82-FF50-D447-Q",
+    "family_id": "10.5240/57D7-5815-E447-7441-08C5-T",
+    "distribution_number": "4",
+    "titles": [
+     {
+      "text": "Paradise Hotel s19: Deltakerpresentasjoner: Season 1: Episode 4",
+      "system_generated": true
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 1,
+    "series_titles": [
+     "Paradise Hotel s19: Deltakerpresentasjoner"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/1BF2-D670-BC09-45ED-E5B5-B",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/06C6-D19C-8C82-FF50-D447-Q",
+     "family_id": "10.5240/57D7-5815-E447-7441-08C5-T",
+     "distribution_number": "1",
+     "titles": [
+      {
+       "text": "Paradise Hotel s19: Deltakerpresentasjoner: Season 1: Episode 1",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/255B-6764-6D83-5F2F-C49A-O",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/06C6-D19C-8C82-FF50-D447-Q",
+     "family_id": "10.5240/57D7-5815-E447-7441-08C5-T",
+     "distribution_number": "3",
+     "titles": [
+      {
+       "text": "Paradise Hotel s19: Deltakerpresentasjoner: Season 1: Episode 3",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/4596-9CC6-5E3E-5FFA-8A3D-N",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/06C6-D19C-8C82-FF50-D447-Q",
+     "family_id": "10.5240/57D7-5815-E447-7441-08C5-T",
+     "distribution_number": "2",
+     "titles": [
+      {
+       "text": "Paradise Hotel s19: Deltakerpresentasjoner: Season 1: Episode 2",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/1BF2-D670-BC09-45ED-E5B5-B": "episode number",
+     "10.5240/255B-6764-6D83-5F2F-C49A-O": "episode number",
+     "10.5240/4596-9CC6-5E3E-5FFA-8A3D-N": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794873630176031482",
+   "source": "audit data",
+   "why": "Audit transaction 1794873630176031482; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/ACF5-D15E-E22D-9DB6-1673-E",
+    "family_id": "10.5240/15B8-B457-8D63-A4FA-B2BD-Y",
+    "distribution_number": "670",
+    "titles": [
+     {
+      "text": "Fox & Friends - 05 - 670",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI01610313HSSZ",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/59E5-F8CF-C37E-EED0-1C41-0",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/ACF5-D15E-E22D-9DB6-1673-E",
+     "family_id": "10.5240/15B8-B457-8D63-A4FA-B2BD-Y",
+     "distribution_number": "671",
+     "titles": [
+      {
+       "text": "Fox & Friends - 05 - 671",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01610331HSSZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/BF73-2F22-2C7A-6D4B-E999-Q",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/ACF5-D15E-E22D-9DB6-1673-E",
+     "family_id": "10.5240/15B8-B457-8D63-A4FA-B2BD-Y",
+     "distribution_number": "672",
+     "titles": [
+      {
+       "text": "Fox & Friends - 05 - 672",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01610255HSSZ",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/59E5-F8CF-C37E-EED0-1C41-0": "episode number",
+     "10.5240/BF73-2F22-2C7A-6D4B-E999-Q": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1795406965386010445",
+   "source": "audit data",
+   "why": "Audit transaction 1795406965386010445; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/50DC-3C6D-FB38-C82A-A569-W",
+    "family_id": "10.5240/F83F-B67F-DC38-ABC3-D2A9-M",
+    "distribution_number": "93",
+    "titles": [
+     {
+      "text": "Big Money in the Morning: 2026: Episode 93",
+      "system_generated": true
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI01529817ZBPE",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 1,
+    "series_titles": [
+     "Big Money in the Morning"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/8553-FF1E-BEDB-489C-5480-S",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/50DC-3C6D-FB38-C82A-A569-W",
+     "family_id": "10.5240/F83F-B67F-DC38-ABC3-D2A9-M",
+     "distribution_number": "91",
+     "titles": [
+      {
+       "text": "Big Money in the Morning: 2026: Episode 91",
+       "system_generated": true
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01529726ZBPE",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/8553-FF1E-BEDB-489C-5480-S": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794874525640031925",
+   "source": "audit data",
+   "why": "Audit transaction 1794874525640031925; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/BE79-BC46-9AB6-8B1B-C66C-S",
+    "family_id": "10.5240/2C7A-4FC3-CC1D-6AB1-D721-Z",
+    "distribution_number": "451",
+    "titles": [
+     {
+      "text": "America Reports - 05 - 451",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "EPI01610339OOAC",
+      "type": "fox.com/foxipedia",
+      "domain": "fox.com/foxipedia",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "America Reports"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/6F08-DF4D-A395-D84E-43B2-N",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/BE79-BC46-9AB6-8B1B-C66C-S",
+     "family_id": "10.5240/2C7A-4FC3-CC1D-6AB1-D721-Z",
+     "distribution_number": "452",
+     "titles": [
+      {
+       "text": "America Reports - 05 - 452",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "EPI01610265OOAC",
+       "type": "Proprietary",
+       "domain": "fox.com/foxipedia",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/6F08-DF4D-A395-D84E-43B2-N": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "audit-1794897274234038393",
+   "source": "audit data",
+   "why": "Audit transaction 1794897274234038393; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/C831-9BED-D945-CBB9-A391-G",
+    "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+    "distribution_number": "2",
+    "titles": [
+     {
+      "text": "Diners, Drive-Ins, And Dives: Sandwiches",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "4330065",
+      "type": "wbd.com/MPM",
+      "domain": "wbd.com/MPM",
+      "relation": "IsSameAs"
+     },
+     {
+      "value": "261972.002",
+      "type": "wbd.com/PROPID",
+      "domain": "wbd.com/PROPID",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 38,
+    "series_titles": [
+     "Guy's Grocery Games",
+     "Reto en el Súper",
+     "Challenge at the Supermarket",
+     "Ruokakaupparalli",
+     "Grocery store rally"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/393A-4485-BAC8-17C3-298E-O",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/DF6D-1AD7-B589-60EA-6D74-7",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Diners, Drive-Ins, And Dives: Sandwiches",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "748486",
+       "type": "Proprietary",
+       "domain": "disney.com/ProductID",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/393A-4485-BAC8-17C3-298E-O"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "audit-1794897246389038003",
+   "source": "audit data",
+   "why": "Audit transaction 1794897246389038003; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/222B-7D67-EC12-556B-D3F5-A",
+    "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+    "distribution_number": "18",
+    "titles": [
+     {
+      "text": "GGG Winning Teams",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "4255293",
+      "type": "wbd.com/MPM",
+      "domain": "wbd.com/MPM",
+      "relation": "IsSameAs"
+     },
+     {
+      "value": "184963.018",
+      "type": "wbd.com/PROPID",
+      "domain": "wbd.com/PROPID",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 20,
+    "series_titles": [
+     "Guy's Grocery Games",
+     "Reto en el Súper",
+     "Challenge at the Supermarket",
+     "Ruokakaupparalli",
+     "Grocery store rally"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/2050-5550-E799-6EEA-A2A5-H",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/222B-7D67-EC12-556B-D3F5-A",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "17",
+     "titles": [
+      {
+       "text": "GGG Winners and Their Dads",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255292",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "184963.017",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/2050-5550-E799-6EEA-A2A5-H"
+    ],
+    "discarded": {},
+    "answer": "single match"
+   }
+  },
+  {
+   "id": "audit-1794897224216037609",
+   "source": "audit data",
+   "why": "Audit transaction 1794897224216037609; reviewer decision: not reviewed ().",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/66D1-D8EA-707D-4401-BB21-2",
+    "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+    "distribution_number": "5",
+    "titles": [
+     {
+      "text": "All-Stars and A-Lister Dinners",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "4255099",
+      "type": "wbd.com/MPM",
+      "domain": "wbd.com/MPM",
+      "relation": "IsSameAs"
+     },
+     {
+      "value": "179114.005",
+      "type": "wbd.com/PROPID",
+      "domain": "wbd.com/PROPID",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "context": {
+    "season_number": 7,
+    "series_titles": [
+     "Guy's Grocery Games",
+     "Reto en el Súper",
+     "Challenge at the Supermarket",
+     "Ruokakaupparalli",
+     "Grocery store rally"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/6A76-51B1-CDAE-9CDD-B77B-X",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A1A1-8315-A0A8-341C-6B1B-K",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Music and Meatloaf",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255059",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "180420.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/4D3B-F710-724D-57B0-F1C7-W",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A55C-6EDF-CBB1-9500-B112-T",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "11",
+     "titles": [
+      {
+       "text": "Aisle and Error",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "8914315021604754112",
+       "type": "Proprietary",
+       "domain": "comcast.com",
+       "relation": null
+      },
+      {
+       "value": "See-TiVo",
+       "type": "Proprietary",
+       "domain": "tivo.com",
+       "relation": "Other"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/1C29-3CA0-CC13-DB20-85FA-P",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A55C-6EDF-CBB1-9500-B112-T",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "4",
+     "titles": [
+      {
+       "text": "Produce and Cons",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255036",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/8E40-8DE4-FB27-734E-EBC4-O",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/6BA8-3696-511C-D701-08E9-6",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Diners, Drive-Ins & Dives Tournament Part 4",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255056",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "178819.004",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/A3D0-9771-C3C6-63DF-713C-B",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/0BA5-CC50-00B9-33CA-B53B-3",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "An Offal Halloween",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255086",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "179303.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/1807-5E8D-615E-3301-3710-U",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/C812-8FD8-6341-4CAB-2E2D-F",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Battle America II: Cook or be Cooked",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255023",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "179760.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/234B-5C77-C0D4-31F4-EC8B-X",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/5898-A15B-E533-2616-87F8-6",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "2",
+     "titles": [
+      {
+       "text": "Rising Stars",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255095",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "179125.002",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/3252-ADA1-72E0-A9F5-5E66-T",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/8987-D7F4-3F32-49E3-0566-R",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "2",
+     "titles": [
+      {
+       "text": "Grandma and Grandpa",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255147",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "180424.002",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/E21D-1F83-03BA-4F76-4758-9",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/F830-6E1A-556C-D6B1-5A1D-5",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Marshmallow Madness",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255044",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "170497.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/D7B2-ECC4-B158-3193-BF5B-J",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A55C-6EDF-CBB1-9500-B112-T",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Moms Know Best",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255031",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "179115.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    },
+    {
+     "id": "10.5240/16FD-1224-16B9-7CB0-8F9E-5",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/A1A1-8315-A0A8-341C-6B1B-K",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Veterans Holiday Showdown",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "2143270",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": null
+      },
+      {
+       "value": "180503",
+       "type": "Proprietary",
+       "domain": "wbd.com/propid",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/63BE-16B5-19EF-2077-0E2C-G",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/5898-A15B-E533-2616-87F8-6",
+     "family_id": "10.5240/5EB1-CB6F-76C7-9F3B-C4F9-G",
+     "distribution_number": "5",
+     "titles": [
+      {
+       "text": "Cheesy Special",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4255138",
+       "type": "Proprietary",
+       "domain": "wbd.com/MPM",
+       "relation": "IsSameAs"
+      },
+      {
+       "value": "179125.005",
+       "type": "Proprietary",
+       "domain": "wbd.com/PROPID",
+       "relation": "IsSameAs"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/6A76-51B1-CDAE-9CDD-B77B-X",
+     "10.5240/4D3B-F710-724D-57B0-F1C7-W",
+     "10.5240/1C29-3CA0-CC13-DB20-85FA-P",
+     "10.5240/8E40-8DE4-FB27-734E-EBC4-O",
+     "10.5240/A3D0-9771-C3C6-63DF-713C-B",
+     "10.5240/1807-5E8D-615E-3301-3710-U",
+     "10.5240/234B-5C77-C0D4-31F4-EC8B-X",
+     "10.5240/3252-ADA1-72E0-A9F5-5E66-T",
+     "10.5240/E21D-1F83-03BA-4F76-4758-9",
+     "10.5240/D7B2-ECC4-B158-3193-BF5B-J",
+     "10.5240/16FD-1224-16B9-7CB0-8F9E-5",
+     "10.5240/63BE-16B5-19EF-2077-0E2C-G"
+    ],
+    "discarded": {},
+    "answer": "candidate list"
+   }
+  },
+  {
+   "id": "audit-1795216020955011382",
+   "source": "audit data",
+   "why": "Audit transaction 1795216020955011382; reviewer decision: nomatch (NO MATCH).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/612E-E030-831C-8EB2-14C6-G",
+    "family_id": "10.5240/D747-E84E-2F10-DB27-6DCA-B",
+    "distribution_number": null,
+    "titles": [
+     {
+      "text": "Dream in the Front, Party in the Back",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": [
+     {
+      "value": "228004.001",
+      "type": "wbd.com/propid",
+      "domain": "wbd.com/propid",
+      "relation": null
+     }
+    ]
+   },
+   "context": {
+    "season_number": 1,
+    "series_titles": [
+     "Barbie Dreamhouse Challenge"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FBFF-5B67-85B3-D9A2-4CE7-D",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/612E-E030-831C-8EB2-14C6-G",
+     "family_id": "10.5240/D747-E84E-2F10-DB27-6DCA-B",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Barbie: Out of the Box",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    },
+    {
+     "id": "10.5240/5765-BAEB-FCFF-BB9E-97C8-A",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/612E-E030-831C-8EB2-14C6-G",
+     "family_id": "10.5240/D747-E84E-2F10-DB27-6DCA-B",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "The Suite Life of Barbie and Ken",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4228822",
+       "type": "Proprietary",
+       "domain": "warnerbros.com/MPM",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/9988-DFD7-52E3-5605-08B2-M",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/612E-E030-831C-8EB2-14C6-G",
+     "family_id": "10.5240/D747-E84E-2F10-DB27-6DCA-B",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Barbie's Big Pink Carpet Finale",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4228824",
+       "type": "Proprietary",
+       "domain": "warnerbros.com/MPM",
+       "relation": null
+      }
+     ]
+    },
+    {
+     "id": "10.5240/FB22-54A9-C123-6A54-8DD4-M",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/612E-E030-831C-8EB2-14C6-G",
+     "family_id": "10.5240/D747-E84E-2F10-DB27-6DCA-B",
+     "distribution_number": null,
+     "titles": [
+      {
+       "text": "Barbie's First Floor Face-Off",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": [
+      {
+       "value": "4228821",
+       "type": "Proprietary",
+       "domain": "warnerbros.com/MPM",
+       "relation": null
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "kept": [
+     "10.5240/FBFF-5B67-85B3-D9A2-4CE7-D",
+     "10.5240/5765-BAEB-FCFF-BB9E-97C8-A",
+     "10.5240/9988-DFD7-52E3-5605-08B2-M",
+     "10.5240/FB22-54A9-C123-6A54-8DD4-M"
+    ],
+    "discarded": {},
+    "answer": "candidate list"
+   }
+  }
+ ]
+}

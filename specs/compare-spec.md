@@ -244,6 +244,38 @@ BMR-Review.
    `episode-title-date-one-sided-caps-at-review` was replaced and now compares
    its IMDb ID (`alt_id` null -> 1.0; still Review 79.0).
 
+9. **Candidates that are never presented (2.27.0, 2026-11-29).** No value
+   moved; corpus 60 -> 70, and one snapshot moved as declared
+   (`family-unknown-different-parents-rejects`: the candidate it used to
+   reject is now not presented, so the row reads No Match at 0.0). Two
+   discard rules (operator, 2026-11-28; reference BMR-Review
+   `eidr_dedup_score/discard.py`, also the API Shim's tickets):
+   (a) **family:** same child creation type, no common Family ID and no
+   common identity Alt ID -- the 2026-11-11 family rule, which used to reject
+   the candidate but still showed it; (b) **episode number:** same-parent
+   Episodes that both carry a Distribution Number, where at most one has a
+   REAL title (system-generated titles and titles that say nothing but the
+   record's own numbers are dropped; S-46b: a Series or Season title is not
+   a real title), and the numbers differ; otherwise the pair is scored on its
+   real titles only. A shared identity Alt ID overrides both (S-48): the
+   candidate is presented, and a family-rule pair is held at Review. Porting
+   requirements:
+   * A discarded candidate is never scored or shown.
+   * Rule (b) needs the parent Season's Sequence Number and every Series
+     title, once per submission.
+   * A discarded candidate never reaches the auto-match blockers: they see
+     only presented candidates (S-47).
+   * Discarding never raises the remaining candidate's verdict: a candidate
+     left alone keeps the verdict its own score gives (operator, 2026-11-29).
+
+   Both rules have language-neutral vectors, 43 cases, in
+   `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
+   Shim's test set). Each case gives the submitted record, the context
+   resolved from its parent (Season number, Series titles), the candidates,
+   and the expected kept and discarded candidates and answer. A port must
+   pass every case; BMR-Review's `tests/test_discard_vectors.py` runs them
+   through the reference.
+
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
 same day. Each is read from an OPTIONAL parameter, as

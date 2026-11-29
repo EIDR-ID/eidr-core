@@ -12,7 +12,8 @@ from eidr_core.altidtool_io import multi_form_domains
 
 
 def _raw():
-    return json.loads((files("eidr_core") / "specs" / "multi_form_kinds.json")
+    # Inside altidtool_io since 2026-11-29, so a vendored copy carries it.
+    return json.loads((files("eidr_core.altidtool_io") / "multi_form_kinds.json")
                       .read_text(encoding="utf-8"))
 
 
@@ -60,3 +61,13 @@ def test_trakt_tv_is_single_form():
 
 def test_named_types_are_never_in_the_set():
     assert not {"imdb", "isan", "eidr"} & multi_form_domains()
+
+
+def test_one_copy_and_it_is_inside_the_vendored_module():
+    """2026-11-29 (python-tools' ask 3a): the list moved from the package's
+    specs/ into altidtool_io, the directory the vendoring tool copies. A copy
+    left behind in specs/ would be a second list that could drift silently,
+    and the reader must use the one a vendored copy carries."""
+    from importlib.resources import files as _files
+    assert (_files("eidr_core.altidtool_io") / "multi_form_kinds.json").is_file()
+    assert not (_files("eidr_core") / "specs" / "multi_form_kinds.json").is_file()

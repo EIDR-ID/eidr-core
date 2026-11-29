@@ -319,15 +319,21 @@ def test_cli_exit_codes(tmp_path, source, capsys):
 # sync refused it and python-tools' pin froze at 0.34.1 with nobody noticing:
 # the refusal only appears when someone tries to move the pin. This runs the
 # real module through sync, so the next such edit fails HERE.
+#
+# 2026-11-29: the whole module directory is copied, not only __init__.py,
+# because multi_form_kinds.json now lives in it (python-tools' ask 3a). The
+# copy must answer multi_form_domains() with eidr-core's own list; until then
+# it raised, and python-tools kept a byte copy of the file.
 
 REAL_ALTIDTOOL = (Path(__file__).resolve().parent.parent
-                  / "src" / "eidr_core" / "altidtool_io" / "__init__.py")
+                  / "src" / "eidr_core" / "altidtool_io")
 
 
 def test_real_altidtool_io_vendors_and_works_without_eidr_core(tmp_path, source):
+    from eidr_core.altidtool_io import multi_form_domains
     pkg = source / "src" / "eidr_core"
-    (pkg / "altidtool_io").mkdir()
-    (pkg / "altidtool_io" / "__init__.py").write_bytes(REAL_ALTIDTOOL.read_bytes())
+    shutil.copytree(REAL_ALTIDTOOL, pkg / "altidtool_io",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "altidtool", cwd=source)
     m = _manifest(tmp_path, source, ["altidtool_io"])
@@ -344,16 +350,12 @@ def test_real_altidtool_io_vendors_and_works_without_eidr_core(tmp_path, source)
         # gains it with its next pin move, so the vendored copy must carry it.
         "gone = format_removal('10.5240/7791-8534-2C23-9030-8610-5', 'IMDB')\n"
         "assert parse_edit_line(gone).alt_type == 'IMDB'\n"
-        "try:\n"
-        "    multi_form_domains()\n"
-        "except RuntimeError as e:\n"
-        "    assert 'vendored copy' in str(e)\n"
-        "else:\n"
-        "    raise AssertionError('a vendored copy has no package data')\n"
-        "print('ok')\n")
+        "print(sorted(multi_form_domains()))\n")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "ok"
+    assert r.stdout.strip() == str(sorted(multi_form_domains()))
+    assert "altidtool_io/multi_form_kinds.json" in json.loads(
+        (m.target_dir / MANIFEST_FILE).read_text(encoding="utf-8"))["files"]
 
 
 
@@ -414,8 +416,9 @@ def test_real_bmr_map_closure_vendors_and_works_without_eidr_core(tmp_path, sour
 # eidr_core.merge must stay stdlib-only and closed over modules that vendor.
 # That is why rule 18 imports C5's identity helpers from altidtool_io (they
 # moved there for this) and never altid_audit, whose db_schemas dependency
-# names its own package. The copy has no package data, so the multi-form
-# list is passed in, as MergeOptions documents.
+# names its own package. Since 2026-11-29 the multi-form list ships inside
+# altidtool_io, so the copy also merges with MergeOptions() left at its
+# default (None reads the list); before, that raised in a vendored copy.
 
 _MERGE_CLOSURE = ["merge", "bmr_map", "bmr_io", "inheritance", "ids", "ordering", "mddf_json",
                   "altidtool_io", "normalize", "codes"]
@@ -447,6 +450,7 @@ def test_real_merge_closure_vendors_and_works_without_eidr_core(tmp_path, source
         "assert [c.field for c in rep.changes] == ['country_of_origin', "
         "'alt_id:proprietary|themoviedb.org'], rep.changes\n"
         "assert '<CountryOfOrigin>FR</CountryOfOrigin>' in rep.merged_xml\n"
+        "assert merge(cur, sup, MergeOptions()).merged_xml == rep.merged_xml\n"
         "print('ok')\n")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

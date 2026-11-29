@@ -284,8 +284,9 @@ def multi_form_domains() -> frozenset[str]:
     Rule 6 withholds a second ``IsSameAs`` value of one Kind as a conflict.
     A handful of Kinds are multi-valued BY REGISTRY PRACTICE -- most records
     carrying them already hold several identity values -- and rule 6 must not
-    fire there. The set is DECLARED in ``specs/multi_form_kinds.json`` with
-    the measurement that justifies each entry, because it cannot be derived:
+    fire there. The set is DECLARED in ``multi_form_kinds.json``, beside this
+    module, with the measurement that justifies each entry, because it cannot
+    be derived:
     v1.3 derived it from ``uri_mapping.json`` entry counts and that was wrong
     on both counts measured 2026-09-26 (duplicate entries are alternate URL
     templates of one form; ``trakt.tv`` numeric and ``trakt.tv/movies`` slug
@@ -309,18 +310,25 @@ def multi_form_domains() -> frozenset[str]:
     import json
     from importlib.resources import files
 
-    # The data is found through this module's PARENT package, never by its
-    # literal name: a literal name made the vendoring tool refuse the whole
-    # module (its residual-reference rule), which froze python-tools' vendored
-    # copy at 0.34.1 from 0.39.0 on (dictionary audit, 2026-10-02). A vendored
-    # copy carries no package data, so there this function says so plainly;
-    # format_line / parse_line / write_lines work in a vendored copy as before.
-    data = files(__name__.rpartition(".")[0]) / "specs" / "multi_form_kinds.json"
+    # The file lives INSIDE this package and is found through ``__name__``,
+    # never a literal package name. Both halves are for vendoring: the tool
+    # copies a module's own directory, package data included, and refuses a
+    # module whose text still names its own package (the residual-reference
+    # rule; a literal name froze python-tools' copy at 0.34.1 from 0.39.0 on,
+    # dictionary audit 2026-10-02). Until 2026-11-29 the file sat in the
+    # package's top-level specs/, outside every vendored module, so a copy
+    # could not call this and python-tools kept a byte copy of the list
+    # (its handoff of 2026-11-28, ask 3a). Now a copy synced from a commit
+    # that carries the file reads the same list as eidr-core itself.
+    data = files(__name__) / "multi_form_kinds.json"
     if not data.is_file():
+        # Reached only by a broken install, or a vendored copy with a file
+        # deleted (which the vendoring tool's check reports as drift). Name
+        # the file and the remedy rather than a bare FileNotFoundError.
         raise RuntimeError(
-            "multi_form_domains() reads the declared list from eidr-core's package "
-            "data (specs/multi_form_kinds.json); a vendored copy does not carry it, "
-            "so call it where eidr-core itself is installed")
+            "multi_form_domains() reads multi_form_kinds.json beside the "
+            "altidtool_io module, and it is missing; reinstall eidr-core, or "
+            "re-sync the vendored copy")
     raw = json.loads(data.read_text(encoding="utf-8"))
     return frozenset(str(e["domain"]).strip().lower() for e in raw["domains"])
 
@@ -376,7 +384,8 @@ _EMISSION_FIELDS = ("EIDR ID", "Alt ID Type", "Alt ID Value", "Alt ID Domain",
 # ``alternateIDRelationType``), spelled exactly as the XSD enumerates them:
 # the registry compares case-sensitively, so ``isSameAs`` is refused. Kept as
 # a literal, not read from the bundled XSD, because this module must vendor
-# (python-tools carries it) and a vendored copy has no package data;
+# on its own (python-tools carries it) and the XSDs are mddf_json's package
+# data, outside altidtool_io's closure;
 # tests/test_altidtool_io.py asserts it equals the enumeration merge reads,
 # so a schema update that changes the list fails the suite here.
 ALT_ID_RELATIONS: frozenset[str] = frozenset({

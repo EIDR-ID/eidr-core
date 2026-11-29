@@ -1020,7 +1020,7 @@ Scan of 2026-11-28; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `1525183`)
 <!-- /dict-usedby -->
 
-**Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/specs/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
+**Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
 
 ### `format_line`
 
@@ -1058,9 +1058,9 @@ No parameters.
 **Returns** `frozenset[str]` -- Lowercased, whitespace-stripped Proprietary domains exempt from rule 6. At 0.43.0: `decellc.com`, `mediafilm.ca`, `pbs.org`. Named types never appear.
 <!-- /dict -->
 
-**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. It reads the package data file on every call (no cache) and raises if the file is missing or malformed (FileNotFoundError, json.JSONDecodeError, KeyError). An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
+**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. It reads the package data file on every call (no cache); a missing file raises RuntimeError naming it, a malformed one json.JSONDecodeError or KeyError. An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
 
-**Notes.** Call it once per run and keep the result, rather than once per row. Never copy the list into a consumer. It reads the JSON through the parent package (since 0.45.1), so a vendored copy finds the file the sync copies beside it.
+**Notes.** Call it once per run and keep the result, rather than once per row. Never copy the list into a consumer. The file sits inside the `altidtool_io` package and is found through the module's own name (moved from `specs/` on 2026-11-29), so a vendored copy synced from a commit that carries it answers with the same list; a copy synced from an older pin cannot call it.
 
 ### `parse_edit_line`
 
@@ -9303,7 +9303,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 * Auditing Alt IDs against OTHER records (an Alt ID held elsewhere, alias chains): that needs the mirror, which is `altid_audit`'s. Rule 18 judges the record against itself and the supplied record.
 * Reading a sheet row: `bmr_map.record_from_row` (B5) builds the supplied record; pass the record (a Mapping) or its XML.
 * Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rule 15 and the date rules 4 to 6 skip a child whose own value is absent instead of guessing, and the title swap sees no inherited OriginalLanguage.
-* Vendored copies: pass `MergeOptions(multi_form_domains=...)`; `altidtool_io.multi_form_domains()` reads package data a vendored copy lacks, and is called only when a Proprietary identity value needs it.
+* Vendored copies: synced from a commit where `multi_form_kinds.json` lives in `altidtool_io` (2026-11-29 on), the default `multi_form_domains=None` works as in an install; a copy from an older pin must pass `MergeOptions(multi_form_domains=...)`. The list is read only when a Proprietary identity value needs it.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
@@ -9517,7 +9517,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.20.0 on 2026-10-13 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
 | `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 44 fixtures at compare-spec 2.20.0 (three carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2 (2026-08-30) | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
-| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.5 (2026-10-02) | `src/eidr_core/specs/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
+| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.5 (2026-10-02) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.0 (2026-11-28) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |

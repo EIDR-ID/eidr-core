@@ -289,3 +289,7 @@ where = ["src"]
 # word_alias.csv ships with the normalize package (aliases.py loads it
 # relative to its own file; degrades gracefully if absent).
 "eidr_core.normalize" = ["data/*.csv"]
+# The rule-6 exemption list ships INSIDE altidtool_io (moved from specs/ on
+# 2026-11-29), because the vendoring tool copies a module's own directory and
+# nothing outside it: a vendored altidtool_io can then read the list itself.
+"eidr_core.altidtool_io" = ["multi_form_kinds.json"]

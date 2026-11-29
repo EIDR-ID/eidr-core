@@ -126,7 +126,7 @@ consumer a wrong answer.
    Kinds listed by `eidr_core.altidtool_io.multi_form_domains()`** (v1.4,
    2026-09-26; ruled entries v1.5, 2026-10-02). A Kind is `(type, domain AS THE REGISTRY STORES IT)`:
    `trakt.tv`, `trakt.tv/movies` and `trakt.tv/shows` are three Kinds.
-   The exempt list is DECLARED in `src/eidr_core/specs/multi_form_kinds.json`,
+   The exempt list is DECLARED in `src/eidr_core/altidtool_io/multi_form_kinds.json`,
    each entry with its measurement: a Kind is listed when at least half the
    registry records carrying it already hold more than one identity value of
    it, so the registry's own practice says it is multi-valued (2026-09-26:

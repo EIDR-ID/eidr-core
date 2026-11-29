@@ -14,9 +14,11 @@ to settle a reading the spec leaves open.
 record and hands over its XML. Stdlib only (``xml.etree`` through the modules
 it builds on), so it vendors: the closure is ``["merge", "bmr_map",
 "bmr_io", "inheritance", "ids", "ordering", "mddf_json", "altidtool_io",
-"normalize", "codes"]`` (tests/test_vendor.py syncs exactly that). A
-vendored copy cannot read ``altidtool_io.multi_form_domains()`` (package
-data), so a vendoring caller passes ``MergeOptions.multi_form_domains``.
+"normalize", "codes"]`` (tests/test_vendor.py syncs exactly that). Since
+2026-11-29 the rule-6 exemption list ships inside ``altidtool_io``, so a
+vendored copy reads ``altidtool_io.multi_form_domains()`` like an install
+does; ``MergeOptions.multi_form_domains`` remains for a caller that wants
+to pass its own set (or vendors from a pin older than the move).
 
 **How.** Both sides are read into the standard record shape
 (``bmr_map.record_from_xml``), the rules edit a copy of the current record's
@@ -210,7 +212,8 @@ class MergeOptions:
     18 alone (BMRtoAltID's standard mode; no pre-process either, so nothing
     but Alt IDs can change) and wins over ``replace``. ``multi_form_domains`` is rule 18.5's
     exempt Kinds; None reads ``altidtool_io.multi_form_domains()``, which a
-    vendored copy cannot do, so a vendoring caller passes the set.
+    vendored copy can do since 2026-11-29 (the list moved into
+    ``altidtool_io``); a copy synced from an older pin must pass the set.
     """
 
     replace: bool = False

@@ -458,8 +458,8 @@ def test_record_from_xml_reads_one_block_and_edit_details():
     assert set(rec) == {"FullMetadata"}
     ei = rec["FullMetadata"]["ExtraObjectMetadata"]["EditInfo"]
     assert ei == {"Parent": "p", "EditClass": ["a"],
-                  "Details": [{"Details": "one", "Domain": "d1"},
-                              {"Details": "two", "Domain": "d2"}]}
+                  "Details": [{"Details": "one", "_domain": "d1"},
+                              {"Details": "two", "_domain": "d2"}]}
 
 
 def test_record_from_xml_refuses_xml_without_a_block():
@@ -617,7 +617,7 @@ def test_xml_details_and_titles_without_text_are_not_read():
                       '<AlternateResourceName lang="de" titleClass="FKA"/>')
     full = M.record_from_xml(xml)["FullMetadata"]
     assert full["ExtraObjectMetadata"]["EpisodeInfo"]["Details"] == [
-        {"Details": "Kept", "Domain": "z.org"}]
+        {"Details": "Kept", "_domain": "z.org"}]
     base = full["BaseObjectData"]
     assert "Description" not in base
     assert all(t.get("Title") for t in base.get("AlternateResourceName", []))
@@ -717,6 +717,32 @@ def test_record_to_xml_round_trips_every_creation_type(template, referent, ctype
     x = M.record_to_xml(xml_r)
     assert M.record_from_xml(x) == xml_r
     assert M.record_to_xml(M.record_from_xml(x)) == x
+
+
+@pytest.mark.parametrize("template,referent", [("edit", "Movie"), ("manifestation", "Movie")])
+def test_details_keep_their_key_through_row_record_xml_record(template, referent):
+    # row -> record -> XML -> record: the Details entries must come back as
+    # record_from_row wrote them. record_from_xml keyed the domain "Domain"
+    # and record_from_row "_domain" until 0.8x; the row-level round trip
+    # above could not see it (row_from_record reads both spellings), so the
+    # record-level Details are compared here, and the whole Extra block with
+    # them (it holds no Alt IDs, so it has no other reason to differ).
+    r = _sheet_record(template, referent)
+    back = M.record_from_xml(M.record_to_xml(r))
+    eom = r["SelfDefinedMetadata"]["ExtraObjectMetadata"]
+    info = next(iter(eom.values()))
+    assert info["Details"] and all(set(d) == {"Details", "_domain"} for d in info["Details"])
+    assert back["SelfDefinedMetadata"]["ExtraObjectMetadata"] == eom
+
+
+def test_a_details_entry_keyed_domain_is_still_written():
+    # Records kept from before the fix carry "Domain"; the writer still
+    # places them, and writes the same XML as the "_domain" spelling.
+    r = _sheet_record("edit", "Movie")
+    old = copy.deepcopy(r)
+    for d in old["SelfDefinedMetadata"]["ExtraObjectMetadata"]["EditInfo"]["Details"]:
+        d["Domain"] = d.pop("_domain")
+    assert M.record_to_xml(old) == M.record_to_xml(r)
 
 
 @pytest.mark.parametrize("xml,view", [

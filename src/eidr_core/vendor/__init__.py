@@ -29,8 +29,9 @@ The contract (``specs/vendoring.md``):
   ``eidr_core`` import to the consumer's package, refuses a module list
   that is not closed under imports, and writes a manifest of SHA-256s.
 * ``check`` (the consumer's CI gate, beside ruff / mypy / pytest) recomputes
-  the hashes and refuses local edits, extra files, a pin that moved without
-  a sync, and any residual reference to ``eidr_core`` in the copied text.
+  the hashes and refuses local edits, extra files, a pin, module list or
+  package that changed without a sync, and any residual reference to
+  ``eidr_core`` in the copied text.
 * **The copied package imports with no other eidr-core file present** —
   the SDK's stated requirement. The generated ``__init__.py`` imports
   nothing, ``_version.py`` is self-contained, and the closure rule means
@@ -59,7 +60,10 @@ from pathlib import Path
 __all__ = ["VendorError", "Manifest", "SyncReport", "load_manifest", "sync", "check",
            "MANIFEST_FILE", "SPEC_VERSION"]
 
-SPEC_VERSION = "1.0.0"
+# 1.1.0 (2026-11-28): check also refuses a vendor.toml whose package differs
+# from the one MANIFEST.json recorded (audit #134). A change to what check
+# refuses is a contract bump (specs/vendoring.md section 8).
+SPEC_VERSION = "1.1.0"
 MANIFEST_FILE = "MANIFEST.json"
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 _PACKAGE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -411,7 +415,8 @@ def check(manifest: Manifest, *, source_path: str | os.PathLike[str] | None = No
     a JSON object (0.68.0); a missing one is a returned problem.
 
     Always: MANIFEST.json present and at this contract; its commit equals
-    the pin; every tracked file's hash matches; no extra or missing files;
+    the pin; its modules and package equal vendor.toml's (the package since
+    contract 1.1.0); every tracked file's hash matches; no extra or missing files;
     no residual ``eidr_core`` text. With ``resync=True`` (or a
     ``source_path``): also re-run the copy from the pin into a temporary
     directory and compare byte-for-byte, which catches a hand-edit that
@@ -441,6 +446,13 @@ def check(manifest: Manifest, *, source_path: str | os.PathLike[str] | None = No
                         f"{manifest.path.name} pins {manifest.commit[:12]}: run sync")
     if list(recorded.get("modules", [])) != list(manifest.modules):
         problems.append("modules list changed since the last sync: run sync")
+    # The package is written INTO the copied files by the import rewrite, so
+    # a vendor.toml whose package moved without a sync leaves every hash
+    # matching while the copy imports the old package name. Only a --resync
+    # byte comparison would have noticed (audit #134; contract 1.1.0).
+    if recorded.get("package") != manifest.package:
+        problems.append(f"package changed: MANIFEST.json has {recorded.get('package')!r}, "
+                        f"{manifest.path.name} says {manifest.package!r}: run sync")
     on_disk = _tracked_files(target)
     files: dict[str, str] = recorded.get("files", {})
     for rel in on_disk:

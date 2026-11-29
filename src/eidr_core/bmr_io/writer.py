@@ -138,9 +138,14 @@ SCHEMA_MAX: dict[str, int | None] = {
     # Added 2026-09-11: XML_to_JSON's mapper emits both (its own heuristic
     # expander grew any "... 1" run), and eidr-wikidata had been losing
     # `Alternate No. 2+` silently. MetadataAuthority maxOccurs=4 (common.xsd
-    # :280); AlternateNumber is unbounded (md-v2.8 SequenceInfo :122).
+    # :280). AlternateNumber is 32: md-v2.8's SequenceInfo says unbounded,
+    # but the registry validates against EIDR's redefinition of it, the
+    # bundled md-v28-eidr.xsd (SequenceInfo, maxOccurs="32"), and that is the
+    # authority for what the registry accepts. It read None (the md-v2.8
+    # value) until merge, which reads the schema, measured the difference
+    # (S3, 2026-11-26); tests/test_merge.py now asserts the two agree.
     "Metadata Authority": 4,
-    "Alternate No.":      None,
+    "Alternate No.":      32,
 }
 
 # The five families every content template shares (Clips have only the

@@ -34,7 +34,7 @@ import re
 
 from rapidfuzz import fuzz
 
-from eidr_core.normalize import norm_title
+from eidr_core.normalize import _ARTICLES, norm_title
 
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
@@ -345,8 +345,62 @@ def fuzzy(a, b):
 _fuzzy = fuzzy
 
 
-def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates=None):
+# Stopwords for TITLE_STOPWORD_OVERLAP_NO_PARTIAL (reserved, unlanded):
+# tokens that carry no title identity, so two titles sharing ONLY these share
+# nothing. normalize has no stopword list, only its leading-article set
+# ``_ARTICLES`` (en/fr/es/de/it), which is reused so the two cannot disagree
+# about what an article is; the connectors below are added here, a small
+# hand-picked set of conjunctions and prepositions in the same five
+# languages. "&" and "+" need no entry: norm_title already reads them as
+# "and". Deliberately short: a word missing here only leaves today's
+# behaviour for that pair, while a content word wrongly listed would take
+# credit from a real match. BMR-Review measures the list with the knob.
+_TITLE_CONNECTORS = frozenset({
+    "and", "or", "of", "in", "on", "at", "to", "for", "with", "from", "by", "vs",  # en
+    "et", "ou", "de", "du", "au", "aux", "en", "sur", "pour", "avec",             # fr
+    "y", "e", "o", "del", "con", "por", "para",                                   # es / it / pt
+    "und", "oder", "von", "vom", "im", "mit", "zu", "zum", "zur",                  # de
+    "di", "della", "dello", "dei", "da", "nel", "per",                            # it
+})
+_TITLE_STOPWORDS = frozenset(_ARTICLES) | _TITLE_CONNECTORS
+
+
+def _stopword_only_overlap(a, b):
+    """True when two normalised titles share at least one token and every
+    token they share is a stopword. Sharing NO token is not this case: the
+    knob is aimed at the measured defect (a shared "and"/"the" lifting
+    WRatio's partial score to 85.5), and an empty overlap is left alone."""
+    shared = set(a.split()) & set(b.split())
+    return bool(shared) and shared <= _TITLE_STOPWORDS
+
+
+def _title_fuzzy(a, b, stopword_overlap_no_partial=False):
+    """``fuzzy`` for titles, with the reserved stopword-overlap rule.
+
+    Off (the default, and whenever the knob is absent) this IS ``fuzzy``.
+    On, a pair whose only shared tokens are stopwords gets
+    ``token_set_ratio`` alone: ``WRatio``, whose partial scaling scores any
+    shared token at 100 x 0.95 x 0.9 = 85.5 once one title is 1.5x longer,
+    gets no credit (BMR-Review round 11: 16 such candidates, all rejected).
+    ``fuzzy`` itself is unchanged: persons and organisations build on it.
+    """
+    if (stopword_overlap_no_partial and a and b
+            and a.replace(" ", "") != b.replace(" ", "")
+            and _stopword_only_overlap(a, b)):
+        return fuzz.token_set_ratio(a, b) / 100.0
+    return _fuzzy(a, b)
+
+
+def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates=None,
+                     stopword_overlap_no_partial=False):
     """Pairwise title similarity in [0,1] honouring part/segment rules.
+
+    `stopword_overlap_no_partial=True` (reserved, unlanded; compare-spec.md
+    "Reserved, not landed"): wherever two normalised titles are compared by
+    fuzzy similarity here (the flat comparison, part bases, segments), a pair
+    whose only shared tokens are stopwords (`_TITLE_STOPWORDS`) scores
+    `token_set_ratio` alone, without WRatio's partial credit. False (the
+    default) is the behaviour before the knob, exactly.
 
     `dates=True` (0.77.0; Episode/Season pairs only, so it acts only with
     `episodic=True`) reads a date in a title as a date (see `date_tokens`)
@@ -388,10 +442,17 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
             ra, rb = (ra if da else a_raw), (rb if db else b_raw)
             if da and db and not norm_title(ra) and not norm_title(rb):
                 return 1.0                     # the titles are the same date alone
-            return title_similarity(ra, rb, episodic=True)
+            return title_similarity(ra, rb, episodic=True,
+                                    stopword_overlap_no_partial=stopword_overlap_no_partial)
+
+    # Every fuzzy comparison below goes through one function, so the reserved
+    # stopword rule cannot reach the flat comparison and miss a part base or a
+    # segment (each is gated at 0.85, which the 85.5 artefact clears).
+    def fz(x, y):
+        return _title_fuzzy(x, y, stopword_overlap_no_partial)
     pa, pb = parse_part(a_raw), parse_part(b_raw)
     if pa and pb:
-        base = _fuzzy(pa[0], pb[0])
+        base = fz(pa[0], pb[0])
         if base >= 0.85:                       # same show, explicit part numbers
             return 1.0 if pa[1] == pb[1] else 0.05
         # different bases -> fall through to ordinary comparison
@@ -401,7 +462,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
         # any one part, or all parts combined. It must not reach Accept on the
         # title alone, and it is not a conflict either (operator, 2026-09-01).
         numbered, plain = (pa, b_raw) if pa else (pb, a_raw)
-        if _fuzzy(numbered[0], norm_title(plain)) >= 0.85:
+        if fz(numbered[0], norm_title(plain)) >= 0.85:
             return PART_AMBIGUOUS_QUALITY
     sa, sb = segments(a_raw), segments(b_raw)
     if sa or sb:                               # at least one side is multi-segment
@@ -412,7 +473,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
         for x in sa:
             best, bi = 0.0, None
             for i, y in enumerate(pool):
-                q = _fuzzy(x, y)
+                q = fz(x, y)
                 if q > best:
                     best, bi = q, i
             if bi is not None and best >= 0.85:
@@ -461,7 +522,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
         fa, fb = norm_title(a_raw), norm_title(b_raw)
         strict = fuzz.token_sort_ratio(fa, fb) / 100.0
         return 1.0 if strict >= 0.85 else COMBINATION_DIFFERS_QUALITY
-    return _fuzzy(norm_title(a_raw), norm_title(b_raw))
+    return fz(norm_title(a_raw), norm_title(b_raw))
 
 
 def is_internal(t):

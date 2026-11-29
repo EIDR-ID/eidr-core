@@ -58,6 +58,7 @@ from __future__ import annotations
 import gzip
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -118,7 +119,18 @@ _AUTH_MESSAGE = ("TMDb returned 401 (invalid or missing credentials); check the 
                  "tmdb section of the secrets, or TMDB_BEARER_TOKEN / TMDB_API_KEY")
 # TMDb's code for "no language"; the allow-list's is zxx.
 _NO_LANGUAGE = {"xx": "zxx"}
+# The TMDb statuses that give a series an End Date (operator ruling,
+# confirmed 2026-11-28): Ended and Canceled only. "Returning Series", "In
+# Production", "Planned" and "Pilot" give none, because TMDb's last_air_date
+# on a running series is the latest episode, not an end. "Cancelled" is the
+# British spelling, kept so a spelling variant never silently drops a date.
 _ENDED = frozenset({"Ended", "Canceled", "Cancelled"})
+# Whitespace for the title key: removed entirely, not collapsed, because
+# eidr-imdb's ruling D13 ("every distinct string once, ignoring
+# capitalization and whitespace") is implemented that way there
+# (eidr-imdb ``mapping._title_key``), and two programs must not disagree on
+# which TMDb title strings are the same.
+_WS = re.compile(r"\s+")
 
 
 class TmdbAuthError(RuntimeError):
@@ -310,18 +322,31 @@ def _lang(code: Any) -> str:
     return _NO_LANGUAGE.get(c, c)
 
 
+def _title_key(text: str) -> str:
+    """A title for "is this the same string": casefolded, all whitespace
+    removed, punctuation KEPT (eidr-imdb D13 amends an earlier rule that
+    folded punctuation: ``Star Wars: A New Hope`` and ``Star Wars - A New
+    Hope`` are two titles)."""
+    return _WS.sub("", (text or "").casefold())
+
+
 def _bmr_facts(kind: str, body: Mapping[str, Any], credits: Mapping[str, Any]) -> dict[str, Any]:
     """TMDb's answer as BMR template fields, keyed by Template-22 header,
     with the same keys and value shapes as ``external.wikidata.bmr_facts``
     plus ``End Date``.
 
     Title is the original-language title (``original_title`` /
-    ``original_name``) with ``original_language``; the English title, when it
-    differs, is an Alternate Title (requested as ``en-US``). An episode has
-    no original-language title in TMDb, so its name is the Title with no
-    language. Approx Length is a movie's or an episode's runtime; a series
-    has none (``episode_run_time`` is per episode). End Date only for a
-    series TMDb marks ended or cancelled. Country of Origin from
+    ``original_name``) with ``original_language``; the English title
+    (requested as ``en-US``) is an Alternate Title only when it is a
+    different string ignoring case and whitespace (eidr-imdb ruling D13:
+    every distinct string once), so ``Le Samouraï`` and ``LE  SAMOURAÏ``
+    are one title and emitted once. An episode has no original-language
+    title in TMDb, so its name is the Title with no language. Approx Length
+    is a movie's or an episode's runtime; a series has none
+    (``episode_run_time`` is per episode). End Date is a series'
+    ``last_air_date`` ONLY when TMDb's ``status`` is Ended or Canceled
+    (operator ruling, confirmed 2026-11-28); any other status, and every
+    movie and episode, gives ``""``. Country of Origin from
     ``origin_country``, else the production countries.
     """
     if kind == "episode":
@@ -333,7 +358,7 @@ def _bmr_facts(kind: str, body: Mapping[str, Any], credits: Mapping[str, Any]) -
         main = str(body.get(orig_key) or body.get(en_key) or "")
         main_lang = _lang(body.get("original_language")) if main else ""
         en = str(body.get(en_key) or "")
-        alts = [(en, "en")] if en and en.casefold() != main.casefold() else []
+        alts = [(en, "en")] if en and _title_key(en) != _title_key(main) else []
     date_field = {"movie": "release_date", "tv": "first_air_date", "episode": "air_date"}[kind]
     rt = body.get("runtime") if kind != "tv" else None
     countries = [str(c) for c in (body.get("origin_country") or []) if c]

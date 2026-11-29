@@ -116,6 +116,9 @@ _NOT_A_VALUE = {
     # BMR-Review at 2.26.0. A bool, so the numeric-claim test has nothing to
     # check either way.
     "TITLE_DATE_VS_RELEASE_DATE",
+    # Reserved, NOT landed (2026-11-28, BMR-Review's title-floor lead): no
+    # compare-spec version assigned until BMR-Review measures it. A bool.
+    "TITLE_STOPWORD_OVERLAP_NO_PARTIAL",
 }
 
 

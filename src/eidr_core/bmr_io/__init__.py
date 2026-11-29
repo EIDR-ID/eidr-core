@@ -540,6 +540,19 @@ def open_sheet(path: str, sheet_name: str, *,
     Blank cells are absent from the dict, so the blank sentinel is the
     consumer's choice (``row.get(h)`` vs ``row.get(h, "")``).
 
+    **Duplicate headers: the last NON-EMPTY cell wins** (eidr-core ruling,
+    2026-11-28, audit finding #23). When two columns carry the same header
+    (after trimming), a row's value is the rightmost of those cells that
+    holds a value; an empty cell (None or ``""``) never overwrites one to
+    its left, and a row empty in all of them has no key. A reader that
+    takes the last cell even when it is empty answers differently on the
+    same sheet (BMR-Review's own loader did), so a consumer must not mix
+    the two on one sheet. This is the behaviour every consumer of
+    ``open_sheet`` / ``read_sheet`` has had since the reader was shared;
+    changing it would move all of them, so it is pinned
+    (``test_duplicate_headers_last_non_empty_cell_wins``). ``headers``
+    keeps every column, duplicates included, under its own index.
+
     ``stop`` selects the end-of-data rule (see module docstring) and is
     validated BEFORE the workbook is opened, so a typo fails without
     leaving a handle behind.
@@ -615,7 +628,8 @@ def read_sheet(path: str, sheet_name: str, *,
     ``headers`` is ``{1-based INTEGER column: header text}``; the integer
     key is a CONTRACT consumers sort on to recover sheet order (see
     ``_header_map``). ``rows`` is one ``{header: value}`` dict per data
-    row, blank cells absent.
+    row, blank cells absent; for a header that appears twice, the last
+    non-empty cell wins (see ``open_sheet``).
 
     Prefer ``open_sheet`` when the sheet may be large enough that holding
     every row costs more than the convenience is worth — a 60k-row,

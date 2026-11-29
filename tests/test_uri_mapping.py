@@ -53,7 +53,8 @@ def test_a_named_type_resolves_by_its_type_name(m):
     # IMDB (no altIdDomain) came back "".
     r = m.resolvable("IMDB", None, "tt0133093")
     assert r == U.Resolvability("https://www.imdb.com/title/tt0133093", U.RESOLVES, "IMDB",
-                                "IMDB resolves to https://www.imdb.com/title/tt0133093")
+                                "IMDB resolves to https://www.imdb.com/title/tt0133093",
+                                page="https://www.imdb.com/title/tt0133093")
     assert m.resolvable("imdb", "", "tt1").url == "https://www.imdb.com/title/tt1"
 
 
@@ -82,6 +83,45 @@ def test_a_template_less_entry_not_marked_ui_false_is_not_approved(m):
 def test_a_landing_page_is_not_a_page_for_the_value(m):
     r = m.resolvable("Proprietary", "luminatedata.com/seasonid", "9")
     assert r.url is None and r.reason == U.LANDING_PAGE and "login.php" in r.detail
+
+
+def test_page_is_data_the_link_for_a_person_url_or_landing_page(m):
+    # eidr-wikidata's resolution_url parsed the landing page out of
+    # ``detail``; ``page`` hands it over as data. For a value with its own
+    # page it is the url; for a landing-page Kind the one template; for
+    # every other reason None (there is nothing to open).
+    land = m.resolvable("Proprietary", "luminatedata.com/seasonid", "9")
+    assert land.page is not None and land.page.endswith("login.php")
+    assert land.page in land.detail
+    own = m.resolvable("IMDB", None, "tt1")
+    assert own.page == own.url == "https://www.imdb.com/title/tt1"
+    for e in ENTRIES:
+        for value in ("x", "", None, "id1"):
+            r = m.resolvable(e.get("altIdType") or "Proprietary", e.get("altIdDomain"), value)
+            assert (r.page is not None) == (r.reason in (U.RESOLVES, U.LANDING_PAGE))
+            if r.reason == U.RESOLVES:
+                assert r.page == r.url
+
+
+def test_the_four_argument_constructor_still_works_page_defaults_to_none():
+    # ``page`` was added last with a default so code building a
+    # Resolvability positionally from four values is unaffected.
+    r = U.Resolvability(None, U.NO_URL, "k", "d")
+    assert r.page is None and r.reason == U.NO_URL
+
+
+def test_resolves_means_a_url_can_be_built_nothing_is_fetched(m, monkeypatch):
+    # The documented meaning: ``resolvable`` reads the mapping only. A
+    # pattern whose URL is a soft 404 (c-span.org ``/program/{id}``,
+    # eidr-metadata-sources OD-79c) still answers RESOLVES, and no request
+    # is made (c-span.org must never be probed by program, OD-78b).
+    def no_network(*a, **k):
+        raise AssertionError("resolvable must not open a URL")
+    monkeypatch.setattr(U.urllib.request, "urlopen", no_network)
+    cspan = U.UriMapping([{"altIdDomain": "c-span.org", "ui": True,
+                           "uriTemplate": "https://www.c-span.org/program/{0}"}])
+    r = cspan.resolvable("Proprietary", "c-span.org", "687815")
+    assert r.reason == U.RESOLVES and r.url == "https://www.c-span.org/program/687815"
 
 
 def test_value_pattern_and_strip_prefix_in_eidr_wikidatas_order(m):

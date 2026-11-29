@@ -267,6 +267,26 @@ def test_check_is_clean_after_sync_and_catches_each_drift(tmp_path, source):
     assert check(m) == [f"{m.target_dir / MANIFEST_FILE} missing: run sync"]
 
 
+def test_check_refuses_a_package_that_moved_without_a_sync(tmp_path, source):
+    # Contract 1.1.0 (audit #134): the rewritten imports name the package,
+    # so a vendor.toml package changed without a sync leaves every hash
+    # matching while the copy still imports the old name. check compared
+    # commit and modules but never package, so it reported the tree clean.
+    m = _manifest(tmp_path, source, ["ids", "uses_ids"])
+    sync(m, source_path=source)
+    assert check(m) == []
+    moved = _manifest(tmp_path, source, ["ids", "uses_ids"], package="eidr.vendored")
+    problems = check(moved)
+    assert problems == ["package changed: MANIFEST.json has 'eidr._core', vendor.toml says "
+                        "'eidr.vendored': run sync"]
+    assert "from eidr._core.ids" in (m.target_dir / "uses_ids.py").read_text()
+    # A MANIFEST.json written without a package is drift too, not a pass.
+    man = json.loads((m.target_dir / MANIFEST_FILE).read_text())
+    del man["package"]
+    (m.target_dir / MANIFEST_FILE).write_text(json.dumps(man))
+    assert any("package changed" in p for p in check(m))
+
+
 def test_resync_comparison_catches_a_consistent_hand_edit(tmp_path, source):
     """A hand-edit followed by regenerating MANIFEST.json keeps the hash
     table consistent; only a fresh copy of the pin exposes it."""

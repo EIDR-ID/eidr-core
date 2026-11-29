@@ -1028,9 +1028,15 @@ def _info(el: ET.Element) -> dict[str, Any]:
             # ManifestationDetails and 162 EditDetails of that form
             # (raw_records, 2026-11-15). It carries no details, so it is not
             # read.
+            # The domain key is "_domain", as record_from_row writes it: it is
+            # an XML attribute of Edit/ManifestationDetails, and XML_to_JSON's
+            # operator ruling (2026-11-11) fixed the standard record's Details
+            # key as "_domain" on every input path. This reader wrote
+            # "Domain" until it was found (0.80.0 note, fixed here), so a
+            # record round-tripped through XML changed its Details key.
             if (c.text or "").strip():
                 out.setdefault("Details", []).append(
-                    {"Details": c.text, "Domain": _attr(c, "domain")})
+                    {"Details": c.text, "_domain": _attr(c, "domain")})
         elif name == "SequenceInfo":
             seq: dict[str, Any] = {}
             for n in c:
@@ -1270,10 +1276,11 @@ def _check_keys(where: str, obj: Mapping[str, Any], known: set[str] | frozenset[
 def _one_of(where: str, entry: Mapping[str, Any], *keys: str) -> Any:
     """The value under whichever spelling ``entry`` uses for one field.
 
-    The record shapes spell some fields two ways (``Title`` or ``value``;
-    ``_domain`` from record_from_row, ``Domain`` from record_from_xml). The
-    original took the first and ignored the second; two spellings with
-    DIFFERENT values would lose one silently, so that raises.
+    The record shapes spell some fields two ways (``Title`` or ``value``; a
+    Details domain as ``_domain``, or ``Domain`` in a record built by
+    record_from_xml before it was corrected to ``_domain``). The original
+    took the first and ignored the second; two spellings with DIFFERENT
+    values would lose one silently, so that raises.
     """
     present = [k for k in keys if k in entry and not is_absent(entry[k])]
     values = {_xml_text(entry[k]) for k in present}
@@ -1494,8 +1501,10 @@ def _xml_details(v: Any) -> list[Any]:
     out = []
     for e in _xml_list(v):
         if isinstance(e, Mapping):
-            # record_from_row spells the domain "_domain", record_from_xml
-            # "Domain"; both are read (the original knew only "_domain").
+            # The standard key is "_domain" (record_from_row and, since its
+            # fix, record_from_xml). "Domain" is still read: record_from_xml
+            # wrote it before, and a record a caller kept from then must not
+            # start raising (the original knew only "_domain").
             _check_keys("Details entry", e, {"Details", "_domain", "Domain"})
             x = _with_attrs(_xml_text(e.get("Details")),
                             {"domain": _xml_text(_one_of("Details entry", e, "_domain", "Domain"))})
@@ -1743,8 +1752,8 @@ def record_to_xml(record: Mapping[str, Any], *, view: str = "SelfDefinedMetadata
     Round trip: ``record_from_xml(record_to_xml(r)) == r`` for a record
     ``record_from_xml`` built, for every creation type a Template-22 sheet
     produces. A ``record_from_row`` record is not in that normal form (its
-    Alt IDs carry the sheet's Domain and no Type, its Details domain is
-    ``_domain``), so it round-trips at the row level:
+    Alt IDs carry the sheet's Domain and no Type), so it round-trips at the
+    row level:
     ``row_from_record(record_from_xml(record_to_xml(r)), t)`` equals
     ``row_from_record(r, t)``.
 
@@ -1774,8 +1783,9 @@ def record_to_xml(record: Mapping[str, Any], *, view: str = "SelfDefinedMetadata
     Extracted from XML_to_JSON ``standard_render.render_view_xml`` (a5b0949).
     Differences from it: takes the whole record (it took the block), returns
     ``str`` and raises for an empty view (it returned ``None``); the error is
-    ``RecordXmlError`` (its ``RenderError``); Details accept ``Domain`` as
-    well as ``_domain`` and the lightweight relationships their element-named
+    ``RecordXmlError`` (its ``RenderError``); Details accept ``Domain`` (what
+    record_from_xml wrote before it was corrected) as well as ``_domain``,
+    and the lightweight relationships their element-named
     class key as well as ``Class`` (record_from_xml's spellings); the five
     silent drops listed above raise instead; the Alt ID type list is read lazily from
     ``mddf_json.eidr_schema()`` instead of re-parsing ``common.xsd`` at import.

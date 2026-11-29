@@ -1,0 +1,17 @@
+{
+ "id": "r06-later-date-kept",
+ "set": "per_rule",
+ "rule": "6",
+ "why": "A later supplied date never replaces an earlier one.",
+ "mutation": "rule 6 replacing on any difference",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

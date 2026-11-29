@@ -1,0 +1,29 @@
+{
+ "id": "r01a-title-class-copied",
+ "set": "per_rule",
+ "rule": "1a",
+ "why": "AddTitleClass (1.1.0): an EIDR title without a titleClass takes the class of a supplied title with the same normalized text. Add-only: runs without --replace.",
+ "mutation": "rule 1a disabled",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "1a",
+    "title_class:primary",
+    "add",
+    null,
+    "release",
+    "example film"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/ResourceName/0/TitleClass",
+    "release"
+   ]
+  ]
+ }
+}

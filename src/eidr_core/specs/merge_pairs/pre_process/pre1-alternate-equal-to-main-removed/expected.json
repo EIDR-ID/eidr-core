@@ -2,7 +2,7 @@
  "id": "pre1-alternate-equal-to-main-removed",
  "set": "pre_process",
  "rule": "pre.1",
- "why": "An alternate equal (normalized) to the main title or an earlier alternate is removed from the fetched record, which alone makes the record change.",
+ "why": "An alternate equal (normalized) to the main title or an earlier alternate is removed from the fetched record, which alone makes the record change: a pre-process-only edit is a Modify (operator, 2026-11-28: data from the registry is corrected in the registry, which takes a Modify).",
  "mutation": "pre.1 disabled",
  "options": {},
  "invariants": {

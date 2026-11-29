@@ -1,0 +1,20 @@
+{
+ "id": "r01a-title-class-never-overwritten",
+ "set": "per_rule",
+ "rule": "1a",
+ "why": "An existing class is never overwritten; the other class is reported.",
+ "mutation": "rule 1a overwriting a class",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "1a",
+    "title_class:primary"
+   ]
+  ],
+  "merged": []
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "r04-year-within-one-kept",
+ "set": "per_rule",
+ "rule": "4",
+ "why": "A supplied year one year earlier is within tolerance (supplied < EIDR - 1 is the condition): no change.",
+ "mutation": "rule 4 replacing at a one-year difference",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

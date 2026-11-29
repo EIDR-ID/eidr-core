@@ -1,0 +1,26 @@
+{
+ "id": "r06-earlier-date-replaces",
+ "set": "per_rule",
+ "rule": "6",
+ "why": "ReplaceReleaseDate: both full, the supplied date earlier: it replaces EIDR's.",
+ "mutation": "rule 6 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "6",
+    "release_date",
+    "replace",
+    "2001-05-04",
+    "2001-04-01",
+    "2001-04-01"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

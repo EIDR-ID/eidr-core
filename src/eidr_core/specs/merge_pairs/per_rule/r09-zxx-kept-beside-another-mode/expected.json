@@ -2,7 +2,7 @@
  "id": "r09-zxx-kept-beside-another-mode",
  "set": "per_rule",
  "rule": "9",
- "why": "zxx is dropped only beside another language OF ITS MODE: a silent Audio track and English intertitles (Visual) both stay. Scope: pins the per-mode reading of 'drop zxx if anything else is present' (open question in the S3 report).",
+ "why": "zxx is dropped only beside another language OF ITS MODE: a silent Audio track and English intertitles (Visual) both stay. Scope: pins the settled per-mode reading of 'drop zxx if anything else is present' (as the .NET CleanOriginalLanguage; 3.3).",
  "mutation": "the zxx/und drop applied across modes",
  "options": {},
  "invariants": {

@@ -1,4 +1,4 @@
-"""Merge a supplied record into the current registry record (S3, merge-rules 1.0.0).
+"""Merge a supplied record into the current registry record (S3, merge-rules 1.1.0).
 
 ``merge(current, supplied)`` compares the record a sheet row (or any other
 source) supplies with the record the registry holds, applies the rule table
@@ -29,18 +29,24 @@ schema's ``maxOccurs`` read from the bundled ``common.xsd``, never the .NET
 hardcoded caps; named Alt ID types, their value patterns and the relation
 vocabulary are read from the same schema.
 
-**What is not here.** The section 5 HELD items -- AddTitleClass,
-SetStructuralType, the post-process primary-title overwrite
-(CorrectMismatchedTitleLanguageCountryOfOrigin) and the replace-class rules
-2, 4, 5, 6 and 7 -- are not shipped. ``MergeOptions(replace=True)`` raises
-rather than silently running the add-only rules, because a caller who asked
-for replacement and got none would believe the record was reconciled.
+**Replace-class rules** (2, 4 to 7 and the post-process title swap
+``post.1``) run only with ``MergeOptions(replace=True)`` (MergeTool
+``--replace``). Held in 1.0.0, they shipped in 1.1.0 on the operator's
+ruling of 2026-11-28 ("Ship fixed"), with the .NET defects that held them
+fixed: AddTitleClass (rule ``1a``, add-only) tested an attribute as an
+element and never compared the titles; the title swap copied only the
+alternate's TEXT into the main title (which kept its ``lang``) and keyed on
+Country of Origin, where the operator chose OriginalLanguage.
+SetStructuralType is RETIRED: it had no condition on the supplied record at
+all, and ``pre.7`` already makes Abstraction every record a rule can
+determine to be one.
 
-**Inherited counts as present** (operator, 2026-10-02): rule 15 decides
-presence on the full record. Pass the registry's ``FullMetadata`` (in the
-same document as the ``SelfDefinedMetadata``, as an API Shim message carries
-both, or as ``full=``). Without it, a record with a parent whose own length is
-absent is skipped with a reason rather than guessed at.
+**Inherited counts as present** (operator, 2026-10-02): rule 15 and the
+date rules 4 to 6 decide presence on the full record, and the title swap
+reads an inherited OriginalLanguage. Pass the registry's ``FullMetadata`` (in
+the same document as the ``SelfDefinedMetadata``, as an API Shim message
+carries both, or as ``full=``). Without it, a record with a parent whose own
+length or date is absent is skipped with a reason rather than guessed at.
 """
 from __future__ import annotations
 
@@ -51,20 +57,23 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from functools import cache, lru_cache
 from typing import Any, NamedTuple
 
 from eidr_core.altidtool_io import (
     AltId,
     AltIdRow,
-    _norm_relation,
+    apply_altid_corrections,
     emission_problem,
     format_line,
     is_audited,
     is_single_form,
     kind_key,
     multi_form_domains,
+    offered_once,
     same_relation,
+    value_uri_problem,
 )
 from eidr_core.bmr_map import record_from_xml, record_to_xml
 from eidr_core.inheritance import is_absent
@@ -78,7 +87,7 @@ __all__ = ["SPEC_VERSION", "FUZZY_THRESHOLD", "FUZZY_THRESHOLD_ORG", "RULES", "H
 # The merge-rules.md version this engine implements. eidr-core assigns it;
 # a rule, knob or field-key change is a version bump with a new values pin
 # (tests/merge_rules_values_pin.json), exactly as compare-spec is versioned.
-SPEC_VERSION = "1.0.0"
+SPEC_VERSION = "1.1.0"
 
 # The .NET constants, carried verbatim (CompareEidrRecord.cs lines 12-14).
 # Reviewable knobs, NOT rulings (merge-rules section 2): "different" means a
@@ -88,7 +97,9 @@ FUZZY_THRESHOLD_ORG = 6   # org names, so "Company" and "Co" still match
 
 # (id, .NET name, class) in the order the rules run. "pre.N" are the
 # pre-process steps (section 3.2) on the fetched record; "skip" rules never
-# edit and only report when the supplied record carries the field.
+# edit and only report when the supplied record carries the field; "replace"
+# rules run only under MergeOptions(replace=True); "post.N" runs last, on the
+# merged record (section 3.4).
 RULES: tuple[tuple[str, str, str], ...] = (
     ("pre.1", "RemoveRepeatingTitles", "pre"),
     ("pre.2", "RemoveRepeatingDirectors", "pre"),
@@ -98,7 +109,13 @@ RULES: tuple[tuple[str, str, str], ...] = (
     ("pre.6", "CleanCountryOfOrigin", "pre"),
     ("pre.7", "CleanStructuralType", "pre"),
     ("1", "ReplaceTitleLanguage", "add"),
+    ("1a", "AddTitleClass", "add"),
+    ("2", "ReplaceMode", "replace"),
     ("3", "AddMissingTitle", "add"),
+    ("4", "ReplaceReleaseYear1", "replace"),
+    ("5", "ReplaceReleaseYear2", "replace"),
+    ("6", "ReplaceReleaseDate", "replace"),
+    ("7", "ReplaceCountryOfOrigin", "replace"),
     ("8", "AddMissingCountryOfOrigin", "add"),
     ("9", "AddMissingOriginalLanguage", "add"),
     ("10", "AddMissingVersionLanguage", "add"),
@@ -121,19 +138,16 @@ RULES: tuple[tuple[str, str, str], ...] = (
     ("26", "AddMissingHouseNumber", "add"),
     ("27", "AddMissingAlternateNumbers", "add"),
     ("28", "AddMissingTimeSlot", "add"),
+    # The .NET name is kept for traceability; the signal is OriginalLanguage,
+    # not Country of Origin (operator, 2026-11-28).
+    ("post.1", "CorrectMismatchedTitleLanguageCountryOfOrigin", "replace"),
 )
 
-# Section 5: held for the operator's review after S3's fixtures. Not run.
-HELD_RULES: tuple[tuple[str, str], ...] = (
-    ("AddTitleClass", "title @titleClass"),
-    ("2", "ReplaceMode"),
-    ("4", "ReplaceReleaseYear1"),
-    ("5", "ReplaceReleaseYear2"),
-    ("6", "ReplaceReleaseDate"),
-    ("7", "ReplaceCountryOfOrigin"),
-    ("SetStructuralType", "StructuralType"),
-    ("post.1", "CorrectMismatchedTitleLanguageCountryOfOrigin"),
-)
+# Section 5: rules held for review. Empty since 1.1.0 (operator, 2026-11-28):
+# every item held in 1.0.0 shipped fixed, except SetStructuralType, which is
+# retired (section 5). Kept, and pinned by spec_values_digest, so a rule held
+# in future is declared here rather than quietly left out of RULES.
+HELD_RULES: tuple[tuple[str, str], ...] = ()
 
 # The field key of every Change / Conflict / Skip (merge-rules section 5.1,
 # ruled 2026-11-26: eidr-wikidata's proposal). Stable across sheet and record,
@@ -146,14 +160,12 @@ FIELD_KEYS: dict[str, str] = {
     "title:alternate": "an alternate title (AlternateResourceName); value = its text",
     "title_language:primary": "the main title's lang; old/new = the codes, value = its text",
     "title_language:alternate": "an alternate's lang; old/new = the codes, value = its text",
-    # The keys of the held rules are fixed now, so the table is complete for
-    # the day they ship (AddTitleClass, rules 2 and 4 to 6).
-    "title_class:primary": "the main title's titleClass (held AddTitleClass); value = its text",
-    "title_class:alternate": "an alternate's titleClass (held AddTitleClass); value = its text",
+    "title_class:primary": "the main title's titleClass (rule 1a, post.1); value = its text",
+    "title_class:alternate": "an alternate's titleClass (rule 1a, post.1); value = its text",
     "structural_type": "StructuralType",
     "referent_type": "ReferentType",
-    "mode": "Mode (held rule 2)",
-    "release_date": "ReleaseDate (held rules 4 to 6)",
+    "mode": "Mode (rule 2)",
+    "release_date": "ReleaseDate (rules 4 to 6)",
     "status": "Status (rule 14 only reports)",
     "country_of_origin": "one CountryOfOrigin code",
     "original_language": "one OriginalLanguage; value = code, or code|mode when a mode is set",
@@ -192,10 +204,11 @@ _XS = "{http://www.w3.org/2001/XMLSchema}"
 class MergeOptions:
     """How to merge.
 
-    ``replace`` asks for the replace-class rules (MergeTool ``--replace``);
-    they are HELD (section 5), so True raises ``ValueError``. ``altids_only``
-    runs rule 18 alone (BMRtoAltID's standard mode; no pre-process either, so
-    nothing but Alt IDs can change). ``multi_form_domains`` is rule 18.5's
+    ``replace`` also runs the replace-class rules 2, 4, 5, 6, 7 and the
+    post-process title swap ``post.1`` (MergeTool ``--replace``; shipped in
+    merge-rules 1.1.0, before which True raised). ``altids_only`` runs rule
+    18 alone (BMRtoAltID's standard mode; no pre-process either, so nothing
+    but Alt IDs can change) and wins over ``replace``. ``multi_form_domains`` is rule 18.5's
     exempt Kinds; None reads ``altidtool_io.multi_form_domains()``, which a
     vendored copy cannot do, so a vendoring caller passes the set.
     """
@@ -222,8 +235,10 @@ class Change(NamedTuple):
 class Conflict(NamedTuple):
     """A supplied value withheld because it contradicts the record or itself;
     never written. ``code`` is C5's vocabulary where C5 has the case
-    (``ALT_ID_RELATION_CONFLICT``, ``SAME_KIND_CONFLICT``,
-    ``MISSING_ALT_ID_TYPE``, ``NON_ASCII_VALUE``), else ``ALT_ID_*``."""
+    (``ALT_ID_RELATION_CONFLICT``, ``SAME_KIND_CONFLICT``, and every class
+    of ``altidtool_io.emission_problem``: ``MISSING_ALT_ID_TYPE``,
+    ``ALT_ID_SYSTEM_ASSIGNED``, ``ALT_ID_INVALID_RELATION``,
+    ``NON_ASCII_VALUE``), else ``ALT_ID_*``."""
 
     rule: str
     field: str
@@ -421,12 +436,14 @@ def _enumeration(type_name: str) -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _alt_id_schema() -> tuple[frozenset[str], dict[str, tuple[list[re.Pattern[str]], int | None]],
-                              frozenset[str], int | None, list[re.Pattern[str]]]:
+                              int | None, list[re.Pattern[str]]]:
     """Alt ID facts from the schema (section 6: never a hardcoded type list):
     the type names, each named type's value patterns and maxLength, the
-    relation vocabulary, the value length every type inherits
-    (string1024Type) and the Proprietary domain pattern (constrainedURIType).
-    XSD patterns are implicitly anchored, so they are matched in full."""
+    value length every type inherits (string1024Type) and the Proprietary
+    domain pattern (constrainedURIType). XSD patterns are implicitly
+    anchored, so they are matched in full. The relation vocabulary is
+    ``altidtool_io.ALT_ID_RELATIONS`` (emission_problem checks it), which
+    tests/test_altidtool_io.py compares with this schema's enumeration."""
     types = _enumeration("alternateIDTypeType")
     per_type: dict[str, tuple[list[re.Pattern[str]], int | None]] = {}
     for t in types:
@@ -434,22 +451,23 @@ def _alt_id_schema() -> tuple[frozenset[str], dict[str, tuple[list[re.Pattern[st
         per_type[t] = ([re.compile(p) for p in pats], maxlen)
     _, value_max = _restriction("string1024Type")
     domain_pats, _ = _restriction("constrainedURIType")
-    return (types, per_type, _enumeration("alternateIDRelationType"), value_max,
-            [re.compile(p) for p in domain_pats])
+    return types, per_type, value_max, [re.compile(p) for p in domain_pats]
 
 
 def _altid_problem(alt: AltId) -> tuple[str, str] | None:
     """Rule 18.7: why this Alt ID cannot be written, or None. Reported, never
-    dropped silently. The AltIDTool format checks are altidtool_io's
-    ``emission_problem`` (C5's); the rest is the schema's own constraints."""
+    dropped silently. First altidtool_io's ``emission_problem`` -- the one
+    check C5 and BMRtoAltID refuse through too, so the three cannot disagree:
+    no Type, a system-assigned type (ShortDOI), a relation outside the
+    schema, non-ASCII. Then the schema's own constraints, and last
+    eidr-wikidata's URI-safety check on a Proprietary value (extracted to
+    ``altidtool_io.value_uri_problem``, 1.1.0)."""
     problem = emission_problem(AltIdRow("", alt.alt_type, alt.value, alt.domain, alt.relation))
     if problem is not None:
         return problem
-    types, per_type, relations, value_max, domain_pats = _alt_id_schema()
+    types, per_type, value_max, domain_pats = _alt_id_schema()
     if alt.alt_type not in types:
         return ("ALT_ID_UNKNOWN_TYPE", f"{alt.alt_type!r} is not an Alt ID type of the schema")
-    if alt.relation.strip() and alt.relation.strip() not in relations:
-        return ("ALT_ID_INVALID_RELATION", f"{alt.relation!r} is not a schema relation")
     if not alt.value.strip():
         return ("ALT_ID_INVALID_VALUE", "empty value")
     if value_max is not None and len(alt.value) > value_max:
@@ -459,6 +477,12 @@ def _altid_problem(alt: AltId) -> tuple[str, str] | None:
             return ("ALT_ID_MISSING_DOMAIN", "a Proprietary Alt ID needs a domain")
         if domain_pats and not any(p.fullmatch(alt.domain) for p in domain_pats):
             return ("ALT_ID_INVALID_DOMAIN", f"domain {alt.domain!r} fails the schema pattern")
+        # The schema lets a Proprietary value be any string; the URI the
+        # registry builds from it (uri_mapping) cannot carry these
+        # characters. Named types are held to their own patterns above.
+        unsafe = value_uri_problem(alt.value)
+        if unsafe is not None:
+            return ("ALT_ID_INVALID_VALUE", unsafe)
         return None
     pats, maxlen = per_type.get(alt.alt_type, ([], None))
     if maxlen is not None and len(alt.value) > maxlen:
@@ -738,6 +762,77 @@ def _rule1(ctx: _Ctx) -> None:
                     break
 
 
+def _generated(t: Any) -> bool:
+    """A system-generated title (``systemGenerated="true"``): the registry's
+    own, so never a source or a target of a title rule's edit."""
+    return isinstance(t, Mapping) and str(t.get("SystemGenerated") or "").strip().lower() in (
+        "true", "1")
+
+
+def _rule1a(ctx: _Ctx) -> None:
+    """AddTitleClass (1.1.0, at its .NET position after rule 1): an EIDR
+    title (main, then alternates) without a ``titleClass`` takes the class of
+    the first supplied title (main, then alternates) with the same normalized
+    text that carries one. Never overwrites a class: a different one is
+    reported as skipped. System-generated titles are neither source nor
+    target. The .NET rule never fired (it tested ``titleClass`` as a child
+    ELEMENT; it is an attribute) and its condition never compared the titles'
+    text, so it would have copied a class onto an unrelated title had it run.
+    """
+    s_titles = [t for group in _titles(ctx.s_bod) for t in group
+                if isinstance(t, Mapping) and not _generated(t) and t.get("TitleClass")]
+    mains, alts = _titles(ctx.bod)
+    for key, group in (("title_class:primary", mains), ("title_class:alternate", alts)):
+        for t in group:
+            if not isinstance(t, dict) or _generated(t):
+                continue
+            match = next((s for s in s_titles if _same(_title_text(t), _title_text(s))), None)
+            if match is None:
+                continue
+            have = t.get("TitleClass")
+            if is_absent(have):
+                t["TitleClass"] = match["TitleClass"]
+                ctx.change("1a", key, "add", None, match["TitleClass"], _title_text(t))
+            elif _cf(have) != _cf(match["TitleClass"]):
+                ctx.skip("1a", key, f"{_title_text(t)!r} already has class {have!r}; never "
+                                    f"overwritten")
+
+
+def _rule2(ctx: _Ctx) -> None:
+    """ReplaceMode (replace-class): a supplied Mode overwrites EIDR's (the
+    .NET ``ReplaceMode`` overwrote whenever the supplied one was non-empty).
+    Then, as the operator revised it (2026-09-23), when the final Mode is
+    ``Visual`` every OriginalLanguage and VersionLanguage takes ``@mode``
+    ``Visual`` and the duplicates that makes are discarded (the first copy
+    stays): a Visual work has no audio track for a language to belong to.
+    """
+    s_mode = ctx.s_bod.get("Mode")
+    mode = ctx.bod.get("Mode")
+    if not is_absent(s_mode) and _cf(s_mode) != _cf(mode):
+        ctx.bod["Mode"] = s_mode
+        ctx.change("2", "mode", "replace", mode, s_mode, s_mode)
+        mode = s_mode
+    if _cf(mode) != "visual":
+        return
+    for name, key in (("OriginalLanguage", "original_language"),
+                      ("VersionLanguage", "version_language")):
+        langs = _as_list(ctx.bod.get(name))
+        if not langs:
+            continue
+        out: list[Any] = []
+        for e in langs:
+            code, lmode = _lang_parts(e)
+            new = dict(e) if isinstance(e, Mapping) else {"value": code}
+            if _cf(lmode) != "visual":
+                new["_mode"] = "Visual"
+                ctx.change("2", key, "replace", _lang_show(e), _lang_show(new), _lang_value(new))
+            if any(_same(code, _lang_parts(o)[0]) for o in out):
+                ctx.change("2", key, "remove", _lang_show(new), None, _lang_value(new))
+                continue
+            out.append(new)
+        _set(ctx.bod, name, out)
+
+
 def _rule3(ctx: _Ctx) -> None:
     """AddMissingTitle: each supplied title (main, then alternates) that is
     fuzzy-different from EVERY EIDR title, the ones this rule already added
@@ -764,6 +859,107 @@ def _rule3(ctx: _Ctx) -> None:
         ctx.change("3", "title:alternate", "add", None, text, text)
     if added:
         ctx.bod["AlternateResourceName"] = alts
+
+
+# -- rules 4 to 7 (replace-class) -------------------------------------------------
+
+_YEAR = re.compile(r"\d{4}")
+_FULL_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _full_date(v: str) -> date | None:
+    """A full ``yyyy-mm-dd`` date, or None. The .NET IsFullReleaseDate also
+    took ``/`` separators, but only rule 6's ParseExact("yyyy-MM-dd") ever
+    compared them, and a ``/`` date is no schema date to write; here neither
+    shape check accepts one."""
+    if not _FULL_DATE.fullmatch(v):
+        return None
+    try:
+        return date.fromisoformat(v)
+    except ValueError:
+        return None
+
+
+def _rd_fires(rule: str, e: str, s: str) -> bool:
+    """The .NET conditions, verbatim in meaning (CompareEidrRecord.cs):
+    4 ``cond_ReleaseYearOnlyLess`` -- both year-only (Int32.Parse of a full
+    date throws, so it never fired on one) and supplied < EIDR - 1;
+    5 ``cond_ReleaseYearDateLess`` -- EIDR year-only, supplied a full date
+    whose year < EIDR + 1, i.e. <= EIDR's year;
+    6 ``cond_ReleaseDateLess`` -- both full dates, supplied earlier."""
+    if rule == "4":
+        return bool(_YEAR.fullmatch(e) and _YEAR.fullmatch(s)) and int(s) < int(e) - 1
+    if rule == "5":
+        return bool(_YEAR.fullmatch(e)) and _full_date(s) is not None and int(s[:4]) <= int(e)
+    de, ds = _full_date(e), _full_date(s)
+    return de is not None and ds is not None and ds < de
+
+
+def _date_rule(rule: str) -> Callable[[_Ctx], None]:
+    def run(ctx: _Ctx) -> None:
+        """ReplaceReleaseYear1/2 and ReplaceReleaseDate (rules 4, 5, 6),
+        replace-class, with section 4: a supplied ``RD:Pro;`` stops them
+        (also under --replace), an inherited date counts as present and is
+        compared but never overridden (4.2), and replacing a date the record
+        flags ``RD:Pro;`` drops that flag, which rule 17 then does not put
+        back. When a condition holds and one of those stops it, the rule
+        says so in ``skipped``, as rule 15 does."""
+        s_val = ctx.s_bod.get("ReleaseDate")
+        if is_absent(s_val):
+            return
+        s = str(s_val).strip()
+        key = "release_date"
+        own = ctx.bod.get("ReleaseDate")
+        inherited = False
+        if not is_absent(own):
+            e = str(own).strip()
+        elif ctx.f_bod is not None and not is_absent(ctx.f_bod.get("ReleaseDate")):
+            e, inherited = str(ctx.f_bod["ReleaseDate"]).strip(), True
+        elif ctx.has_parent and ctx.f_bod is None:
+            # The condition cannot be evaluated; a rule says so only when the
+            # supplied date has the shape it reads (4: a year; 5, 6: a date).
+            if (_YEAR.fullmatch(s) if rule == "4" else _full_date(s)):
+                ctx.skip(rule, key, "the record has a parent and no FullMetadata was given, so "
+                                    "its release date is unknown (section 4.2)")
+            return
+        else:
+            return      # required and always present (4.1): nothing to compare with
+        if not _rd_fires(rule, e, s):
+            return
+        if _has_pro(ctx.s_bod.get("RegistrantExtra"), "rd"):
+            ctx.skip(rule, key, "supplied date is flagged RD:Pro;: the existing date is "
+                                "retained (section 4.1)")
+            return
+        if inherited:
+            ctx.skip(rule, key, "the record inherits its release date, and an inherited value "
+                                "counts as present and is never overridden (section 4.2)")
+            return
+        ctx.bod["ReleaseDate"] = s_val
+        ctx.change(rule, key, "replace", own, s_val, s_val)
+        pairs = _rx_pairs(ctx.bod.get("RegistrantExtra"))
+        kept = [p for p in pairs if not (_cf(p[0]) == "rd" and _cf(p[1]) == "pro")]
+        if len(kept) != len(pairs):
+            for k, v, _ in pairs:
+                if _cf(k) == "rd" and _cf(v) == "pro":
+                    ctx.change(rule, "registrant_extra:rd", "remove", f"{k}:{v};", None, v)
+            ctx.removed_rx.add("rd")
+            _set(ctx.bod, "RegistrantExtra", _rx_text(kept))
+    return run
+
+
+def _rule7(ctx: _Ctx) -> None:
+    """ReplaceCountryOfOrigin (replace-class, the .NET ``cond_CoOAQnotAQ`` on
+    the first country of each side): EIDR's first country is ``XX`` and the
+    supplied first is neither ``XX`` nor ``AQ``: the supplied one replaces
+    it. pre.6 leaves ``XX`` only as a lone country, so this replaces the
+    placeholder in place; rule 8 then adds the rest."""
+    coo = _as_list(ctx.bod.get("CountryOfOrigin"))
+    s_coo = _as_list(ctx.s_bod.get("CountryOfOrigin"))
+    if not coo or not s_coo or _norm(coo[0]) != "XX" or _norm(s_coo[0]) in ("XX", "AQ"):
+        return
+    old, coo[0] = coo[0], s_coo[0]
+    ctx.bod["CountryOfOrigin"] = coo
+    ctx.change("7", "country_of_origin", "replace", old, s_coo[0], s_coo[0])
 
 
 # -- rules 8 to 10 -----------------------------------------------------------
@@ -1109,6 +1305,19 @@ def _rule18(ctx: _Ctx) -> None:
 
     valid = []
     for alt in supplied:
+        # eidr-wikidata's corrections (altidtool_io.apply_altid_corrections,
+        # 1.1.0) before validation, so a salvageable value is judged in its
+        # corrected form. Each one is reported in ``skipped`` under the key
+        # the value was SUPPLIED with: the supplied form was declined and the
+        # corrected one is what rule 18 then adds or refuses, so no value
+        # reaches the record that the report does not show.
+        t, v, d = apply_altid_corrections(alt.alt_type, alt.value, alt.domain)
+        if (t, v, d) != (alt.alt_type, alt.value, alt.domain):
+            fixed = alt._replace(alt_type=t, value=v, domain=d)
+            ctx.skip("18", _altid_key(alt),
+                     f"{alt.value!r} corrected to {t} {v!r}"
+                     + (f" in domain {d!r}" if t == "Proprietary" else "") + " (18.7)")
+            alt = fixed
         problem = _altid_problem(alt)
         if problem is not None:
             ctx.conflict("18", _altid_key(alt), problem[0], f"{alt.value!r}: {problem[1]}")
@@ -1116,16 +1325,8 @@ def _rule18(ctx: _Ctx) -> None:
             valid.append(alt)
 
     # Exact repeats kept once; one value under two relations: every copy out.
-    seen: set[tuple[tuple[str, str, str], str]] = set()
-    relations: dict[tuple[str, str, str], set[str]] = {}
-    unique: list[AltId] = []
-    for alt in valid:
-        rel = _norm_relation(alt.relation)
-        relations.setdefault(kind_key(alt), set()).add(rel)
-        if (kind_key(alt), rel) not in seen:
-            seen.add((kind_key(alt), rel))
-            unique.append(alt)
-    split = {k for k, rels in relations.items() if len(rels) > 1}
+    # One helper with C5 (altidtool_io.offered_once), so the two cannot drift.
+    unique, split = offered_once(valid)
     withheld: set[tuple[str, str, str]] = set()
     for alt in unique:
         if kind_key(alt) in split:
@@ -1333,6 +1534,80 @@ def _rule28(ctx: _Ctx) -> None:
     ctx.change("28", "time_slot", "add", None, slot, slot)
 
 
+# -- post.1: the title swap (replace-class, post-process) -------------------------
+
+# Codes that name no language a title can be in (ISO 639-2 special codes):
+# they give the swap no signal, and an alternate tagged ``und`` must never be
+# promoted because the record's OriginalLanguage is ``und`` too.
+_NO_LANGUAGE = frozenset({"und", "zxx", "mul", "mis"})
+
+
+def _primary_subtag(lang: object) -> str:
+    """BCP 47 primary language subtag, case-folded: ``en-US`` fits ``en``."""
+    return str(lang or "").strip().split("-")[0].casefold()
+
+
+def _post1(ctx: _Ctx) -> None:
+    """The title swap (.NET ``CorrectMismatchedTitleLanguageCountryOfOrigin``),
+    corrected (operator, 2026-11-28): when the main title's language fits
+    NONE of the record's OriginalLanguage codes and EXACTLY ONE alternate's
+    does, the two titles exchange their whole content (text, ``lang``,
+    ``titleClass``), so the old main title becomes that alternate, in its
+    position. Languages compare by primary subtag. OriginalLanguage is the
+    merged record's own, else (none of its own) the inherited one from the
+    FullMetadata: inherited counts as present (4.2).
+
+    No OriginalLanguage, or no fitting alternate: nothing, silently. Several
+    fitting alternates, or a system-generated title on either side: a
+    ``skipped`` entry, since a human may want to choose. The .NET step copied
+    only the alternate's TEXT into the main title -- so an English main title
+    became "Un film d'exemple" still tagged ``en`` -- left the alternate in
+    place, let the last match win, and keyed on the first Country of Origin.
+    """
+    mains, alts = _titles(ctx.bod)
+    if not mains or not isinstance(mains[0], dict) or not alts:
+        return
+    langs = _as_list(ctx.bod.get("OriginalLanguage"))
+    if not langs and ctx.f_bod is not None:
+        langs = _as_list(ctx.f_bod.get("OriginalLanguage"))
+    codes = {_primary_subtag(_lang_parts(e)[0]) for e in langs} - _NO_LANGUAGE - {""}
+    if not codes:
+        return
+    main = mains[0]
+    if _primary_subtag(main.get("_lang")) in codes:
+        return
+    fits = [i for i, a in enumerate(alts)
+            if isinstance(a, dict) and _primary_subtag(a.get("_lang")) in codes]
+    if not fits:
+        return
+    if len(fits) > 1:
+        ctx.skip("post.1", "title:primary",
+                 f"{len(fits)} alternate titles fit the original language "
+                 f"({', '.join(sorted(codes))}); no swap")
+        return
+    alt = alts[fits[0]]
+    if _generated(main) or _generated(alt):
+        ctx.skip("post.1", "title:primary", "a system-generated title is never swapped")
+        return
+    mains[0], alts[fits[0]] = alt, main
+    ctx.bod["ResourceName"] = mains
+    ctx.bod["AlternateResourceName"] = alts
+    new_main, new_alt = _title_text(alt), _title_text(main)
+    # Section 5.1: each title's text, lang and class is its own field. Report
+    # what changed on each element, the main title first, keyed as rules 1
+    # and 1a key them.
+    for slot, before, after, text in (("primary", main, alt, new_main),
+                                      ("alternate", alt, main, new_alt)):
+        ctx.change("post.1", f"title:{slot}", "replace", _title_text(before),
+                   _title_text(after), text)
+        for attr, family in (("_lang", "title_language"), ("TitleClass", "title_class")):
+            old, new = before.get(attr), after.get(attr)
+            if _cf(old) == _cf(new):
+                continue
+            action = "add" if is_absent(old) else "remove" if is_absent(new) else "replace"
+            ctx.change("post.1", f"{family}:{slot}", action, old, new, text)
+
+
 # The pipeline, in RULES order. Kept as a table the conformance test can
 # disable one entry of, to prove each fixture fails without its rule.
 _PIPELINE: dict[str, Callable[[_Ctx], None]] = {
@@ -1344,7 +1619,13 @@ _PIPELINE: dict[str, Callable[[_Ctx], None]] = {
     "pre.6": _pre_countries,
     "pre.7": _pre_structural,
     "1": _rule1,
+    "1a": _rule1a,
+    "2": _rule2,
     "3": _rule3,
+    "4": _date_rule("4"),
+    "5": _date_rule("5"),
+    "6": _date_rule("6"),
+    "7": _rule7,
     "8": _rule8,
     "9": _languages("OriginalLanguage", "9", "original_language"),
     "10": _languages("VersionLanguage", "10", "version_language"),
@@ -1367,6 +1648,7 @@ _PIPELINE: dict[str, Callable[[_Ctx], None]] = {
     "26": _sequence_rule("26", "HouseSequence", "house_sequence"),
     "27": _rule27,
     "28": _rule28,
+    "post.1": _post1,
 }
 
 
@@ -1374,23 +1656,20 @@ def merge(current: str | bytes | ET.Element,
           supplied: str | bytes | ET.Element | Mapping[str, Any],
           options: MergeOptions | None = None, *,
           full: str | bytes | ET.Element | None = None) -> ChangeReport:
-    """Merge ``supplied`` into ``current`` under merge-rules 1.0.0.
+    """Merge ``supplied`` into ``current`` under merge-rules 1.1.0.
 
     ``current`` is the registry's XML for the record: it must hold a
     ``SelfDefinedMetadata`` (the modification base) and may also hold the
-    ``FullMetadata`` (a resolve message carrying both), which rule 15 uses to
-    decide whether a value is inherited; ``full`` gives the FullMetadata
+    ``FullMetadata`` (a resolve message carrying both), which rules 4 to 6,
+    15 and post.1 use to decide whether a value is inherited; ``full`` gives the FullMetadata
     separately. ``supplied`` is XML (a self-defined or full block, or a
     creation element such as ``Basic``) or a standard record
     (``bmr_map.record_from_row``). Returns a ``ChangeReport``; ``merged_xml``
-    is None when nothing changed. Raises ``ValueError`` for
-    ``options.replace`` (held, section 5) and for input without the blocks
-    named above.
+    is None when nothing changed. ``options.replace`` adds the replace-class
+    rules (2, 4 to 7, post.1). Raises ``ValueError`` for input without the
+    blocks named above.
     """
     opts = options or MergeOptions()
-    if opts.replace:
-        raise ValueError("the replace-class rules (2, 4, 5, 6, 7) are held for the operator's "
-                         "review (merge-rules.md section 5); merge add-only")
     base, full_block = _read_current(current, full)
     s_block = _read_supplied(supplied)
     bod = base.setdefault("BaseObjectData", {})
@@ -1403,7 +1682,8 @@ def merge(current: str | bytes | ET.Element,
         has_parent=any(isinstance(v, Mapping) and not is_absent(v.get("Parent"))
                        for v in eom.values()),
         opts=opts)
-    steps = ["18"] if opts.altids_only else [r[0] for r in RULES]
+    steps = (["18"] if opts.altids_only
+             else [r[0] for r in RULES if r[2] != "replace" or opts.replace])
     for rule in steps:
         _PIPELINE[rule](ctx)
     _set(base, "ExtraObjectMetadata", ctx.eom)

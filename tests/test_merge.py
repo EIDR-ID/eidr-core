@@ -12,8 +12,9 @@ What they cannot see:
   ``SCHEMA_MAX``; the two are compared, so a schema update that one path
   sees and the other does not is caught.
 * The values pin: a knob or rule change without a spec version bump fails.
-* The refusals (held ``--replace``, a current record without its
-  modification base) must be errors, not quiet add-only runs.
+* The refusal of a current record without its modification base must be an
+  error. ``--replace`` raised while its rules were held (1.0.0); since 1.1.0
+  it must run them, and add-only must not.
 """
 from __future__ import annotations
 
@@ -29,6 +30,8 @@ from eidr_core.bmr_map import record_to_xml
 from eidr_core.merge import (
     FUZZY_THRESHOLD,
     FUZZY_THRESHOLD_ORG,
+    HELD_RULES,
+    RULES,
     SPEC_VERSION,
     MergeOptions,
     _cap,
@@ -104,6 +107,13 @@ SCENARIOS = {
     "two relations on row": ([], [TMDB, TMDB._replace(relation="Deprecated")]),
     "exact repeat on row": ([], [TMDB, TMDB]),
     "deprecated on record, identity offered": ([IMDB._replace(relation="Deprecated")], [IMDB]),
+    # 1.1.0: altidtool_io.offered_once and emission_problem are now the one
+    # implementation both paths call; these pin that they still agree.
+    "repeat under blank and IsSameAs": ([], [TMDB, TMDB._replace(relation="IsSameAs")]),
+    "two relations beside a clean value": ([], [IMDB, IMDB._replace(relation="Deprecated"),
+                                                TMDB]),
+    "short doi offered": ([], [AltId("ShortDOI", "", "10/abc12"), TMDB]),
+    "relation outside the schema": ([], [IMDB._replace(relation="Q42"), TMDB]),
 }
 
 
@@ -175,9 +185,30 @@ def test_comparison_form_folds_diacritics_and_the_dotnet_punctuation():
     assert _distance("«Le Film»", "le film") == 0
 
 
-def test_replace_is_held_and_refused():
-    with pytest.raises(ValueError, match="held"):
-        merge(_xml(), _supplied([]), MergeOptions(replace=True))
+def test_replace_runs_the_replace_class_and_add_only_does_not():
+    # 1.1.0 (operator, 2026-11-28, "Ship fixed"): replace=True no longer
+    # raises. The same pair must differ by exactly the replace-class edit.
+    cur = _xml(ReleaseDate="2003")
+    sup = {"SelfDefinedMetadata": {"BaseObjectData": dict(BASE, ReleaseDate="2001")}}
+    assert merge(cur, sup).changed is False
+    rep = merge(cur, sup, MergeOptions(replace=True))
+    assert [(c.rule, c.field, c.new) for c in rep.changes] == [("4", "release_date", "2001")]
+
+
+def test_nothing_is_held_and_every_rule_runs_somewhere():
+    # HELD_RULES emptied in 1.1.0; SetStructuralType retired, not held.
+    assert HELD_RULES == ()
+    assert "SetStructuralType" not in {name for _, name, _ in RULES}
+    import eidr_core.merge as m
+    assert [r for r, _, _ in RULES] == list(m._PIPELINE)
+
+
+def test_altids_only_wins_over_replace():
+    cur = _xml(ReleaseDate="2003")
+    sup = {"SelfDefinedMetadata": {"BaseObjectData": dict(BASE, ReleaseDate="2001",
+                                                          AlternateID=[_entry(TMDB)])}}
+    rep = merge(cur, sup, MergeOptions(replace=True, altids_only=True))
+    assert [c.rule for c in rep.changes] == ["18"]
 
 
 def test_current_must_carry_the_modification_base():

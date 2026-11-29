@@ -1,0 +1,22 @@
+{
+ "id": "post1-several-alternates-fit-skipped",
+ "set": "per_rule",
+ "rule": "post.1",
+ "why": "Two alternates fit the original language: no swap, reported for a human to choose.",
+ "mutation": "post.1 taking the first or last fitting alternate (the .NET last match won)",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "post.1",
+    "title:primary"
+   ]
+  ],
+  "merged": []
+ }
+}

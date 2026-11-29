@@ -1,0 +1,30 @@
+{
+ "id": "altid-uri-unsafe-proprietary-value-refused",
+ "set": "rule_18",
+ "rule": "18",
+ "why": "18.7: eidr-wikidata's URI-safety check (extracted to altidtool_io.value_uri_problem, 1.1.0) refuses a Proprietary value with a pipe; a named type is held to its schema pattern instead, so a SICI-style DOI with angle brackets is written.",
+ "mutation": "the URI check missing, or applied to named types",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "18",
+    "alt_id:doi|",
+    "add",
+    null,
+    "10.1002/(SICI)1097-4571(199806)49:8<693::AID-ASI4>3.0.CO;2-O",
+    "10.1002/(sici)1097-4571(199806)49:8<693::aid-asi4>3.0.co;2-o"
+   ]
+  ],
+  "conflicts": [
+   [
+    "18",
+    "alt_id:proprietary|example.com",
+    "ALT_ID_INVALID_VALUE"
+   ]
+  ],
+  "skipped": [],
+  "merged": []
+ }
+}

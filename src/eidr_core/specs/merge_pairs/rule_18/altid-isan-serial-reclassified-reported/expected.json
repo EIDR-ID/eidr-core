@@ -1,0 +1,29 @@
+{
+ "id": "altid-isan-serial-reclassified-reported",
+ "set": "rule_18",
+ "rule": "18",
+ "why": "18.7: an ISAN of twelve hex digits (a serial, which the ISAN type cannot hold) is written as Proprietary isan.org/serial, eidr-wikidata's correction; reported under the supplied key.",
+ "mutation": "the reclassification silent, or the ISAN refused unreported",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "18",
+    "alt_id:proprietary|isan.org/serial",
+    "add",
+    null,
+    "0000-0001-B8CF",
+    "0000-0001-b8cf"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [
+   [
+    "18",
+    "alt_id:isan|"
+   ]
+  ],
+  "merged": []
+ }
+}

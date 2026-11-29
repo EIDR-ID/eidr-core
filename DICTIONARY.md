@@ -1037,17 +1037,21 @@ edition's Changes entry.
 | [`eidr_core.altid_audit.INFO_CLASSES`](#info_classes-constant) | constant | the two informational classes: something learned, not something wrong. |
 | [`eidr_core.altid_audit.IS_SAME_AS`](#is_same_as-constant) | constant | the identity relation's name; blank means the same. |
 | [`eidr_core.altid_audit.MIRROR_NEEDS`](#mirror_needs-constant) | constant | the mirror tables and columns the client reads, for `db_schemas.assert_tables`. |
-| [`eidr_core.altidtool_io.emission_problem`](#emission_problem) | function | Checks a line against the format's two constraints, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type; a defect to fix in the source), then `NON_ASCII_VALUE` (its input is ASCII; a transport limit), naming the first offending field. |
+| [`eidr_core.altidtool_io.apply_altid_corrections`](#apply_altid_corrections) | function | Applies eidr-wikidata's corrections, verbatim (extracted 2026-11-28 from its `bmr/validator.py`): `AMG` gets its first character upper-cased (`v123` -> `V123`; the schema pattern `[VE]\d{1,9}` is case-sensitive), and an `ISAN` that is twelve characters once dashes and spaces are removed (a serial, which the ISAN type cannot hold) becomes `Proprietary` in domain `isan.org/serial`. |
+| [`eidr_core.altidtool_io.emission_problem`](#emission_problem) | function | Checks a line against what the registry will take, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type), `ALT_ID_SYSTEM_ASSIGNED` (a `ShortDOI`, in any case: the registry assigns it and it must never be supplied; operator, 2026-11-28), `ALT_ID_INVALID_RELATION` (a non-blank relation, trimmed, that is not exactly one of `ALT_ID_RELATIONS`: `isSameAs` and a stray QID are both refused; 2026-11-28), then `NON_ASCII_VALUE` (its input is ASCII), naming the first offending field. |
 | [`eidr_core.altidtool_io.format_line`](#format_line) | function | Composes one AltIDTool input line from its fields under the canonical variable-width rules. |
 | [`eidr_core.altidtool_io.format_removal`](#format_removal) | function | Composes one removal line for an AltIDTool edit file, in one of the two forms spec v1.6 accepts, and raises ValueError for every other. |
 | [`eidr_core.altidtool_io.identity_relation_sql`](#identity_relation_sql) | function | Returns the identity-relation test as a SQL condition for mirror queries. |
 | [`eidr_core.altidtool_io.is_identity_relation`](#is_identity_relation) | function | Tests whether an Alt ID with this relation is an identity link (altidtool-format rule 1: a blank relation means `IsSameAs`). |
 | [`eidr_core.altidtool_io.multi_form_domains`](#multi_form_domains) | function | Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. |
+| [`eidr_core.altidtool_io.offered_once`](#offered_once) | function | The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. |
 | [`eidr_core.altidtool_io.parse_edit_line`](#parse_edit_line) | function | Parses one AltIDTool edit-file line into an addition, a removal, or None for a blank or comment line. |
 | [`eidr_core.altidtool_io.parse_line`](#parse_line) | function | Parses one 3-, 4- or 5-column AltIDTool addition line back into an AltIdRow. |
+| [`eidr_core.altidtool_io.value_uri_problem`](#value_uri_problem) | function | The value checks of eidr-wikidata's `validate_alt_id`, extracted 2026-11-28 and verbatim in its order: empty, internal whitespace, a character not allowed unescaped in a URI (braces, square brackets, pipe, backslash, caret, backtick, angle brackets), entity-reference syntax (`Entity[`). |
 | [`eidr_core.altidtool_io.write_lines`](#write_lines) | function | Writes rows to `path` as an AltIDTool input file (UTF-8, LF line endings, no header) and returns the count. |
 | [`eidr_core.altidtool_io.AltIdRemoval`](#altidremoval-class) | class | Represents one AltIDTool removal line, as returned by `parse_edit_line`. |
 | [`eidr_core.altidtool_io.AltIdRow`](#altidrow-class) | class | Holds one AltIDTool addition line as a NamedTuple in column order. |
+| [`eidr_core.altidtool_io.ALT_ID_RELATIONS`](#alt_id_relations-constant) | constant | the relations `alternateIDRelationType` allows in the bundled EIDR 2.7.0 `common.xsd`, case-sensitive as the XSD is. |
 | [`eidr_core.bmr_io.check_sheet`](#check_sheet) | function | Checks, without writing, whether `subset_rows` or `fill_column` would accept a sheet, and reports its columns. |
 | [`eidr_core.bmr_io.count_family`](#count_family) | function | Returns how many numbered groups of a column family a header map carries, as the highest group number. |
 | [`eidr_core.bmr_io.expand_family`](#expand_family) | function | Inserts columns so a family reaches `want` groups, writing the new header names on `header_row` (row 3 by default). |
@@ -1331,7 +1335,7 @@ edition's Changes entry.
 | [`eidr_core.mddf_json.MddfJsonWarning`](#mddfjsonwarning-class) | class | A `UserWarning` subclass, so callers can filter or escalate it. |
 | [`eidr_core.mddf_json.SchemaSet`](#schemaset-class) | class | Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. |
 | [`eidr_core.mddf_json.SignedXmlError`](#signedxmlerror-class) | class | A `MddfJsonError` subclass, so a caller can treat it apart from other failures. |
-| [`eidr_core.merge.merge`](#merge) | function | Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps and rules 1 to 28 of merge-rules 1.0.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. |
+| [`eidr_core.merge.merge`](#merge) | function | Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.1.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. |
 | [`eidr_core.merge.spec_values_digest`](#spec_values_digest) | function | Hashes the values merge-rules pins per version: the two knobs, `RULES`, `HELD_RULES` and the `FIELD_KEYS` families. |
 | [`eidr_core.merge.Change`](#change-class) | class | One edit made to the modification base, in the order the rules made it. |
 | [`eidr_core.merge.ChangeReport`](#changereport-class) | class | What `merge` did: a contract from v1 (ruled 2026-09-23) that MergeTool's JSON output and eidr-wikidata's ledger read. |
@@ -1342,7 +1346,7 @@ edition's Changes entry.
 | [`eidr_core.merge.FUZZY_THRESHOLD`](#fuzzy_threshold-constant) | constant | a fuzzy-compared text (titles, credit names) is different when the Levenshtein distance of the normalised strings is above this. |
 | [`eidr_core.merge.FUZZY_THRESHOLD_ORG`](#fuzzy_threshold_org-constant) | constant | the same for org names (so Company and Co still match). |
 | [`eidr_core.merge.HELD_RULES`](#held_rules-constant) | constant | the section 5 held items, (id, name). |
-| [`eidr_core.merge.RULES`](#rules-constant) | constant | (id, .NET name, class) in the order the rules run: the pre-process steps (`pre.1`-`pre.7`), then rules 1 to 28 (18a before 18); class `skip` rules only report. |
+| [`eidr_core.merge.RULES`](#rules-constant) | constant | (id, .NET name, class) in the order the rules run: the pre-process steps (`pre.1`-`pre.7`), then rules 1 to 28 (`1a` after 1, 18a before 18), then `post.1`; class `skip` rules only report, class `replace` rules (2, 4 to 7, `post.1`) run only under `MergeOptions(replace=True)`. |
 | [`eidr_core.merge.SPEC_VERSION`](#spec_version-constant) | constant | the merge-rules.md version this engine implements; eidr-core assigns it. |
 | [`eidr_core.normalize.ascii_fold`](#ascii_fold) | function | Folds Latin diacritics and ligatures to ASCII so they do not count as differences. |
 | [`eidr_core.normalize.cmp_key`](#cmp_key) | function | Builds the canonical comparison key; equal keys are treated as a match. |
@@ -1446,7 +1450,7 @@ edition's Changes entry.
 ## `eidr_core.altidtool_io`
 
 <!-- dict-module:eidr_core.altidtool_io -->
-Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 9 functions, 2 classes (declared by `__all__`).
+Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 12 functions, 2 classes, 1 constant (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The one implementation of the EIDR AltIDTool input-file line format: tab-separated `EIDR_ID, Type, Value[, Domain][, Relation]`, UTF-8, no header, 3 to 5 columns wide. It was extracted on 2026-08-04 from eidr-wikidata `bmr/altidtool.py` (the production feed generator) so that every producer composes lines the same way and every reader parses them the same way. Since spec v1.1 it also reads AltIDTool edit files (removal lines and `//` comments). Since v1.4 it also hosts the declared list of Proprietary domains exempt from rule 6 (`multi_form_domains`).
@@ -1458,13 +1462,15 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 9 functions, 2 cl
 * You write a REMOVAL line for an edit file: `format_removal`. It writes only the two forms spec v1.6 accepts and raises on every other.
 * You apply altidtool-format rule 6 (a second `IsSameAs` value of one Kind is a conflict) and need the Kinds exempt from it: `multi_form_domains()`.
 * You need C5's per-Alt-ID identity vocabulary in vendorable code: `AltId`, `kind_key`, `is_audited`, `is_single_form`, `same_relation`, `IS_SAME_AS` are defined here since 2026-11-26 (moved from `altid_audit`, which re-exports them, so they are documented under `eidr_core.altid_audit`). The merge engine needed them and must vendor; `altid_audit` cannot.
+* You decide whether a line can be written (`emission_problem`), or drop a source's exact repeats and find its values offered under two relations (`offered_once`): both are the one implementation C5 and merge share.
+* You validate or correct Alt ID values the way eidr-wikidata does: `value_uri_problem` and `apply_altid_corrections`, extracted from its `bmr/validator.py` on 2026-11-28.
 
 **Do not use it when.** The job is one of these:
 * Do not reimplement the line format (an f-string with `\t`, a fixed-5 writer, trailing tabs). Call `format_line` or `write_lines`, and `format_removal` for a removal line. The empty-Domain placeholder and "Relation only when non-empty" rules are easy to get wrong.
 * Do not keep a local copy of the multi-form domain list. Call `multi_form_domains()`.
 * Other formats: MCP's `eidrtoaltid.py` extract report (it has a header and its own columns), remediation action TSVs, and BMR-Review's de-dupe outputs are not this format.
 * Do not read an edit file with `parse_line`. It refuses removals (1 or 2 columns, or an empty Value) and `//` comments with a `ValueError` (since 0.68.0 for the empty-Value and comment cases). Use `parse_edit_line`.
-* Content validation: nothing here checks EIDR ID syntax (use `eidr_core.ids`), whether a domain belongs on a named type, or whether a value is URI-safe. That is the caller's job.
+* Content validation beyond the above: nothing here checks EIDR ID syntax (use `eidr_core.ids`), whether a domain belongs on a named type, or a value against its type's schema pattern (merge rule 18.7 reads the schema for that). `value_uri_problem` checks URI safety only.
 * Vendoring: the module vendors on its own again since 0.45.1 (`multi_form_domains` reads its data through the parent package, not a literal `files("eidr_core")`), and `tests/test_vendor.py` guards it.
 
 **Used by.**
@@ -1672,7 +1678,7 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 **Returns** `tuple[str, str] | None` -- `(error_class, detail)`, or None when the line can be written.
 <!-- /dict -->
 
-**Does.** Checks a line against the format's two constraints, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type; a defect to fix in the source), then `NON_ASCII_VALUE` (its input is ASCII; a transport limit), naming the first offending field. Extracted from BMRtoAltID's `emit.py` (C5 item 13), because every producer of the format needs it. Run it before `format_line`; the audit already does.
+**Does.** Checks a line against what the registry will take, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type), `ALT_ID_SYSTEM_ASSIGNED` (a `ShortDOI`, in any case: the registry assigns it and it must never be supplied; operator, 2026-11-28), `ALT_ID_INVALID_RELATION` (a non-blank relation, trimmed, that is not exactly one of `ALT_ID_RELATIONS`: `isSameAs` and a stray QID are both refused; 2026-11-28), then `NON_ASCII_VALUE` (its input is ASCII), naming the first offending field. The source's defects come before the transport's limit. Extracted from BMRtoAltID's `emit.py` (C5 item 13), because every producer of the format needs it; C5, BMRtoAltID and merge rule 18.7 all refuse through it, so they cannot disagree. Run it before `format_line`; the audit already does. Since 2026-11-28 it returns a class for lines it passed before (a ShortDOI; a relation outside the schema): a caller that maps classes to report columns needs the two new ones.
 
 ### `format_removal`
 
@@ -1693,6 +1699,70 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 <!-- /dict -->
 
 **Does.** Composes one removal line for an AltIDTool edit file, in one of the two forms spec v1.6 accepts, and raises ValueError for every other. The verdict comes from `parse_edit_line`: the writer composes the line, parses it back, and refuses it unless it reads back as exactly `AltIdRemoval(eidr_id, alt_type, domain)`, so the writer and the parser cannot disagree. A refused form raises with the parser's own reason (a remove-all, Proprietary with no Domain, a Domain on a named type). It also refuses a tab, CR or LF inside any field (which would change the line's columns or split it), padding the parser would trim, and an ID starting with `//` (which the parser takes for a comment). Stdlib only; the vendored copy carries it.
+
+### `apply_altid_corrections`
+
+<!-- dict:eidr_core.altidtool_io.apply_altid_corrections -->
+```python
+def apply_altid_corrections(alt_type: str, value: str, domain: str = "") -> tuple[str, str, str]
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `alt_type` | `str` | required | The Alt ID Type as supplied (`AMG`, `ISAN`; anything else passes through). |
+| `value` | `str` | required | The value as supplied. |
+| `domain` | `str` | `""` | The domain; returned unchanged unless the ISAN correction sets one. |
+
+**Returns** `tuple[str, str, str]` -- `(alt_type, value, domain)`, corrected or unchanged.
+<!-- /dict -->
+
+**Does.** Applies eidr-wikidata's corrections, verbatim (extracted 2026-11-28 from its `bmr/validator.py`): `AMG` gets its first character upper-cased (`v123` -> `V123`; the schema pattern `[VE]\d{1,9}` is case-sensitive), and an `ISAN` that is twelve characters once dashes and spaces are removed (a serial, which the ISAN type cannot hold) becomes `Proprietary` in domain `isan.org/serial`. Everything else comes back unchanged. A caller must report a correction where a human sees it: merge rule 18.7 applies it before validating and records it in `skipped` under the supplied key. eidr-wikidata still runs its own copy; adopting this one is its next step.
+
+### `offered_once`
+
+<!-- dict:eidr_core.altidtool_io.offered_once -->
+```python
+def offered_once(alts: Iterable[AltId]) -> tuple[list[AltId], frozenset[tuple[str, str, str]]]
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `alts` | `Iterable[AltId]` | required | The Alt IDs one source offers for one record, in source order. |
+
+**Returns** `tuple[list[AltId], frozenset[tuple[str, str, str]]]` -- `(unique, split)`: the Alt IDs with exact repeats dropped (first occurrence wins), and the `kind_key`s offered under more than one relation.
+<!-- /dict -->
+
+**Does.** The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. A repeat under the same relation (blank and `IsSameAs` are one; other names fold case) is one Alt ID; under two relations the source contradicts itself, and the caller withholds EVERY copy of each Kind+value in `split` (`ALT_ID_RELATION_CONFLICT`). A blank value is never in `split`: the emission or schema check refuses it anyway. Use it instead of writing the loop: it was three drifting copies (C5's private `_unique`, merge rule 18's inline block, BMRtoAltID's `extract.offered_once`) until 2026-11-28; C5 and merge call it now, and the return shape is BMRtoAltID's so it can switch unchanged.
+
+### `value_uri_problem`
+
+<!-- dict:eidr_core.altidtool_io.value_uri_problem -->
+```python
+def value_uri_problem(value: str) -> str | None
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `value` | `str` | required | The Alt ID value; trimmed before the checks. |
+
+**Returns** `str | None` -- the reason as prose (`empty value`, `internal whitespace ...`, `invalid URI characters ...`, `entity reference syntax ...`), or None when the value is safe.
+<!-- /dict -->
+
+**Does.** The value checks of eidr-wikidata's `validate_alt_id`, extracted 2026-11-28 and verbatim in its order: empty, internal whitespace, a character not allowed unescaped in a URI (braces, square brackets, pipe, backslash, caret, backtick, angle brackets), entity-reference syntax (`Entity[`). Merge rule 18.7 applies it to Proprietary values only, as `ALT_ID_INVALID_VALUE`; do not apply it to a named type, which its schema pattern governs (a SICI-style DOI legitimately holds `<` and `>`). eidr-wikidata's domain policies (excluded domains, a Wikidata property as domain) are not part of it.
+
+### `ALT_ID_RELATIONS` (constant)
+
+<!-- dict:eidr_core.altidtool_io.ALT_ID_RELATIONS -->
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+**Value** `ALT_ID_RELATIONS: frozenset[str] = frozenset({ "ContainsAllOf", "ContainsPartOf", "DepictsEvent", "Deprecated", "Duplicate...` -- the relations `alternateIDRelationType` allows in the bundled EIDR 2.7.0 `common.xsd`, case-sensitive as the XSD is. A literal so the module vendors; `tests/test_altidtool_io.py` asserts it equals the enumeration merge reads. A blank relation is not in it and means `IsSameAs`.
+<!-- /dict -->
 
 ## `eidr_core.bmr_io`
 
@@ -6490,7 +6560,7 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 | `client` | - | required | A `MirrorClient` (or a stand-in with `resolve_aliases`, `lookup_alt_ids`, `existing_alt_ids`). |
 | `batch_alt_ids` | `int` | `DEFAULT_BATCH_ALT_IDS` (keyword-only) | Alt IDs accumulated before a batch goes to the mirror: three queries per batch whatever its size. |
 | `quarantine` | `str` | `"row"` (keyword-only) | `"row"` (BMRtoAltID's ruling): any identity finding withholds every Alt ID of the row, and the rest come back as `collateral`. `"alt_id"` (eidr-wikidata's writer): only the Alt ID in conflict is withheld. A finding with no Alt ID of its own (invalid asserted ID, unending alias chain, deleted record, reviewer relation naming another record) withholds the row in both. Anything else raises ValueError. |
-| `multi_form_domains` | `frozenset[str] \| None` | `None` (keyword-only) | The Proprietary domains (lower-case) exempt from rule 6: pass `altidtool_io.multi_form_domains()`. None means unknown, and then only named types are checked. |
+| `multi_form_domains` | `frozenset[str] \| None` | `None` (keyword-only) | The Proprietary domains (lower-case) exempt from rule 6: pass `altidtool_io.multi_form_domains()`. None means unknown, and then only named types are checked; note `merge` reads None as the declared list instead (left so on 2026-11-28 because BMRtoAltID's suite pins this default). |
 | `contributed` | `Contributed \| None` | `None` (keyword-only) | The contribution-ledger gate, `contributed(eidr_id, alt) -> bool`: True means the value was contributed before and is not on the record now, so it is not offered again. Counted in `already_contributed`, not reported. |
 
 **Returns** `Iterator[RowAudit]` -- one `RowAudit` per row, in input order.
@@ -9675,7 +9745,7 @@ Defined in `src/eidr_core/scripts.py`.
 Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 6 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The merge engine (S3; `specs/merge-rules.md` 1.0.0): compares a supplied record (a BMR sheet row, a confirmed Wikidata pair, any other source) with the record the registry holds and says what to submit. `merge(current, supplied)` returns a `ChangeReport`; `changed` False means submit nothing, True means `merged_xml` is the Modify. It replaces the .NET BMR tool's Merge mode (`CompareEidrRecord.cs`): the ruled rule table (28 rules, the pre-process steps, rule 18 = BMRtoAltID's Alt ID rules, relation-aware as C5), the operator's `RD:Pro;`/`AL:Pro;` rulings and "inherited counts as present". Pure (no I/O, SDK, registry or mirror) and stdlib-only, so it vendors.
+**Purpose.** The merge engine (S3; `specs/merge-rules.md` 1.1.0): compares a supplied record (a BMR sheet row, a confirmed Wikidata pair, any other source) with the record the registry holds and says what to submit. `merge(current, supplied)` returns a `ChangeReport`; `changed` False means submit nothing, True means `merged_xml` is the Modify. It replaces the .NET BMR tool's Merge mode (`CompareEidrRecord.cs`): the ruled rule table (28 rules, the pre-process steps, rule 18 = BMRtoAltID's Alt ID rules, relation-aware as C5), the operator's `RD:Pro;`/`AL:Pro;` rulings and "inherited counts as present". Pure (no I/O, SDK, registry or mirror) and stdlib-only, so it vendors.
 
 **Use it when.** You are in one of these situations:
 * You merge a supplied record into an existing registry record and need the Modify, or to know there is nothing to submit (python-tools' MergeTool, eidr-wikidata's unattended caller for confirmed pairs).
@@ -9684,10 +9754,10 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 
 **Do not use it when.** The job is one of these:
 * Fetching the record, submitting the Modify or running AltIDTool: the caller's (the engine is pure).
-* Replacing values (MergeTool `--replace`): the replace-class rules 2, 4, 5, 6 and 7 are HELD (merge-rules section 5), and `MergeOptions(replace=True)` raises `ValueError`. So are AddTitleClass, SetStructuralType and the post-process primary-title overwrite; none runs.
+* Expecting a replacement add-only: the replace-class rules (2, 4, 5, 6, 7 and the title swap `post.1`) run only with `MergeOptions(replace=True)` (MergeTool `--replace`; shipped in 1.1.0, before which it raised). SetStructuralType is retired and never runs.
 * Auditing Alt IDs against OTHER records (an Alt ID held elsewhere, alias chains): that needs the mirror, which is `altid_audit`'s. Rule 18 judges the record against itself and the supplied record.
 * Reading a sheet row: `bmr_map.record_from_row` (B5) builds the supplied record; pass the record (a Mapping) or its XML.
-* Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rule 15 skips a child whose own length is absent instead of guessing.
+* Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rule 15 and the date rules 4 to 6 skip a child whose own value is absent instead of guessing, and the title swap sees no inherited OriginalLanguage.
 * Vendored copies: pass `MergeOptions(multi_form_domains=...)`; `altidtool_io.multi_form_domains()` reads package data a vendored copy lacks, and is called only when a Proprietary identity value needs it.
 
 **Used by.**
@@ -9695,7 +9765,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 No consumer imports it directly (scan of 2026-11-26).
 <!-- /dict-usedby -->
 
-**Specs.** `specs/merge-rules.md` 1.0.0 (the rule table, the field-key table in section 5.1, the held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
+**Specs.** `specs/merge-rules.md` 1.1.0 (the rule table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
 
 ### `merge`
 
@@ -9711,12 +9781,12 @@ Defined in `src/eidr_core/merge/__init__.py`.
 | `current` | `str \| bytes \| ET.Element` | required | The registry's XML for the record: must hold its `SelfDefinedMetadata` (the modification base); may also hold its `FullMetadata` (a resolve message carrying both). A `FullMetadata` alone raises `ValueError`: merging into it would bake inherited values into the record. |
 | `supplied` | `str \| bytes \| ET.Element \| Mapping[str, Any]` | required | The supplied record: XML (a `SelfDefinedMetadata` or `FullMetadata` block, or a creation element such as `Basic` or `Episode`) or a standard record (`bmr_map.record_from_row`, which reads families sparsely). |
 | `options` | `MergeOptions \| None` | `None` | `MergeOptions`; None is the default (add-only, every rule). |
-| `full` | `str \| bytes \| ET.Element \| None` | `None` (keyword-only) | The registry's `FullMetadata` as a separate document, when `current` does not carry it. Rule 15 decides presence on it (an inherited length counts as present). |
+| `full` | `str \| bytes \| ET.Element \| None` | `None` (keyword-only) | The registry's `FullMetadata` as a separate document, when `current` does not carry it. Rules 4 to 6 and 15 decide presence on it (an inherited value counts as present); the title swap reads an inherited OriginalLanguage from it. |
 
 **Returns** `ChangeReport` -- `changed`, `merged_xml` (None when nothing changed), `changes`, `conflicts`, `skipped`, `altid_lines`, `spec_version`.
 <!-- /dict -->
 
-**Does.** Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps and rules 1 to 28 of merge-rules 1.0.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. Caps are the schema's `maxOccurs`; Alt ID types, patterns and relations come from the bundled schema. Raises `ValueError` for `options.replace` and for input without the blocks named above.
+**Does.** Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.1.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. `merged_xml` is in `record_from_xml`'s normal form: a duplicate language or a deprecated language `@type` on the record is dropped from the Modify without a `Change` of its own. Caps are the schema's `maxOccurs`; Alt ID types and patterns come from the bundled schema, relations from `altidtool_io.ALT_ID_RELATIONS`. Raises `ValueError` for input without the blocks named above.
 
 ### `spec_values_digest`
 
@@ -9795,7 +9865,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 |---|---|---|---|
 | `rule` | `str` | required | The rule id (`"18"` for every Alt ID conflict). |
 | `field` | `str` | required | `. |
-| `code` | `str` | required | `ALT_ID_RELATION_CONFLICT`, `SAME_KIND_CONFLICT`, `MISSING_ALT_ID_TYPE`, `NON_ASCII_VALUE` (C5's vocabulary), or `ALT_ID_UNKNOWN_TYPE`, `ALT_ID_INVALID_RELATION`, `ALT_ID_INVALID_VALUE`, `ALT_ID_MISSING_DOMAIN`, `ALT_ID_INVALID_DOMAIN` (rule 18.7, from the schema). |
+| `code` | `str` | required | `ALT_ID_RELATION_CONFLICT`, `SAME_KIND_CONFLICT`, and `altidtool_io.emission_problem`'s `MISSING_ALT_ID_TYPE`, `ALT_ID_SYSTEM_ASSIGNED`, `ALT_ID_INVALID_RELATION`, `NON_ASCII_VALUE` (C5's vocabulary), or `ALT_ID_UNKNOWN_TYPE`, `ALT_ID_INVALID_VALUE`, `ALT_ID_MISSING_DOMAIN`, `ALT_ID_INVALID_DOMAIN` (rule 18.7, from the schema and the URI-safety check). |
 | `detail` | `str` | required | Prose for a human; not part of the contract. |
 <!-- /dict -->
 
@@ -9813,7 +9883,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
-| `replace` | `bool` | `False` | Run the replace-class rules. They are held (section 5), so True raises `ValueError`. |
+| `replace` | `bool` | `False` | Also run the replace-class rules 2, 4, 5, 6, 7 and the post-process title swap `post.1` (MergeTool `--replace`; since 1.1.0, before which True raised). |
 | `altids_only` | `bool` | `False` | Run rule 18 alone, with no pre-process: nothing but Alt IDs can change. |
 | `multi_form_domains` | `frozenset[str] \| None` | `None` | Rule 18.5's exempt Proprietary domains (lowercase). None reads `altidtool_io.multi_form_domains()`; a vendored copy must pass the set. |
 <!-- /dict -->
@@ -9833,10 +9903,10 @@ Defined in `src/eidr_core/merge/__init__.py`.
 |---|---|---|---|
 | `rule` | `str` | required | The rule id. |
 | `field` | `str` | required | The field key. |
-| `reason` | `str` | required | Why the rule declined (a similar title present, a schema maximum, a Pro flag, an inherited value); prose, not part of the contract. |
+| `reason` | `str` | required | Why the rule declined (a similar title present, a schema maximum, a Pro flag, an inherited value, a class already set, several titles fitting the swap, an Alt ID value corrected); prose, not part of the contract. |
 <!-- /dict -->
 
-**Does.** A supplied value a rule declined. An exact duplicate and an Alt ID already present under the same relation are silent, not skips.
+**Does.** A supplied value a rule declined. An exact duplicate and an Alt ID already present under the same relation are silent, not skips. Since 1.1.0 an Alt ID value rule 18.7 corrects is a skip under the key it was supplied with (the supplied form declined), beside the `Change` that adds the corrected value.
 
 ### `FIELD_KEYS` (constant)
 
@@ -9867,7 +9937,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 <!-- dict:eidr_core.merge.HELD_RULES -->
 Defined in `src/eidr_core/merge/__init__.py`.
 
-**Value** `HELD_RULES: tuple[tuple[str, str], ...] = ( ("AddTitleClass", "title @titleClass"), ("2", "ReplaceMode"), ("4", "ReplaceReleaseYe...` -- the section 5 held items, (id, name). None of them runs.
+**Value** `HELD_RULES: tuple[tuple[str, str], ...] = ()` -- the section 5 held items, (id, name). Empty since 1.1.0: every item held in 1.0.0 shipped or was retired (operator, 2026-11-28). Kept and pinned, so a rule held in future is declared here.
 <!-- /dict -->
 
 ### `RULES` (constant)
@@ -9875,7 +9945,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 <!-- dict:eidr_core.merge.RULES -->
 Defined in `src/eidr_core/merge/__init__.py`.
 
-**Value** `RULES: tuple[tuple[str, str, str], ...] = ( ("pre.1", "RemoveRepeatingTitles", "pre"), ("pre.2", "RemoveRepeatingDirectors", "pre...` -- (id, .NET name, class) in the order the rules run: the pre-process steps (`pre.1`-`pre.7`), then rules 1 to 28 (18a before 18); class `skip` rules only report.
+**Value** `RULES: tuple[tuple[str, str, str], ...] = ( ("pre.1", "RemoveRepeatingTitles", "pre"), ("pre.2", "RemoveRepeatingDirectors", "pre...` -- (id, .NET name, class) in the order the rules run: the pre-process steps (`pre.1`-`pre.7`), then rules 1 to 28 (`1a` after 1, 18a before 18), then `post.1`; class `skip` rules only report, class `replace` rules (2, 4 to 7, `post.1`) run only under `MergeOptions(replace=True)`.
 <!-- /dict -->
 
 ### `SPEC_VERSION` (constant)
@@ -9883,7 +9953,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 <!-- dict:eidr_core.merge.SPEC_VERSION -->
 Defined in `src/eidr_core/merge/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.0.0"` -- the merge-rules.md version this engine implements; eidr-core assigns it.
+**Value** `SPEC_VERSION = "1.1.0"` -- the merge-rules.md version this engine implements; eidr-core assigns it.
 <!-- /dict -->
 
 ## Specs and data files
@@ -9906,7 +9976,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.0.0 (2026-09-11) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
-| `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | 1.0.0 (2026-11-26); values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
+| `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | 1.1.0 (2026-11-28); values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
 
 ## Conventions every consumer follows
 

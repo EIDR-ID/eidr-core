@@ -1,0 +1,48 @@
+{
+ "id": "r02-mode-replaced-languages-made-visual",
+ "set": "per_rule",
+ "rule": "2",
+ "why": "ReplaceMode under --replace: the supplied Mode overwrites EIDR's, and with the final Mode Visual every language takes mode Visual.",
+ "mutation": "rule 2 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "2",
+    "mode",
+    "replace",
+    "AudioVisual",
+    "Visual",
+    "visual"
+   ],
+   [
+    "2",
+    "original_language",
+    "replace",
+    "en (Audio)",
+    "en (Visual)",
+    "en|visual"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/Mode",
+    "Visual"
+   ],
+   [
+    "BaseObjectData/OriginalLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Visual"
+     }
+    ]
+   ]
+  ]
+ }
+}

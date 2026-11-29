@@ -1,0 +1,26 @@
+{
+ "id": "r05-full-date-replaces-year",
+ "set": "per_rule",
+ "rule": "5",
+ "why": "ReplaceReleaseYear2: a supplied full date in EIDR's year (or earlier) replaces the year-only value.",
+ "mutation": "rule 5 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "5",
+    "release_date",
+    "replace",
+    "2001",
+    "2001-05-04",
+    "2001-05-04"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

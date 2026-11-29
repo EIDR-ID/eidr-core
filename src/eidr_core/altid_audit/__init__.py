@@ -28,7 +28,8 @@ The procedure, per row (BMRtoAltID's operator specification, 2026-08-26):
    ``altidtool_io.multi_form_domains()``. With none passed, Proprietary
    Kinds are not checked at all: unknown means exempt, because a false
    conflict withholds a row and a missed one costs nothing the registry's
-   own rules do not catch.
+   own rules do not catch. (``merge`` reads None as the declared list
+   instead; see ``audit_rows``.)
 5. Already on the target under the SAME relation (blank = IsSameAs) is
    skipped silently; under a DIFFERENT relation it is
    ``ALT_ID_RELATION_CONFLICT``, never written (one Alt ID must not sit on a
@@ -111,13 +112,13 @@ from eidr_core.altidtool_io import (
     IS_SAME_AS,
     AltId,
     AltIdRow,
-    _norm_relation,
     emission_problem,
     format_line,
     is_audited,
     is_identity_relation,
     is_single_form,
     kind_key,
+    offered_once,
     same_relation,
 )
 from eidr_core.db_schemas import assert_tables
@@ -159,6 +160,10 @@ FINDING_CLASSES = frozenset({
     "MULTI_RECORD_ALT_ID", "ASSERTED_ID_MISMATCH", "ALT_IDS_DISAGREE",
     "SAME_KIND_CONFLICT", "UNASSERTED_RESOLVED", "REVIEWER_RELATION_APPLIED",
     "ALT_ID_RELATION_CONFLICT", "MISSING_ALT_ID_TYPE", "NON_ASCII_VALUE",
+    # altidtool_io.emission_problem's two classes of 2026-11-28 (a ShortDOI
+    # supplied; a relation outside the schema). Per Alt ID, like the other
+    # emission classes: never a reason to doubt the row's record.
+    "ALT_ID_SYSTEM_ASSIGNED", "ALT_ID_INVALID_RELATION",
 })
 # The two that report something learned rather than something wrong.
 INFO_CLASSES = frozenset({"UNASSERTED_RESOLVED", "REVIEWER_RELATION_APPLIED"})
@@ -494,6 +499,15 @@ def audit_rows(rows: Iterable[AuditRow], client, *,
     two different records in one run, both new to the registry, is not
     caught here; a caller that needs that guard runs it over the finished
     output (eidr-wikidata's ``SAME_BATCH``).
+
+    ``multi_form_domains`` is rule 6's exempt set of Proprietary domains:
+    pass ``altidtool_io.multi_form_domains()``. None means "unknown", and
+    then no Proprietary Kind is checked at all, so it differs from
+    ``merge``, which reads None as the declared list. Left so on 2026-11-28
+    because BMRtoAltID pins it (its test
+    ``test_proprietary_kinds_are_not_checked_without_the_multi_form_set``;
+    its CLI passes the list, so no output depends on it): aligning it waits
+    for that consumer.
     """
     if quarantine not in ("row", "alt_id"):
         raise ValueError(f"quarantine must be 'row' or 'alt_id', not {quarantine!r}")
@@ -577,32 +591,6 @@ def _identity_values(held: dict) -> dict[tuple[str, str], set[str]]:
         if any(is_identity_relation(r) for r in rels):
             identity.setdefault((t, d), set()).add(v)
     return identity
-
-
-def _unique(alt_ids: Sequence[AltId]
-            ) -> tuple[list[AltId], set[tuple[str, str, str]]]:
-    """The row's Alt IDs with exact repeats dropped, and the Kind+values it
-    offers under more than one relation.
-
-    Operator, 2026-11-24: one Kind+value never sits on a record twice,
-    whatever the relation. A repeat under the same relation (blank =
-    IsSameAs) is the same line, kept once, first occurrence winning. Under
-    two relations the source contradicts itself and nothing here can say
-    which is meant, so every copy is withheld by the caller of this.
-    """
-    seen: set[tuple[tuple[str, str, str], str]] = set()
-    relations: dict[tuple[str, str, str], set[str]] = {}
-    out: list[AltId] = []
-    for alt in alt_ids:
-        key, rel = kind_key(alt), _norm_relation(alt.relation)
-        relations.setdefault(key, set()).add(rel)
-        if (key, rel) in seen:
-            continue
-        seen.add((key, rel))
-        out.append(alt)
-    # A blank value is no Alt ID to contradict; the emission check owns it.
-    split = {k for k, rels in relations.items() if len(rels) > 1 and k[2]}
-    return out, split
 
 
 def _research(findings: list[Finding], audited: list[AltId], effective: str,
@@ -723,7 +711,7 @@ def _adjudicate(work: AuditRow, aliases: dict, matches: dict, existing: dict,
 
     # Exact repeats go first, so one value never yields two findings or two
     # lines; ``split`` is what the source offers under two relations.
-    alts, split = _unique(work.alt_ids)
+    alts, split = offered_once(work.alt_ids)
     audited = [a for a in alts if is_audited(a)]
     skipped = len(alts) - len(audited)
 

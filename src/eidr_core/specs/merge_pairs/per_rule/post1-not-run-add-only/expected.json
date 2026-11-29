@@ -1,0 +1,15 @@
+{
+ "id": "post1-not-run-add-only",
+ "set": "per_rule",
+ "rule": "post.1",
+ "why": "The swap is replace-class: without --replace the titles stay as they are.",
+ "mutation": "post.1 running add-only",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

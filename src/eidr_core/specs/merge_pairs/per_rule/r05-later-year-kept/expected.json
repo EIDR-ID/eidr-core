@@ -1,0 +1,17 @@
+{
+ "id": "r05-later-year-kept",
+ "set": "per_rule",
+ "rule": "5",
+ "why": "A supplied full date in a later year than EIDR's year-only value does not replace it.",
+ "mutation": "rule 5 without the year comparison",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

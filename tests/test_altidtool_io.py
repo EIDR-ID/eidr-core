@@ -284,3 +284,104 @@ def test_a_line_from_format_removal_is_never_an_addition_to_parse_line():
     # mistake must still fail loudly.
     with pytest.raises(ValueError):
         parse_line(format_removal(ID, "IMDB"))
+
+
+# -- 2026-11-28: emission_problem's new refusals, offered_once, the extracted
+# eidr-wikidata checks. Each wrong answer here is silent: a line the registry
+# refuses is written, or a value is dropped or changed without a report.
+
+def test_the_relation_constant_equals_the_schema_enumeration():
+    # The constant is a literal so the module vendors; merge reads the XSD.
+    # A schema update that one side sees and the other does not fails here.
+    from eidr_core.altidtool_io import ALT_ID_RELATIONS
+    from eidr_core.merge import _enumeration
+    assert _enumeration("alternateIDRelationType") == ALT_ID_RELATIONS
+
+
+@pytest.mark.parametrize("alt_type", ["ShortDOI", "shortdoi", " SHORTDOI "])
+def test_emission_problem_refuses_a_supplied_short_doi(alt_type):
+    from eidr_core.altidtool_io import emission_problem
+    problem = emission_problem(AltIdRow(ID, alt_type, "10/abc12"))
+    assert problem is not None and problem[0] == "ALT_ID_SYSTEM_ASSIGNED"
+
+
+@pytest.mark.parametrize("relation", ["Q42", "wikidata.org", "1368337", "isSameAs",
+                                      "deprecated", "Is Same As"])
+def test_emission_problem_refuses_a_relation_outside_the_schema(relation):
+    # BMRtoAltID's case (2026-11-28): this row used to come back None and be
+    # written, and the registry refused the line.
+    from eidr_core.altidtool_io import emission_problem
+    problem = emission_problem(AltIdRow(ID, "IMDB", "tt0133093", "", relation))
+    assert problem is not None and problem[0] == "ALT_ID_INVALID_RELATION"
+
+
+@pytest.mark.parametrize("relation", ["", "   ", "IsSameAs", " Deprecated ", "IsDerivedFrom"])
+def test_emission_problem_accepts_blank_and_every_schema_relation(relation):
+    from eidr_core.altidtool_io import emission_problem
+    assert emission_problem(AltIdRow(ID, "IMDB", "tt0133093", "", relation)) is None
+
+
+def test_emission_problem_reports_a_source_defect_before_the_transport_limit():
+    from eidr_core.altidtool_io import emission_problem
+    assert emission_problem(AltIdRow(ID, "ShortDOI", "10/é"))[0] == "ALT_ID_SYSTEM_ASSIGNED"
+    assert emission_problem(AltIdRow(ID, "IMDB", "tt1", "", "Ré"))[0] == \
+        "ALT_ID_INVALID_RELATION"
+
+
+def test_offered_once_drops_exact_repeats_and_names_values_under_two_relations():
+    from eidr_core.altidtool_io import AltId, offered_once
+    a = AltId("IMDB", "", "tt1")
+    b = AltId("IMDB", "", "tt2", "Deprecated")
+    unique, split = offered_once([a, a._replace(relation="IsSameAs"), b,
+                                  b._replace(relation="deprecated"),
+                                  a._replace(relation="Deprecated")])
+    assert unique == [a, b, a._replace(relation="Deprecated")]   # first occurrence wins
+    assert split == frozenset({("IMDB", "", "tt1")})
+
+
+def test_offered_once_never_puts_a_blank_value_in_split():
+    # C5's semantics, kept: a blank value is the emission check's to refuse,
+    # so naming it here too would report one defect twice.
+    from eidr_core.altidtool_io import AltId, offered_once
+    blank = AltId("IMDB", "", "")
+    unique, split = offered_once([blank, blank._replace(relation="Deprecated")])
+    assert len(unique) == 2 and split == frozenset()
+
+
+# eidr-wikidata's own cases (tests/test_bmr/test_altidtool_validation.py,
+# rules 1 and 4), on the extracted functions.
+
+@pytest.mark.parametrize("value,reason", [
+    ('Entity["Movie", "MoiEtMonBlanc::9h8j3"]', "internal whitespace"),
+    ('Entity["Movie","MoiEtMonBlanc::9h8j3"]', "invalid URI characters"),
+    ("Entity(x", None),
+    ("Entity[x", "invalid URI characters"),
+    ("abc def", "internal whitespace"),
+    ("a|b", "invalid URI characters"),
+    ("a\\b", "invalid URI characters"),
+    ("a^b", "invalid URI characters"),
+    ("a`b", "invalid URI characters"),
+    ("<a>", "invalid URI characters"),
+    ("  ", "empty value"),
+    ("123456", None),
+    (" 123456 ", None),            # trimmed first, as validate_alt_id does
+    ("movies/x-1931", None),
+])
+def test_value_uri_problem(value, reason):
+    from eidr_core.altidtool_io import value_uri_problem
+    got = value_uri_problem(value)
+    assert (got is None) if reason is None else (got is not None and got.startswith(reason))
+
+
+@pytest.mark.parametrize("given,expected", [
+    (("AMG", "v123456"), ("AMG", "V123456", "")),
+    (("AMG", "e12"), ("AMG", "E12", "")),
+    (("AMG", ""), ("AMG", "", "")),
+    (("ISAN", "0000-0001-B8CF"), ("Proprietary", "0000-0001-B8CF", "isan.org/serial")),
+    (("ISAN", "0000 0001 B8CF"), ("Proprietary", "0000 0001 B8CF", "isan.org/serial")),
+    (("ISAN", "0000-0001-B8CF-0000-Q"), ("ISAN", "0000-0001-B8CF-0000-Q", "")),
+    (("IMDB", "tt0133093"), ("IMDB", "tt0133093", "")),
+])
+def test_apply_altid_corrections(given, expected):
+    from eidr_core.altidtool_io import apply_altid_corrections
+    assert apply_altid_corrections(*given) == expected

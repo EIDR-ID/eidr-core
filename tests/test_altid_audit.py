@@ -187,6 +187,19 @@ def test_emission_problem_order_and_wording():
     assert emission_problem(AltIdRow(E1, "IMDB", "tt1")) is None
 
 
+def test_the_2026_11_28_emission_refusals_are_per_alt_id():
+    # A supplied ShortDOI and a relation outside the schema are refused
+    # through emission_problem, like the other emission classes: never a
+    # reason to withhold the row's other Alt IDs, even under row quarantine.
+    short = AltId("ShortDOI", "", "10/abc12", "", "Alt ID 1")
+    stray = AltId("IMDB", "", "tt0133093", "Q42", "Alt ID 2")
+    for mode in ("row", "alt_id"):
+        [r] = audit_rows([row(4, E1, short, stray, B)], Fake(), quarantine=mode)
+        assert [f.error_class for f in r.findings] == ["ALT_ID_SYSTEM_ASSIGNED",
+                                                       "ALT_ID_INVALID_RELATION"]
+        assert r.lines == [f"{E1}\tProprietary\t2\tb.com"] and r.clean
+
+
 def test_a_deleted_record_is_never_written_to():
     # A deleted record aliases the tombstone, and the tombstone is a valid
     # record: following the chain and writing there would put the row's Alt

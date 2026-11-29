@@ -9,6 +9,7 @@ fuzzy comparison, not to be exhaustive.
 import math
 import re
 import unicodedata
+from collections.abc import Callable
 from datetime import date
 from typing import overload
 
@@ -180,7 +181,8 @@ def _num_token(tok: str) -> str:
     return tok
 
 
-def _tokens_around_ampersands(s: str, alias) -> tuple[list[str], bool, list[str]]:
+def _tokens_around_ampersands(s: str, alias: Callable[[str], str]
+                              ) -> tuple[list[str], bool, list[str]]:
     """Tokenise ``s`` with ``&``/``+`` read as "and", folding numerals and
     aliasing words -- EXCEPT the single letters that sit beside an
     ampersand, and a name that is one letter long.
@@ -421,7 +423,7 @@ def norm_lang(s: str) -> str:
     return norm_code(nfkc(s).strip().split("-", 1)[0])
 
 
-def parse_registrant_extra(raw):
+def parse_registrant_extra(raw: object) -> tuple[bool, bool]:
     """Parse Registrant Extra flags. Returns (length_estimated, date_estimated).
     AL:Pro => approximate length estimated; RD:Pro => release date estimated."""
     if not raw:
@@ -431,7 +433,7 @@ def parse_registrant_extra(raw):
 
 
 # --- dates -----------------------------------------------------------------
-def parse_date(raw):
+def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]:
     """Return (year:int|None, ymd:tuple|None). Handles 'YYYY', 'YYYY-MM',
     'YYYY-MM-DD' (anything after the day is ignored), and slash formats
     'M/D/YYYY' (US) / 'D/M/YYYY'. A slash date is read M/D; D/M order applies
@@ -478,7 +480,7 @@ def parse_date(raw):
     return None, None
 
 
-def days_between(a_ymd, b_ymd):
+def days_between(a_ymd: tuple[int, int, int], b_ymd: tuple[int, int, int]) -> int:
     return abs((date(*a_ymd) - date(*b_ymd)).days)
 
 
@@ -515,7 +517,7 @@ def _dur_num(v: str) -> float:
     return float(v.replace(",", "."))
 
 
-def parse_minutes(raw):
+def parse_minutes(raw: object) -> float | None:
     """Parse a runtime into minutes (float), or None.
 
     Accepted (operator ruling 2026-10-19; 0.69.0 -- "handle unusual but
@@ -620,7 +622,7 @@ def _parse_iso_duration(s: str) -> float | None:
 # database transport without changing what it says. Apply it last, on the way
 # out — never as the basis for a comparison.
 
-def sanitize_field(s) -> str:
+def sanitize_field(s: object) -> str:
     """Normalise a text field for bulk loading or delimited output.
 
     - ``None`` and whitespace-only become ``""``
@@ -658,7 +660,9 @@ def sanitize_field(s) -> str:
     # old order stripped first, so an edge tab or control character was
     # turned into a space AFTER the strip had run: 'a\t' -> 'a ' and
     # '\ta' -> ' a', leaving padding the docstring promised was gone.
-    s = str(s).replace("\x00", "")
-    s = s.replace("\t", " ").replace("\r", " ").replace("\n", " ")
-    s = "".join(" " if (ord(ch) < 0x20 and ch != " ") else ch for ch in s)
-    return s.strip()
+    # A new name for the text: ``s`` is typed ``object`` (anything str()
+    # accepts), and reusing it made the result Any under --strict.
+    t = str(s).replace("\x00", "")
+    t = t.replace("\t", " ").replace("\r", " ").replace("\n", " ")
+    t = "".join(" " if (ord(ch) < 0x20 and ch != " ") else ch for ch in t)
+    return t.strip()

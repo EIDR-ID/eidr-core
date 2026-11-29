@@ -34,6 +34,8 @@ Longer-term this module also grows the year-aware validity reader over
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
 # not the stdlib and third-party modules this file imports.
@@ -86,7 +88,7 @@ def normalize_country_code(code: str | int | None) -> str:
     return OBSOLETE_ALPHA2_TO_ALPHA4.get(c, c)
 
 
-def country_list(codes) -> list[str]:
+def country_list(codes: Iterable[str | int | None] | None) -> list[str]:
     """The Country of Origin values for one row, in the EIDR convention.
 
     Each code is normalised (``normalize_country_code``), blanks and repeats

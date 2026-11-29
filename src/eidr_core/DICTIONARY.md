@@ -2144,14 +2144,14 @@ Defined in `src/eidr_core/codes/__init__.py`.
 
 <!-- dict:eidr_core.codes.country_list -->
 ```python
-def country_list(codes) -> list[str]
+def country_list(codes: Iterable[str | int | None] | None) -> list[str]
 ```
 
 Defined in `src/eidr_core/codes/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `codes` | - | required | Country codes from a source, any case. |
+| `codes` | `Iterable[str \| int \| None] \| None` | required | Country codes from a source, any case. |
 
 **Returns** `list[str]` -- the Country of Origin values.
 <!-- /dict -->
@@ -4344,17 +4344,17 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.days_between -->
 ```python
-def days_between(a_ymd, b_ymd)
+def days_between(a_ymd: tuple[int, int, int], b_ymd: tuple[int, int, int]) -> int
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_ymd` | - | required | A `(year, month, day)` tuple of ints, as in the second item `parse_date` returns. |
-| `b_ymd` | - | required | The other `(year, month, day)` tuple. Order does not matter. |
+| `a_ymd` | `tuple[int, int, int]` | required | A `(year, month, day)` tuple of ints, as in the second item `parse_date` returns. |
+| `b_ymd` | `tuple[int, int, int]` | required | The other `(year, month, day)` tuple. Order does not matter. |
 
-**Returns** not annotated -- An `int`: the absolute difference in days.
+**Returns** `int` -- The absolute difference in days.
 <!-- /dict -->
 
 **Does.** Returns the absolute number of days between two `(year, month, day)` tuples. Raises `TypeError` if either is `None`, and `ValueError` for an impossible date. `parse_date` never hands one back since 0.68.0 (it validated only the slash forms before), so its tuples are safe.
@@ -4477,16 +4477,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_date -->
 ```python
-def parse_date(raw)
+def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | A date: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (anything may follow, such as a time), `M/D/YYYY` or `D/M/YYYY`. Stringified and stripped. `None` returns `(None, None)`. |
+| `raw` | `object` | required | A date: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (anything may follow, such as a time), `M/D/YYYY` or `D/M/YYYY`. Stringified and stripped. `None` returns `(None, None)`. |
 
-**Returns** not annotated -- `(year, ymd)`: `year` an `int` or `None`, and `ymd` a `(year, month, day)` tuple of ints, or `None` when there is no day or the day cannot be read. `(None, None)` for anything unrecognised.
+**Returns** `tuple[int | None, tuple[int, int, int] | None]` -- `(year, ymd)`: `year` an `int` or `None`, and `ymd` a `(year, month, day)` tuple of ints, or `None` when there is no day or the day cannot be read. `(None, None)` for anything unrecognised.
 <!-- /dict -->
 
 **Does.** Parses a date into a year and an optional `(year, month, day)` tuple. Slash dates are read US-style as M/D/YYYY unless the first field exceeds 12, then as D/M/YYYY, so `05/06/2007` is May 6. Every full date is validated: an impossible one (`2006-13-45`, `2006-02-30`) gives `(year, None)`, like a year-only date (since 0.68.0 for `YYYY-MM-DD`, which used to come back as given and made `days_between` raise inside `compare.cmp_release_date`). `YYYY-MM` keeps only the year, and `YYYY/MM/DD` or month names are not recognised.
@@ -4495,16 +4495,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_minutes -->
 ```python
-def parse_minutes(raw)
+def parse_minutes(raw: object) -> float | None
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | A duration: bare minutes (`'78'`, `78`, `'1.5'`), ISO 8601 in the designator form (`'PT1H18M30.5S'`, `'P1DT2H'`, `'P2W'`) or the alternative form (`'P0000-00-00T01:18:30'`), or a timecode `M:SS`, `H:MM:SS` or `H:MM:SS:FF`. `None` or empty returns `None`. |
+| `raw` | `object` | required | A duration: bare minutes (`'78'`, `78`, `'1.5'`), ISO 8601 in the designator form (`'PT1H18M30.5S'`, `'P1DT2H'`, `'P2W'`) or the alternative form (`'P0000-00-00T01:18:30'`), or a timecode `M:SS`, `H:MM:SS` or `H:MM:SS:FF`. `None` or empty returns `None`. |
 
-**Returns** not annotated -- Minutes as a `float`, or `None` when the value cannot be parsed.
+**Returns** `float | None` -- Minutes as a `float`, or `None` when the value cannot be parsed.
 <!-- /dict -->
 
 **Does.** Parses a duration into minutes; the whole string must match one form, else `None` (never a partial parse). ISO durations count a week as 10,080 minutes and a day as 1,440; a decimal (comma or dot) is allowed on the last component only (`PT1H18M30.5S` gives 78.508); a non-zero year or month has no fixed length and gives `None` (`P78M` is 78 months). A two-part timecode is minutes and seconds (`78:30` gives 78.5), as XML_to_JSON reads ApproximateLength; three parts are hours, minutes and seconds, minutes and seconds 0-59, fractional seconds allowed and a frame count ignored. Bare numbers must be finite and not negative. All since 0.69.0 (operator ruling 2026-10-19: handle unusual but valid forms); before, `P78M` gave 78.0, `PT1H18M30.5S` 78.0, `78:30` 4710.0, and `'nan'` a number.
@@ -4513,16 +4513,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_registrant_extra -->
 ```python
-def parse_registrant_extra(raw)
+def parse_registrant_extra(raw: object) -> tuple[bool, bool]
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | The Registrant Extra text, for example `AL:Pro;RD:Pro;`. Stringified; a falsy value returns `(False, False)`. |
+| `raw` | `object` | required | The Registrant Extra text, for example `AL:Pro;RD:Pro;`. Stringified; a falsy value returns `(False, False)`. |
 
-**Returns** not annotated -- `(length_estimated, date_estimated)`, two bools.
+**Returns** `tuple[bool, bool]` -- `(length_estimated, date_estimated)`, two bools.
 <!-- /dict -->
 
 **Does.** Reads the length and release-date estimate flags from a Registrant Extra value. `AL:Pro` means the approximate length is estimated, `RD:Pro` means the release date is. It is a case-insensitive substring test, so the flags may appear anywhere and in any order; other tokens such as `RT:Podcast;` are ignored.
@@ -4531,14 +4531,14 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.sanitize_field -->
 ```python
-def sanitize_field(s) -> str
+def sanitize_field(s: object) -> str
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `s` | - | required | Any value. `None` returns `''`; anything else is converted with `str()`. |
+| `s` | `object` | required | Any value. `None` returns `''`; anything else is converted with `str()`. |
 
 **Returns** `str` -- The value on one line: NUL bytes removed, tab, CR, LF and every other C0 control character replaced by a space, then stripped; `''` for `None`, empty or whitespace-only input. Never `None`.
 <!-- /dict -->
@@ -4615,16 +4615,16 @@ Scan of 2026-11-28; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.normalize.aliases.alias_name -->
 ```python
-def alias_name(tok)
+def alias_name(tok: str) -> str
 ```
 
 Defined in `src/eidr_core/normalize/aliases.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `tok` | - | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
+| `tok` | `str` | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
 
-**Returns** not annotated -- The canonical form (a digit string for a spelled ordinal), or `tok` unchanged when no map holds it.
+**Returns** `str` -- The canonical form (a digit string for a spelled ordinal), or `tok` unchanged when no map holds it.
 <!-- /dict -->
 
 **Does.** Returns the canonical form of a personal or organisation name token. It checks the ordinals, then the CT and T lists combined (T wins on a clash), so `bill` -> `william` and `y` -> `and`. The CSV is read once and cached for the process; if the file is missing the CSV maps are silently empty and every token except a spelled ordinal comes back unchanged.
@@ -4635,16 +4635,16 @@ Defined in `src/eidr_core/normalize/aliases.py`.
 
 <!-- dict:eidr_core.normalize.aliases.alias_title -->
 ```python
-def alias_title(tok)
+def alias_title(tok: str) -> str
 ```
 
 Defined in `src/eidr_core/normalize/aliases.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `tok` | - | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
+| `tok` | `str` | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
 
-**Returns** not annotated -- The canonical form (a digit string for an ordinal), or `tok` unchanged when no map holds it.
+**Returns** `str` -- The canonical form (a digit string for an ordinal), or `tok` unchanged when no map holds it.
 <!-- /dict -->
 
 **Does.** Returns the canonical form of a title or company token. It checks the ordinals and the CT list only, with no nicknames, so `first` -> `1`, `10th` -> `10` and `lo` -> `low`. Caching and missing-file behaviour are the same as `alias_name`.

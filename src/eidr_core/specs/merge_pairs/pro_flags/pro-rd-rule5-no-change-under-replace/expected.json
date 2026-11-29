@@ -1,0 +1,26 @@
+{
+ "id": "pro-rd-rule5-no-change-under-replace",
+ "set": "pro_flags",
+ "rule": "5",
+ "why": "Section 4.1: a supplied RD:Pro; full date against EIDR's year, under --replace: rule 5 does not fire (reported), flag not copied.",
+ "mutation": "rule 5 ignoring the supplied flag, or rule 17 copying RD:Pro;",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "5",
+    "release_date"
+   ],
+   [
+    "17",
+    "registrant_extra:rd"
+   ]
+  ],
+  "merged": []
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "id": "r01a-alternate-class-from-supplied-main",
+ "set": "per_rule",
+ "rule": "1a",
+ "why": "The supplied main title is a source for an EIDR alternate with the same text (main, then alternates, on both sides).",
+ "mutation": "rule 1a comparing main with main only",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "1a",
+    "title_class:alternate",
+    "add",
+    null,
+    "working",
+    "example picture"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/AlternateResourceName/0/TitleClass",
+    "working"
+   ]
+  ]
+ }
+}

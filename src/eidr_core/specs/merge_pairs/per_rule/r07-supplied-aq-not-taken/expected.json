@@ -1,0 +1,34 @@
+{
+ "id": "r07-supplied-aq-not-taken",
+ "set": "per_rule",
+ "rule": "7",
+ "why": "A supplied first country AQ (or XX) is no replacement for XX: rule 7 does not fire (rule 8 still adds AQ and drops XX, as add-only would).",
+ "mutation": "rule 7 replacing with AQ",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "AQ",
+    "aq"
+   ],
+   [
+    "8",
+    "country_of_origin",
+    "remove",
+    "XX",
+    null,
+    "xx"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

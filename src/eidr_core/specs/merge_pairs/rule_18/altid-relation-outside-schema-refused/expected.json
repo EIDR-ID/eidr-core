@@ -1,0 +1,35 @@
+{
+ "id": "altid-relation-outside-schema-refused",
+ "set": "rule_18",
+ "rule": "18",
+ "why": "18.7 through altidtool_io.emission_problem (1.1.0): a relation not exactly one of the schema's (a stray QID; 'deprecated' in the wrong case -- the XSD enumeration is case-sensitive) is refused per Alt ID; the row's valid Alt ID still goes.",
+ "mutation": "rule 18.7 without the relation check",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "18",
+    "alt_id:proprietary|trakt.tv",
+    "add",
+    null,
+    "10830",
+    "10830"
+   ]
+  ],
+  "conflicts": [
+   [
+    "18",
+    "alt_id:imdb|",
+    "ALT_ID_INVALID_RELATION"
+   ],
+   [
+    "18",
+    "alt_id:proprietary|themoviedb.org/movie",
+    "ALT_ID_INVALID_RELATION"
+   ]
+  ],
+  "skipped": [],
+  "merged": []
+ }
+}

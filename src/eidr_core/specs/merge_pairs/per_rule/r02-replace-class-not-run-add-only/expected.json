@@ -1,0 +1,29 @@
+{
+ "id": "r02-replace-class-not-run-add-only",
+ "set": "per_rule",
+ "rule": "2",
+ "why": "Without --replace the replace-class rules do not run: the Mode stays; rule 9 adds the supplied Visual language as any add rule would.",
+ "mutation": "replace-class rules running add-only",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "9",
+    "original_language",
+    "add",
+    null,
+    "en (Visual)",
+    "en|visual"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/Mode",
+    "AudioVisual"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "id": "post1-inherited-original-language",
+ "set": "per_rule",
+ "rule": "post.1",
+ "why": "OriginalLanguage inherited from the parent (in FullMetadata, absent from the record's own block) is the signal: inherited counts as present (4.2).",
+ "mutation": "post.1 reading only the self-defined OriginalLanguage",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "post.1",
+    "title:primary",
+    "replace",
+    "Pilote",
+    "Pilot",
+    "pilot"
+   ],
+   [
+    "post.1",
+    "title_language:primary",
+    "replace",
+    "fr",
+    "en",
+    "pilot"
+   ],
+   [
+    "post.1",
+    "title:alternate",
+    "replace",
+    "Pilot",
+    "Pilote",
+    "pilote"
+   ],
+   [
+    "post.1",
+    "title_language:alternate",
+    "replace",
+    "en",
+    "fr",
+    "pilote"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

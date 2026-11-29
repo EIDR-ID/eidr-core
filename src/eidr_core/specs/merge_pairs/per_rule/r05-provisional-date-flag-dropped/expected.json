@@ -1,0 +1,44 @@
+{
+ "id": "r05-provisional-date-flag-dropped",
+ "set": "per_rule",
+ "rule": "5",
+ "why": "Replacing a date the record flags RD:Pro; drops the flag, and rule 17 honours the removal: a supplied RD pair is not put back (section 3, rule 17).",
+ "mutation": "rule 5 leaving RD:Pro; behind, or rule 17 re-adding RD",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "5",
+    "release_date",
+    "replace",
+    "2001",
+    "2001-05-04",
+    "2001-05-04"
+   ],
+   [
+    "5",
+    "registrant_extra:rd",
+    "remove",
+    "RD:Pro;",
+    null,
+    "pro"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [
+   [
+    "17",
+    "registrant_extra:rd"
+   ]
+  ],
+  "merged": [
+   [
+    "BaseObjectData/RegistrantExtra",
+    null
+   ]
+  ]
+ }
+}

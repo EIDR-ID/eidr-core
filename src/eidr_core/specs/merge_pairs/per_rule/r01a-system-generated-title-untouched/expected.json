@@ -1,0 +1,15 @@
+{
+ "id": "r01a-system-generated-title-untouched",
+ "set": "per_rule",
+ "rule": "1a",
+ "why": "A system-generated title is the registry's: it never takes a class.",
+ "mutation": "rule 1a writing onto a system-generated title",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

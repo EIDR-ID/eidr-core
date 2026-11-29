@@ -1,0 +1,26 @@
+{
+ "id": "pro-rd-rule6-no-change-under-replace",
+ "set": "pro_flags",
+ "rule": "6",
+ "why": "Section 4.1: a supplied RD:Pro; earlier full date, under --replace: rule 6 does not fire (reported), flag not copied.",
+ "mutation": "rule 6 ignoring the supplied flag, or rule 17 copying RD:Pro;",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "6",
+    "release_date"
+   ],
+   [
+    "17",
+    "registrant_extra:rd"
+   ]
+  ],
+  "merged": []
+ }
+}

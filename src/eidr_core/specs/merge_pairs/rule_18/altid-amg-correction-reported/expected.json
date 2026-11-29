@@ -1,0 +1,29 @@
+{
+ "id": "altid-amg-correction-reported",
+ "set": "rule_18",
+ "rule": "18",
+ "why": "18.7: eidr-wikidata's AMG correction (first character upper-cased) is applied and reported in skipped under the supplied key -- never silent.",
+ "mutation": "the correction applied silently, or not applied",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "18",
+    "alt_id:amg|",
+    "add",
+    null,
+    "V123456",
+    "v123456"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [
+   [
+    "18",
+    "alt_id:amg|"
+   ]
+  ],
+  "merged": []
+ }
+}

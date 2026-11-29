@@ -45,9 +45,10 @@ __all__ = ["AltIdRow", "AltIdRemoval", "format_line", "write_lines", "parse_line
            "multi_form_domains",
            "parse_edit_line", "format_removal",
            "is_identity_relation", "identity_relation_sql",
-           "emission_problem",
+           "emission_problem", "ALT_ID_RELATIONS",
            "IS_SAME_AS", "AltId", "kind_key", "is_audited", "is_single_form",
-           "same_relation"]
+           "same_relation", "offered_once",
+           "value_uri_problem", "apply_altid_corrections"]
 
 
 class AltIdRow(NamedTuple):
@@ -371,16 +372,51 @@ def identity_relation_sql(column: str = "relation") -> str:
 _EMISSION_FIELDS = ("EIDR ID", "Alt ID Type", "Alt ID Value", "Alt ID Domain",
                     "Alt ID Relation")
 
+# The relations the EIDR 2.7.0 schema allows (common.xsd
+# ``alternateIDRelationType``), spelled exactly as the XSD enumerates them:
+# the registry compares case-sensitively, so ``isSameAs`` is refused. Kept as
+# a literal, not read from the bundled XSD, because this module must vendor
+# (python-tools carries it) and a vendored copy has no package data;
+# tests/test_altidtool_io.py asserts it equals the enumeration merge reads,
+# so a schema update that changes the list fails the suite here.
+ALT_ID_RELATIONS: frozenset[str] = frozenset({
+    "ContainsAllOf", "ContainsPartOf", "DepictsEvent", "Deprecated", "Duplicate",
+    "HasCueSheet", "HasSoundRecording", "IsDerivedFrom", "IsEntirelyContainedBy",
+    "IsPartiallyContainedBy", "IsSameAs", "IsSourceOf", "Other",
+})
+
+# Alt ID types the registry assigns itself and never accepts from a
+# submitter (operator ruling 2026-11-28: "A ShortDOI Alt ID is assigned by
+# the registry and must never be supplied"). Compared case-insensitively: a
+# sheet that spells it ``shortdoi`` still means the registry's own type.
+_SYSTEM_ASSIGNED_TYPES = frozenset({"shortdoi"})
+
 
 def emission_problem(row: AltIdRow, *, source: str = "") -> tuple[str, str] | None:
     """Why this line cannot be written, or ``None`` if it can.
 
-    Returns ``(error_class, detail)``, with ``error_class`` one of
-    ``MISSING_ALT_ID_TYPE`` and ``NON_ASCII_VALUE``. A missing Type is
-    reported first: it is a defect to fix in the source, where non-ASCII is a
-    limit of the transport. ``source`` names where the Alt ID came from (a
-    BMR sheet's column header); when given, the detail says the Type was to
-    come from that column's Domain, which is how a BMR sheet carries it.
+    Returns ``(error_class, detail)``, with ``error_class`` one of, in the
+    order checked:
+
+    * ``MISSING_ALT_ID_TYPE`` -- no Type; AltIDTool needs one.
+    * ``ALT_ID_SYSTEM_ASSIGNED`` -- a type the registry assigns itself
+      (``ShortDOI``, any case), which a submitter must never supply.
+    * ``ALT_ID_INVALID_RELATION`` -- a non-blank relation that is not
+      exactly one of ``ALT_ID_RELATIONS`` (case-sensitive, as the XSD is;
+      surrounding whitespace is ignored because the AltIDTool trims each
+      column). A blank relation is IsSameAs and always fine.
+    * ``NON_ASCII_VALUE`` -- any field outside ASCII.
+
+    The source's defects come first and the transport's limit (non-ASCII)
+    last: a defect is fixed in the source, so it is the more useful thing to
+    report. ``source`` names where the Alt ID came from (a BMR sheet's column
+    header); when given, the missing-Type detail says the Type was to come
+    from that column's Domain, which is how a BMR sheet carries it.
+
+    One function for every producer: C5 ``altid_audit``, BMRtoAltID and
+    ``merge`` rule 18.7 all refuse through it, so they cannot disagree about
+    which line the registry would take (2026-11-28: before, a relation such
+    as a stray QID passed here and the registry refused the line).
     """
     if not row.alt_type:
         if source:
@@ -390,6 +426,19 @@ def emission_problem(row: AltIdRow, *, source: str = "") -> tuple[str, str] | No
             detail = (f"Alt ID value {row.value!r} has no Alt ID Type; AltIDTool "
                       f"requires one.")
         return ("MISSING_ALT_ID_TYPE", detail)
+    if row.alt_type.strip().casefold() in _SYSTEM_ASSIGNED_TYPES:
+        return ("ALT_ID_SYSTEM_ASSIGNED",
+                f"Alt ID Type {row.alt_type!r} is assigned by the registry and must never "
+                f"be supplied (value {row.value!r}).")
+    relation = (row.relation or "").strip()
+    if relation and relation not in ALT_ID_RELATIONS:
+        # BMRtoAltID measured 45 such cells over 228 sheets (2026-11-28):
+        # QIDs and column-shifted values in the relation column. Written,
+        # each was a line the registry refuses.
+        return ("ALT_ID_INVALID_RELATION",
+                f"Alt ID Relation {row.relation!r} is not a relation of the EIDR schema "
+                f"(one of {', '.join(sorted(ALT_ID_RELATIONS))}, exactly as spelled; "
+                f"blank means IsSameAs).")
     for label, value in zip(_EMISSION_FIELDS, (row.eidr_id, row.alt_type, row.value,
                                                 row.domain, row.relation), strict=True):
         if value and not value.isascii():
@@ -476,3 +525,117 @@ def _norm_relation(rel: str) -> str:
     # relation" is.
     rel = (rel or "").strip()
     return IS_SAME_AS.casefold() if not rel else rel.casefold()
+
+
+def offered_once(alts: Iterable[AltId]
+                 ) -> tuple[list[AltId], frozenset[tuple[str, str, str]]]:
+    """``alts`` with exact repeats dropped, and the Kind+values (``kind_key``)
+    offered under more than one relation.
+
+    Operator, 2026-11-24: one Kind+value never sits on a record twice,
+    whatever the relation. A repeat under the same relation (blank =
+    IsSameAs, otherwise case-insensitive, as ``same_relation``) is one line,
+    the first occurrence winning. Under two relations the source contradicts
+    itself and nothing here can say which it means, so the CALLER withholds
+    every copy of each Kind+value in ``split`` (``ALT_ID_RELATION_CONFLICT``);
+    this function only names them, because what "withheld" means (a finding,
+    a conflict, a dropped row) is each caller's.
+
+    A blank value is never in ``split``: it is no Alt ID to contradict, and
+    the emission or schema check owns it (it is refused there whatever its
+    relation), so naming it here would report one defect twice.
+
+    The rule lived in three places that had drifted -- C5's private
+    ``_unique`` (which already left a blank value out), merge rule 18's
+    inline block (which did not) and BMRtoAltID's ``extract.offered_once``
+    -- and became this one function on 2026-11-28 (BMRtoAltID's proposal).
+    The return shape is BMRtoAltID's, so its callers can switch unchanged.
+    """
+    seen: set[tuple[tuple[str, str, str], str]] = set()
+    relations: dict[tuple[str, str, str], set[str]] = {}
+    out: list[AltId] = []
+    for alt in alts:
+        key, rel = kind_key(alt), _norm_relation(alt.relation)
+        relations.setdefault(key, set()).add(rel)
+        if (key, rel) in seen:
+            continue
+        seen.add((key, rel))
+        out.append(alt)
+    split = frozenset(k for k, rels in relations.items() if len(rels) > 1 and k[2])
+    return out, split
+
+
+# -- value checks and corrections (extracted 2026-11-28 from eidr-wikidata) ---
+# From eidr-wikidata ``src/eidr_wikidata/bmr/validator.py`` (last changed in
+# its commit 17388ab): the URI-safety part of ``validate_alt_id`` and
+# ``apply_altid_corrections``, verbatim in behaviour. merge rule 18.7 named
+# them as "further checks ... not extracted, not applied"; extracted here
+# (stdlib only, so the module still vendors) so merge applies them and
+# eidr-wikidata can adopt them in a later cycle. Left in eidr-wikidata, as
+# its own source policy rather than a property of the format: the excluded
+# domains, the Wikidata-property-as-domain test, the "domain has a period"
+# test (merge checks the domain against the schema's constrainedURIType
+# instead) and its case-insensitive copy of the schema patterns (merge reads
+# the schema's own, case-sensitively).
+
+# Characters not allowed unescaped in a URI value (validator._INVALID_CHARS_RE).
+_URI_UNSAFE = re.compile(r'[\s{}\[\]|\\^`<>]')
+# A Wolfram-style entity reference pasted in as a value, e.g.
+# Entity["Movie", "MoiEtMonBlanc::9h8j3"] (validator._ENTITY_REF_RE; seen in
+# eidr-wikidata's 2026-04-25 run).
+_ENTITY_REF = re.compile(r'Entity\[')
+_WHITESPACE = re.compile(r'\s')
+
+
+def value_uri_problem(value: str) -> str | None:
+    """Why ``value`` is not safe as an Alt ID value in a URI, or ``None``.
+
+    The checks of eidr-wikidata's ``validate_alt_id`` that look at the value
+    alone, in its order, after trimming: empty, internal whitespace, a
+    character that is not allowed unescaped in a URI (braces, square
+    brackets, pipe, backslash, caret, backtick, angle brackets),
+    entity-reference syntax. Returns the reason as prose.
+
+    merge applies it to Proprietary values only (merge-rules 3.3, 18.7): a
+    named type is held to its own schema pattern instead, and some named
+    types legitimately carry such characters (a SICI-style DOI holds ``<``
+    and ``>``).
+    """
+    value = (value or "").strip()
+    if not value:
+        return "empty value"
+    if _WHITESPACE.search(value):
+        return f"internal whitespace in value: {value!r}"
+    if _URI_UNSAFE.search(value):
+        return f"invalid URI characters in value: {value!r}"
+    if _ENTITY_REF.search(value):
+        return f"entity reference syntax in value: {value!r}"
+    return None
+
+
+def apply_altid_corrections(alt_type: str, value: str,
+                            domain: str = "") -> tuple[str, str, str]:
+    """Type-specific corrections; returns ``(alt_type, value, domain)``.
+
+    eidr-wikidata's corrections, verbatim:
+
+    * ``AMG``: the first character upper-cased (``v123`` -> ``V123``; the
+      schema pattern is ``[VE]\\d{1,9}``, case-sensitive).
+    * ``ISAN`` whose value is twelve characters once dashes and spaces are
+      removed (three groups of four, no check digit): a serial ISAN, which
+      the ISAN type cannot hold, becomes ``Proprietary`` in domain
+      ``isan.org/serial`` (a Kind of the registry's URI mapping).
+
+    Anything else comes back unchanged. A caller that applies a correction
+    must say so where a human can see it (merge reports it in ``skipped``);
+    a silent correction is a value nobody supplied.
+    """
+    if alt_type == "AMG":
+        value = value[0].upper() + value[1:] if value else value
+
+    if alt_type == "ISAN":
+        stripped = value.replace("-", "").replace(" ", "")
+        if len(stripped) == 12:
+            return "Proprietary", value, "isan.org/serial"
+
+    return alt_type, value, domain

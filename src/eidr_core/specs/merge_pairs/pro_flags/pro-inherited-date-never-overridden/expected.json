@@ -1,0 +1,22 @@
+{
+ "id": "pro-inherited-date-never-overridden",
+ "set": "pro_flags",
+ "rule": "6",
+ "why": "Section 4.2 for the date rules under --replace: an Episode inherits 2010-01-01; a supplied earlier date is compared with it (rule 6 holds) but never overrides inheritance; reported.",
+ "mutation": "rule 6 writing a self-defined date over the inherited one",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "6",
+    "release_date"
+   ]
+  ],
+  "merged": []
+ }
+}

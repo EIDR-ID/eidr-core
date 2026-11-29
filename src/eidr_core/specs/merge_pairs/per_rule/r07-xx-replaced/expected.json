@@ -1,0 +1,42 @@
+{
+ "id": "r07-xx-replaced",
+ "set": "per_rule",
+ "rule": "7",
+ "why": "ReplaceCountryOfOrigin: EIDR's placeholder XX is replaced in place by the supplied first country.",
+ "mutation": "rule 7 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "7",
+    "country_of_origin",
+    "replace",
+    "XX",
+    "FR",
+    "fr"
+   ],
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "DE",
+    "de"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/CountryOfOrigin",
+    [
+     "FR",
+     "DE"
+    ]
+   ]
+  ]
+ }
+}

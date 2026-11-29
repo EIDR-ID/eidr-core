@@ -1,14 +1,16 @@
 # merge-rules — merging a supplied record into the current registry record
 
-**Status: LANDED 1.0.0 (2026-11-26).** Implemented by `eidr_core.merge`
+**Status: LANDED 1.1.0 (2026-11-28).** Implemented by `eidr_core.merge`
 (S3, `merge.SPEC_VERSION`); golden fixtures under
 `src/eidr_core/specs/merge_pairs/` (section 7); values pin
 `tests/merge_rules_values_pin.json` (the two knobs, the rule order, the held
 list and the field-key families, hashed per version by
 `merge.spec_values_digest()`). This file is the canonical home of the rule
 table as ruled on 2026-09-23 (register row "MergeTool design ... RULED"),
-the operator's Pro-flag rulings of 2026-09-30, section 4.2 of 2026-10-02
-and the field-key ruling of 2026-11-26 (section 5.1). From 1.0.0 it is
+the operator's Pro-flag rulings of 2026-09-30, section 4.2 of 2026-10-02,
+the field-key ruling of 2026-11-26 (section 5.1) and the rulings of
+2026-11-28 that shipped or retired every held item (section 5) and closed
+the open readings (sections 3.2, 3.3). From 1.0.0 it is
 versioned exactly like `compare-spec.md`: eidr-core assigns the version, a
 rule, knob or field-key change is a version bump with a new values-pin line
 and regenerated fixtures, and consumers' conformance tests are the
@@ -29,7 +31,7 @@ loses Alt IDs (section 6). This spec replaces it.
 
 | Piece | Home | State |
 |---|---|---|
-| The rules | this file | 1.0.0 (2026-11-26) |
+| The rules | this file | 1.1.0 (2026-11-28) |
 | Engine `eidr_core.merge` | eidr-core; pure (no I/O, SDK or registry), stdlib `xml.etree` only so it can be vendored (closure `merge`, `bmr_map`, `bmr_io`, `inheritance`, `ids`, `ordering`, `mddf_json`, `altidtool_io`, `normalize`, `codes`; tests/test_vendor.py) | built (S3, 2026-11-26) |
 | BMR row to supplied record (B5) | eidr-core, from XML_to_JSON; acceptance criteria are python-tools' interface (register, 2026-09-23) | built: `bmr_map.record_from_row` (0.49.0), families read sparsely on `bmr_io.family_layout` |
 | `MergeTool` (public CLI) | python-tools, vendoring `merge`, `bmr_io` and B5 through `vendor.toml` | not built (S4) |
@@ -65,6 +67,15 @@ FullMetadata and submitted it, baking inherited values into the record.
 | `altid_lines` | one AltIDTool line per Alt ID rule 18 added (18.6); empty when the record has no ID |
 | `spec_version` | this file's version |
 
+`merged_xml` is written in `bmr_map.record_from_xml`'s normal form, and that
+is intended: a Modify carries the registry's canonical form. Reading the
+modification base drops a deprecated language `@type`, a duplicate
+language (same code and mode) and empty elements, and writing it puts every
+element in schema order. Those normalisations are not rule edits and no
+`Change` reports them; they reach the registry only when some rule's edit
+makes `changed` True (a record whose only defect is one of them is not
+submitted).
+
 The report is a contract from v1 (ruled 2026-09-23): MergeTool's `-f json`
 output (`ChangeReport.as_dict()`) and eidr-wikidata's two-phase contribution
 ledger read it. `detail` and `reason` are prose for a human and are not part
@@ -80,8 +91,8 @@ Proprietary identity value needs it.
 | Switch | Effect |
 |---|---|
 | *(none)* | add-only rules; writes by default, like every suite tool (no `--apply`) |
-| `--replace` | also runs the replace-class rules (class `replace` below). Held (section 5): the engine raises rather than run add-only silently |
-| `--altids-only` | rule 18 only (BMRtoAltID's standard mode, which retires once shown equivalent on a real sheet) |
+| `--replace` | also runs the replace-class rules (class `replace` below: 2, 4, 5, 6, 7 and the post-process title swap `post.1`), `MergeOptions(replace=True)`. Held in 1.0.0 (the engine raised); shipped in 1.1.0 on the operator's ruling of 2026-11-28 ("Ship fixed"), section 5 |
+| `--altids-only` | rule 18 only (BMRtoAltID's standard mode, which retires once shown equivalent on a real sheet); wins over `--replace` |
 | `--dryrun PREFIX` | write what would be submitted; submit nothing |
 | `-dd accept` | forced de-dupe Accept; superparty only, otherwise an error (no `--accept` alias: operator, 2026-09-23, "keep with the established conventions") |
 | `--registry` / `-c` | required; no default registry |
@@ -119,12 +130,13 @@ operator's 2026-09-23 revisions applied. Rules run in this order. The
 unattended path is add-only; class `replace` runs only under `--replace`.
 Rule 15's flagged replace is NOT replace-class: it replaces a value the
 record itself flags as a placeholder, and runs unconditionally. Section 4
-modifies rules 4, 5, 6, 15 and 17; read it with the table.
+modifies rules 4, 5, 6, 15 and 17; read it with the table. Rule ids are
+strings: `1a` runs after `1` (its .NET position), `post.1` after `28`.
 
 | # | Rule | Field(s) | Behaviour | Class |
 |---|---|---|---|---|
 | 1 | ReplaceTitleLanguage | title `@lang` | EIDR title lang `und` and a supplied title with a real lang that is normalized-exact the same text: copy the lang | add |
-| - | AddTitleClass | title `@titleClass` | off; held (section 5) | - |
+| 1a | AddTitleClass | title `@titleClass` | an EIDR title (main, then alternates) with no `titleClass` takes the class of the first supplied title (main, then alternates) with normalized-exact equal text that carries one. Never overwrites a class; never copies onto or from a system-generated title (1.1.0, operator 2026-11-28) | add |
 | 2 | ReplaceMode | Mode | overwrite from supplied; then, if the final Mode is `Visual`, set every OriginalLanguage/VersionLanguage `@mode` to `Visual` and discard resulting duplicates | replace |
 | 3 | AddMissingTitle | AlternateResourceName | add each supplied title fuzzy-different from every EIDR title (primary and alternates) | add |
 | 4 | ReplaceReleaseYear1 | ReleaseDate (year) | supplied year < EIDR year - 1: overwrite. Not when supplied carries `RD:Pro;` (section 4) | replace |
@@ -137,7 +149,7 @@ modifies rules 4, 5, 6, 15 and 17; read it with the table.
 | 11 | AddMissingAssociatedOrg | AssociatedOrg | add when no (orgID normalized-exact, or name fuzzy) + role match is present | add |
 | 12 | AddMissingDirector | Credits/Director | add when the DisplayName is fuzzy-absent (nickname tolerant) | add |
 | 13 | AddMissingActor | Credits/Actor | as rule 12 | add |
-| - | SetStructuralType | StructuralType | off; held (section 5) | - |
+| - | SetStructuralType | StructuralType | retired (1.1.0, section 5) | - |
 | 14 | SetPublicationStatus | Status | skipped: the registry will not allow it | - |
 | 15 | ReplaceApproxLength | ApproximateLength, RegistrantExtra, ReferentType | add if EIDR has none (an inherited value counts as present: section 4.2); if EIDR is flagged `AL:Pro;` and supplied is not, replace with supplied; if the EIDR value changed, remove `AL:Pro;` from RegistrantExtra. Never brings in a supplied length flagged `AL:Pro;` (section 4). ReferentType is preserved, except `Movie` with resulting length < 45 min becomes `Short`, and `Short` with resulting length >= 45 min becomes `Movie` | add (+ flagged replace) |
 | 16 | AddMissingDescription | Description + DescriptionLanguage | supplied has a description and EIDR has none: add the description AND its language (one is invalid without the other) | add |
@@ -169,7 +181,7 @@ cited, not restated; where this list and that file disagree, that file wins.
 | 18.4 | Same Kind + value, different relation: `ALT_ID_RELATION_CONFLICT` in `conflicts`, not written, per Alt ID; the row's other Alt IDs still go. Never re-add a present value under a second relation; never hide one |
 | 18.5 | Same-kind conflict (altidtool-format.md rule 6; ruled into the engine 2026-09-23): a supplied `IsSameAs` value whose Kind EIDR already holds under `IsSameAs` with a DIFFERENT value is withheld and reported as a conflict, never written, except on the Kinds `eidr_core.altidtool_io.multi_form_domains()` declares (v1.4; ruled entries v1.5, `src/eidr_core/specs/multi_form_kinds.json`). The engine calls the function; it keeps no copy of the list |
 | 18.6 | Every AltIDTool-format line (the `--altids-only` report) is composed by `eidr_core.altidtool_io.format_line` |
-| 18.7 | Values are validated with the AltIDTool rule set already in the portfolio (URI-safe value, named-type regex after corrections, length); the engine reports, never silently drops |
+| 18.7 | Values are validated with the AltIDTool rule set already in the portfolio (URI-safe value, named-type regex after corrections, length); the engine reports, never silently drops, and a correction it applies is reported too (3.3) |
 
 ### 3.2 Pre-process (on the fetched EIDR record; ON in v1, benign de-dup)
 
@@ -182,29 +194,44 @@ an alternate "Movie" went beside ReferentType Movie). `pre.4` compares
 (role, party ID) among orgs with `idType` EIDRPartyID; an org without one is
 never a duplicate. `pre.6` verbatim: a lone `AQ` becomes `XX`; with more than
 one country every `XX` goes. `pre.7` verbatim: a Season or Series is an
-Abstraction, and so is a record whose SeasonInfo names no Parent. A
-pre-process edit is a `Change` like any other and makes `changed` True (an
-open question for the operator: the S3 report).
+Abstraction, and so is a record whose SeasonInfo names no Parent.
 
-### 3.3 Readings settled when the engine was built (1.0.0)
+A pre-process edit is a `Change` like any other and makes `changed` True: a
+pre-process-only edit is a Modify (RULED by the operator, 2026-11-28,
+verbatim: "Where is the cleanup being run? If it's in data obtained from an
+external source, then only the cleaned record would be submitted to the
+registry. If it's data obtained from the mirror or the registry, then it
+will need to be corrected in the registry (which takes a Modify).").
+Pre-process runs on the fetched EIDR record, so its edits are registry
+corrections. The supplied side needs no cleanup pass: it is never submitted
+as it stands, and the add rules add a value supplied twice once (section 2).
+The fixture `pre_process/pre1-alternate-equal-to-main-removed` pins a
+pre-process-only Modify.
 
-Where the table leaves a choice open, 1.0.0 reads it so; the .NET source
-(`CompareEidrRecord.cs`, read 2026-11-26) settled each where it could, and
-this file governs where they differ.
+### 3.3 Readings settled when the engine was built (1.0.0, 1.1.0)
+
+Where the table leaves a choice open, the engine reads it so; the .NET
+source (`CompareEidrRecord.cs`, read 2026-11-26 and 2026-11-28) settled each
+where it could, and this file governs where they differ. None is open.
 
 | Rule | Reading |
 |---|---|
 | 1 | the first supplied title (main, then alternates) with a real lang and the same normalized text wins |
+| 1a | the .NET rule never fired (it tested `titleClass` as a child element; it is an attribute) and its condition never compared the titles' text; both fixed. An EIDR title whose class differs from a same-text supplied title's is reported as skipped |
+| 2 | the .NET `ReplaceMode`: a non-empty supplied Mode that differs (exact class) overwrites. "Final Mode Visual" is read at rule 2's position: every language then present takes `@mode` `Visual`, a language with no mode included, and the later copy of a resulting duplicate (same code) goes. Rules 9 and 10 run after it and still add a supplied language in another mode (a supplied record contradicting its own Mode) |
+| 4, 5, 6 | the .NET conditions: 4, both year-only (`yyyy`) and supplied < EIDR - 1; 5, EIDR year-only and supplied a full date (`yyyy-mm-dd`) whose year <= EIDR's; 6, both full dates and supplied earlier. A `/`-separated date is no schema date and fires none. They run in order on the current value. When a condition holds and section 4 stops it (supplied `RD:Pro;`; an inherited date), the rule reports a skip, as rule 15 does; a record with a parent, no own date and no FullMetadata given is skipped ("unknown") by each rule whose supplied shape it is. Replacing a date the record flags `RD:Pro;` removes that flag (a `Change` of the same rule), and rule 17 does not put an `RD` pair back |
+| 7 | the .NET `cond_CoOAQnotAQ` on the first country of each side; after pre.6, EIDR's `XX` is a lone placeholder, so rule 7 replaces it in place and rule 8 adds the rest |
 | 3 | a supplied main title counts as a candidate alternate; a near match (distance 1 to `FUZZY_THRESHOLD`) is reported as skipped, an exact one is silent; a system-generated supplied title is never added |
 | 8 | a supplied `XX` is never added (the .NET `cond_CountryMismatch`) |
-| 9, 10 | a supplied `und` is never added (`cond_OriginalLanguageMatch`); "drop `und`/`zxx` if anything else is present" is read **within one mode** (as the .NET `CleanOriginalLanguage`), so a silent Audio track beside Visual intertitles keeps both. Note the .NET kept `zxx` and dropped the rest; this table drops `zxx` |
+| 9, 10 | a supplied `und` is never added (`cond_OriginalLanguageMatch`); "drop `und`/`zxx` if anything else is present" is read **within one mode**, as the .NET `CleanOriginalLanguage` reads it, so a silent Audio track beside Visual intertitles keeps both. Where the .NET kept `zxx` and dropped the rest, this table drops `zxx` |
 | 11 | roles must agree (normalized-exact); then both party IDs present: they decide; otherwise both names present: fuzzy on `FUZZY_THRESHOLD_ORG` (the .NET used `FUZZY_THRESHOLD` when only the supplied org had an ID); a supplied org with neither is ignored |
 | 12, 13 | the .NET nickname steps verbatim: full names, then without the first quoted span, then from the first quote on |
-| 15 | the .NET round-figure replacement (EIDR 10, 15, 30, 60, 90 or 120 minutes replaced by a non-round supplied value) is not in the ruled rule and is not carried; the Movie/Short switch applies only when rule 15 changed the length; an inherited length that differs from the supplied one is reported as skipped; a record with a parent, no own length and no FullMetadata given is skipped ("unknown"), never filled |
+| 15 | the .NET round-figure replacement (EIDR 10, 15, 30, 60, 90 or 120 minutes replaced by a non-round supplied value) is not carried: the operator's `AL:Pro;` flag (2026-09-30) is now the marker of an estimated length, and the flagged replace is how one is replaced, so a round figure alone is no evidence of an estimate; the Movie/Short switch applies only when rule 15 changed the length; an inherited length that differs from the supplied one is reported as skipped; a record with a parent, no own length and no FullMetadata given is skipped ("unknown"), never filled |
 | 16 | a supplied description without a language is skipped (one is invalid without the other) |
 | 17 | tokens split at `;`, each `key:value` split at the first `:`; keys compare case-insensitively; a key present with another value is reported as skipped; the result is written `k:v; k:v;` |
-| 18 | C5's relation-aware rules (2026-11-24) on the supplied side too: an exact repeat is written once; one Kind+value offered under two relations withholds every copy (`ALT_ID_RELATION_CONFLICT`); two identity values of one single-form Kind offered together are both withheld (`SAME_KIND_CONFLICT`); a value under a non-identity relation never makes a rule-6 conflict. The helpers are C5's own (`altidtool_io.AltId`, `kind_key`, `is_audited`, `is_single_form`, `same_relation`, moved there from `altid_audit` so the engine vendors), and tests/test_merge.py runs the same cases through both and compares |
-| 18.7 | `altidtool_io.emission_problem` (no Type, non-ASCII), then the schema: a known type, a schema relation, length (`string1024Type`), each named type's patterns and `maxLength`, a Proprietary domain present and matching `constrainedURIType`. eidr-wikidata's further checks (URI-unsafe characters in a Proprietary value, the AMG/ISAN corrections) live in its `bmr/validator.py`, are not extracted, and are not applied (open question) |
+| 18 | C5's relation-aware rules (2026-11-24) on the supplied side too: an exact repeat is written once; one Kind+value offered under two relations withholds every copy (`ALT_ID_RELATION_CONFLICT`); two identity values of one single-form Kind offered together are both withheld (`SAME_KIND_CONFLICT`); a value under a non-identity relation never makes a rule-6 conflict. The helpers are C5's own (`altidtool_io.AltId`, `kind_key`, `is_audited`, `is_single_form`, `same_relation`, and since 1.1.0 `offered_once`, the one implementation of the repeat/two-relation rule, which C5 calls too), and tests/test_merge.py runs the same cases through both and compares |
+| 18.7 | in order: eidr-wikidata's corrections (`altidtool_io.apply_altid_corrections`, extracted 1.1.0: `AMG` first letter upper-cased; an `ISAN` of twelve characters without dashes and spaces becomes `Proprietary` in `isan.org/serial`), each reported in `skipped` under the key the value was supplied with, the corrected value then judged and added as any other; `altidtool_io.emission_problem`, the check C5 and BMRtoAltID refuse through too (no Type `MISSING_ALT_ID_TYPE`; a supplied `ShortDOI`, which the registry assigns, `ALT_ID_SYSTEM_ASSIGNED`; a non-blank relation not exactly one of the schema's, `ALT_ID_INVALID_RELATION`; non-ASCII `NON_ASCII_VALUE`); then the schema: a known type (`ALT_ID_UNKNOWN_TYPE`), a value present and within `string1024Type`, each named type's patterns and `maxLength` (`ALT_ID_INVALID_VALUE`), a Proprietary domain present and matching `constrainedURIType` (`ALT_ID_MISSING_DOMAIN`, `ALT_ID_INVALID_DOMAIN`); last, on a Proprietary value only, eidr-wikidata's URI-safety check (`altidtool_io.value_uri_problem`, extracted 1.1.0: internal whitespace, `{ } [ ] \| \ ^` backtick and angle brackets, entity-reference syntax; `ALT_ID_INVALID_VALUE`). A named type is held to its schema pattern instead (a SICI-style DOI holds `<` and `>`). eidr-wikidata's source policies (excluded domains, a Wikidata property as domain, its case-insensitive copy of the patterns) stay in eidr-wikidata |
+| post.1 | the swap (section 3.4) compares primary language subtags case-insensitively (`en-US` fits `en`); OriginalLanguage is the merged record's own, else the FullMetadata's (inherited counts as present, 4.2); the special codes `und`, `zxx`, `mul`, `mis` give no signal (so an `und` alternate is never promoted). No OriginalLanguage or no fitting alternate: nothing, silently; several fitting alternates, or a system-generated title on either side: a `skipped` entry on `title:primary`. The swap exchanges the two elements' whole content and keeps the alternate's position. It is reported per element and attribute, main title first: `title:primary` and `title:alternate` (`replace`, old and new text), then `title_language:*` and `title_class:*` where they differ (`replace`, or `add`/`remove` where one side had none), each with `value` the element's new text |
 | 20, 21 | a Series without a SeriesInfo block gets one; SeriesClass occurs once in the schema, so "add all" adds the first |
 | 22 to 28 | apply only where the record has the info block (SeasonInfo, EpisodeInfo); SequenceInfo is created inside an EpisodeInfo that lacks it |
 
@@ -212,7 +239,7 @@ this file governs where they differ.
 
 | .NET step | v1 |
 |---|---|
-| `CorrectMismatchedTitleLanguageCountryOfOrigin` (overwrites the primary title's TEXT with an alternate's when the primary's lang does not match the first country; the lang attribute is not swapped) | OFF; held (section 5) |
+| `CorrectMismatchedTitleLanguageCountryOfOrigin` (meant to swap the primary title with an alternate when the primary's lang does not match the first country; executed only `rn.Value = arn.Value`, so the alternate's TEXT went into the primary, which kept its `lang`, the alternate stayed, and with no `break` the last match won) | `post.1`, replace-class, corrected (1.1.0, operator 2026-11-28): swap the main title with an alternate only when the main title's language fits NONE of the record's OriginalLanguage codes (the operator chose OriginalLanguage over Country of Origin) and EXACTLY ONE alternate's does; the two exchange their whole content (text, `lang`, `titleClass`); never a system-generated title. Readings in 3.3 |
 | `CorrectTransliteratedTitle`, `RemoveSeasonEpisodeRecord` | stubs in .NET; not ported |
 
 ## 4. Data-quality flags on the supplied side (operator, 2026-09-30)
@@ -267,14 +294,18 @@ record's own elements, to decide presence.
 
 ## 5. Held for review
 
-None of these runs in 1.0.0 (`merge.HELD_RULES`). The S3 report of
-2026-11-26 lists what each would have done on the fixture pairs.
+Nothing is held since 1.1.0 (`merge.HELD_RULES` is empty). The S3 report of
+2026-11-26 listed what each held item would have done on the fixture pairs;
+the operator ruled on 2026-11-28, "Ship fixed", once the causes were found
+in the .NET source.
 
-| Item | Held since | Decided when |
+| Item | Held since | Decided |
 |---|---|---|
-| AddTitleClass, SetStructuralType, the post-process primary-title overwrite | 2026-09-23 | after S3's fixtures show what each does on real pairs |
-| Replace-class rules 2, 4, 5, 6, 7 (whether and how they ship behind `--replace`); `MergeOptions(replace=True)` raises until then | 2026-09-23 | after S3's fixtures |
-| `FUZZY_THRESHOLD` 4 / `FUZZY_THRESHOLD_ORG` 6 | 2026-09-23 | reviewable knobs, carried verbatim in 1.0.0 (operator, 2026-11-26); a change is a version bump with a values-pin line |
+| AddTitleClass | 2026-09-23 | SHIPPED fixed as rule `1a`, add-only (2026-11-28). Cause: it tested `titleClass` as an element (it is an attribute), so it never fired, and its condition never compared the titles' text |
+| the post-process primary-title overwrite | 2026-09-23 | SHIPPED fixed as `post.1`, replace-class (2026-11-28). Cause: it copied only the alternate's text into the main title (an English main title became "Un film d'exemple" still tagged `en` in the S3 dry run); the operator chose the OriginalLanguage signal (section 3.4) |
+| SetStructuralType | 2026-09-23 | RETIRED, neither held nor shipped (2026-11-28). It has no condition referring to the supplied record: it forced every record to Abstraction (a Performance became one even when the supplied record said Performance). `pre.7` already makes Season, Series and parentless-SeasonInfo records Abstraction, which is the only case a structural type is determined by rule |
+| Replace-class rules 2, 4, 5, 6, 7 | 2026-09-23 | SHIPPED behind `--replace` exactly as the rule table and sections 4.1 (a supplied `RD:Pro;` stops 4 to 6, also under `--replace`) and 4.2 (an inherited date counts as present: compared, never overridden) say (2026-11-28). `MergeOptions(replace=True)` no longer raises |
+| `FUZZY_THRESHOLD` 4 / `FUZZY_THRESHOLD_ORG` 6 | 2026-09-23 | reviewable knobs, carried verbatim (operator, 2026-11-26), and still reviewable; a change is a version bump with a values-pin line |
 
 ### 5.1 The field key (RULED 2026-11-26)
 
@@ -291,8 +322,8 @@ the normalised value. Every `Change`, `Conflict` and `Skip` carries it in
 | `title:primary` | ResourceName | its text |
 | `title:alternate` | an AlternateResourceName | its text |
 | `title_language:primary`, `title_language:alternate` | a title's `lang` (old/new are the codes) | the title's text |
-| `title_class:primary`, `title_class:alternate` | a title's `titleClass` (held AddTitleClass) | the title's text |
-| `structural_type`, `referent_type`, `status`, `mode`, `release_date` | the element (`mode` and `release_date` belong to the held rules 2 and 4 to 6) | the value |
+| `title_class:primary`, `title_class:alternate` | a title's `titleClass` (rule 1a, post.1) | the title's text |
+| `structural_type`, `referent_type`, `status`, `mode`, `release_date` | the element (`mode` is rule 2's, `release_date` rules 4 to 6's) | the value |
 | `country_of_origin` | one CountryOfOrigin | the code |
 | `original_language`, `version_language` | one language | `code`, or `code\|mode` when a mode is set |
 | `associated_org:<role>` | one AssociatedOrg | its party ID, else its name |
@@ -326,7 +357,7 @@ Each is a regression fixture (section 7).
 
 ## 7. Golden fixtures
 
-Landed with the engine (S3, 2026-11-26): 90 fixtures under
+Landed with the engine (S3, 2026-11-26) with 90 fixtures; 117 since 1.1.0, under
 `src/eidr_core/specs/merge_pairs/<set>/<id>/`, each `current.xml` (the
 registry's SelfDefinedMetadata) + `supplied.xml` (or `supplied_row.json`, a
 Template-22 row read by `bmr_map.record_from_row`), optionally `full.xml`
@@ -342,11 +373,11 @@ output, and disables each fixture's rule to prove the fixture then fails.
 
 | Set (directory) | Fixtures |
 |---|---|
-| `per_rule` | 51: every rule, firing and not firing where a condition exists, plus the identical pair |
+| `per_rule` | 73: every rule, firing and not firing where a condition exists, plus the identical pair; each replace-class rule also once without `--replace` (rule 2, `post.1`) |
 | `pre_process` | 8: every pre-process step (`pre.6` twice) |
-| `net_regression` | 11: every section 6 defect (the sheet-reading one three times: Alt ID gap, Country gap, blank Domain) |
-| `rule_18` | 11 |
-| `pro_flags` | 9 |
+| `net_regression` | 11: every section 6 defect (the sheet-reading one three times: Alt ID gap, Country gap, blank Domain); the type-from-schema one now also shows a supplied ShortDOI refused |
+| `rule_18` | 15: 1.1.0 adds a relation outside the schema, the URI-safety check, and the AMG and ISAN corrections |
+| `pro_flags` | 10: the `RD:Pro;` cases run under `--replace` since 1.1.0, and an inherited date is never overridden |
 
 The plan the sets were built to:
 
@@ -362,3 +393,4 @@ The plan the sets were built to:
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-11-26 | First version, with `eidr_core.merge` (S3) and 90 golden fixtures. The field key ruled (5.1, eidr-wikidata's proposal); the knobs carried verbatim; the held items not shipped (`--replace` raises); readings settled in 3.3; Status DRAFT -> landed |
+| 1.1.0 | 2026-11-28 | The operator's rulings of 2026-11-28. Held items: AddTitleClass shipped fixed as rule `1a` (add); the title swap shipped fixed as `post.1` (replace-class, OriginalLanguage signal); replace-class rules 2, 4, 5, 6, 7 shipped behind `--replace` with sections 4.1 and 4.2 (date rules report a skip when a flag or inheritance stops them, and drop the record's `RD:Pro;` when they replace its date); SetStructuralType retired; `HELD_RULES` empty. 3.2: a pre-process-only edit is a Modify (ruled). 18.7: a supplied ShortDOI and a relation outside the schema refused through `altidtool_io.emission_problem` (shared with C5 and BMRtoAltID); eidr-wikidata's URI-safety check and AMG/ISAN corrections extracted into `altidtool_io` and applied, corrections reported in `skipped`; the repeat/two-relation rule is `altidtool_io.offered_once`, shared with C5. 3.3 readings closed (9/10, 15). 1.1 documents `merged_xml`'s normal form. 117 fixtures |

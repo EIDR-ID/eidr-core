@@ -1,0 +1,26 @@
+{
+ "id": "pro-rd-rule4-no-change-under-replace",
+ "set": "pro_flags",
+ "rule": "4",
+ "why": "Section 4.1: a supplied RD:Pro; year more than a year earlier, under --replace: rule 4 holds but does not fire (reported), the existing date is retained, and rule 17 never copies the flag.",
+ "mutation": "rule 4 ignoring the supplied flag, or rule 17 copying RD:Pro;",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "4",
+    "release_date"
+   ],
+   [
+    "17",
+    "registrant_extra:rd"
+   ]
+  ],
+  "merged": []
+ }
+}

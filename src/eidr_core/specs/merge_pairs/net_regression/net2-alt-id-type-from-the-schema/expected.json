@@ -2,22 +2,19 @@
  "id": "net2-alt-id-type-from-the-schema",
  "set": "net_regression",
  "rule": "18",
- "why": "SpreadsheetData.cs knew 25 named types and turned anything else into Proprietary with the type as its domain. ShortDOI is a schema type missing from that list: it arrives as Type ShortDOI (key alt_id:shortdoi|), not Proprietary/ShortDOI.",
- "mutation": "a hardcoded type list without ShortDOI",
+ "why": "SpreadsheetData.cs knew 25 named types and turned anything else into Proprietary with the type as its domain. ShortDOI is the one schema type missing from that list: it arrives as Type ShortDOI (key alt_id:shortdoi|), not Proprietary/ShortDOI -- and, being assigned by the registry, is refused (1.1.0, operator 2026-11-28; 18.7 through altidtool_io.emission_problem).",
+ "mutation": "a hardcoded type list without ShortDOI, or a supplied ShortDOI written",
  "options": {},
  "invariants": {
-  "changed": true,
-  "changes": [
+  "changed": false,
+  "changes": [],
+  "conflicts": [
    [
     "18",
     "alt_id:shortdoi|",
-    "add",
-    null,
-    "10/abc12",
-    "10/abc12"
+    "ALT_ID_SYSTEM_ASSIGNED"
    ]
   ],
-  "conflicts": [],
   "skipped": [],
   "merged": []
  }

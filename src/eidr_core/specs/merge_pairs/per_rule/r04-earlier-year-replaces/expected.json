@@ -1,0 +1,26 @@
+{
+ "id": "r04-earlier-year-replaces",
+ "set": "per_rule",
+ "rule": "4",
+ "why": "ReplaceReleaseYear1 under --replace: a supplied year more than one year earlier replaces EIDR's year.",
+ "mutation": "rule 4 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "4",
+    "release_date",
+    "replace",
+    "2003",
+    "2001",
+    "2001"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

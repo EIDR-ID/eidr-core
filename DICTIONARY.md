@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.85.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.86.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -81,7 +81,31 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 
 Newest first. Each entry says what a consumer could notice.
 
-### 0.85.0 (2026-11-29)
+### 0.86.0 (2026-11-29)
+
+* **compare-spec 2.28.0: discard tokens and recovery** (De-Dupe UI S-50
+  and S-51; numbered and executed by eidr-core from BMR-Review's branch).
+  No value moves (digest as 2.27.0), and no fixture's result moves.
+  * Discard title tokens keep combining marks with their word, so three
+    Episode words (Hindi एपिसोड and भाग, Thai ตอนที่) can match. The
+    direction is more discards.
+  * A recovered row keeps the discard note of an offered candidate.
+  * `specs/discard_vectors/discard-rules.json` has 46 cases (was 43).
+  * `compare-spec.md` porting requirement 10 states both.
+* **`mddf_json`: an element declared in two branches of a choice is no
+  longer an array** (XML_to_JSON 2026-11-29; `specs/mddf-json.md` 1.0.1).
+  The schema model summed the branches; a choice now takes the largest
+  branch, and a sequence still adds.
+  * An enumeration of all 924 content-model children of the bundled EIDR
+    schemas found exactly two that change: `ClipInfo/Duration` and
+    `ExtraObjectMetadata/CompositeInfo`. Each is now a single value, where
+    it was a one-item array.
+  * **Required for consumers that keep golden JSON:** XML_to_JSON's
+    standard output changes for every Clip and every record with
+    `CompositeInfo`, so regenerate those goldens.
+  * python-tools' vendored `mddf_json` (pin `64e1c96`) keeps the old shape
+    until its next re-vendor.
+
 
 * **`multi_form_kinds.json` moved into `altidtool_io`** (python-tools ask
   3a). It is now `src/eidr_core/altidtool_io/multi_form_kinds.json`, that
@@ -7710,7 +7734,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 classes (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/mddf_json/_schema.py`.
 <!-- /dict-module -->
 
-**Purpose.** The portfolio's one XML <-> JSON converter under the MovieLabs MDDF JSON Encoding Best Practice (Draft 3 with EIDR's redline), specified in `specs/mddf-json.md` 1.0.0 with a conformance corpus in `specs/mddf_json/`. Element keys are local names, attributes `_name`, values strings (trimmed of space/tab/CR/LF; empty is null), text with attributes under `"value"`, and arrays come from the schema per parent type, not from a name list or the instance.
+**Purpose.** The portfolio's one XML <-> JSON converter under the MovieLabs MDDF JSON Encoding Best Practice (Draft 3 with EIDR's redline), specified in `specs/mddf-json.md` 1.0.1 with a conformance corpus in `specs/mddf_json/`. Element keys are local names, attributes `_name`, values strings (trimmed of space/tab/CR/LF; empty is null), text with attributes under `"value"`, and arrays come from the schema per parent type, not from a name list or the instance.
 
 **Use it when.** Translating registry or MDDF XML to JSON for delivery (XML_to_JSON's standard output, python-sdk's codec, python-tools `-f json`), translating such JSON back, or embedding signed XML in a JSON delivery.
 

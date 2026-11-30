@@ -1,6 +1,10 @@
 # MDDF JSON — how EIDR's Python tools translate XML to JSON and back
 
-**Version:** 1.0.0 — 2026-11-12 (eidr-core 0.70.0, `eidr_core.mddf_json`).
+**Version:** 1.0.1 — 2026-11-29 (eidr-core 0.86.0, `eidr_core.mddf_json`); 1.0.0 2026-11-12 (eidr-core 0.70.0).
+1.0.1 states in rule 10 how an element declared more than once counts, after the
+implementation summed the branches of a choice (XML_to_JSON, 2026-11-29). In the EIDR
+set that made exactly two elements arrays: `ClipInfo/Duration` and
+`ExtraObjectMetadata/CompositeInfo`. Both are now single values, as the rule always meant.
 **Source:** MovieLabs *MDDF JSON Encoding Best Practice*, Draft 3 with EIDR's
 redline (`BP_JSON_v1.0-DRAFT_RWK-v3`, submitted to MovieLabs 2026-11-11), and
 the operator's answers recorded in eidr-core-ops
@@ -29,7 +33,7 @@ corpus moves with it.
 | 7 | A value empty after trimming is **null**. An element with no content, or only white space, is null. | `lang=""` → `"_lang": null`; `<ReleaseDate/>` → `null` |
 | 8 | An element with attributes and text: the text under `"value"`, then the attributes. With attributes and no text: an object of the attributes only. | `values-and-empties` |
 | 9 | `xsi:nil` `"true"` or `"1"` with no other attribute is null; with other attributes, an object of its attributes including `"_xsi:nil"`. | `nil-and-api` |
-| 10 | **Arrays by schema, per parent type**: an element whose effective `maxOccurs` in its parent's content model is > 1 (its own times every enclosing repeating compositor) is always an array, even when it occurs once; otherwise a scalar/object. `xsi:type` selects the governing type. | `CountryOfOrigin` (one) → array; `md:DisplayName` in an org name → single (`registry-edit-full`) |
+| 10 | **Arrays by schema, per parent type**: an element whose effective `maxOccurs` in its parent's content model is > 1 (its own times every enclosing repeating compositor) is always an array, even when it occurs once; otherwise a scalar/object. An element declared more than once in one content model: declarations in a sequence add; across the branches of a choice the largest counts, since only one branch occurs (1.0.1). `xsi:type` selects the governing type. | `CountryOfOrigin` (one) → array; `md:DisplayName` in an org name → single (`registry-edit-full`) |
 | 11 | Standalone document: one top-level key, the root's local name. API mode: the root is removed; its declarations **and its other attributes** (`xsi:schemaLocation`, `ManifestID`, `updateNum`) stay in the top-level object. Declarations may be omitted only where the API documents the version. | `*.api.json` |
 | 12 | **Schema version:** the newest published for the namespace unless the XML names one; a version named by both a versioned namespace and `xsi:schemaLocation` must agree, or the XML is in error. EIDR's namespace is unversioned: the EIDR 2.7.0 set (with EIDR's md 2.8) governs until a newer one is published. | tests |
 | 13 | **Signed XML** may be translated only when the signed XML travels with the JSON (embedded per rule 15, or as a separate document). The converter refuses unless the caller says so (`allow_signed=True`). | tests |

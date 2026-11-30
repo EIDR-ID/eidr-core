@@ -667,6 +667,150 @@
    }
   },
   {
+   "id": "episode-number-devanagari-episode-word",
+   "source": "synthetic",
+   "why": "'एपिसोड 683' (Devanagari 'episode' (एपिसोड, with Mc vowel signs) and the record's number) is generic; a combining mark is part of its word, never punctuation, so the word must survive tokenising. Numbers differ -> discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "एपिसोड 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "एपिसोड 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-devanagari-part-word",
+   "source": "synthetic",
+   "why": "'भाग 683' (Devanagari 'part' (भाग, with an Mc vowel sign) and the record's number) is generic; a combining mark is part of its word, never punctuation, so the word must survive tokenising. Numbers differ -> discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "भाग 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "भाग 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
+   "id": "episode-number-thai-episode-word",
+   "source": "synthetic",
+   "why": "'ตอนที่ 683' (Thai 'episode number' (ตอนที่, with Mn marks) and the record's number) is generic; a combining mark is part of its word, never punctuation, so the word must survive tokenising. Numbers differ -> discarded.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "titles": [
+     {
+      "text": "ตอนที่ 683",
+      "system_generated": false
+     }
+    ],
+    "alt_ids": []
+   },
+   "context": {
+    "season_number": 5,
+    "series_titles": [
+     "Fox & Friends"
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+     "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+     "distribution_number": "684",
+     "titles": [
+      {
+       "text": "ตอนที่ 684",
+       "system_generated": false
+      }
+     ],
+     "alt_ids": []
+    }
+   ],
+   "expected": {
+    "kept": [],
+    "discarded": {
+     "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+    },
+    "answer": "No Match"
+   }
+  },
+  {
    "id": "episode-number-other-languages",
    "source": "synthetic",
    "why": "'Épisode 066' (number 66) and 'Folge 67' (67): generic in French and German.",

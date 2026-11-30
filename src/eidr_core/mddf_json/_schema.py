@@ -210,34 +210,65 @@ class SchemaSet:
                     for w in base.wildcards:
                         model.wildcards.append(Wildcard(w.namespaces, w.target, w.max, counter[0]))
                         counter[0] += 1
-                    self._particles(ext, doc, 1.0, model, counter)
+                    self._apply(model, self._particles(ext, doc, 1.0, model, counter))
                 elif res is not None:
                     # A restriction restates the whole content model.
-                    self._particles(res, doc, 1.0, model, counter)
+                    self._apply(model, self._particles(res, doc, 1.0, model, counter))
             else:
-                self._particles_one(child, doc, 1.0, model, counter)
+                self._apply(model, self._particles_one(child, doc, 1.0, model, counter))
         return model
 
+    @staticmethod
+    def _apply(model: ContentModel, counts: dict[str, float]) -> None:
+        # Particles at the top of a content model follow one another (an
+        # extension's particles follow its base's), so their counts add.
+        for q, n in counts.items():
+            model.children[q].max += n
+
+    @staticmethod
+    def _combine(parts: list[dict[str, float]], choice: bool) -> dict[str, float]:
+        """Effective maxOccurs of each element across sibling particles.
+
+        In a sequence (or all) every particle occurs, so an element declared
+        twice can occur as often as both declarations together: the counts
+        add. In a choice only ONE branch occurs, so the count is the largest
+        any branch allows, never the sum. Summing a choice made an element
+        that can occur once into an array (XML_to_JSON, 2026-11-29:
+        ClipInfo/Duration and ExtraObjectMetadata/CompositeInfo, each
+        declared once in each of two branches of a choice).
+        """
+        out: dict[str, float] = {}
+        for part in parts:
+            for q, n in part.items():
+                out[q] = max(out.get(q, 0.0), n) if choice else out.get(q, 0.0) + n
+        return out
+
     def _particles(self, node: ET.Element, doc: _Doc, mult: float, model: ContentModel,
-                   counter: list[int]) -> None:
-        for child in node:
-            self._particles_one(child, doc, mult, model, counter)
+                   counter: list[int], choice: bool = False) -> dict[str, float]:
+        return self._combine([self._particles_one(child, doc, mult, model, counter)
+                              for child in node], choice)
 
     def _particles_one(self, child: ET.Element, doc: _Doc, mult: float, model: ContentModel,
-                       counter: list[int]) -> None:
+                       counter: list[int]) -> dict[str, float]:
+        """Register the elements this particle declares (type, first position)
+        and return how often each can occur through it, every enclosing
+        compositor's maxOccurs included. The caller combines sibling counts by
+        its own compositor's rule (_combine)."""
         tag = child.tag
         if tag in (_XS + "sequence", _XS + "choice", _XS + "all"):
             # A repeating compositor repeats everything in it: an element with
             # maxOccurs 1 inside a sequence with maxOccurs > 1 is an array.
-            self._particles(child, doc, mult * _max(child), model, counter)
-        elif tag == _XS + "group":
+            return self._particles(child, doc, mult * _max(child), model, counter,
+                                   choice=tag == _XS + "choice")
+        if tag == _XS + "group":
             ref = child.get("ref")
             if ref:
                 hit = self.groups.get(self._resolve(ref, doc))
                 if hit is not None:
                     gnode, gdoc = hit
-                    self._particles(gnode, gdoc, mult * _max(child), model, counter)
-        elif tag == _XS + "element":
+                    return self._particles(gnode, gdoc, mult * _max(child), model, counter)
+            return {}
+        if tag == _XS + "element":
             ref = child.get("ref")
             if ref:
                 q = self._resolve(ref, doc)
@@ -246,15 +277,14 @@ class SchemaSet:
                 ns = doc.target if (doc.qualified or child.get("form") == "qualified") else ""
                 q = "{{{}}}{}".format(ns, child.get("name"))
                 typ = self._decl_type(child, doc)
-            occurs = mult * _max(child)
-            prior = model.children.get(q)
-            if prior is None:
-                model.children[q] = Child(q, occurs, typ, counter[0])
+            if q not in model.children:
+                # Registered at 0; its count arrives through _apply, after the
+                # enclosing compositors have combined it with its siblings.
+                model.children[q] = Child(q, 0.0, typ, counter[0])
                 counter[0] += 1
-            else:
-                # The same element twice in one content model: the counts add.
-                prior.max += occurs
-        elif tag == _XS + "any":
+            return {q: mult * _max(child)}
+        if tag == _XS + "any":
             model.wildcards.append(Wildcard(child.get("namespace", "##any"), doc.target,
                                             mult * _max(child), counter[0]))
             counter[0] += 1
+        return {}

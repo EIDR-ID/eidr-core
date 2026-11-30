@@ -276,6 +276,19 @@ BMR-Review.
    pass every case; BMR-Review's `tests/test_discard_vectors.py` runs them
    through the reference.
 
+10. **Discard tokens and recovery (2.28.0, 2026-11-29; De-Dupe UI S-50,
+    S-51).** No value moved; the corpus is unchanged (stamps only); the
+    discard vectors grow 43 -> 46 (one Devanagari Episode word, one
+    Devanagari part word, one Thai Episode word). Porting requirements:
+    * Title tokens for the discard rules keep combining marks (Unicode Mn
+      and Mc) with their word; only punctuation and symbols become spaces.
+      (Python's `\w` excludes the marks, which split `एपिसोड`, `भाग` and
+      `ตอนที่` into pieces no token could equal.)
+    * A recovered row re-presents the offered candidates the rules
+      discarded, so their discard note survives recovery. They return as
+      offered candidates (origin `shortlist`), never as recovery finds, and
+      are excluded from the recovery search.
+
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
 same day. Each is read from an OPTIONAL parameter, as

@@ -174,3 +174,71 @@ def test_api_mode_may_omit_declarations_and_reverse_takes_them_back(tschema):
     back = m.json_to_xml(j, schema=tschema, root="{urn:t}Root", namespaces={"": "urn:t"},
                          xml_declaration=False)
     assert back == '<Root xmlns="urn:t" id="7"><A>1</A></Root>'
+
+
+# Cardinality across compositors (XML_to_JSON, 2026-11-29). An element
+# declared in two branches of a choice can occur once, because only one branch
+# occurs; summing the declarations made it an array. In a sequence both
+# declarations occur, so the counts still add.
+XSD_COMPOSITORS = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:t"
+  targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="Root">
+    <xs:complexType><xs:sequence>
+      <xs:choice minOccurs="0">
+        <xs:sequence>
+          <xs:element name="Start" type="xs:string"/>
+          <xs:element name="Dur" type="xs:string"/>
+        </xs:sequence>
+        <xs:element name="Dur" type="xs:string"/>
+      </xs:choice>
+      <xs:element name="Twice" type="xs:string"/>
+      <xs:element name="Other" type="xs:string" minOccurs="0"/>
+      <xs:element name="Twice" type="xs:string" minOccurs="0"/>
+      <xs:choice maxOccurs="2">
+        <xs:element name="Rep" type="xs:string"/>
+        <xs:element name="Alt" type="xs:string"/>
+      </xs:choice>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>"""
+
+
+@pytest.fixture
+def cschema(tmp_path):
+    p = tmp_path / "c.xsd"
+    p.write_text(XSD_COMPOSITORS, encoding="utf-8")
+    return m.SchemaSet([p], label="compositors")
+
+
+def _max_of(sch, local):
+    (c,) = sch.content(sch.element_type("{urn:t}Root")).by_local(local)
+    return c.max
+
+
+def test_an_element_in_two_branches_of_a_choice_occurs_once(cschema):
+    assert _max_of(cschema, "Dur") == 1.0
+    j = m.xml_to_json('<Root xmlns="urn:t"><Dur>PT1M</Dur><Twice>a</Twice><Rep>r</Rep></Root>',
+                      schema=cschema, strict=True)
+    assert j["Root"]["Dur"] == "PT1M"
+
+
+def test_an_element_declared_twice_in_a_sequence_still_adds(cschema):
+    assert _max_of(cschema, "Twice") == 2.0
+
+
+def test_a_repeating_choice_still_multiplies_its_branches(cschema):
+    assert _max_of(cschema, "Rep") == 2.0 and _max_of(cschema, "Alt") == 2.0
+
+
+# common.xsd: clipInfoType is a choice of (Start, Duration) | (Duration);
+# extraObjectMetadataType a choice of (EpisodeInfo, CompositeInfo?) | (CompositeInfo).
+# An enumeration of all 924 content-model children of the bundled schemas
+# found exactly these two changed by the fix.
+@pytest.mark.parametrize("owner,local", [
+    ("clipInfoType", "Duration"),
+    ("extraObjectMetadataType", "CompositeInfo"),
+])
+def test_the_eidr_choice_cases_are_single_values(owner, local):
+    sch = m.eidr_schema()
+    (c,) = sch.content("{http://www.eidr.org/schema}" + owner).by_local(local)
+    assert c.max == 1.0

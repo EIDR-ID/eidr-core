@@ -1,7 +1,9 @@
 # merge-rules — merging a supplied record into the current registry record
 
-**Status: LANDED 1.1.0 (2026-11-28).** Implemented by `eidr_core.merge`
-(S3, `merge.SPEC_VERSION`); golden fixtures under
+**Status: LANDED 1.1.0 (2026-11-28); document 1.1.1 (2026-11-29, wording
+only).** Implemented by `eidr_core.merge` (S3, `merge.SPEC_VERSION`, which
+stays 1.1.0: a wording-only change bumps this document's patch level and
+never the engine's version, operator ruling 2026-11-29); golden fixtures under
 `src/eidr_core/specs/merge_pairs/` (section 7); values pin
 `tests/merge_rules_values_pin.json` (the two knobs, the rule order, the held
 list and the field-key families, hashed per version by
@@ -394,3 +396,4 @@ The plan the sets were built to:
 |---|---|---|
 | 1.0.0 | 2026-11-26 | First version, with `eidr_core.merge` (S3) and 90 golden fixtures. The field key ruled (5.1, eidr-wikidata's proposal); the knobs carried verbatim; the held items not shipped (`--replace` raises); readings settled in 3.3; Status DRAFT -> landed |
 | 1.1.0 | 2026-11-28 | The operator's rulings of 2026-11-28. Held items: AddTitleClass shipped fixed as rule `1a` (add); the title swap shipped fixed as `post.1` (replace-class, OriginalLanguage signal); replace-class rules 2, 4, 5, 6, 7 shipped behind `--replace` with sections 4.1 and 4.2 (date rules report a skip when a flag or inheritance stops them, and drop the record's `RD:Pro;` when they replace its date); SetStructuralType retired; `HELD_RULES` empty. 3.2: a pre-process-only edit is a Modify (ruled). 18.7: a supplied ShortDOI and a relation outside the schema refused through `altidtool_io.emission_problem` (shared with C5 and BMRtoAltID); eidr-wikidata's URI-safety check and AMG/ISAN corrections extracted into `altidtool_io` and applied, corrections reported in `skipped`; the repeat/two-relation rule is `altidtool_io.offered_once`, shared with C5. 3.3 readings closed (9/10, 15). 1.1 documents `merged_xml`'s normal form. 117 fixtures |
+| 1.1.1 | 2026-11-29 | Wording only; `merge.SPEC_VERSION` and the values pin stay 1.1.0. 18.5 names the new home of `multi_form_kinds.json` (`altidtool_io`, eidr-core 0.85.0). No rule, fixture or value changed |

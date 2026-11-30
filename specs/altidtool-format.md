@@ -1,4 +1,4 @@
-# AltIDTool Input File Format (SPEC v1.6)
+# AltIDTool Input File Format (SPEC v1.6.1)
 
 **Status:** landed 2026-08-04 (register R9 / Phase 3 item 3). The reference
 implementation is **`eidr_core.altidtool_io`** (`format_line` / `write_lines`
@@ -174,6 +174,10 @@ Earlier versions are marked in the section headings they introduced (v1.1
 removal lines, v1.2 identity and relation rules, v1.3-v1.5 rule 6 and the
 multi-form Kinds).
 
+- **v1.6.1 (2026-11-29)** -- wording only (operator ruling 2026-11-29: a
+  wording-only change bumps the patch level). `multi_form_kinds.json` moved
+  into the `altidtool_io` package (eidr-core 0.85.0), so that a vendored
+  copy can read it; rule 6 names the new path. No rule changed.
 - **v1.6 (2026-10-19)** -- removal lines narrowed on the operator's ruling of
   2026-10-19 ("Refuse removing all alt IDs. The pattern
   ID<tab>Proprietary<tab><tab>Domain should remove all IDs of that domain

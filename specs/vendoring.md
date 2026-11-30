@@ -1,6 +1,6 @@
 # Vendoring — one implementation inside a package that cannot depend on eidr-core
 
-**Version:** 1.1.0 (history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
+**Version:** 1.1.1 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
 **Proposed by:** python-tools (2026-09-08). **Accepted:** 2026-09-10.
 **First consumer shape:** python-sdk (2026-09-10). **Owner of the mechanism:** eidr-core.
 
@@ -50,7 +50,11 @@ python -m eidr_core.vendor sync --config vendor.toml --from D:\Software\eidr-cor
 1. Obtains eidr-core **at the pinned commit**: a temporary clone, or with
    `--from` a local checkout whose `HEAD` must equal the pin and whose
    `src/eidr_core` must be clean. A local tree that has moved on would make
-   the manifest lie about what was copied.
+   the manifest lie about what was copied. **The pinned commit's own tool
+   must implement this tool's contract** (its `vendor.SPEC_VERSION`, read as
+   text). A consumer whose CI installs the tool from the pin would refuse a
+   manifest written under another contract, so `sync` refuses first, before
+   anything is written (eidr-core 0.85.0).
 2. Copies `src/eidr_core/<module>/` (or `<module>.py`) for each listed
    module into `<target>/<module>`, package data included, `__pycache__`
    excluded.
@@ -125,6 +129,11 @@ every public function here fully annotated (`write_lines` was not, 0.33.0).
 
 * A vendored module is **read-only** in the consumer. Fixes go to eidr-core
   and reach the consumer by moving the pin.
+* **The pin and the contract version move together.** A contract bump is
+  adopted by moving the pin to a release that carries it (or a later one),
+  then running `sync`. Never re-sync the old pin with a newer tool. python-sdk
+  `b7f6ada` (2026-11-28) did, and its CI, which installs the tool from the
+  pin, refused the manifest.
 * Tests for vendored logic stay in eidr-core. The consumer runs `check` and
   its own conformance tests against `specs/`.
 * Extras are the consumer's problem: a vendored `bmr_io.read_sheet` still
@@ -136,7 +145,9 @@ every public function here fully annotated (`write_lines` was not, 0.33.0).
 ## 7. What is vendorable today
 
 Regenerated 2026-11-28 from a trial `sync` of every top-level module into a
-temporary consumer (eidr-core after 0.82.0). Each module was synced alone;
+temporary consumer (eidr-core after 0.82.0). At 1.1.1 (eidr-core 0.85.0)
+`multi_form_kinds.json` moved into `altidtool_io`, so every closure that
+includes `altidtool_io` now copies it; those four rows are updated. Each module was synced alone;
 when `sync` refused it for a missing import, the named module was added and
 the sync retried, so "closure" is the smallest `modules` list that syncs.
 Third-party extras are not part of the closure (section 6): `compare` needs
@@ -152,8 +163,8 @@ rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 | `verify` | `verify` | none | vendors |
 | `secrets_loader` | `secrets_loader` | none | vendors |
 | `uri_mapping` | `uri_mapping` | none | vendors |
-| `altidtool_io` | `altidtool_io` | none | vendors |
-| `altid_apply` | + `altidtool_io` | none | vendors |
+| `altidtool_io` | `altidtool_io` | `altidtool_io/multi_form_kinds.json` | vendors |
+| `altid_apply` | + `altidtool_io` | `altidtool_io/multi_form_kinds.json` | vendors |
 | `normalize` | + `codes` | `normalize/data/*.csv` | vendors |
 | `mddf_json` | `mddf_json` | `mddf_json/schemas/` (the EIDR XSDs) | vendors |
 | `bmr_io` | + `ids` | none | vendors |
@@ -161,8 +172,8 @@ rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 | `bmr_rows` | + `swap` | none | vendors |
 | `verdicts` | + `bmr_io`, `ids` | none | vendors |
 | `bmr_map` | + `bmr_io`, `inheritance`, `mddf_json`, `ordering`, `ids` | `mddf_json/schemas/` | vendors |
-| `confirmed_pairs` | + `altidtool_io`, `bmr_rows`, `ids`, `lookup`, `verdicts`, `swap`, `bmr_io` | none | vendors |
-| `merge` | + `altidtool_io`, `bmr_map`, `inheritance`, `mddf_json`, `normalize`, `bmr_io`, `ordering`, `codes`, `ids` | `normalize/data/`, `mddf_json/schemas/` | vendors |
+| `confirmed_pairs` | + `altidtool_io`, `bmr_rows`, `ids`, `lookup`, `verdicts`, `swap`, `bmr_io` | `altidtool_io/multi_form_kinds.json` | vendors |
+| `merge` | + `altidtool_io`, `bmr_map`, `inheritance`, `mddf_json`, `normalize`, `bmr_io`, `ordering`, `codes`, `ids` | `normalize/data/`, `mddf_json/schemas/`, `altidtool_io/multi_form_kinds.json` | vendors |
 | `external` | + `codes` | none | **refused**, step 4: `eidr_core.` named in docstrings of `external/__init__.py` and `external/tmdb.py` (prose only; no runtime reference, so rewording is the whole seam) |
 | `registry` | `registry` | none | **refused**, step 4: a runtime string in `registry/__init__.py` (`"Configured via eidr_core.registry.get_registry_client"`) |
 | `db_schemas` | `db_schemas` | none | **refused**, step 4: `files("eidr_core")` reads its manifests by package name |
@@ -181,7 +192,17 @@ This document is versioned independently of the package. A change to the
 manifest format, the generated files, or what `check` refuses is a bump
 here and a note in `eidr_core.vendor.SPEC_VERSION`; `check` refuses a
 `MANIFEST.json` written under a different contract version until the
-consumer re-syncs.
+consumer re-syncs. A consumer adopts a new contract by moving its pin to the
+release that carries it; `sync` refuses a pin whose own tool implements
+another contract.
+
+**Wording-only changes bump the patch level of this document, never the
+contract** (operator ruling 2026-11-29). An edit that touches none of the
+three triggers above (prose, a corrected table row, a new policy sentence)
+gives `1.1.0 -> 1.1.1`, recorded in section 9. `SPEC_VERSION`, which `check`
+compares, keeps naming the contract, so no consumer has to re-sync for
+prose. A new `sync` refusal is not a trigger: `check` itself refuses
+nothing new, and a manifest it accepted before it still accepts.
 
 ## 9. History
 
@@ -189,3 +210,4 @@ consumer re-syncs.
 |---|---|---|---|
 | 1.0.0 | 2026-09-11 | First contract (eidr-core 0.31.0). | — |
 | 1.1.0 | 2026-11-28 | `check` also refuses a `vendor.toml` whose `package` differs from the one `MANIFEST.json` recorded (audit #134). Section 7 regenerated from a trial `sync` of every module (audit #138). Manifest format and generated files unchanged except the contract version they carry. | Re-run `sync` at the same pin: `check` refuses a 1.0.0 `MANIFEST.json` (section 8) until then. |
+| 1.1.1 | 2026-11-29 | Wording only; contract stays 1.1.0. The pin and the contract move together (section 3 step 1, section 6, section 8), and `sync` (so also `check --resync`) refuses a pin whose own tool implements another contract (eidr-core 0.85.0; python-sdk 2026-11-28). Section 7: closures with `altidtool_io` copy `altidtool_io/multi_form_kinds.json`. Section 8: wording-only changes bump this patch level, not the contract. | Nothing. A `MANIFEST.json` at contract 1.1.0 stays valid. |

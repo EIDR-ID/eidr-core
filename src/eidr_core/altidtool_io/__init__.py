@@ -284,8 +284,9 @@ def multi_form_domains() -> frozenset[str]:
     Rule 6 withholds a second ``IsSameAs`` value of one Kind as a conflict.
     A handful of Kinds are multi-valued BY REGISTRY PRACTICE -- most records
     carrying them already hold several identity values -- and rule 6 must not
-    fire there. The set is DECLARED in ``specs/multi_form_kinds.json`` with
-    the measurement that justifies each entry, because it cannot be derived:
+    fire there. The set is DECLARED in ``multi_form_kinds.json``, beside this
+    module, with the measurement that justifies each entry, because it cannot
+    be derived:
     v1.3 derived it from ``uri_mapping.json`` entry counts and that was wrong
     on both counts measured 2026-09-26 (duplicate entries are alternate URL
     templates of one form; ``trakt.tv`` numeric and ``trakt.tv/movies`` slug
@@ -309,18 +310,25 @@ def multi_form_domains() -> frozenset[str]:
     import json
     from importlib.resources import files
 
-    # The data is found through this module's PARENT package, never by its
-    # literal name: a literal name made the vendoring tool refuse the whole
-    # module (its residual-reference rule), which froze python-tools' vendored
-    # copy at 0.34.1 from 0.39.0 on (dictionary audit, 2026-10-02). A vendored
-    # copy carries no package data, so there this function says so plainly;
-    # format_line / parse_line / write_lines work in a vendored copy as before.
-    data = files(__name__.rpartition(".")[0]) / "specs" / "multi_form_kinds.json"
+    # The file lives INSIDE this package and is found through ``__name__``,
+    # never a literal package name. Both halves are for vendoring: the tool
+    # copies a module's own directory, package data included, and refuses a
+    # module whose text still names its own package (the residual-reference
+    # rule; a literal name froze python-tools' copy at 0.34.1 from 0.39.0 on,
+    # dictionary audit 2026-10-02). Until 2026-11-29 the file sat in the
+    # package's top-level specs/, outside every vendored module, so a copy
+    # could not call this and python-tools kept a byte copy of the list
+    # (its handoff of 2026-11-28, ask 3a). Now a copy synced from a commit
+    # that carries the file reads the same list as eidr-core itself.
+    data = files(__name__) / "multi_form_kinds.json"
     if not data.is_file():
+        # Reached only by a broken install, or a vendored copy with a file
+        # deleted (which the vendoring tool's check reports as drift). Name
+        # the file and the remedy rather than a bare FileNotFoundError.
         raise RuntimeError(
-            "multi_form_domains() reads the declared list from eidr-core's package "
-            "data (specs/multi_form_kinds.json); a vendored copy does not carry it, "
-            "so call it where eidr-core itself is installed")
+            "multi_form_domains() reads multi_form_kinds.json beside the "
+            "altidtool_io module, and it is missing; reinstall eidr-core, or "
+            "re-sync the vendored copy")
     raw = json.loads(data.read_text(encoding="utf-8"))
     return frozenset(str(e["domain"]).strip().lower() for e in raw["domains"])
 
@@ -376,7 +384,8 @@ _EMISSION_FIELDS = ("EIDR ID", "Alt ID Type", "Alt ID Value", "Alt ID Domain",
 # ``alternateIDRelationType``), spelled exactly as the XSD enumerates them:
 # the registry compares case-sensitively, so ``isSameAs`` is refused. Kept as
 # a literal, not read from the bundled XSD, because this module must vendor
-# (python-tools carries it) and a vendored copy has no package data;
+# on its own (python-tools carries it) and the XSDs are mddf_json's package
+# data, outside altidtool_io's closure;
 # tests/test_altidtool_io.py asserts it equals the enumeration merge reads,
 # so a schema update that changes the list fails the suite here.
 ALT_ID_RELATIONS: frozenset[str] = frozenset({
@@ -384,6 +393,16 @@ ALT_ID_RELATIONS: frozenset[str] = frozenset({
     "HasCueSheet", "HasSoundRecording", "IsDerivedFrom", "IsEntirelyContainedBy",
     "IsPartiallyContainedBy", "IsSameAs", "IsSourceOf", "Other",
 })
+
+
+def _relation_accepted(relation: str | None) -> bool:
+    """Would the registry take this relation as written? Blank (IsSameAs)
+    or exactly one of ``ALT_ID_RELATIONS`` after stripping. One predicate for
+    ``emission_problem``'s refusal and ``offered_once``'s choice of which
+    repeat to keep, so the copy offered_once keeps is never the one the
+    emission check then refuses while an acceptable copy was dropped."""
+    rel = (relation or "").strip()
+    return not rel or rel in ALT_ID_RELATIONS
 
 # Alt ID types the registry assigns itself and never accepts from a
 # submitter (operator ruling 2026-11-28: "A ShortDOI Alt ID is assigned by
@@ -430,8 +449,7 @@ def emission_problem(row: AltIdRow, *, source: str = "") -> tuple[str, str] | No
         return ("ALT_ID_SYSTEM_ASSIGNED",
                 f"Alt ID Type {row.alt_type!r} is assigned by the registry and must never "
                 f"be supplied (value {row.value!r}).")
-    relation = (row.relation or "").strip()
-    if relation and relation not in ALT_ID_RELATIONS:
+    if not _relation_accepted(row.relation):
         # BMRtoAltID measured 45 such cells over 228 sheets (2026-11-28):
         # QIDs and column-shifted values in the relation column. Written,
         # each was a line the registry refuses.
@@ -534,8 +552,17 @@ def offered_once(alts: Iterable[AltId]
 
     Operator, 2026-11-24: one Kind+value never sits on a record twice,
     whatever the relation. A repeat under the same relation (blank =
-    IsSameAs, otherwise case-insensitive, as ``same_relation``) is one line,
-    the first occurrence winning. Under two relations the source contradicts
+    IsSameAs, otherwise case-insensitive, as ``same_relation``) is one line.
+    The copy kept is the first whose relation the registry accepts as
+    written (blank, or spelled exactly as in ``ALT_ID_RELATIONS``, the test
+    ``emission_problem`` applies); when no copy is spelled acceptably, the
+    first occurrence, as before. The kept copy takes the first occurrence's
+    place in the output, so column order moves no line. (2026-11-29,
+    BMRtoAltID's handoff of 2026-11-28 section 4: with columns
+    ``deprecated``, ``Deprecated`` the first occurrence was kept, which the
+    emission check then refused, so C5 wrote nothing while merge, which
+    validates before collapsing, wrote ``Deprecated``; column order decided
+    whether the valid copy was written.) Under two relations the source contradicts
     itself and nothing here can say which it means, so the CALLER withholds
     every copy of each Kind+value in ``split`` (``ALT_ID_RELATION_CONFLICT``);
     this function only names them, because what "withheld" means (a finding,
@@ -551,16 +578,22 @@ def offered_once(alts: Iterable[AltId]
     -- and became this one function on 2026-11-28 (BMRtoAltID's proposal).
     The return shape is BMRtoAltID's, so its callers can switch unchanged.
     """
-    seen: set[tuple[tuple[str, str, str], str]] = set()
+    # Where each (Kind+value, relation) group's kept copy sits in ``out``, so
+    # a later, acceptably spelled repeat can replace a miscased first one in
+    # place.
+    kept: dict[tuple[tuple[str, str, str], str], int] = {}
     relations: dict[tuple[str, str, str], set[str]] = {}
     out: list[AltId] = []
     for alt in alts:
         key, rel = kind_key(alt), _norm_relation(alt.relation)
         relations.setdefault(key, set()).add(rel)
-        if (key, rel) in seen:
-            continue
-        seen.add((key, rel))
-        out.append(alt)
+        at = kept.get((key, rel))
+        if at is None:
+            kept[(key, rel)] = len(out)
+            out.append(alt)
+        elif (not _relation_accepted(out[at].relation)
+              and _relation_accepted(alt.relation)):
+            out[at] = alt
     split = frozenset(k for k, rels in relations.items() if len(rels) > 1 and k[2])
     return out, split
 

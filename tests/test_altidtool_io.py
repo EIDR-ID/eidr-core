@@ -348,6 +348,48 @@ def test_offered_once_never_puts_a_blank_value_in_split():
     assert len(unique) == 2 and split == frozenset()
 
 
+# 2026-11-29 (BMRtoAltID's handoff of 2026-11-28, section 4): of repeats that
+# differ only in the case of their relation, the copy the registry accepts is
+# kept whatever the column order. Before, `deprecated`, `Deprecated` kept the
+# first, which emission_problem refuses, so C5 wrote nothing. A wrong keep is
+# silent: the row looks handled and one valid Alt ID is gone.
+
+@pytest.mark.parametrize("order", [("Deprecated", "deprecated"), ("deprecated", "Deprecated")])
+def test_offered_once_keeps_the_schema_spelling_in_either_column_order(order):
+    from eidr_core.altidtool_io import AltId, emission_problem, offered_once
+    first, second = (AltId("IMDB", "", "tt1", rel, f"Alt ID {i}")
+                     for i, rel in enumerate(order, 1))
+    unique, split = offered_once([first, second])
+    [kept] = unique
+    assert kept.relation == "Deprecated" and split == frozenset()
+    assert emission_problem(AltIdRow(ID, kept.alt_type, kept.value, kept.domain,
+                                     kept.relation)) is None
+
+
+def test_offered_once_keeps_the_first_slot_and_first_acceptable_copy():
+    from eidr_core.altidtool_io import AltId, offered_once
+    tmdb = AltId("Proprietary", "themoviedb.org/movie", "603")
+    imdb = AltId("IMDB", "", "tt1", "deprecated", "Alt ID 1")
+    later = [imdb._replace(relation="Deprecated", source="Alt ID 3"),
+             imdb._replace(relation="Deprecated", source="Alt ID 4")]
+    unique, _ = offered_once([imdb, tmdb, *later])
+    # The kept copy takes the first occurrence's place, so no line moves,
+    # and of two acceptable repeats the first is kept.
+    assert unique == [later[0], tmdb]
+
+
+def test_offered_once_counts_blank_as_acceptable_and_otherwise_keeps_the_first():
+    from eidr_core.altidtool_io import AltId, offered_once
+    a = AltId("IMDB", "", "tt1")
+    # Blank is IsSameAs and the registry takes it: neither copy replaces it.
+    assert offered_once([a, a._replace(relation="IsSameAs")])[0] == [a]
+    # A miscased identity relation gives way to the blank that follows.
+    assert offered_once([a._replace(relation="isSameAs"), a])[0] == [a]
+    # No acceptable spelling at all: the first occurrence, as before.
+    bad = [a._replace(relation="deprecated"), a._replace(relation="DEPRECATED")]
+    assert offered_once(bad)[0] == [bad[0]]
+
+
 # eidr-wikidata's own cases (tests/test_bmr/test_altidtool_validation.py,
 # rules 1 and 4), on the extracted functions.
 

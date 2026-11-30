@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.84.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.85.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,48 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.85.0 (2026-11-29)
+
+* **`multi_form_kinds.json` moved into `altidtool_io`** (python-tools ask
+  3a). It is now `src/eidr_core/altidtool_io/multi_form_kinds.json`, that
+  module's package data, so a vendored `altidtool_io` (and so a vendored
+  `merge`) answers `multi_form_domains()` instead of raising RuntimeError.
+  * The old path `src/eidr_core/specs/multi_form_kinds.json` is gone, and no
+    copy is left. No consumer code read it by path.
+  * Re-vendor from a pin at or after this release to pick it up.
+  * The function and its answer are unchanged.
+* **`normalize` and `codes` are held to `mypy --strict`** (python-tools ask
+  3b), as five modules were in 0.80.0. The change is annotations only, with
+  no behaviour change. Type checkers now see, for example,
+  `parse_minutes(raw: object) -> float | None`,
+  `parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]`
+  and `sanitize_field(s: object) -> str`. With them, `merge` is strict-clean
+  too.
+* **`altidtool_io.offered_once` keeps the correctly spelled copy**
+  (BMRtoAltID 2026-11-28, item 4). Among repeats whose relations differ only
+  in case, it keeps the first copy whose relation is blank or exactly one of
+  `ALT_ID_RELATIONS`, in the first occurrence's place. Before, it kept the
+  first occurrence.
+  * With `deprecated` then `Deprecated`, C5 and BMRtoAltID now write
+    `Deprecated`; before, they wrote nothing.
+  * With `isSameAs` then a blank relation, the blank line is written.
+  * Merge's output is unchanged. Merge and C5 now agree on what is written
+    in either column order, and `tests/test_merge.py` compares them.
+  * Findings still differ by design: merge reports the miscased copy, while
+    C5 drops it as a repeat.
+* **`vendor sync` refuses a pin whose own tool implements another contract**
+  (python-sdk 2026-11-28). This is the guard against re-syncing an old pin
+  with a newer tool, which wrote a manifest the pinned tool in CI refused.
+  * Exit 2, and nothing is written. `check --resync` meets the same refusal.
+  * The contract stays 1.1.0: current pins and manifests are unaffected.
+* **Wording-only spec edits bump a patch level** (operator ruling
+  2026-11-29). Versions wired into code move only when what they guard
+  changes. So vendoring is 1.1.1 with contract 1.1.0, altidtool-format is
+  v1.6.1, and merge-rules is document 1.1.1 with engine 1.1.0. No consumer
+  re-syncs.
+  * `vendoring.md` adds that the pin and the contract move together, and
+    corrects its section 7 rows.
 
 ### 0.84.0 (2026-11-29)
 
@@ -1048,7 +1090,7 @@ Scan of 2026-11-29; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `64e1c96`)
 <!-- /dict-usedby -->
 
-**Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/specs/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
+**Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
 
 ### `format_line`
 
@@ -1086,9 +1128,9 @@ No parameters.
 **Returns** `frozenset[str]` -- Lowercased, whitespace-stripped Proprietary domains exempt from rule 6. At 0.43.0: `decellc.com`, `mediafilm.ca`, `pbs.org`. Named types never appear.
 <!-- /dict -->
 
-**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. It reads the package data file on every call (no cache) and raises if the file is missing or malformed (FileNotFoundError, json.JSONDecodeError, KeyError). An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
+**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. It reads the package data file on every call (no cache); a missing file raises RuntimeError naming it, a malformed one json.JSONDecodeError or KeyError. An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
 
-**Notes.** Call it once per run and keep the result, rather than once per row. Never copy the list into a consumer. It reads the JSON through the parent package (since 0.45.1), so a vendored copy finds the file the sync copies beside it.
+**Notes.** Call it once per run and keep the result, rather than once per row. Never copy the list into a consumer. The file sits inside the `altidtool_io` package and is found through the module's own name (moved from `specs/` on 2026-11-29), so a vendored copy synced from a commit that carries it answers with the same list; a copy synced from an older pin cannot call it.
 
 ### `parse_edit_line`
 
@@ -1297,10 +1339,10 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 |---|---|---|---|
 | `alts` | `Iterable[AltId]` | required | The Alt IDs one source offers for one record, in source order. |
 
-**Returns** `tuple[list[AltId], frozenset[tuple[str, str, str]]]` -- `(unique, split)`: the Alt IDs with exact repeats dropped (first occurrence wins), and the `kind_key`s offered under more than one relation.
+**Returns** `tuple[list[AltId], frozenset[tuple[str, str, str]]]` -- `(unique, split)`: the Alt IDs with exact repeats dropped (the first copy whose relation the registry accepts as written is kept, in the first occurrence's place; the first occurrence when none is), and the `kind_key`s offered under more than one relation.
 <!-- /dict -->
 
-**Does.** The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. A repeat under the same relation (blank and `IsSameAs` are one; other names fold case) is one Alt ID; under two relations the source contradicts itself, and the caller withholds EVERY copy of each Kind+value in `split` (`ALT_ID_RELATION_CONFLICT`). A blank value is never in `split`: the emission or schema check refuses it anyway. Use it instead of writing the loop: it was three drifting copies (C5's private `_unique`, merge rule 18's inline block, BMRtoAltID's `extract.offered_once`) until 2026-11-28; C5 and merge call it now, and the return shape is BMRtoAltID's so it can switch unchanged.
+**Does.** The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. A repeat under the same relation (blank and `IsSameAs` are one; other names fold case) is one Alt ID. Of repeats whose relations differ only in case, the copy kept is the first that `emission_problem` would accept (blank, or spelled exactly as in `ALT_ID_RELATIONS`), so `deprecated`, `Deprecated` keeps `Deprecated` in either column order (2026-11-29; before, the first occurrence was kept, the emission check refused it, and C5 wrote nothing where merge wrote `Deprecated`). Under two relations the source contradicts itself, and the caller withholds EVERY copy of each Kind+value in `split` (`ALT_ID_RELATION_CONFLICT`). A blank value is never in `split`: the emission or schema check refuses it anyway. Use it instead of writing the loop: it was three drifting copies (C5's private `_unique`, merge rule 18's inline block, BMRtoAltID's `extract.offered_once`) until 2026-11-28; C5 and merge call it now, and the return shape is BMRtoAltID's so it can switch unchanged.
 
 ### `value_uri_problem`
 
@@ -2173,14 +2215,14 @@ Defined in `src/eidr_core/codes/__init__.py`.
 
 <!-- dict:eidr_core.codes.country_list -->
 ```python
-def country_list(codes) -> list[str]
+def country_list(codes: Iterable[str | int | None] | None) -> list[str]
 ```
 
 Defined in `src/eidr_core/codes/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `codes` | - | required | Country codes from a source, any case. |
+| `codes` | `Iterable[str \| int \| None] \| None` | required | Country codes from a source, any case. |
 
 **Returns** `list[str]` -- the Country of Origin values.
 <!-- /dict -->
@@ -4374,17 +4416,17 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.days_between -->
 ```python
-def days_between(a_ymd, b_ymd)
+def days_between(a_ymd: tuple[int, int, int], b_ymd: tuple[int, int, int]) -> int
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_ymd` | - | required | A `(year, month, day)` tuple of ints, as in the second item `parse_date` returns. |
-| `b_ymd` | - | required | The other `(year, month, day)` tuple. Order does not matter. |
+| `a_ymd` | `tuple[int, int, int]` | required | A `(year, month, day)` tuple of ints, as in the second item `parse_date` returns. |
+| `b_ymd` | `tuple[int, int, int]` | required | The other `(year, month, day)` tuple. Order does not matter. |
 
-**Returns** not annotated -- An `int`: the absolute difference in days.
+**Returns** `int` -- The absolute difference in days.
 <!-- /dict -->
 
 **Does.** Returns the absolute number of days between two `(year, month, day)` tuples. Raises `TypeError` if either is `None`, and `ValueError` for an impossible date. `parse_date` never hands one back since 0.68.0 (it validated only the slash forms before), so its tuples are safe.
@@ -4507,16 +4549,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_date -->
 ```python
-def parse_date(raw)
+def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | A date: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (anything may follow, such as a time), `M/D/YYYY` or `D/M/YYYY`. Stringified and stripped. `None` returns `(None, None)`. |
+| `raw` | `object` | required | A date: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (anything may follow, such as a time), `M/D/YYYY` or `D/M/YYYY`. Stringified and stripped. `None` returns `(None, None)`. |
 
-**Returns** not annotated -- `(year, ymd)`: `year` an `int` or `None`, and `ymd` a `(year, month, day)` tuple of ints, or `None` when there is no day or the day cannot be read. `(None, None)` for anything unrecognised.
+**Returns** `tuple[int | None, tuple[int, int, int] | None]` -- `(year, ymd)`: `year` an `int` or `None`, and `ymd` a `(year, month, day)` tuple of ints, or `None` when there is no day or the day cannot be read. `(None, None)` for anything unrecognised.
 <!-- /dict -->
 
 **Does.** Parses a date into a year and an optional `(year, month, day)` tuple. Slash dates are read US-style as M/D/YYYY unless the first field exceeds 12, then as D/M/YYYY, so `05/06/2007` is May 6. Every full date is validated: an impossible one (`2006-13-45`, `2006-02-30`) gives `(year, None)`, like a year-only date (since 0.68.0 for `YYYY-MM-DD`, which used to come back as given and made `days_between` raise inside `compare.cmp_release_date`). `YYYY-MM` keeps only the year, and `YYYY/MM/DD` or month names are not recognised.
@@ -4525,16 +4567,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_minutes -->
 ```python
-def parse_minutes(raw)
+def parse_minutes(raw: object) -> float | None
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | A duration: bare minutes (`'78'`, `78`, `'1.5'`), ISO 8601 in the designator form (`'PT1H18M30.5S'`, `'P1DT2H'`, `'P2W'`) or the alternative form (`'P0000-00-00T01:18:30'`), or a timecode `M:SS`, `H:MM:SS` or `H:MM:SS:FF`. `None` or empty returns `None`. |
+| `raw` | `object` | required | A duration: bare minutes (`'78'`, `78`, `'1.5'`), ISO 8601 in the designator form (`'PT1H18M30.5S'`, `'P1DT2H'`, `'P2W'`) or the alternative form (`'P0000-00-00T01:18:30'`), or a timecode `M:SS`, `H:MM:SS` or `H:MM:SS:FF`. `None` or empty returns `None`. |
 
-**Returns** not annotated -- Minutes as a `float`, or `None` when the value cannot be parsed.
+**Returns** `float | None` -- Minutes as a `float`, or `None` when the value cannot be parsed.
 <!-- /dict -->
 
 **Does.** Parses a duration into minutes; the whole string must match one form, else `None` (never a partial parse). ISO durations count a week as 10,080 minutes and a day as 1,440; a decimal (comma or dot) is allowed on the last component only (`PT1H18M30.5S` gives 78.508); a non-zero year or month has no fixed length and gives `None` (`P78M` is 78 months). A two-part timecode is minutes and seconds (`78:30` gives 78.5), as XML_to_JSON reads ApproximateLength; three parts are hours, minutes and seconds, minutes and seconds 0-59, fractional seconds allowed and a frame count ignored. Bare numbers must be finite and not negative. All since 0.69.0 (operator ruling 2026-10-19: handle unusual but valid forms); before, `P78M` gave 78.0, `PT1H18M30.5S` 78.0, `78:30` 4710.0, and `'nan'` a number.
@@ -4543,16 +4585,16 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.parse_registrant_extra -->
 ```python
-def parse_registrant_extra(raw)
+def parse_registrant_extra(raw: object) -> tuple[bool, bool]
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | The Registrant Extra text, for example `AL:Pro;RD:Pro;`. Stringified; a falsy value returns `(False, False)`. |
+| `raw` | `object` | required | The Registrant Extra text, for example `AL:Pro;RD:Pro;`. Stringified; a falsy value returns `(False, False)`. |
 
-**Returns** not annotated -- `(length_estimated, date_estimated)`, two bools.
+**Returns** `tuple[bool, bool]` -- `(length_estimated, date_estimated)`, two bools.
 <!-- /dict -->
 
 **Does.** Reads the length and release-date estimate flags from a Registrant Extra value. `AL:Pro` means the approximate length is estimated, `RD:Pro` means the release date is. It is a case-insensitive substring test, so the flags may appear anywhere and in any order; other tokens such as `RT:Podcast;` are ignored.
@@ -4561,14 +4603,14 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.sanitize_field -->
 ```python
-def sanitize_field(s) -> str
+def sanitize_field(s: object) -> str
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `s` | - | required | Any value. `None` returns `''`; anything else is converted with `str()`. |
+| `s` | `object` | required | Any value. `None` returns `''`; anything else is converted with `str()`. |
 
 **Returns** `str` -- The value on one line: NUL bytes removed, tab, CR, LF and every other C0 control character replaced by a space, then stripped; `''` for `None`, empty or whitespace-only input. Never `None`.
 <!-- /dict -->
@@ -4645,16 +4687,16 @@ Scan of 2026-11-29; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.normalize.aliases.alias_name -->
 ```python
-def alias_name(tok)
+def alias_name(tok: str) -> str
 ```
 
 Defined in `src/eidr_core/normalize/aliases.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `tok` | - | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
+| `tok` | `str` | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
 
-**Returns** not annotated -- The canonical form (a digit string for a spelled ordinal), or `tok` unchanged when no map holds it.
+**Returns** `str` -- The canonical form (a digit string for a spelled ordinal), or `tok` unchanged when no map holds it.
 <!-- /dict -->
 
 **Does.** Returns the canonical form of a personal or organisation name token. It checks the ordinals, then the CT and T lists combined (T wins on a clash), so `bill` -> `william` and `y` -> `and`. The CSV is read once and cached for the process; if the file is missing the CSV maps are silently empty and every token except a spelled ordinal comes back unchanged.
@@ -4665,16 +4707,16 @@ Defined in `src/eidr_core/normalize/aliases.py`.
 
 <!-- dict:eidr_core.normalize.aliases.alias_title -->
 ```python
-def alias_title(tok)
+def alias_title(tok: str) -> str
 ```
 
 Defined in `src/eidr_core/normalize/aliases.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `tok` | - | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
+| `tok` | `str` | required | One token, already casefolded and free of punctuation. Matched exactly and case-sensitively. |
 
-**Returns** not annotated -- The canonical form (a digit string for an ordinal), or `tok` unchanged when no map holds it.
+**Returns** `str` -- The canonical form (a digit string for an ordinal), or `tok` unchanged when no map holds it.
 <!-- /dict -->
 
 **Does.** Returns the canonical form of a title or company token. It checks the ordinals and the CT list only, with no nicknames, so `first` -> `1`, `10th` -> `10` and `lo` -> `low`. Caching and missing-file behaviour are the same as `alias_name`.
@@ -5238,12 +5280,14 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 * The dependency direction forbids it (the SDK), or the deliverable must run without it (the CLI tools), yet it needs shared logic.
 * For the CI gate, run `python -m eidr_core.vendor check --config vendor.toml`. Add `--resync` where eidr-core is installed at the pin.
 * To refresh the copy after moving the pin, run `python -m eidr_core.vendor sync --config vendor.toml`. Add `--from <eidr-core checkout at the pin>` to skip the clone.
+* The pin and the contract version move together. When a release bumps `SPEC_VERSION`, move the pin to that release (or a later one) and sync; never re-sync the old pin with the newer tool. A consumer whose CI installs the tool from its pin (python-sdk) would refuse the manifest that writes, and since 2026-11-29 `sync` refuses it first (exit 2, "Move the pin to a release that carries contract X").
 * CLI exit codes: 0 means OK, 1 means `check` found drift, 2 means a `VendorError` (or an argument error). Since 0.68.0 a missing or unreadable `vendor.toml`, a TOML syntax error, `git` missing from PATH and a corrupt `MANIFEST.json` are all `VendorError`s (exit 2); before, they printed a traceback and exited 1, which read as drift.
 
 **Do not use it when.** Another route applies:
 * Your project can depend on eidr-core. Then install it (`@main`) and import it; vendoring is the exception the dependency direction forces.
 * Never edit a vendored copy, never hand-copy a module, and never write your own copier. Fix the code in eidr-core and move the pin.
-* The module mentions `eidr_core` in its text or reads package data by that name. `sync` refuses it (the residual-reference rule). A trial sync of 0.68.1 accepts `altidtool_io`, `codes`, `ids`, `inheritance`, `ordering`, `secrets_loader`, `swap` and `verify` (since 0.68.0) on their own, and `bmr_io` (with `ids`), `lookup`, `bmr_rows` and `verdicts` with their closures. It refuses `db_schemas`, `registry`, `external`, `normalize` (so `compare`) and `vendor` itself for residual text, and `altid_audit` because it needs `db_schemas`. A refused module needs a seam in eidr-core first, which is a proposal.
+* The module mentions `eidr_core` in its text or reads package data by that name. `sync` refuses it (the residual-reference rule). `specs/vendoring.md` section 7 lists what a trial sync of every module accepts and refuses (regenerated 2026-11-28): `db_schemas`, `registry`, `external`, `compare`, `altid_audit` and the tooling modules are refused today, and `normalize` and `merge` vendor. Run `sync` at your own pin to be sure. A refused module needs a seam in eidr-core first, which is a proposal.
+* Your pin's own tool implements a different contract from the tool you run. `sync` refuses (0.85.0): move the pin to a release that carries this tool's contract, or run the tool installed from the pin.
 * At runtime in the shipped package. Deployed code imports its vendored copy and never `eidr_core.vendor`.
 
 **Used by.**
@@ -5272,7 +5316,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `list[str]` -- Human-readable drift problems. An empty list means the copy is clean.
 <!-- /dict -->
 
-**Does.** Returns the drift problems between a vendored copy and its manifest; an empty list means clean. It always checks that `MANIFEST.json` exists and was written under this `SPEC_VERSION`, that its commit, module list and package match `vendor.toml` (the package since contract 1.1.0), that every file's SHA-256 matches with none extra or missing, and that no `.py` file still contains `eidr_core`. A missing `MANIFEST.json` returns that single problem at once. The byte-for-byte re-copy runs only when those checks pass and `resync` or `source_path` is given, and it can raise VendorError (git failure, checkout not at the pin, module not vendorable).
+**Does.** Returns the drift problems between a vendored copy and its manifest; an empty list means clean. It always checks that `MANIFEST.json` exists and was written under this `SPEC_VERSION`, that its commit, module list and package match `vendor.toml` (the package since contract 1.1.0), that every file's SHA-256 matches with none extra or missing, and that no `.py` file still contains `eidr_core`. A missing `MANIFEST.json` returns that single problem at once. The byte-for-byte re-copy runs only when those checks pass and `resync` or `source_path` is given, and it can raise VendorError (git failure, checkout not at the pin, a pin whose own tool implements another contract, module not vendorable).
 
 **Notes.** Read-only on the vendored tree; the re-copy goes to a temporary directory. The generated `README.md` is left out of the re-copy comparison.
 
@@ -5313,7 +5357,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `SyncReport` -- The absolute target directory, the pinned commit, the eidr-core version at that commit, and the SHA-256 of every file written except `MANIFEST.json`.
 <!-- /dict -->
 
-**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, or `pyproject.toml` has no version. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
+**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, the pinned commit's own tool implements a different contract (`SPEC_VERSION`, read as text from the checkout; also when it has no tool) from the running one (since 2026-11-29: the pin and the contract move together), a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, or `pyproject.toml` has no version. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
 
 ### `Manifest` (class)
 
@@ -9333,7 +9377,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 * Auditing Alt IDs against OTHER records (an Alt ID held elsewhere, alias chains): that needs the mirror, which is `altid_audit`'s. Rule 18 judges the record against itself and the supplied record.
 * Reading a sheet row: `bmr_map.record_from_row` (B5) builds the supplied record; pass the record (a Mapping) or its XML.
 * Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rule 15 and the date rules 4 to 6 skip a child whose own value is absent instead of guessing, and the title swap sees no inherited OriginalLanguage.
-* Vendored copies: pass `MergeOptions(multi_form_domains=...)`; `altidtool_io.multi_form_domains()` reads package data a vendored copy lacks, and is called only when a Proprietary identity value needs it.
+* Vendored copies: synced from a commit where `multi_form_kinds.json` lives in `altidtool_io` (2026-11-29 on), the default `multi_form_domains=None` works as in an install; a copy from an older pin must pass `MergeOptions(multi_form_domains=...)`. The list is read only when a Proprietary identity value needs it.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
@@ -9548,11 +9592,11 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.27.0 on 2026-11-29 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
 | `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 70 fixtures at compare-spec 2.27.0 (four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (2.27.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
-| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.5 (2026-10-02) | `src/eidr_core/specs/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
+| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.6.1 (2026-11-29) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
-| `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.0 (2026-11-28) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
-| `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | 1.1.0 (2026-11-28); values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
+| `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
+| `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
 
 ## Conventions every consumer follows
 

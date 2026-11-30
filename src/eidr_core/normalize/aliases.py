@@ -36,11 +36,12 @@ ORDINALS = {
 }
 
 
-def _resolve(raw):
+def _resolve(raw: dict[str, str]) -> dict[str, str]:
     """Collapse the raw word->hash map to an idempotent canonical map."""
-    canon = {}
+    canon: dict[str, str] = {}
     for w in raw:
-        seen, cur = [], w
+        seen: list[str] = []
+        cur = w
         while cur in raw and raw[cur] != cur and cur not in seen:
             seen.append(cur)
             cur = raw[cur]
@@ -51,8 +52,9 @@ def _resolve(raw):
 
 
 @functools.lru_cache(maxsize=1)
-def _load():
-    ct_raw, t_raw = {}, {}
+def _load() -> tuple[dict[str, str], dict[str, str]]:
+    ct_raw: dict[str, str] = {}
+    t_raw: dict[str, str] = {}
     try:
         with open(_DATA, encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
@@ -75,14 +77,14 @@ def _load():
     return ct, _resolve(names_raw)
 
 
-def alias_title(tok):
+def alias_title(tok: str) -> str:
     """Canonicalise a title/company token (ordinals + CT list)."""
     if tok in ORDINALS:
         return ORDINALS[tok]
     return _load()[0].get(tok, tok)
 
 
-def alias_name(tok):
+def alias_name(tok: str) -> str:
     """Canonicalise a personal/org-name token (ordinals + CT + T lists)."""
     if tok in ORDINALS:
         return ORDINALS[tok]

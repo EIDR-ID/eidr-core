@@ -62,6 +62,16 @@ golden-pair expectations. Consumers' conformance tests are the propagation
 mechanism: a spec bump a consumer hasn't adopted surfaces as that
 consumer's failing test, which is the intended cross-project alert.
 
+**A wording-only change bumps the document's patch level, and nothing else**
+(operator ruling 2026-11-29). That covers prose, a moved path or a corrected
+table row: no rule, format, value or refusal changes. Record it in the
+spec's history. Some spec versions are wired into code, such as
+`vendor.SPEC_VERSION`, which `check` compares, and `merge.SPEC_VERSION` with
+its values pin. Those move only when what they guard changes. Why: bumping
+the vendoring contract for prose would make every vendoring consumer move
+its pin and re-sync, and a cross-project alert that fires for nothing
+teaches consumers to ignore it.
+
 ## Compatibility and CI
 
 Consumers pin `@main` (see README), so **every push here is live in every

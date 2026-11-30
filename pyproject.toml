@@ -112,7 +112,7 @@ name = "eidr-core"
 # moved, but T6 makes this repo's CI gate the precondition for consumers
 # pinning @main, so WHICH checker verified the py.typed annotations is part
 # of what that version identifies.
-version = "0.84.0"
+version = "0.85.0"
 description = "Shared library, specifications, and reference data contracts for the EIDR tool portfolio"
 readme = "README.md"
 # Floor set by the oldest consumer (eidr-dq targets 3.10+); other consumers
@@ -224,12 +224,17 @@ ignore_missing_imports = true
 # files, 282 findings outside these modules). warn_redundant_casts is
 # global-only, so it is the one --strict check not enforced here; the
 # consumer's own --strict run still sees it. Add a module here when a
-# consumer starts vendoring it under --strict.
+# consumer starts vendoring it under --strict. normalize and codes joined on
+# 2026-11-29 (python-tools' handoff 2026-11-28, ask 3b: 16 findings, which
+# also left merge's two parse_minutes calls untyped), once python-tools
+# vendored them as merge's closure.
 [[tool.mypy.overrides]]
 module = ["eidr_core.bmr_map", "eidr_core.bmr_map.*", "eidr_core.bmr_io", "eidr_core.bmr_io.*",
           "eidr_core.inheritance", "eidr_core.inheritance.*",
           "eidr_core.ordering", "eidr_core.ordering.*",
-          "eidr_core.mddf_json", "eidr_core.mddf_json.*"]
+          "eidr_core.mddf_json", "eidr_core.mddf_json.*",
+          "eidr_core.normalize", "eidr_core.normalize.*",
+          "eidr_core.codes", "eidr_core.codes.*"]
 disallow_any_generics = true
 disallow_subclassing_any = true
 disallow_untyped_calls = true
@@ -292,3 +297,7 @@ where = ["src"]
 # word_alias.csv ships with the normalize package (aliases.py loads it
 # relative to its own file; degrades gracefully if absent).
 "eidr_core.normalize" = ["data/*.csv"]
+# The rule-6 exemption list ships INSIDE altidtool_io (moved from specs/ on
+# 2026-11-29), because the vendoring tool copies a module's own directory and
+# nothing outside it: a vendored altidtool_io can then read the list itself.
+"eidr_core.altidtool_io" = ["multi_form_kinds.json"]

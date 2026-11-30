@@ -23,6 +23,7 @@ import pytest
 
 from eidr_core.vendor import (
     MANIFEST_FILE,
+    SPEC_VERSION,
     VendorError,
     _parse_flat_toml,
     check,
@@ -67,6 +68,10 @@ def source(tmp_path):
     (pkg / "normalize" / "data" / "__init__.py").write_text("X = 1\n")
     (pkg / "normalize" / "data" / "table.csv").write_text("a,b\n1,2\n")
     (src / "pyproject.toml").write_text('[project]\nname = "eidr-core"\nversion = "9.9.9"\n')
+    # The source's own vendoring tool, at THIS tool's contract: sync refuses
+    # a pin whose tool implements another one (2026-11-29).
+    (pkg / "vendor").mkdir()
+    (pkg / "vendor" / "__init__.py").write_text(f'SPEC_VERSION = "{SPEC_VERSION}"\n')
     _git("init", "-q", cwd=src)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=src)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "seed", cwd=src)
@@ -314,20 +319,88 @@ def test_cli_exit_codes(tmp_path, source, capsys):
     assert main(["sync", "--config", str(bad.path), "--from", str(source)]) == 2
 
 
+# -- the pin and the contract move together (2026-11-29) ---------------------
+# python-sdk's b7f6ada re-synced at 0.78.0's pin with the 0.83.0 tool: the
+# manifest said contract 1.1.0, its CI installed the tool FROM THE PIN
+# (contract 1.0.0), and check refused it on every job while every local run
+# passed. sync now refuses a pin whose own tool implements another contract,
+# before writing anything, and check --resync (which re-runs sync) too.
+
+def _commit_tool(source, text):
+    (source / "src" / "eidr_core" / "vendor" / "__init__.py").write_text(text)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "tool", cwd=source)
+
+
+@pytest.mark.parametrize("tool_text,said", [
+    ('SPEC_VERSION = "1.0.0"\n', "carries vendoring contract 1.0.0"),
+    ('"""a tree with no contract constant"""\n', "carries vendoring contract unknown"),
+])
+def test_sync_refuses_a_pin_whose_tool_has_another_contract(tmp_path, source, tool_text, said):
+    m = _manifest(tmp_path, source, ["ids"])
+    sync(m, source_path=source)                        # the matching pin syncs
+    before = (m.target_dir / MANIFEST_FILE).read_bytes()
+    _commit_tool(source, tool_text)
+    moved = _manifest(tmp_path, source, ["ids"])       # same tree, pin at the new commit
+    with pytest.raises(VendorError) as e:
+        sync(moved, source_path=source)
+    msg = str(e.value)
+    assert said in msg and f"contract {SPEC_VERSION}" in msg and "Move the pin" in msg
+    # Nothing written: the copy from the matching pin is untouched.
+    assert (m.target_dir / MANIFEST_FILE).read_bytes() == before
+    assert main(["sync", "--config", str(moved.path), "--from", str(source)]) == 2
+
+
+def test_sync_refuses_a_pin_older_than_the_tool(tmp_path, source):
+    import shutil as _shutil
+    _shutil.rmtree(source / "src" / "eidr_core" / "vendor")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "no tool", cwd=source)
+    with pytest.raises(VendorError, match="predates the vendoring tool"):
+        sync(_manifest(tmp_path, source, ["ids"]), source_path=source)
+
+
+def test_check_resync_meets_the_same_refusal(tmp_path, source):
+    m = _manifest(tmp_path, source, ["ids"])
+    sync(m, source_path=source)
+    head = _git("rev-parse", "HEAD", cwd=source)
+    assert check(m, source_path=source) == []          # matching contract: clean
+    _commit_tool(source, 'SPEC_VERSION = "0.9.0"\n')
+    # A copy pinned at the commit with the other contract cannot be
+    # re-derived, so check --resync stops with sync's message. (The
+    # manifest's commit is moved by hand so the cheap checks pass and the
+    # re-sync runs; ids is byte-identical at both commits.) Fetch mode, no
+    # --from: the shape of python-sdk's CI, a clone of the source at the pin.
+    # The refusal comes before any byte comparison, so a clone's line-ending
+    # conversion on Windows cannot mask it.
+    newer = _git("rev-parse", "HEAD", cwd=source)
+    assert newer != head
+    m2 = _manifest(tmp_path, source, ["ids"], commit=newer)
+    recorded = json.loads((m.target_dir / MANIFEST_FILE).read_text(encoding="utf-8"))
+    recorded["commit"] = newer
+    (m.target_dir / MANIFEST_FILE).write_text(json.dumps(recorded))
+    with pytest.raises(VendorError, match="Move the pin"):
+        check(m2, resync=True)
+
+
 # -- the REAL vendored modules stay vendorable (2026-10-02) ------------------
 # altidtool_io named its own package in a string from 0.39.0 to 0.45.0, so
 # sync refused it and python-tools' pin froze at 0.34.1 with nobody noticing:
 # the refusal only appears when someone tries to move the pin. This runs the
 # real module through sync, so the next such edit fails HERE.
+#
+# 2026-11-29: the whole module directory is copied, not only __init__.py,
+# because multi_form_kinds.json now lives in it (python-tools' ask 3a). The
+# copy must answer multi_form_domains() with eidr-core's own list; until then
+# it raised, and python-tools kept a byte copy of the file.
 
 REAL_ALTIDTOOL = (Path(__file__).resolve().parent.parent
-                  / "src" / "eidr_core" / "altidtool_io" / "__init__.py")
+                  / "src" / "eidr_core" / "altidtool_io")
 
 
 def test_real_altidtool_io_vendors_and_works_without_eidr_core(tmp_path, source):
+    from eidr_core.altidtool_io import multi_form_domains
     pkg = source / "src" / "eidr_core"
-    (pkg / "altidtool_io").mkdir()
-    (pkg / "altidtool_io" / "__init__.py").write_bytes(REAL_ALTIDTOOL.read_bytes())
+    shutil.copytree(REAL_ALTIDTOOL, pkg / "altidtool_io",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
     _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "altidtool", cwd=source)
     m = _manifest(tmp_path, source, ["altidtool_io"])
@@ -344,16 +417,12 @@ def test_real_altidtool_io_vendors_and_works_without_eidr_core(tmp_path, source)
         # gains it with its next pin move, so the vendored copy must carry it.
         "gone = format_removal('10.5240/7791-8534-2C23-9030-8610-5', 'IMDB')\n"
         "assert parse_edit_line(gone).alt_type == 'IMDB'\n"
-        "try:\n"
-        "    multi_form_domains()\n"
-        "except RuntimeError as e:\n"
-        "    assert 'vendored copy' in str(e)\n"
-        "else:\n"
-        "    raise AssertionError('a vendored copy has no package data')\n"
-        "print('ok')\n")
+        "print(sorted(multi_form_domains()))\n")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "ok"
+    assert r.stdout.strip() == str(sorted(multi_form_domains()))
+    assert "altidtool_io/multi_form_kinds.json" in json.loads(
+        (m.target_dir / MANIFEST_FILE).read_text(encoding="utf-8"))["files"]
 
 
 
@@ -414,8 +483,9 @@ def test_real_bmr_map_closure_vendors_and_works_without_eidr_core(tmp_path, sour
 # eidr_core.merge must stay stdlib-only and closed over modules that vendor.
 # That is why rule 18 imports C5's identity helpers from altidtool_io (they
 # moved there for this) and never altid_audit, whose db_schemas dependency
-# names its own package. The copy has no package data, so the multi-form
-# list is passed in, as MergeOptions documents.
+# names its own package. Since 2026-11-29 the multi-form list ships inside
+# altidtool_io, so the copy also merges with MergeOptions() left at its
+# default (None reads the list); before, that raised in a vendored copy.
 
 _MERGE_CLOSURE = ["merge", "bmr_map", "bmr_io", "inheritance", "ids", "ordering", "mddf_json",
                   "altidtool_io", "normalize", "codes"]
@@ -447,6 +517,7 @@ def test_real_merge_closure_vendors_and_works_without_eidr_core(tmp_path, source
         "assert [c.field for c in rep.changes] == ['country_of_origin', "
         "'alt_id:proprietary|themoviedb.org'], rep.changes\n"
         "assert '<CountryOfOrigin>FR</CountryOfOrigin>' in rep.merged_xml\n"
+        "assert merge(cur, sup, MergeOptions()).merged_xml == rep.merged_xml\n"
         "print('ok')\n")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

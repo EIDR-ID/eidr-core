@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.88.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.88.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,18 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.88.1 (2026-12-02)
+
+* **Portfolio version alignment** (operator ruling 2026-12-02: "Upgrade
+  everything to consistent versions across the portfolio"; the targets are
+  in eidr-core-ops `PORTFOLIO-VERSIONS.md`). Packaging only, no code change.
+  * Dev pins move to the portfolio pins: `ruff==0.16.7`, `mypy==2.3.1`,
+    `pytest>=9.0.3` (a consumer that runs eidr-core's gate installs these).
+  * Extras floors rise to the versions every interpreter now carries:
+    `rapidfuzz>=3.14.6` (compare), `boto3>=1.43.93` (aws), `openpyxl>=3.1.5`
+    (bmr), `truststore>=0.10.4` (registry). An install that already meets
+    them is unchanged; an older environment is pulled up on reinstall.
 
 ### 0.88.0 (2026-12-02)
 

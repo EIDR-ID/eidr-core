@@ -59,7 +59,7 @@
     "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3"
   },
   "expected": {
-    "spec_version": "2.28.0",
+    "spec_version": "2.29.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
     "confidence": 100.0,

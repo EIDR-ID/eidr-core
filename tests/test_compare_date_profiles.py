@@ -324,3 +324,167 @@ def test_a_config_without_profiles_keeps_the_legacy_full_date_curve(legacy):
     b = (a + dt.timedelta(days=540)).isoformat()   # exactly one half-life
     got = cmp_release_date(R(a.isoformat()), R(b)).quality
     assert got == pytest.approx(0.5, abs=0.01)
+
+
+# --- a year against a full date of that year (compare-spec 2.29.0) ----------
+# The operator's one-date rule (2026-11-30): full credit only for an exact
+# year-only pair or an exact full date, "almost full credit for a year
+# compared to a full date with the same year on both sides". eidr-core ships
+# the mechanism as an OPTIONAL profile key, inert: BMR-Review sets the value
+# in its own measured cycle (2.30.0 reserved). Absent, the mixed pair must
+# score what it always did -- a regression there moves every consumer's
+# scores with no spec value having changed, and nothing would error.
+
+# Inside this test table's (gap-1, gap-0] = (0.43, 0.60], so the profile
+# validates. Not BMR-Review's 0.95, which is for its own 1.00-anchored Basic.
+_MIXED_CREDIT = 0.55
+
+_MIXED_PROFILES = {
+    "Basic": dict(_PROFILES["Basic"], year_vs_full_date_credit=_MIXED_CREDIT),
+}
+
+
+@pytest.fixture
+def mixed_profiled():
+    set_params(_Cfg(profiles=_MIXED_PROFILES))
+
+
+def test_without_the_key_a_mixed_pair_scores_the_year_match(profiled):
+    """Absent key: byte-identical to before 2.29.0, quality and detail."""
+    got = cmp_release_date(R("2020"), R("2020-06-15"))
+    assert got.quality == _PROFILES["Basic"]["year_gap_credit"][0]
+    assert got.detail == "year match (year-only)"
+    # Both orders: the rule is symmetric.
+    back = cmp_release_date(R("2020-06-15"), R("2020"))
+    assert (back.quality, back.detail) == (got.quality, got.detail)
+
+
+@pytest.mark.parametrize("a,b", [("2020", "2020-06-15"), ("2020-06-15", "2020")])
+def test_with_the_key_a_mixed_pair_earns_it(mixed_profiled, a, b):
+    got = cmp_release_date(R(a), R(b))
+    assert got.quality == _MIXED_CREDIT
+    assert got.detail == "same year (one side year only)"
+
+
+def test_with_the_key_two_year_only_dates_keep_the_year_match(mixed_profiled):
+    """Only EXACTLY one full date takes the new credit."""
+    got = cmp_release_date(R("2020"), R("2020"))
+    assert got.quality == _PROFILES["Basic"]["year_gap_credit"][0]
+    assert got.detail == "year match (year-only)"
+
+
+def test_with_the_key_an_exact_full_date_is_still_exact(mixed_profiled):
+    got = cmp_release_date(R("2020-06-15"), R("2020-06-15"))
+    assert (got.quality, got.detail) == (1.0, "exact")
+
+
+def test_with_the_key_a_mixed_pair_a_year_apart_is_unchanged(mixed_profiled):
+    """The key is read at gap 0 only; a gap still reads the year table."""
+    got = cmp_release_date(R("2020"), R("2021-06-15"))
+    assert got.quality == pytest.approx(_PROFILES["Basic"]["year_gap_credit"][1])
+
+
+@pytest.mark.parametrize("a,b", [("1970", "1970-06-15"), ("1970-01-01", "1970")])
+def test_with_the_key_an_epoch_suspect_mixed_pair_is_unchanged(a, b):
+    """The 1970 guards run first and are not displaced by the new credit."""
+    set_params(_Cfg())
+    before = cmp_release_date(R(a), R(b))
+    set_params(_Cfg(profiles=_MIXED_PROFILES))
+    after = cmp_release_date(R(a), R(b))
+    assert (after.quality, after.detail) == (before.quality, before.detail)
+    assert "epoch" in after.detail
+
+
+def test_the_legacy_path_ignores_profiles_and_is_unchanged(legacy):
+    """No DATE_PROFILES at all: the mixed pair keeps the flat legacy credits."""
+    basic = cmp_release_date(R("2020"), R("2020-06-15"))
+    assert (basic.quality, basic.detail) == (1.0, "year match")
+    ep = cmp_release_date(R("2020", "Episode"), R("2020-06-15", "Episode"))
+    assert ep.quality == pytest.approx(0.6)
+    assert ep.detail == "year match (year-only; weak for episodes)"
+
+
+def _corpus_date_pairs():
+    """(id, submitted, candidate) for every `pair` fixture in the golden corpus."""
+    import json
+    import pathlib
+    root = (pathlib.Path(__file__).resolve().parents[1]
+            / "src" / "eidr_core" / "specs" / "golden_pairs")
+    out = []
+    for f in sorted(root.glob("*.json")):
+        fx = json.loads(f.read_text(encoding="utf-8"))
+        if (fx.get("mode") or "pair") != "pair":
+            continue
+        out.append((fx["id"], _corpus_rec(fx["submitted"]),
+                    _corpus_rec(fx["candidate"])))
+    return out
+
+
+def _corpus_rec(raw):
+    return R(raw.get("release_date"), raw.get("creation_type"),
+             bool(raw.get("date_estimated")))
+
+
+def test_the_key_moves_exactly_the_mixed_pairs_of_the_corpus():
+    """The two paths compared, over every pair fixture (CLAUDE.md: where two
+    paths must agree, test them against each other). With the SHIPPED
+    profiles, adding the key changes the result of exactly the pairs where
+    one side is a full date and the other its year, neither epoch-suspect --
+    and every other pair is byte-identical. A per-path test cannot see a key
+    that leaks onto another path (a gap, an epoch pair, two year-only dates).
+    """
+    from eidr_core.compare.spec import load_spec
+    from eidr_core.normalize import parse_date
+    shipped = load_spec()["DATE_PROFILES"]
+    # 0.5: a value no shipped credit has, so a moved pair cannot pass by
+    # coincidence. Not a valid profile value -- the validator is not under test.
+    keyed = {name: dict(p, year_vs_full_date_credit=0.5)
+             for name, p in shipped.items()}
+    moved = []
+    for fid, sub, cand in _corpus_date_pairs():
+        set_params(_Cfg(profiles=shipped))
+        before = cmp_release_date(sub, cand)
+        set_params(_Cfg(profiles=keyed))
+        after = cmp_release_date(sub, cand)
+        (ya, da), (yb, db) = parse_date(sub.release_date), parse_date(cand.release_date)
+        mixed = (ya is not None and ya == yb and (da is None) != (db is None)
+                 and "epoch" not in before.detail)
+        if mixed:
+            moved.append(fid)
+            assert (after.quality, after.detail) == (
+                0.5, "same year (one side year only)"), fid
+        else:
+            assert (after.quality, after.detail) == (
+                before.quality, before.detail), fid
+    # The corpus must actually exercise the case, or the test passes vacuously.
+    assert "basic-strong-match" in moved
+
+
+def test_the_validator_accepts_an_in_range_mixed_credit():
+    from eidr_core.compare import validate_date_profile
+    assert validate_date_profile(_MIXED_PROFILES["Basic"], "Basic") == []
+    # The top of the range is allowed: "no higher than an exact year match".
+    top = dict(_PROFILES["Basic"], year_vs_full_date_credit=0.60)
+    assert validate_date_profile(top, "Basic") == []
+
+
+@pytest.mark.parametrize("bad", [0.43, 0.20, 0.61, 1.5, "0.95", True])
+def test_the_validator_reports_an_out_of_range_mixed_credit(bad):
+    """At or below gap-1, above gap-0, or not a number: named with the profile."""
+    from eidr_core.compare import validate_date_profile
+    profile = dict(_PROFILES["Basic"], year_vs_full_date_credit=bad)
+    problems = validate_date_profile(profile, "Basic")
+    assert len(problems) == 1
+    assert problems[0].startswith("Basic: year_vs_full_date_credit")
+
+
+def test_the_validator_bounds_a_mixed_credit_to_0_1_without_both_anchors():
+    from eidr_core.compare import validate_date_profile
+    sparse = {"year_gap_credit": {"0": 1.0}, "year_gap_floor": 0.1,
+              "full_date_bands": [[0, 1.0]]}
+    assert validate_date_profile(
+        dict(sparse, year_vs_full_date_credit=0.5), "X") == []
+    assert validate_date_profile(
+        dict(sparse, year_vs_full_date_credit=0.0), "X")
+    assert validate_date_profile(
+        dict(sparse, year_vs_full_date_credit=1.01), "X")

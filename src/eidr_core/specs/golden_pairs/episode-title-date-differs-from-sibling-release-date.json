@@ -72,12 +72,14 @@
     "clears_without_review": true
   },
   "expected": {
-    "spec_version": "2.28.0",
+    "spec_version": "2.29.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/E5A0-2026-0904-0000-0177-N",
     "confidence": 100.0,
     "clears_without_review": true,
-    "notes": [],
+    "notes": [
+      "1 candidate(s) not shown (other parent rule): different parent, and the candidate has no real title (only system-generated, number or date titles): such Episodes are compared only under the same parent -- 10.5240/E5A0-2025-0916-0000-0182-T"
+    ],
     "reason": "Tamr found no match; a registry search found a single high-scoring record and every other candidate scores Reject. Auto-accepted — no review needed."
   }
 }

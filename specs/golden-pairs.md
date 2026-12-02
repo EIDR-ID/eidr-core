@@ -2,7 +2,8 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 42 `pair`, 17 `case`, 1 `recovery_pool` (60) at compare-spec 2.26.0.
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 45 `pair`, 31 `case`, 1 `recovery_pool` (77) at compare-spec 2.29.0
+(60 at 2.26.0, 70 at 2.27.0; 2.29.0 added seven and the `field_states` pair invariant, §3).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -189,7 +190,7 @@ confirms No Match, and the match stays in the registry.
 
 Invariant vocabulary: `verdict_in`, `verdict_not_in`, `score_min`,
 `score_max`, `field_quality_min {field: q}`, `field_quality_max {field: q}`,
-`alt_id_conflicts_min`. `expected.field_qualities` holds the engine's **counted**
+`item_states`, `field_states`, `alt_id_conflicts_min`. `expected.field_qualities` holds the engine's **counted**
 qualities: `null` on a field that left the denominator (not applicable). That is
 deliberately NOT the payload's post-0.38.0 semantics, where the glyph bands on
 the quality whatever `applicable` says: `inherited-date-match-still-confirms` can
@@ -201,6 +202,16 @@ equality with the evaluator's per-item states for that key
 index-aligned with the record view). An evaluator adds `field_item_states` to
 its snapshot only for a fixture that declares this invariant, so no other
 fixture's `expected` changes.
+`field_states {UI key: state}` (2.29.0, BMR-Review 2026-11-30) checks EXACT
+equality of `expected.field_states[key]` (the UI field-manifest key, not the
+engine field name) with the given state, one key at a time; a key the
+snapshot lacks reads as missing and fails. Optional, and nothing new is
+snapshotted: `field_states` was always in `expected`. It exists because a state
+can follow the VALUES as well as `q` -- BMR-Review's `report.exact_states`
+makes two year-only dates of the same year `identical` and a full date against
+a year of that year `similar`, whatever `q` bands to -- so a quality bound
+cannot pin it. The evaluator applies the same adjustment to the snapshot as
+to the payload. First used by `episode-year-only-same-year-state-identical`.
 Prefer `verdict_not_in` over `verdict_in` and a
 `field_quality_max` over a pinned value: **a property survives a retune, a
 value must be re-approved at each one.**

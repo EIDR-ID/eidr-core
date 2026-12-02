@@ -43,12 +43,12 @@
     ]
   },
   "expected": {
-    "spec_version": "2.28.0",
+    "spec_version": "2.29.0",
     "confidence": 10.7,
     "verdict": "Reject",
     "field_qualities": {
       "title": 1.0,
-      "release_date": 0.8,
+      "release_date": 1.0,
       "director": null,
       "actor": null,
       "country": null,
@@ -60,7 +60,7 @@
     },
     "field_states": {
       "titles": "identical",
-      "release_date": "similar",
+      "release_date": "identical",
       "director": "neutral",
       "actor": "neutral",
       "country_of_origin": "neutral",

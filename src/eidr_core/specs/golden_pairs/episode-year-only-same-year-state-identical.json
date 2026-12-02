@@ -1,0 +1,93 @@
+{
+  "id": "episode-year-only-same-year-state-identical",
+  "added": "2026-11-30",
+  "mode": "pair",
+  "why": "BMR-Review, operator rulings 2026-11-30. Two year-only release dates that are the same year are an exact match: full credit (1.00) for every creation type -- the Episode date profile, which gave 0.80, is withdrawn -- and the glyph green (report.exact_states; a full date against a year of that year shows yellow). Round 12 row 1795531821188079297: same parent, number, duration and system title, years equal, was 79.4 Review.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026",
+    "length_minutes": "46",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Sports: Season 2026: Episode 2",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": true
+      }
+    ],
+    "distribution_number": "2"
+  },
+  "candidate": {
+    "creation_type": "Episode",
+    "release_date": "2026",
+    "length_minutes": "46",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Sports: Season 2026: Episode 2",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": true
+      }
+    ],
+    "distribution_number": "2",
+    "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+  },
+  "invariants": {
+    "field_states": {
+      "release_date": "identical"
+    },
+    "field_quality_min": {
+      "release_date": 1.0
+    }
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": null,
+      "release_date": 1.0,
+      "distribution_number": 1.0,
+      "length": 1.0,
+      "house_sequence": null,
+      "time_slot": null,
+      "director": null,
+      "actor": null,
+      "assoc_org": null,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "neutral",
+      "release_date": "identical",
+      "episode_distribution_number": "identical",
+      "duration": "identical",
+      "episode_house_sequence": "neutral",
+      "episode_time_slot": "neutral",
+      "director": "neutral",
+      "actor": "neutral",
+      "associated_org": "neutral",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

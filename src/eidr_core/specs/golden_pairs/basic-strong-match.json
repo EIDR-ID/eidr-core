@@ -55,7 +55,7 @@
     }
   },
   "expected": {
-    "spec_version": "2.28.0",
+    "spec_version": "2.29.0",
     "confidence": 98.8,
     "verdict": "Accept",
     "field_qualities": {
@@ -72,7 +72,7 @@
     },
     "field_states": {
       "titles": "identical",
-      "release_date": "identical",
+      "release_date": "similar",
       "director": "similar",
       "actor": "neutral",
       "country_of_origin": "identical",

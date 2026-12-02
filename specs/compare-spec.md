@@ -268,11 +268,19 @@ BMR-Review.
    * Discarding never raises the remaining candidate's verdict: a candidate
      left alone keeps the verdict its own score gives (operator, 2026-11-29).
 
-   Both rules have language-neutral vectors, 43 cases, in
+   The discard rules have language-neutral vectors in
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
-   Shim's test set). Each case gives the submitted record, the context
-   resolved from its parent (Season number, Series titles), the candidates,
-   and the expected kept and discarded candidates and answer. A port must
+   Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 since 2.29.0, which
+   added rules 3 and 4 (entry 11). Each case gives the submitted record, the
+   context resolved from its parent (Season number, Series titles), the
+   candidates, and the expected kept and discarded candidates and answer.
+   Since 2.29.0 a candidate under another parent may carry its own `context`
+   (same shape: `season_number`, `series_titles`), and rule 3 reads that
+   candidate's titles in it; a candidate under another parent without one is
+   read with no Season number and no Series titles, and a candidate under the
+   submission's parent always in the submission's context. Each
+   `expected.discarded` entry names the rule by the engine's own name:
+   `family`, `episode number`, `other parent` or `release date`. A port must
    pass every case; BMR-Review's `tests/test_discard_vectors.py` runs them
    through the reference.
 
@@ -288,6 +296,97 @@ BMR-Review.
       discarded, so their discard note survives recovery. They return as
       offered candidates (origin `shortlist`), never as recovery finds, and
       are excluded from the recovery search.
+
+11. **Episode title rules and one date rule (2.29.0, 2026-12-02; BMR-Review's
+    requests of 2026-11-30, with their two addenda, branch
+    `episode-title-rules-2026-11-30` at `441540f`).** Two values removed:
+    `DATE_PROFILES["Episode"]`, and `AUTOMATCH_YEAR_GAP` with its auto-match
+    blocker; nothing else moved. Corpus 70 -> 77 (7 new fixtures:
+    `episode-other-parent-number-titles-not-presented`,
+    `episode-other-parent-real-titles-presented`,
+    `episode-date-titles-same-date-different-number-presented`,
+    `episode-date-titles-different-dates-not-presented`,
+    `episode-number-title-is-not-a-basic-title`,
+    `episode-year-only-same-year-state-identical`,
+    `episode-title-date-differs-from-sibling-release-date-real-title`); 2
+    invariants re-derived (`episode-estimated-year-gap-scores-below-year-match`
+    from the Basic credits: `release_date` max 0.99, below the 1.00 year
+    match, and min 0.71, the same gap unflagged;
+    `system-title-mismatch-does-not-eliminate`: Accept, score min 80, by the
+    counted-title cap); 10 snapshots move by intent. Discard vectors 46 -> 57
+    (entry 9). Porting requirements:
+    * **Rule 3, another parent** (operator, 2026-11-30: "For episodes, you
+      only consider episodes with a different Parent ID (but same Family ID)
+      when they can be matched on Title."). Two Episodes of one family under
+      DIFFERENT parents: when either has no REAL title -- only a
+      system-generated title, a title that says nothing but its numbers, or
+      one that is nothing but its own release date -- the candidate is
+      discarded (`other parent`). The candidate's titles are read in ITS
+      parent's context (its Season Number and Series titles).
+    * **Rule 4, date titles** (operator, 2026-11-30). Same-parent Episodes
+      each titled by nothing but its own full release date (any written form,
+      European or US, read both ways against that date; an Episode word or the
+      Series title may stand before or after it). The titles are ignored and
+      the dates decide: the release dates differ, and the Distribution Numbers
+      differ too when both carry one -> discarded (`release date`); otherwise
+      presented (same date, different numbers included) and scored without
+      the titles. Checked before rules 3 and 2; rule 2 never decides such a
+      pair. Order: `family`, `release date`, `other parent`, `episode
+      number`; a shared identity Alt ID overrides every rule. The discard
+      notes list every rule that fired, and the all-discarded `reason` names
+      the new rules (three snapshots move on its text alone).
+    * **Generic titles are not titles.** A title that is nothing but the
+      record's own full release date is not a real title; two Episodes under
+      different parents are compared only when both have a real title, and
+      two same-parent Episodes that are both date-titled are decided by their
+      dates (and Distribution Numbers), never by their titles. In scoring, two
+      Episodes are compared without system and generic titles, and without
+      date titles only when BOTH are date-titled.
+    * **The Episode<->Basic gate needs a user title that NAMES the episode**
+      (the same real-title test as the discard rules): 'Episódio 8' was
+      proposed as a 1998 12-minute short titled 'Episodio' at 73.3.
+    * **The counted-title cap (addendum 1).** The "no shared similar title"
+      Review cap reads only a title the score COUNTED; an inherited or
+      system-generated title on one side no longer holds the pair at Review
+      (operator, 2026-11-30: "a record where titles aren't scored (or other
+      values aren't scored for some reason) still has an opportunity to make
+      it to manual review or to auto-match based on the amount of match among
+      the elements that are scored").
+    * **One date rule for every creation type (addendum 2).** Operator,
+      2026-11-30: "The date match rule applies in all cases, not just
+      Episodes. It should give full credit if both records have only a year
+      and the year matches exactly, both have full dates and the dates match
+      exactly, almost full credit for a year compared to a full date with the
+      same year on both sides, then diminishing credit for how far two dates
+      are apart (if both records have full dates) or how far two years are
+      apart (if one or both only have a year). Dates that are far apart cannot
+      prevent a match, they just diminish the match quality. (For example, FOX
+      will often use their year of first broadcast for acquired content that
+      may have been produced 10 or 20 years earlier ...)" So
+      `DATE_PROFILES["Episode"]` is removed and every type takes Basic (Date
+      profiles, below); `AUTOMATCH_YEAR_GAP` and its auto-match blocker are
+      removed. The near-miss recovery search is part of the rule, not
+      optional: recovery also runs on a row held at Review only by the
+      near-miss floor (every candidate a Reject or unresolved). Without it,
+      full year credit lifted a shortlist candidate to 25.3, the row became
+      Review, the search stopped, and two records round 11's reviewer chose
+      were never shown; with it, none.
+    * **Two `exact_states` changes** (operator, 2026-11-30: "Since both are
+      just years, an exact year match should count as green. If one were a
+      date and one were a year with the year common to both, that would be
+      yellow."). The `release_date` state follows the values as well as `q`:
+      two year-only dates of the same year -> `identical`; a full date against
+      a year-only date of that year -> `similar`. The glyph only, never `q` or
+      the score; applied in the payload and in the golden snapshot alike, and
+      pinned by the `field_states` pair invariant (golden-pairs.md §3).
+    * **`year_vs_full_date_credit`**, a date-profile key, shipped INERT
+      (eidr-core 0.87.0; ruled 2026-12-02). A year against a full date of that
+      year earns `year_vs_full_date_credit` (almost full); only an exact
+      year-only pair or an exact full date earns 1.00. Absent, the engine
+      scores exactly as before (Date profiles, below). The value is
+      BMR-Review's to set in its own measured cycle: **2.30.0 is reserved**
+      for landing it. Until then such a pair scores the gap-0 credit, 1.00
+      under Basic, and only its `similar` state tells it apart.
 
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
@@ -387,17 +486,35 @@ yet carries the shape).
   Le Onde" against "Le Onde") keep their score. A non-bool value is refused.
   No meta key or detail text is added.
 
-## Date profiles: the ANCHOR is per creation type, the SHAPE is measured
+## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
-`DATE_PROFILES` (compare-spec 2.8.0) gives each creation type a table:
+`DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type
+without its own entry, and every cross-type pair, takes `Basic`. **Since
+2.29.0 `Basic` is the only profile, so every type takes it** (operator,
+2026-11-30: "The date match rule applies in all cases, not just Episodes";
+history entry 11):
 
 <!-- VALUES-CHECKED: tests/test_spec_claims.py parses this block and
      compares it to compare-spec.json. Regenerate the numbers there,
      never here. -->
 ```
 Basic    1.00 / 0.71 / 0.22 at year gaps 0/1/2, floor 0.17
-Episode  0.80 / 0.57 / 0.18 at year gaps 0/1/2, floor 0.1
 ```
+
+A profile's keys: `year_gap_credit` (`{gap: quality}`), `year_gap_floor`
+(beyond the largest gap), `full_date_bands` (`[[max_days, quality], ...]`,
+both sides full dates), and, OPTIONAL since 2.29.0,
+`year_vs_full_date_credit`: the quality for a year-only date against a full
+date of the SAME year, neither side epoch-suspect (detail `same year (one
+side year only)`). A year against a full date of that year earns
+`year_vs_full_date_credit` (almost full); only an exact year-only pair or an
+exact full date earns 1.00. Absent, that pair scores the gap-0 credit as two
+year-only dates do, exactly as before 2.29.0; it is absent from the shipped
+profile until BMR-Review lands its value (2.30.0 reserved). Leniency, the
+1970 handling and the no-profile legacy path are unchanged by it.
+`validate_date_profile` reports a value outside
+`(year_gap_credit["1"], year_gap_credit["0"]]` (`(0, 1]` when either is
+missing): "almost full" sits between an exact year and a year apart.
 
 **Two different kinds of number live in one table, and they must not be read
 off each other.**
@@ -407,15 +524,28 @@ off each other.**
   0.22. They describe how confidence decays with distance, and they are the
   same for every type until a type has its own labelled data.
 * The **anchor** — the gap-0 value — is a judgement about that type's
-  discriminating power, and it differs for a reason. A season's worth of
-  episodes shares one year, so a shared year is weak evidence for an Episode
-  (0.80) and strong for a film (1.00). No corpus measurement can supply this:
-  the ratios say nothing about what a same-year match is worth to begin with.
+  discriminating power. From 2.8.0 to 2.28.0 it differed by type: a season's
+  worth of episodes shares one year, so a shared year was held weak evidence
+  for an Episode (`Episode` profile 0.80 / 0.57 / 0.18, floor 0.10; 0.60
+  until 2026-09-13) and strong for a film (1.00). No corpus measurement can
+  supply an anchor: the ratios say nothing about what a same-year match is
+  worth to begin with.
 
-BMR-Review made exactly this mistake authoring the first draft — one profile
-for all types, carrying the Episode anchor — and a pinned known pair caught it
-at 99.1 → 93.5. The legacy code had reached 0.60 only through
-`creation_type == "Episode"`, with Basic scoring 1.0.
+**History, kept because the reasoning is still the right test for a new
+anchor.** BMR-Review authored the first 2.8.0 draft with one profile for all
+types carrying the Episode anchor, and a pinned known pair caught it at 99.1
+→ 93.5; the legacy code had reached 0.60 only through `creation_type ==
+"Episode"`, with Basic scoring 1.0. At 2.29.0 the operator ruled the other
+way for Episodes (2026-11-30): a year-only match earns full credit for every
+type, and "Dates that are far apart cannot prevent a match, they just
+diminish the match quality" (FOX, for one, will often use its year of first
+broadcast for acquired content produced 10 or 20 years earlier). What made a shared
+year weak for an Episode -- siblings sharing it -- is now carried by the
+Distribution Number and the discard rules (2, 3 and 4), not by the date.
+Addendum 1 had measured full year credit on Episodes alone and NOT adopted
+it (drift-guard flips, reviewer records hidden); addendum 2 adopted it for
+every type together with the near-miss recovery search, which brought the
+hidden reviewer records on round 11 to 0.
 
 **Adding a profile:** copy the ratios, choose the anchor deliberately, and
 check the result is monotonically non-increasing. That property is what the
@@ -437,9 +567,10 @@ both:
   value across New Year — same evidence, different answer.
 * **The invariant is bounded to beyond the bands.** It was first stated as
   "a full-date pair must never score above its year-only equivalent". That is
-  too strong and fails *correctly* inside the bands: an Episode 3 days apart
-  scores 0.95 against a year-only 0.80, which is the whole point of day-level
-  precision — a shared air date discriminates where a shared year does not.
+  too strong and fails *correctly* inside the bands: under the pre-2.29.0
+  `Episode` profile an Episode 3 days apart scored 0.95 against a year-only
+  0.80, which is the whole point of day-level precision — a shared air date
+  discriminates where a shared year does not.
   The form that holds is: **beyond the last band, a full-date pair scores
   exactly its year-level equivalent for that distance.**
 
@@ -468,13 +599,13 @@ credits, and a two-year gap at the gap-1 credit:
 
 ```
 gap        0     1      2     3      4     5
-Episode  0.80  0.685  0.57  0.375  0.18  0.14   (unflagged 0.80/0.57/0.18/0.10...)
 Basic    1.00  0.855  0.71  0.465  0.22  0.195  (unflagged 1.00/0.71/0.22/0.17...)
+Episode  0.80  0.685  0.57  0.375  0.18  0.14   (profile removed at 2.29.0)
 ```
 
 Until 2.21.0 the year path multiplied the CREDIT by L (capped at 1.0), so an
 estimated Episode pair a year apart scored 1.0 against 0.80 for an exact
-year match, and the band and fall-through paths ignored L while still
+year match (under the then `Episode` profile), and the band and fall-through paths ignored L while still
 writing ` est`. The rule above holds the properties the ruling requires: an
 estimated pair never scores above the match at the same level (year match,
 or day-exact), always scores at least the same gap unflagged, and a larger
@@ -486,8 +617,8 @@ in `cmp_release_date` keeps a flawed profile monotonic, and
 `eidr_core.compare.validate_date_profile()` reports the defect rather than
 letting the clamp hide it. `Basic` failed this by 0.01 at 2.8.0 (last band
 0.70 against a gap-1 credit of 0.71); BMR-Review raised the band to 0.71 at
-2.10.0, so both shipped profiles now validate clean and the clamp no longer
-binds.
+2.10.0, so the shipped profiles validated clean from then on (both until
+2.28.0, `Basic` alone since 2.29.0) and the clamp no longer binds.
 
 ## Naming the upstream matching system
 
@@ -567,7 +698,10 @@ system") wherever it is not reproducing an emitted value.
 * **Episode dates are soft** (`DATE_YEAR_HALFLIFE_YEARS_EPISODE = 6`,
   `DATE_EPISODE_YEAR_MATCH_CREDIT = 0.6`): first-run syndication has no
   original broadcast date; streaming drops whole seasons on one day; dozens of
-  sibling episodes share a release year.
+  sibling episodes share a release year. These two constants serve only the
+  legacy path (a config without `DATE_PROFILES`); on the profile path an
+  Episode takes `Basic` since 2.29.0, and siblings are told apart by the
+  Distribution Number and the discard rules instead (history entry 11).
 * **Early-cinema profile** (`EARLY_CINEMA_*`, both sides ≤1915 and ≤15 min):
   actuality-era corroborators are near-constant within a studio's output
   (same year/director/country/one-minute runtime), so identity rests on a

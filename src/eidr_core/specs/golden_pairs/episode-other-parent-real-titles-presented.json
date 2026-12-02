@@ -1,0 +1,81 @@
+{
+  "id": "episode-other-parent-real-titles-presented",
+  "added": "2026-11-30",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-30 (eidr_dedup_score/discard.py). Rule 3's other side: two Episodes under different parents that both carry a REAL title are still compared (a misassigned season keeps its title). Pins that the rule discards only when a record has no real title; a rule that discarded every other-parent Episode fails it.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-24",
+    "length_minutes": "30",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "The Long Way Home",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "7",
+    "assoc_orgs": [
+      "Otter Creek Productions, LLC"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-24",
+      "length_minutes": "30",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0003-M",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "The Long Way Home",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "distribution_number": "7",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "assoc_orgs": [
+        "Otter Creek Productions, LLC"
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Disagree: all candidates rejected",
+      "Agree: no match"
+    ],
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "episodes: same family, different parent (review only) - review only (no auto-accept)"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

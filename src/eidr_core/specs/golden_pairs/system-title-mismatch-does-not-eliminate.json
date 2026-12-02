@@ -1,7 +1,7 @@
 {
   "id": "system-title-mismatch-does-not-eliminate",
   "added": "2026-09-21",
-  "why": "System-generated titles count as inherited (operator rule). A Season or Episode registered without a supplied title carries one the registry built from its parent -- 'The Series: Season 1, Episode 7' -- which no real episode title will match. Since 0.19.0 a one-sided system-generated title is COMPARED (0.45 here), and before 2.13.0 that comparison dragged this pair, identical on parent, number, date, length and director, to 53.2 Review. With T3 the title leaves the denominator; the pair then rests at 79.0 Review under the standing rule that a pair with no title evidence never auto-accepts -- held for a human, not eliminated, which is exactly the rule. score_min 70 pins the exemption; verdict_not_in Accept pins that it does not overreach into an auto-match on a title the record never asserted.",
+  "why": "System-generated titles count as inherited (operator rule). A Season or Episode registered without a supplied title carries one the registry built from its parent -- 'The Series: Season 1, Episode 7' -- which no real episode title will match. Since 0.19.0 a one-sided system-generated title is COMPARED (0.45 here), and before 2.13.0 that comparison dragged this pair, identical on parent, number, date, length and director, to 53.2 Review. With T3 the title leaves the denominator; the pair then rests at 79.0 Review under the standing rule that a pair with no title evidence never auto-accepts -- held for a human, not eliminated, which is exactly the rule. score_min 70 pins the exemption; verdict_not_in Accept pins that it does not overreach into an auto-match on a title the record never asserted. AMENDED 2026-11-30 (operator): \"a record where titles aren't scored ... still has an opportunity to make it to manual review or to auto-match based on the amount of match among the elements that are scored\". The score is already the share of what the scored fields could earn; what held this pair at 79.0 was the no-shared-similar-title cap, which read a title the score had left out. That cap now needs a COUNTED title, so the pair (parent, number, full date, length and director all identical) auto-matches. The old invariant verdict_not_in Accept is withdrawn.",
   "submitted": {
     "creation_type": "Episode",
     "parent_id": "10.5240/FEED-0000-0000-0011-0000-X",
@@ -49,16 +49,15 @@
     "eidr_id": "10.5240/FEED-0000-0000-0014-0000-B"
   },
   "invariants": {
-    "score_min": 70,
-    "verdict_not_in": [
-      "Accept",
-      "Reject"
-    ]
+    "verdict_in": [
+      "Accept"
+    ],
+    "score_min": 80
   },
   "expected": {
-    "spec_version": "2.28.0",
-    "confidence": 79.0,
-    "verdict": "Review",
+    "spec_version": "2.29.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
     "field_qualities": {
       "title": null,
       "release_date": 1.0,

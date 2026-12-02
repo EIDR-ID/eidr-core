@@ -62,7 +62,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.28.0",
+    "spec_version": "2.29.0",
     "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,
@@ -70,6 +70,6 @@
     "notes": [
       "1 candidate(s) not shown (episode number rule): same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3"
     ],
-    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, or a same-parent Episode with a different number): no match."
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match."
   }
 }

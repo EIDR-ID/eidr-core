@@ -119,6 +119,11 @@ _NOT_A_VALUE = {
     # Reserved, NOT landed (2026-11-28, BMR-Review's title-floor lead): no
     # compare-spec version assigned until BMR-Review measures it. A bool.
     "TITLE_STOPWORD_OVERLAP_NO_PARTIAL",
+    # REMOVED at 2.29.0 with its auto-match blocker (operator, 2026-11-30:
+    # far-apart dates diminish the match, never block it). History entry 11
+    # names it as removed, which is a true statement about a value the spec no
+    # longer has.
+    "AUTOMATCH_YEAR_GAP",
 }
 
 

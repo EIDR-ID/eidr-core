@@ -1,0 +1,85 @@
+{
+  "id": "episode-number-title-is-not-a-basic-title",
+  "added": "2026-11-30",
+  "mode": "pair",
+  "why": "BMR-Review, operator ruling 2026-11-30 (eidr_dedup_score/discard.py). An Episode may meet a Basic (here: feature-length, 140 min) only on a title the registrant supplied that NAMES it. 'Episódio 8' says nothing but its number, so the pair is ineligible. Round 12 row 1795690040274070030: a 1998 12-minute Cuban short titled 'Episodio' scored 73.3 Review against it (title 1.0; the date 28 years apart and the length 140 vs 12 weigh 15 and 5 of 90 on the Basic profile).",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-24",
+    "length_minutes": "140",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "BR"
+    ],
+    "titles": [
+      {
+        "text": "Episódio 8",
+        "lang": "pt",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "8"
+  },
+  "candidate": {
+    "creation_type": "Basic",
+    "eidr_id": "10.5240/D15C-0000-0000-0000-00E2-1",
+    "referent_type": "Short",
+    "release_date": "1998",
+    "length_minutes": "12",
+    "countries": [
+      "XX"
+    ],
+    "directors": [
+      "Jaime Rosales"
+    ],
+    "titles": [
+      {
+        "text": "Episodio",
+        "lang": "it",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ]
+  },
+  "invariants": {
+    "verdict_in": [
+      "Reject"
+    ],
+    "score_max": 29.9
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "confidence": 10.7,
+    "verdict": "Reject",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 0.17,
+      "director": null,
+      "actor": null,
+      "country": null,
+      "assoc_org": null,
+      "length": 0.086,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "mismatch",
+      "director": "neutral",
+      "actor": "neutral",
+      "country_of_origin": "neutral",
+      "associated_org": "neutral",
+      "duration": "mismatch",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

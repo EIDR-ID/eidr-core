@@ -605,6 +605,15 @@ def date_profile(a_ct, b_ct):
                          a one-year gap).
     ===================  ====================================================
 
+    and one OPTIONAL key (compare-spec 2.29.0):
+
+    ``year_vs_full_date_credit``
+        quality for a year-only date against a full date of the SAME year
+        ("almost full credit", operator 2026-11-30). Absent, that pair scores
+        ``year_gap_credit[0]`` exactly as two year-only dates do -- the
+        behaviour before 2.29.0, to the byte. :func:`validate_date_profile`
+        requires it in ``(year_gap_credit[1], year_gap_credit[0]]``.
+
     A table rather than a curve because the measured data is not exponential:
     across 3,306 human decisions the 1->2 year drop is far steeper than 0->1
     (P(match) 0.468 / 0.332 / 0.102). It also ports to JavaScript without a
@@ -747,6 +756,42 @@ def _fallthrough_quality(profile, days, calendar_gap, leniency=1.0):
     return q
 
 
+def _check_year_vs_full_date_credit(profile, credits, name):
+    """Problems with a profile's optional ``year_vs_full_date_credit``.
+
+    "Almost full credit" (operator, 2026-11-30) sits BETWEEN an exact year
+    match and a year apart, so the value must lie in ``(gap-1, gap-0]``: at or
+    below gap-1 a same-year mixed-precision pair would score no better than
+    two dates a year apart, and above gap-0 it would outscore an exact year
+    match -- the inversion class profiles exist to prevent. Without both
+    anchors in the table, only ``(0, 1]`` can be required.
+    """
+    if "year_vs_full_date_credit" not in profile:
+        return []
+    v = profile["year_vs_full_date_credit"]
+    # bool is an int subclass; True is not a credit someone meant to author.
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return [f"{name}: year_vs_full_date_credit {v!r} is not a number"]
+
+    def _g(gap):
+        if gap in credits:
+            return float(credits[gap])
+        if str(gap) in credits:
+            return float(credits[str(gap)])
+        return None
+
+    g0, g1 = _g(0), _g(1)
+    if g0 is not None and g1 is not None:
+        lo, hi = g1, g0
+    else:
+        lo, hi = 0.0, 1.0
+    if not (lo + 1e-9 < float(v) <= hi + 1e-9):
+        return [f"{name}: year_vs_full_date_credit {v} is outside ({lo}, "
+                f"{hi}] -- it must score above a year apart and no higher "
+                f"than an exact year match"]
+    return []
+
+
 def validate_date_profile(profile, name="profile"):
     """Authoring problems in a date profile, as a list of strings.
 
@@ -761,9 +806,13 @@ def validate_date_profile(profile, name="profile"):
       motivated profiles in the first place;
     * the last full-date band is at least the gap-1 credit, so the band-to-year
       boundary does not step UP. ``Basic`` failed this by 0.01 until
-      compare-spec 2.10.0 raised its last band; both shipped profiles now
-      validate clean, so the clamp is a no-op for them and remains a guard
-      for a future tune.
+      compare-spec 2.10.0 raised its last band; the shipped profiles (Basic
+      alone since 2.29.0) validate clean, so the clamp is a no-op for them
+      and remains a guard for a future tune.
+
+    And, when the optional ``year_vs_full_date_credit`` is present (2.29.0),
+    that it is a number in ``(year_gap_credit[1], year_gap_credit[0]]`` --
+    ``(0, 1]`` if the table lacks either gap.
     """
     problems = []
     credits = profile.get("year_gap_credit") or {}
@@ -779,6 +828,7 @@ def validate_date_profile(profile, name="profile"):
                 f"{name}: year_gap_credit is not monotonic -- gap {g} scores "
                 f"{v} against {prev} for the closer gap")
         prev = v
+    problems.extend(_check_year_vs_full_date_credit(profile, credits, name))
     floor = profile.get("year_gap_floor")
     if floor is not None and prev is not None and float(floor) > prev + 1e-9:
         problems.append(
@@ -873,6 +923,12 @@ def cmp_release_date(a, b):
     interpolated) -- and a match is unaffected. The detail carries " est"
     only when that changed the quality: the flag alone is not a reason to
     say leniency applied (operator ruling 2026-10-19; 0.69.0).
+
+    Same year, one side a full date and the other year-only: when the pair's
+    profile carries ``year_vs_full_date_credit`` that credit is returned,
+    detail ``same year (one side year only)``; without the key the pair takes
+    the gap-0 year credit, like two year-only dates (compare-spec 2.29.0). An
+    epoch-suspect 1970 side takes the epoch credits first, as before.
     """
     ay, aymd = parse_date(a.release_date)
     by, bymd = parse_date(b.release_date)
@@ -912,6 +968,21 @@ def cmp_release_date(a, b):
         if epoch:                  # a suspect side agreeing with a GENUINE 1970 date
             return FieldResult("release_date", config.DATE_EPOCH_MIXED_MATCH_CREDIT,
                                "1970 year match (one side epoch suspect)")
+        # ONE SIDE A FULL DATE, THE OTHER ITS YEAR (compare-spec 2.29.0). The
+        # operator's one-date rule (2026-11-30) gives full credit only to an
+        # exact year-only pair or an exact full date, and "almost full credit
+        # for a year compared to a full date with the same year on both
+        # sides"; BMR-Review's request of the same day asked for the mechanism
+        # as an optional profile key. Read only when present: absent, the pair
+        # falls to the gap-0 credit below, exactly as before. The value is
+        # BMR-Review's to set in its own measured cycle (2.30.0 reserved);
+        # eidr-core ships no default. Past the full-date branch above at most
+        # one side has a full date, so `!=` means exactly one.
+        if profile and (aymd is None) != (bymd is None):
+            mixed = profile.get("year_vs_full_date_credit")
+            if mixed is not None:
+                return FieldResult("release_date", float(mixed),
+                                   "same year (one side year only)")
         if profile:
             pq = _profile_year_quality(profile, 0)
             if pq is not None:

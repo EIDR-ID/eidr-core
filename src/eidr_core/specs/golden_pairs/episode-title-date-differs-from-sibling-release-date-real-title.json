@@ -1,0 +1,83 @@
+{
+  "id": "episode-title-date-differs-from-sibling-release-date-real-title",
+  "added": "2026-11-30",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "NOMATCH",
+  "why": "TITLE_DATE_VS_RELEASE_DATE (2.26.0) where it still decides after the operator's rules of 2026-11-30. In 'episode-title-date-differs-from-sibling-release-date' the sibling from another season is system-titled, which rule 3 now discards (no real title), so that fixture no longer needs the knob. Here the sibling's title is the registrant's own 'Esporte Total' (a real title), so rule 3 keeps it and the pair is compared on titles: only the knob (the dated title '04/09/2026 - Esporte Total' cannot be the sibling's ReleaseDate, 2025-09-16) keeps the sibling out of the Review band, so the true record clears as the sole Accept.",
+  "submitted": {
+    "creation_type": "Episode",
+    "countries": [
+      "BR"
+    ],
+    "length_minutes": 60,
+    "family_id": "10.5240/E5A0-0000-0000-0000-0003-Y",
+    "titles": [
+      {
+        "text": "04/09/2026 - Esporte Total",
+        "lang": "pt",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2026-09-04",
+    "parent_id": "10.5240/E5A0-2026-0000-0000-0002-G",
+    "distribution_number": "177"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "countries": [
+        "BR"
+      ],
+      "length_minutes": 60,
+      "family_id": "10.5240/E5A0-0000-0000-0000-0003-Y",
+      "eidr_id": "10.5240/E5A0-2026-0904-0000-0177-N",
+      "titles": [
+        {
+          "text": "04/09/2026 - Esporte Total",
+          "lang": "pt",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2026-09-04",
+      "parent_id": "10.5240/E5A0-2026-0000-0000-0002-G",
+      "distribution_number": "177"
+    },
+    {
+      "creation_type": "Episode",
+      "countries": [
+        "BR"
+      ],
+      "length_minutes": 60,
+      "family_id": "10.5240/E5A0-0000-0000-0000-0003-Y",
+      "eidr_id": "10.5240/E5A0-2025-0916-0000-0182-T",
+      "titles": [
+        {
+          "text": "Esporte Total",
+          "lang": "pt-BR",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2025-09-16",
+      "parent_id": "10.5240/E5A0-2025-0000-0000-0001-X",
+      "distribution_number": "182"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/E5A0-2026-0904-0000-0177-N",
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/E5A0-2026-0904-0000-0177-N",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Tamr found no match; a registry search found a single high-scoring record and every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

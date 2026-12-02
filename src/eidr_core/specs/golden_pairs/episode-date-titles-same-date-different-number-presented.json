@@ -1,0 +1,74 @@
+{
+  "id": "episode-date-titles-same-date-different-number-presented",
+  "added": "2026-11-30",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-30 (eidr_dedup_score/discard.py). Rule 4: two Episodes under the same parent, each titled by nothing but its own release date (24/11/2026 and 2026-11-24: the same day). The titles are ignored and the dates decide; the dates are the same, so the candidate is PRESENTED although the Distribution Numbers differ. Rule 2 (which would discard a same-parent pair with no real title and different numbers) does not decide such a pair. Before the rule the two date titles compared as one title and the different numbers were read as source numbering variance: the candidate auto-cleared as Accept: sole match at 100.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-24",
+    "length_minutes": "30",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "24/11/2026",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "5"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-24",
+      "length_minutes": "30",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "2026-11-24",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "distribution_number": "6",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Disagree: all candidates rejected",
+      "Agree: no match"
+    ],
+    "clears_without_review": false,
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 66.1,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

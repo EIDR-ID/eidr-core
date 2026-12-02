@@ -1,0 +1,95 @@
+{
+  "id": "episode-other-parent-number-titles-not-presented",
+  "added": "2026-11-30",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-30 (eidr_dedup_score/discard.py). Rule 3: an Episode under ANOTHER parent (another season) is compared only when both records can be matched on title. 'Episode 122' and 'Episode 228' say nothing but their own Distribution Numbers, so neither has a real title and the candidate is not presented. Round 12 row 1795493504862051130: eight such candidates under the previous season were held at 30.0 Review -- 'Episode 122' against 'Episode 228' compared at 0.91 as titles, and their conflicting fox.com/foxipedia IDs were held off Reject by the one-or-two-conflicts floor.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-24",
+    "length_minutes": "30",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Episode 122",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "122",
+    "alt_ids": [
+      {
+        "value": "EPI486768GGXC",
+        "id_type": "Proprietary",
+        "domain": "fox.com/foxipedia"
+      }
+    ],
+    "assoc_orgs": [
+      "Otter Creek Productions, LLC"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2025-09-11",
+      "length_minutes": "30",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0003-M",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Episode 228",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "distribution_number": "228",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "EPI327315GGXC",
+          "id_type": "Proprietary",
+          "domain": "fox.com/foxipedia"
+        }
+      ],
+      "assoc_orgs": [
+        "Otter Creek Productions, LLC"
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (other parent rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (other parent rule): different parent, and neither record has no real title (only system-generated, number or date titles): such Episodes are compared only under the same parent -- 10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match."
+  }
+}

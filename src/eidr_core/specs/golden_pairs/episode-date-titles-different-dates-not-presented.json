@@ -1,0 +1,75 @@
+{
+  "id": "episode-date-titles-different-dates-not-presented",
+  "added": "2026-11-30",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-11-30 (eidr_dedup_score/discard.py). Rule 4: same parent, each Episode titled by nothing but its own release date (US form 11/23/2026 against 24.11.2026), the dates differ and so do the Distribution Numbers: not presented. Before the rule the two date titles were compared as titles.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-23",
+    "length_minutes": "30",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "11/23/2026",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "5"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-24",
+      "length_minutes": "30",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "24.11.2026",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "distribution_number": "6",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (release date rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.29.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (release date rule): same parent, both titled by their release date, and the dates differ (2026-11-23 vs 2026-11-24) and so do the Distribution Numbers (5 vs 6) -- 10.5240/D15C-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match."
+  }
+}

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.86.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.87.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,34 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.87.0 (2026-12-02)
+
+* **compare-spec 2.29.0: one date rule for every creation type, the
+  Episode title rules, and the `year_vs_full_date_credit` key** (operator
+  rulings of 2026-11-30; built and measured on BMR-Review's
+  `episode-title-rules-2026-11-30` branch; numbered and executed by
+  eidr-core). Values move: `DATE_PROFILES` loses its `Episode` entry, so
+  every type takes the Basic profile (an exact year-only pair scores 1.00,
+  was 0.80 for Episodes), and `AUTOMATCH_YEAR_GAP` is removed with its
+  auto-match blocker (far-apart dates diminish a score, never block a
+  match). `tests/compare_spec_values_pin.json` pins the new digest.
+  * `cmp_release_date` reads an optional profile key
+    `year_vs_full_date_credit`: a year against a full date of the same year
+    earns it (detail `same year (one side year only)`). Absent, as shipped,
+    nothing changes; BMR-Review sets the value in its own cycle at 2.30.0.
+    `validate_date_profile` reports a value outside
+    `(year_gap_credit[1], year_gap_credit[0]]`.
+  * Corpus: 77 fixtures (was 70): 7 new Episode title-rule fixtures, 2
+    re-derived invariants, 10 results move (listed in the handoff).
+    `golden-pairs.md` section 3 gains the `field_states` pair invariant.
+  * `specs/discard_vectors/discard-rules.json`: 57 cases (was 46), each
+    candidate may carry a `context`, and the expected rule names are the
+    engine's own (`family`, `episode number`, `other parent`,
+    `release date`); the file carries `version`.
+  * `compare-spec.md` history entry 11 holds the porting requirements
+    (rules 3 and 4, generic and date titles, the Episode<->Basic naming-title
+    gate, the counted-title cap, the two `exact_states` changes).
 
 ### 0.86.0 (2026-11-29)
 
@@ -2530,7 +2558,7 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 **Does.** Scores two release dates by precision, comparing full dates by day distance and anything coarser by year gap. With `DATE_PROFILES` registered, full dates use the profile's `full_date_bands` and, beyond the last band, its year table keyed on the larger of the calendar year gap and the distance-equivalent gap (at least 1), clamped to the last band; year-level pairs use `year_gap_credit` and `year_gap_floor`. Without profiles, or when a table cannot answer, the legacy half-life curves (`DATE_FULL_HALFLIFE_DAYS`, `DATE_YEAR_HALFLIFE_YEARS*`) apply. Epoch suspects (year-only 1970, or 1970-01-01) get the `DATE_EPOCH_*` credits instead of a full match and a floor on a mismatch.
 
-**Notes.** When either date is estimated, every distance is divided by `DATE_ESTIMATED_LENIENCY` (never below 1) before the lookup, on every path (since 0.69.0, compare-spec 2.21.0; it multiplied the year credit, so at 2.0 an estimated one-year Episode gap scored 1.0, above the 0.80 of a year match). Fractional year gaps interpolate between table entries, and the result is capped at the gap-0 credit, so an estimated pair never outscores an exact one and a larger gap never scores higher. With the shipped value 2.0, an Episode pair one year apart scores 0.685 estimated against 0.57 plain. ` est` appears in the detail only when the flag changed the score. A month-precision date (`YYYY-MM`) compares at year level; an impossible full date compares at year level (0.68.0).
+**Notes.** When either date is estimated, every distance is divided by `DATE_ESTIMATED_LENIENCY` (never below 1) before the lookup, on every path (since 0.69.0, compare-spec 2.21.0; it multiplied the year credit, so at 2.0 an estimated one-year Episode gap scored 1.0, above the 0.80 of a year match). Fractional year gaps interpolate between table entries, and the result is capped at the gap-0 credit, so an estimated pair never outscores an exact one and a larger gap never scores higher. With the shipped value 2.0, a pair one year apart scores 0.855 estimated against 0.71 plain (the Basic profile; the Episode profile was removed at compare-spec 2.29.0, when the operator made one date rule apply to every type). Since 0.87.0 a profile may carry `year_vs_full_date_credit`: a year against a full date of the same year, neither side an epoch suspect, earns that credit with detail `same year (one side year only)`; absent, both forms of a same-year pair earn `year_gap_credit[0]` as before. The key is inert as shipped (BMR-Review sets it at 2.30.0). ` est` appears in the detail only when the flag changed the score. A month-precision date (`YYYY-MM`) compares at year level; an impossible full date compares at year level (0.68.0).
 
 ### `cmp_sequence_number`
 
@@ -2668,9 +2696,9 @@ Defined in `src/eidr_core/compare/__init__.py`.
 **Returns** not annotated -- `list[str]` of problems; empty means the profile is sound.
 <!-- /dict -->
 
-**Does.** Checks a date profile for authoring defects and returns them as messages rather than raising them. It reports a year table that rises with distance, a floor above the last credit, and a last full-date band below the gap-1 credit (the band-to-year boundary would step up). Non-integer year keys return a single problem immediately. Call it from tests or when loading a spec; scoring never calls it, and the clamp in `cmp_release_date` covers only the band-to-year step, so a non-monotonic year table scores exactly as authored.
+**Does.** Checks a date profile for authoring defects and returns them as messages rather than raising them. It reports a year table that rises with distance, a floor above the last credit, and a last full-date band below the gap-1 credit (the band-to-year boundary would step up). Non-integer year keys return a single problem immediately. Since 0.87.0 it also reports a `year_vs_full_date_credit` that is not a number or lies outside `(year_gap_credit[1], year_gap_credit[0]]` (or outside `(0, 1]` when the table lacks those keys): the mixed-precision credit must beat a year apart and never beat an exact year. Call it from tests or when loading a spec; scoring never calls it, and the clamp in `cmp_release_date` covers only the band-to-year step, so a non-monotonic year table scores exactly as authored.
 
-**Notes.** Needs no registered parameters. Both profiles shipped in compare-spec 2.20.0 validate clean; the docstring's remark that `Basic` fails by 0.01 describes 2.8.0. A year key that parses as an integer but is not written canonically (`"01"`, `" 1"`) raises KeyError instead of being reported.
+**Notes.** Needs no registered parameters. The profiles shipped in compare-spec 2.20.0 validated clean, and the single Basic profile since 2.29.0 does; the docstring's remark that `Basic` fails by 0.01 describes 2.8.0. A year key that parses as an integer but is not written canonically (`"01"`, `" 1"`) raises KeyError instead of being reported.
 
 ### `FieldResult` (class)
 

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.91.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.91.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,16 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.91.1 (2026-12-03)
+
+* **`helpdesk`: the 0.91.0 tolerance is removed.** `HELPDESK_TO` and
+  `HELPDESK_LEDGER` are read exactly as documented: top-level keys of the
+  secrets mapping, upper case, or the environment variables of the same
+  name; nothing else. Operator, 2026-12-03: the secrets file was restructured
+  to the documented shape instead, and LanguageTool's sample.secrets.json
+  spells the key the same way; code that tolerates a problem under our own
+  control is removed rather than kept.
 
 ### 0.91.0 (2026-12-03)
 

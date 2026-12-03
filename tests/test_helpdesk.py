@@ -333,19 +333,3 @@ def test_send_digest_uses_mail_send(ledger, monkeypatch):
     assert _digest(ledger, T0) == 1
     assert seen["subject"] == "Record Validation Errors"
     assert seen["to"] == ["ops@example.org"]
-
-
-def test_recipient_and_ledger_keys_are_read_in_any_case_and_inside_smtp(tmp_path, monkeypatch):
-    # LanguageTool's sample.secrets.json spells the key helpdesk_to and the
-    # operator placed it inside the smtp section (2026-12-03); both must work.
-    from eidr_core import helpdesk
-    monkeypatch.delenv('HELPDESK_TO', raising=False)
-    monkeypatch.delenv('HELPDESK_LEDGER', raising=False)
-    rec = helpdesk.default_recipients
-    assert rec({'helpdesk_to': 'a@x.org; b@x.org'}) == ['a@x.org', 'b@x.org']
-    assert rec({'smtp': {'host': 'h', 'helpdesk_to': 'c@x.org'}}) == ['c@x.org']
-    both = {'HELPDESK_TO': 'd@x.org', 'smtp': {'helpdesk_to': 'c@x.org'}}
-    assert rec(both) == ['d@x.org']  # top level wins over the section
-    assert rec({'smtp': {'host': 'h'}}) == [helpdesk.INTERIM_TO]
-    nested = {'smtp': {'helpdesk_ledger': str(tmp_path / 'l.jsonl')}}
-    assert helpdesk.default_ledger(nested) == tmp_path / 'l.jsonl'

@@ -68,6 +68,7 @@ from typing import Any
 
 from eidr_core.codes import normalize_country_code
 from eidr_core.external.failover import (
+    _TRANSIENT_HTTP_STATUSES,
     RETRY,
     RequestPacer,
     call_with_failover,
@@ -114,7 +115,9 @@ KINDS = ("movie", "tv", "episode")
 # what the themoviedb.org/tv/episode template expects.
 ALT_ID_DOMAINS = {"movie": "themoviedb.org/movie", "tv": "themoviedb.org/tv"}
 
-_TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
+# Where each kind keeps its date: read by _facts and _bmr_facts, so the two
+# readers cannot disagree on it.
+_DATE_FIELD = {"movie": "release_date", "tv": "first_air_date", "episode": "air_date"}
 _AUTH_MESSAGE = ("TMDb returned 401 (invalid or missing credentials); check the "
                  "tmdb section of the secrets, or TMDB_BEARER_TOKEN / TMDB_API_KEY")
 # TMDb's code for "no language"; the allow-list's is zxx.
@@ -215,11 +218,27 @@ def _read_body(resp: Any) -> bytes:
 
 
 def _json_or_empty(resp: Any) -> dict:
+    """An HTTP ERROR's body, ``{}`` when it is not a JSON object. Only for
+    HTTPError bodies, where the status already carries the answer and the
+    body is a courtesy: an error page that is not JSON has no body."""
     try:
         data = json.loads(_read_body(resp).decode("utf-8"))
-    except Exception:          # an error page that is not JSON: no body
+    except (ValueError, UnicodeDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _json_object(resp: Any) -> dict:
+    """A 200's body as a JSON object, strictly. A torn read (OSError,
+    EOFError or IncompleteRead, from the socket or from a truncated gzip
+    stream) propagates, and so does a ValueError for a body that is not a
+    JSON object: _classify retries both, and a budget exhausted on them comes
+    back as an "error" entry. Read leniently, a 200 with a proxy's error page
+    became "found" with no facts, which a FactCache then stored as found."""
+    data = json.loads(_read_body(resp).decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("TMDb answered 200 with a JSON body that is not an object")
+    return data
 
 
 def _dedupe(names: Iterable[Any]) -> list[str]:
@@ -305,8 +324,7 @@ def _facts(kind: str, body: Mapping[str, Any]) -> dict:
         rt = body.get("runtime")
         if isinstance(rt, (int, float)) and rt > 0:
             facts["runtime_minutes"] = [float(rt)]
-    date_field = {"movie": "release_date", "tv": "first_air_date", "episode": "air_date"}[kind]
-    rd = str(body.get(date_field) or "").strip()
+    rd = str(body.get(_DATE_FIELD[kind]) or "").strip()
     if rd:
         facts["release_date"] = rd
         facts["release_date_precision"] = "day"
@@ -359,7 +377,6 @@ def _bmr_facts(kind: str, body: Mapping[str, Any], credits: Mapping[str, Any]) -
         main_lang = _lang(body.get("original_language")) if main else ""
         en = str(body.get(en_key) or "")
         alts = [(en, "en")] if en and _title_key(en) != _title_key(main) else []
-    date_field = {"movie": "release_date", "tv": "first_air_date", "episode": "air_date"}[kind]
     rt = body.get("runtime") if kind != "tv" else None
     countries = [str(c) for c in (body.get("origin_country") or []) if c]
     if not countries:
@@ -373,7 +390,7 @@ def _bmr_facts(kind: str, body: Mapping[str, Any], credits: Mapping[str, Any]) -
         "Title": main,
         "Title Language": main_lang,
         "Alternate Title": alts,
-        "Release Date": str(body.get(date_field) or "").strip(),
+        "Release Date": str(body.get(_DATE_FIELD[kind]) or "").strip(),
         "End Date": end.strip(),
         "Approx Length": int(round(rt)) if isinstance(rt, (int, float)) and rt > 0 else None,
         "Original Language": [lang] if lang else [],
@@ -436,8 +453,9 @@ class TmdbClient:
              ) -> tuple[int, dict, str | None]:
         """``(status, body, error)``: one GET through ``call_with_failover``.
 
-        ``error`` is set only when the transport failed on every try; a
-        transient status that outlasts the retries comes back as the status
+        ``error`` is set only when the transport failed on every try (a 200
+        whose body is torn or is not a JSON object counts as a transport
+        failure); a transient status that outlasts the retries comes back as the status
         (eidr-dq's contract). The chassis is handed the URL WITHOUT the api
         key, because it logs the endpoint; the key is added per attempt.
         """
@@ -458,10 +476,10 @@ class TmdbClient:
             req = urllib.request.Request(url, headers=headers)
             try:
                 with self._pacer.request(), open_url(req, timeout=self._timeout) as resp:
-                    return int(getattr(resp, "status", 200) or 200), _json_or_empty(resp)
+                    return int(getattr(resp, "status", 200) or 200), _json_object(resp)
             except urllib.error.HTTPError as e:
                 body = _json_or_empty(e)
-                if e.code in _TRANSIENT_STATUSES:
+                if e.code in _TRANSIENT_HTTP_STATUSES:
                     wait = retry_after_seconds(e)
                     if wait:
                         # The NEXT request waits too, whichever program sends it.

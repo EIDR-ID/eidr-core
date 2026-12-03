@@ -27,6 +27,7 @@ from eidr_core.bmr_io import (
     SCHEMA_MAX,
     SHEET_TO_TEMPLATE,
     TEMPLATES,
+    Family,
     families_for,
     max_counts,
     template_for_creation_type,
@@ -222,6 +223,28 @@ def test_values_with_no_column_are_counted_not_lost(template, tmp_path):
     assert rep.rows == 2
     with pytest.raises(ValueError, match="no home on sheet"):
         write_sheet(template, SHEET, rows, out, strict=True)
+
+
+def test_a_family_with_no_anchor_column_is_not_reported_expanded(template, tmp_path):
+    """FCR BR-06: expand_family skips a family the sheet has no anchor for
+    (only a log line says so), and WriteReport used to list it under
+    expanded anyway, at its unchanged count. Its values go to dropped."""
+    out = str(tmp_path / "out.xlsx")
+    fams = [Family("Season Class", ("Season Class",), ("Season Class",))]
+    rep = write_sheet(template, SHEET, [_row(**{"Season Class 1": "Regular"})],
+                      out, families=fams)
+    assert "Season Class" not in rep.expanded
+    assert rep.dropped == {"Season Class 1": 1}
+
+
+def test_max_counts_memo_gives_the_same_answer_across_rows():
+    """FCR BP-04: column names are parsed once per call; a name seen first
+    with an empty value, or first in a later row, still counts."""
+    fams = families_for("non_episodic")
+    rows = [{"Alt ID 5": "", "Unrelated 9": "y"},
+            {"Alt ID 5": "x", "Unrelated 9": "z", "Alternate Title 2": "t"},
+            {"Domain 3": "IMDB"}]
+    assert max_counts(rows, fams) == {"Alt ID": 5, "Alternate Title": 2}
 
 
 def test_empty_values_neither_expand_nor_count(template, tmp_path):

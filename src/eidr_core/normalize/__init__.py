@@ -1,10 +1,16 @@
 """
 Normalisation primitives.
 
-Practical, dependency-light normalisation for v0.1. Hooks are left for heavier
-treatment later (full transliteration, multilingual article lists, a real number
-thesaurus). The goal is to neutralise harmless cross-source variation BEFORE
-fuzzy comparison, not to be exhaustive.
+The L1 normalisers under the compare package, BMR-Review, De-Dupe UI and
+LanguageTool: stdlib-only functions that neutralise harmless cross-source
+variation (Unicode forms, diacritics and ligatures, case, punctuation,
+numerals, leading articles, word aliases, code-set variants, date and
+runtime spellings) BEFORE fuzzy comparison, plus ``sanitize_field`` for
+transport safety. Numeral, article and alias handling are ruled behaviour
+(operator rulings 2026-10-19 and 2026-11-26; each function's docstring gives
+the ruling it follows). ``title_numbers`` and ``romanization_key`` are
+separate opt-in steps, not part of ``norm_title``, so every existing key and
+golden pair stays byte-identical.
 """
 import math
 import re
@@ -139,6 +145,9 @@ _LIGATURES = {
     "ł": "l", "Ł": "L", "ŋ": "ng", "ı": "i", "İ": "I", "ĳ": "ij", "Ĳ": "IJ",
     "ﬁ": "fi", "ﬂ": "fl", "ﬀ": "ff", "ﬃ": "ffi", "ﬄ": "ffl", "ﬆ": "st",
 }
+# The same table in str.translate form (code point -> replacement), so the
+# ligature pass is one C-level call instead of a Python loop per character.
+_LIGATURE_TABLE = {ord(k): v for k, v in _LIGATURES.items()}
 
 
 @overload
@@ -157,9 +166,26 @@ def ascii_fold(s: str | None) -> str | None:
     2026-10-02; the code has always stripped every combining mark.)"""
     if not s:
         return s
-    s = "".join(_LIGATURES.get(ch, ch) for ch in s)
-    s = unicodedata.normalize("NFKD", s)
+    # The two isascii() early returns are EXACT, not approximations: no
+    # _LIGATURES key is ASCII, NFKD maps ASCII to itself, and a combining mark
+    # is never ASCII. So for an ASCII string every pass below is an identity,
+    # and after NFKD an all-ASCII result has nothing left to strip. They exist
+    # because nearly every title and name IS ASCII and this runs under every
+    # norm_title / norm_name / cmp_key call (FCR core-AP-02, 2026-12-02);
+    # do not "simplify" them away. tests/test_normalize_ascii_fold.py checks
+    # the result against the original three-line body.
+    if s.isascii():
+        return s
+    s = unicodedata.normalize("NFKD", s.translate(_LIGATURE_TABLE))
+    if s.isascii():
+        return s
     return "".join(c for c in s if not unicodedata.combining(c))
+
+
+# Every literal pattern below is compiled once at module level (FCR
+# core-AP-03): a literal re.sub/re.match call goes through re's compile cache
+# on every call, and these sit under every title and name key.
+_KEY_STRIP = re.compile(r"[\W_]+")
 
 
 def cmp_key(s: str) -> str:
@@ -168,7 +194,7 @@ def cmp_key(s: str) -> str:
     punctuation and underscores removed. Equal keys are treated as a match."""
     if not s:
         return ""
-    return re.sub(r"[\W_]+", "", ascii_fold(s).casefold(), flags=re.UNICODE)
+    return _KEY_STRIP.sub("", ascii_fold(s).casefold())
 
 
 def _num_token(tok: str) -> str:
@@ -179,6 +205,10 @@ def _num_token(tok: str) -> str:
     if low in _WORDS:
         return str(_WORDS[low])
     return tok
+
+
+_AMP_SPLIT = re.compile(r"[&+]")
+_NON_WORD = re.compile(r"[^\w\s]")
 
 
 def _tokens_around_ampersands(s: str, alias: Callable[[str], str]
@@ -207,12 +237,12 @@ def _tokens_around_ampersands(s: str, alias: Callable[[str], str]
     bare = s.strip()
     if len(bare) == 1 and bare.isalpha():
         return [bare], True, [bare]                     # a one-letter name
-    parts = re.split(r"[&+]", s)
+    parts = _AMP_SPLIT.split(s)
     out: list[str] = []
     raw: list[str] = []
     first_initial = False
     for i, part in enumerate(parts):
-        words = re.sub(r"[^\w\s]", " ", part, flags=re.UNICODE).split()
+        words = _NON_WORD.sub(" ", part).split()
         for j, w in enumerate(words):
             beside_amp = (j == 0 and i > 0) or (j == len(words) - 1 and i < len(parts) - 1)
             if beside_amp and len(w) == 1 and w.isalpha():
@@ -226,6 +256,9 @@ def _tokens_around_ampersands(s: str, alias: Callable[[str], str]
             out.append("and")
             raw.append("and")
     return out, first_initial, raw
+
+
+_LEADING_I_PUNCT = re.compile(r"\s*i\s*[^\w\s]")
 
 
 def _is_leading_article(raw: list[str], s: str) -> bool:
@@ -263,10 +296,13 @@ def _is_leading_article(raw: list[str], s: str) -> bool:
     first = raw[0]
     if first != "i":
         return first in _ARTICLES
-    if re.match(r"\s*i\s*[^\w\s]", s):
+    if _LEADING_I_PUNCT.match(s):
         return False                    # 'I, Robot', "I'm", 'I.' -- never an article
     nxt = raw[1]
     return (len(nxt) > 1 and nxt.isalpha() and nxt.endswith("i")) or nxt in _IT_I_FOLLOWERS
+
+
+_CURLY_QUOTES = re.compile(r"[\u2018\u2019\u201c\u201d]")
 
 
 def norm_title(s: str, strip_articles: bool = True, *,
@@ -294,7 +330,7 @@ def norm_title(s: str, strip_articles: bool = True, *,
     if not s:
         return ""
     s = ascii_fold(nfkc(s)).casefold()
-    s = re.sub(r"[\u2018\u2019\u201c\u201d]", "'", s)
+    s = _CURLY_QUOTES.sub("'", s)
     if trailing_articles:
         # Before tokenising: _is_leading_article reads the un-inverted
         # STRING too (its "I, Robot" punctuation test), not only the tokens.
@@ -344,6 +380,9 @@ def title_numbers(text: str) -> list[int]:
     return sorted(found)
 
 
+_WS = re.compile(r"\s+")
+
+
 def romanization_key(folded: str) -> str:
     """Fold romanization-scheme differences out of an already-folded key
     (normally a ``norm_title`` key): long vowels written double or with a
@@ -367,7 +406,7 @@ def romanization_key(folded: str) -> str:
     key = f" {folded} "
     for a, b in _ROMANIZATION_FOLDS:
         key = key.replace(a, b)
-    return re.sub(r"\s+", " ", key).strip()
+    return _WS.sub(" ", key).strip()
 
 
 def norm_name(s: str) -> str:
@@ -433,6 +472,15 @@ def parse_registrant_extra(raw: object) -> tuple[bool, bool]:
 
 
 # --- dates -----------------------------------------------------------------
+# parse_date's four anchored patterns, tried in THIS order: the ISO full date
+# must win before the year-only and year-month forms. Kept as four separate
+# patterns, not one alternation, so the branch order stays visible.
+_ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
+_SLASH_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
+_YEAR_ONLY = re.compile(r"^(\d{4})$")
+_YEAR_MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+
+
 def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]:
     """Return (year:int|None, ymd:tuple|None). Handles 'YYYY', 'YYYY-MM',
     'YYYY-MM-DD' (anything after the day is ignored), and slash formats
@@ -446,7 +494,7 @@ def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]:
     if raw is None:
         return None, None
     s = str(raw).strip()
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
+    m = _ISO_DATE.match(s)
     if m:
         y, mo, d = int(m[1]), int(m[2]), int(m[3])
         # Validated like the slash branch below (dictionary audit 2026-10-02;
@@ -459,7 +507,7 @@ def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]:
         except ValueError:
             return y, None
         return y, (y, mo, d)
-    m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", s)
+    m = _SLASH_DATE.match(s)
     if m:
         a, b, y = int(m[1]), int(m[2]), int(m[3])
         # US M/D/Y by default; swap when the first field can't be a month
@@ -471,10 +519,10 @@ def parse_date(raw: object) -> tuple[int | None, tuple[int, int, int] | None]:
             return y, (y, mo, d)
         except ValueError:
             return y, None
-    m = re.match(r"^(\d{4})$", s)
+    m = _YEAR_ONLY.match(s)
     if m:
         return int(m[1]), None
-    m = re.match(r"^(\d{4})-(\d{2})$", s)
+    m = _YEAR_MONTH.match(s)
     if m:
         return int(m[1]), None
     return None, None
@@ -622,17 +670,26 @@ def _parse_iso_duration(s: str) -> float | None:
 # database transport without changing what it says. Apply it last, on the way
 # out — never as the basis for a comparison.
 
+# sanitize_field's one mapping: NUL (0x00) is deleted, because PostgreSQL
+# rejects it outright; every other C0 control (0x01-0x1F: tab, CR, LF and the
+# invisible ones) becomes a space. One str.translate pass instead of a Python
+# loop per character (FCR core-AP-10, 2026-12-02); the output is identical to
+# the old replace-then-sweep sequence, because NUL maps to nothing in both.
+_C0_TO_SPACE: dict[int, str | None] = {cp: " " for cp in range(0x01, 0x20)}
+_C0_TO_SPACE[0x00] = None
+
+
 def sanitize_field(s: object) -> str:
     """Normalise a text field for bulk loading or delimited output.
 
-    - ``None`` and whitespace-only become ``""``
-    - Remove NUL bytes (PostgreSQL rejects them outright)
-    - Replace tabs / CR / LF with spaces (they would break TSV, and COPY
-      handles some but not all of them on its own)
-    - Replace every remaining C0 control character except space with a space,
-      so nothing invisible survives into the output
-    - THEN strip leading/trailing whitespace, so a space that replaced an
-      edge control character goes too (``'a\\t'`` -> ``'a'``)
+    ``None`` becomes ``""``. Otherwise the value is stringified and passed
+    through ONE character mapping: NUL bytes are removed (PostgreSQL rejects
+    them outright), and every other C0 control character -- tab, CR, LF
+    (which would break TSV, and COPY handles some but not all of them on its
+    own) and the invisible ones -- becomes a space, so nothing invisible
+    survives into the output. THEN leading/trailing whitespace is stripped,
+    so a space that replaced an edge control character goes too
+    (``'a\\t'`` -> ``'a'``), and whitespace-only becomes ``""``.
 
     DEL (0x7F) and C1 controls (0x80-0x9F) are deliberately left alone
     (eidr-wikidata pins that they pass through), except where ``str.strip``
@@ -656,13 +713,8 @@ def sanitize_field(s: object) -> str:
     """
     if s is None:
         return ""
-    # Replace first, strip LAST (dictionary audit 2026-10-02; 0.68.0). The
+    # Map first, strip LAST (dictionary audit 2026-10-02; 0.68.0). The
     # old order stripped first, so an edge tab or control character was
     # turned into a space AFTER the strip had run: 'a\t' -> 'a ' and
     # '\ta' -> ' a', leaving padding the docstring promised was gone.
-    # A new name for the text: ``s`` is typed ``object`` (anything str()
-    # accepts), and reusing it made the result Any under --strict.
-    t = str(s).replace("\x00", "")
-    t = t.replace("\t", " ").replace("\r", " ").replace("\n", " ")
-    t = "".join(" " if (ord(ch) < 0x20 and ch != " ") else ch for ch in t)
-    return t.strip()
+    return str(s).translate(_C0_TO_SPACE).strip()

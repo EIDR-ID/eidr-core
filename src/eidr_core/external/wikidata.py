@@ -43,12 +43,16 @@ country items) the same way, and pass them in as ``related``.
 """
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
 from eidr_core.codes import normalize_country_code
+from eidr_core.external import wikimedia as _wm
 from eidr_core.external.failover import RequestPacer
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "P_CAST_MEMBER",
@@ -124,6 +128,7 @@ _P_ISO639_1 = "P218"
 _P_WIKIMEDIA_LANG = "P424"
 _P_ISO3166_1 = "P297"
 
+_RANK_ORDER = {"preferred": 0, "normal": 1, "deprecated": 2}
 _UNITS = {"Q7727": 1.0, "Q11574": 1 / 60.0, "Q25235": 60.0}   # minute, second, hour
 _PUNCT_RE = re.compile(r"[\W_]+", re.UNICODE)
 
@@ -139,10 +144,16 @@ def _get(d: Any, *path: str) -> Any:
 def claims(entity: Mapping[str, Any], prop: str, *,
            include_deprecated: bool = False) -> list[dict]:
     """The property's statements: deprecated rank dropped (unless asked
-    for), preferred before normal, then statement order."""
+    for), preferred before normal before deprecated, then statement order
+    within a rank. An unknown rank sorts as normal."""
     out = [c for c in ((entity.get("claims") or {}).get(prop) or [])
            if include_deprecated or c.get("rank") != "deprecated"]
-    return sorted(out, key=lambda c: c.get("rank") != "preferred")
+    # Deprecated must sort LAST, not merely after preferred: external_ids
+    # keeps the first relation per value, so a deprecated twin listed before
+    # a normal statement of the same value would otherwise publish a value
+    # Wikidata currently asserts as Relation=Deprecated. sorted() is stable,
+    # so statement order holds within a rank.
+    return sorted(out, key=lambda c: _RANK_ORDER.get(c.get("rank"), 1))
 
 
 def _value(claim: dict) -> dict | None:
@@ -396,30 +407,43 @@ def imdb_qids(imdb_ids: Iterable[str], *, user_agent: str, pacer: RequestPacer |
     Batched SPARQL (200 per query) over ``wikimedia.SPARQL_CHAIN`` under the
     machine-wide SPARQL pacer. When several items claim one IMDb ID the
     lowest QID wins, for determinism. A failed batch is skipped, so an
-    outage costs coverage for one run rather than aborting it. The tt id is
-    only a foreign key: what comes back is Wikidata's. Extracted from eidr-dq
-    ``resolve_imdb_batch``; BMR-Review looks the same thing up one ID at a
-    time through the Action API search.
+    outage costs coverage for one run rather than aborting it; each skipped
+    batch logs one warning with its size, so lost coverage is not mistaken
+    for "no matches". The tt id is only a foreign key: what comes back is
+    Wikidata's. Extracted from eidr-dq ``resolve_imdb_batch``; BMR-Review
+    looks the same thing up one ID at a time through the Action API search.
     """
-    from eidr_core.external import wikimedia as W
-
+    # A set beside the list keeps first-seen order with O(1) membership: the
+    # caller passes every IMDb id missing from its cache in one call, so a
+    # list scan here was quadratic before the first request went out.
     clean: list[str] = []
+    seen: set[str] = set()
     for raw in imdb_ids:
         tt = str(raw or "").strip().lower()
-        if tt.startswith("tt") and tt[2:].isdigit() and tt not in clean:
+        if tt.startswith("tt") and tt[2:].isdigit() and tt not in seen:
+            seen.add(tt)
             clean.append(tt)
     memo = outage_endpoints if outage_endpoints is not None else set()
     cooling = cooldowns if cooldowns is not None else {}
-    pace = pacer if pacer is not None else W.sparql_pacer()
+    pace = pacer if pacer is not None else _wm.sparql_pacer()
     out: dict[str, str] = {}
+    n_batches = (len(clean) + batch_size - 1) // batch_size
     for i in range(0, len(clean), batch_size):
-        values = " ".join(f'"{tt}"' for tt in clean[i:i + batch_size])
-        query = (W.SPARQL_PREFIXES + "SELECT ?imdb ?item WHERE { VALUES ?imdb { "
+        batch = clean[i:i + batch_size]
+        values = " ".join(f'"{tt}"' for tt in batch)
+        query = (_wm.SPARQL_PREFIXES + "SELECT ?imdb ?item WHERE { VALUES ?imdb { "
                  + values + " } ?item wdt:P345 ?imdb . }")
-        bindings, _used = W.sparql_select(
+        bindings, used = _wm.sparql_select(
             query, user_agent=user_agent, pacer=pace, timeout=timeout,
             outage_endpoints=memo, cooldowns=cooling, op_label="wikidata imdb_qids",
             opener=opener)
+        if used is None:
+            # The return shape stays {tt: qid} (a failed-batch out-parameter
+            # is new public surface and waits for a consumer to ask), so the
+            # loss is made visible here, in this function's own logger.
+            log.warning("wikidata imdb_qids: batch %d/%d (%d ids) failed on every "
+                        "endpoint; those ids are unresolved",
+                        i // batch_size + 1, n_batches, len(batch))
         for b in bindings:
             tt = (b.get("imdb") or {}).get("value", "")
             qid = (b.get("item") or {}).get("value", "").rsplit("/", 1)[-1]

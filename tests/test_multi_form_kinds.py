@@ -63,6 +63,17 @@ def test_named_types_are_never_in_the_set():
     assert not {"imdb", "isan", "eidr"} & multi_form_domains()
 
 
+def test_the_list_is_read_once_per_process():
+    """FCR BP-06: merge() asks for the set per call, so the file is read
+    once and cached; the same frozenset comes back, and cache_clear()
+    forces a fresh read that gives an equal set."""
+    first = multi_form_domains()
+    assert multi_form_domains() is first
+    multi_form_domains.cache_clear()
+    again = multi_form_domains()
+    assert again == first and isinstance(again, frozenset)
+
+
 def test_one_copy_and_it_is_inside_the_vendored_module():
     """2026-11-29 (python-tools' ask 3a): the list moved from the package's
     specs/ into altidtool_io, the directory the vendoring tool copies. A copy

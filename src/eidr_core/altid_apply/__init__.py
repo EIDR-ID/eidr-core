@@ -184,9 +184,14 @@ def read_intended(path: Path | None) -> dict[str, set[str]]:
     columns are ignored). eidr-imdb's ``altid_remove.intended.tsv``
     (``eidr_id<TAB>imdb_id``) is that shape.
 
+    Each cell is trimmed, so a hand-edited ``tt123 `` matches the report's
+    ``tt123`` instead of withholding the record as a side-effect removal.
+
     Raises:
         ApplyRefused: *path* is given and missing. A removal file is never
             applied without the list that says which removals are meant.
+            Also a data line without two non-empty tab-separated cells (an
+            EIDR ID and a value), named by ``path:line``.
     """
     intended: dict[str, set[str]] = {}
     if path is None:
@@ -194,10 +199,17 @@ def read_intended(path: Path | None) -> dict[str, set[str]]:
     if not path.exists():
         raise ApplyRefused(f"intended-removal list {path} is missing; a removal "
                            f"file is never applied without it")
-    for raw in path.read_text(encoding="utf-8").splitlines()[1:]:
-        if raw.strip():
-            eidr_id, value = raw.split("\t")[:2]
-            intended.setdefault(eidr_id, set()).add(value)
+    # Numbered from 2 so the message names the file's own line (the header
+    # is line 1). A malformed line used to escape as an unpacking ValueError,
+    # past the caller's `except ApplyRefused` (FCR BR-04).
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines()[1:], 2):
+        if not raw.strip():
+            continue
+        cols = [c.strip() for c in raw.split("\t")]
+        if len(cols) < 2 or not cols[0] or not cols[1]:
+            raise ApplyRefused(f"{path}:{number}: an intended removal needs an EIDR ID "
+                               f"and a value, tab-separated")
+        intended.setdefault(cols[0], set()).add(cols[1])
     return intended
 
 
@@ -548,7 +560,10 @@ def apply_file(path: Path, *, registry: str, out_dir: Path,
 
     Raises:
         ApplyRefused: the production gate, the file, the staleness check, or
-            the report shape refused. Nothing was submitted.
+            the report shape refused, or the dry run exited non-zero without
+            writing a report. Nothing was submitted. A SUBMIT run that exits
+            non-zero without a report does not raise (it may have sent
+            records): ``warnings`` says so and ``entries`` stays empty.
     """
     say = log or (lambda _msg: None)
     refusal = production_gate(registry, signed_off, signoff_flag=signoff_flag)
@@ -598,6 +613,26 @@ def apply_file(path: Path, *, registry: str, out_dir: Path,
         say(f"AltIDTool exited {proc.returncode}")
         if proc.stderr and proc.stderr.strip():
             say(proc.stderr.rstrip())
+        # A report that exists is read whatever the exit code. A failed run
+        # with NO report is an environment fault (the tool missing from the
+        # interpreter, a bad -c path, a usage error), not a verdict on the
+        # records: read as an empty report it withheld every record as
+        # unreadable, blaming their IDs (FCR BR-02).
+        if not report.exists() and proc.returncode != 0:
+            detail = (proc.stderr or "").strip()[:500]
+            if dry:
+                # Nothing has been submitted yet, so ApplyRefused's contract
+                # holds.
+                raise ApplyRefused(f"AltIDTool exited {proc.returncode} without writing a "
+                                   f"dry-run report: {detail}")
+            # The submit run may have sent some records before it failed, so
+            # refusing would claim "nothing was sent" falsely. Say so in the
+            # result AND the log: eidr-imdb prints only through log.
+            note = (f"AltIDTool exited {proc.returncode} without writing a submit "
+                    f"report; the outcome is unknown and must be reconciled by token "
+                    f"(StatusTool -tok): {detail}")
+            result.warnings.append(note)
+            say(note)
         text = report.read_text(encoding="utf-8") if report.exists() else (proc.stdout or "")
         return parse_report(text), n_rec
 

@@ -242,3 +242,58 @@ def test_the_eidr_choice_cases_are_single_values(owner, local):
     sch = m.eidr_schema()
     (c,) = sch.content("{http://www.eidr.org/schema}" + owner).by_local(local)
     assert c.max == 1.0
+
+
+# ── FCR CM-12: a non-schema file is a named error, also under python -O ───
+
+def test_schema_set_refuses_a_file_that_is_not_an_xml_schema(tmp_path):
+    p = tmp_path / "not_a_schema.xml"
+    p.write_text('<Root xmlns="urn:t"><A>1</A></Root>', encoding="utf-8")
+    with pytest.raises(ValueError, match="is not an XML Schema document"):
+        m.SchemaSet([p])
+
+
+# ── FCR CR-05: a str's declared encoding is not honoured ──────────────────
+# A str has no bytes left to decode; the declaration describes bytes the
+# caller already decoded. Kept here, not in the specs/mddf_json corpus, so
+# no spec version moves.
+
+def test_a_str_declaring_latin_1_keeps_its_characters(tschema):
+    xml = '<?xml version="1.0" encoding="ISO-8859-1"?><Root xmlns="urn:t"><A>é</A></Root>'
+    assert m.xml_to_json(xml, schema=tschema, strict=True)["Root"]["A"] == ["é"]
+    # Bytes keep the declaration's meaning: Latin-1 bytes read as Latin-1.
+    assert m.xml_to_json(xml.encode("latin-1"), schema=tschema,
+                         strict=True)["Root"]["A"] == ["é"]
+
+
+def test_a_str_declaring_utf_16_now_parses(tschema):
+    xml = '<?xml version="1.0" encoding="UTF-16"?><Root xmlns="urn:t"><A>é</A></Root>'
+    assert m.xml_to_json(xml, schema=tschema, strict=True)["Root"]["A"] == ["é"]
+    assert m.embed_xml(xml) == {"Root": xml}
+
+
+# ── FCR CA-18: the bundled XSDs follow python-sdk's bundle ────────────────
+
+SDK_MANIFEST = (Path(__file__).resolve().parents[2] / "python-sdk" / "src" / "eidr"
+                / "schemas" / "bundled" / "MANIFEST.json")
+
+
+@pytest.mark.skipif(not SDK_MANIFEST.is_file(),
+                    reason="needs the sibling python-sdk checkout (release-time check)")
+def test_bundled_xsds_match_the_python_sdk_manifest():
+    """python-sdk's bundle is the source; eidr-core's eidr-2.7.0 set follows
+    it. The two agree by discipline only, and a silent divergence would make
+    the SDK's codec and this converter disagree about cardinality. Every
+    file eidr-core carries must hash to the SDK manifest's sha256 (and to
+    eidr-core's own manifest)."""
+    import hashlib
+    here = Path(m.__file__).resolve().parent / "schemas" / "eidr-2.7.0"
+    ours = json.loads((here / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
+    sdk = json.loads(SDK_MANIFEST.read_text(encoding="utf-8"))["files"]
+    xsds = sorted(p.name for p in here.glob("*.xsd"))
+    assert xsds == sorted(ours), "eidr-core's MANIFEST lists exactly the files it carries"
+    for name in xsds:
+        digest = hashlib.sha256((here / name).read_bytes()).hexdigest()
+        assert name in sdk, f"{name} is not in python-sdk's bundle"
+        assert digest == sdk[name]["sha256"], f"{name} differs from python-sdk's copy"
+        assert digest == ours[name]["sha256"], f"{name} differs from eidr-core's MANIFEST"

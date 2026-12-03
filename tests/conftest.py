@@ -28,9 +28,13 @@ site-packages, where git could not see them, twice.
 
 Fix when this fires::
 
-    pip install -e D:\\Software\\eidr-core
+    pip install -e <this checkout>
 
 and re-run. If you have just installed a consumer's requirements, expect it.
+
+The fixture below restores compare's process-global parameter source after
+every test, so a module that registers one cannot leak it into the next
+(FCR core-AA-15, 2026-12-02).
 """
 from __future__ import annotations
 
@@ -58,5 +62,29 @@ def pytest_configure(config: pytest.Config) -> None:
             "editable one, which happens whenever `pip install -r "
             "requirements.txt` is run in a consumer repo (they all pin "
             "eidr-core @ git+...@main).\n\n"
-            "Fix:  pip install -e D:\\Software\\eidr-core"
+            f"Fix:  pip install -e {_REPO_SRC.parent}"
         )
+
+
+@pytest.fixture(autouse=True)
+def _restore_compare_params():
+    """Snapshot compare's registered parameter source and put it back.
+
+    ``compare.set_params`` is process-global, and eleven modules set it.
+    Six used to restore it with a hand-rolled fixture each and five did not,
+    so a test's result could depend on which module ran before it. One
+    autouse fixture here replaces all of them. compare needs rapidfuzz (the
+    [compare] extra): on a base install the import fails and the fixture
+    does nothing, rather than skipping the whole suite as a module-level
+    importorskip in this file would.
+    """
+    try:
+        from eidr_core.compare import _params, set_params
+    except ImportError:
+        yield
+        return
+    before = _params.get_source()
+    try:
+        yield
+    finally:
+        set_params(before)

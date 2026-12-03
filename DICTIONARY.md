@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.88.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.89.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -50,7 +50,7 @@ suite fails in any of these cases:
 * a generated part is stale, or a purpose is missing;
 * a release has no heading under Changes.
 
-So no eidr-core release ships without its dictionary update.
+So no eidr-core release ships without its dictionary update. At each release `--write --usage` refreshes the "Used by." blocks from the consumer trees and also prints the public names no scanned consumer imports (a report; nothing fails on it). `--check` refuses `--usage`, because it never compares those blocks.
 
 **How it reaches you.** eidr-core publishes a fresh copy to every project,
 as `EIDR-CORE-DICTIONARY.md` at its root, whenever eidr-core changes in a way
@@ -80,6 +80,126 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.89.0 (2026-12-02)
+
+* **Full Code Review fixes.** This release implements the 73 VERIFIED
+  findings of the Full Code Review (eidr-core's packet, 2026-12-02). The
+  challenge log in eidr-core-ops lists them. One name is added; the rest
+  are behaviour changes, a deprecation, speedups and tooling. No spec
+  changed, so no `SPEC_VERSION` moved (vendor and merge included).
+* **Added: `eidr_core.bmr_io.required_headers`** is now re-exported at
+  package level (the same function as `eidr_core.bmr_io.subset`'s, whose
+  dictionary section is folded into the `bmr_io` entry). BMRtoAltID can drop
+  its `bmr_io.subset` imports; that path keeps working.
+* **Deprecated: `inheritance.build_full_record(attrs=)`.** Passing it emits a
+  `DeprecationWarning`, and a later minor release removes it. No consumer
+  passes it; `RECORD_ATTRS` is the mapping.
+* **`external.wikidata`.**
+  * `claims` sorts deprecated statements last: preferred, then normal, then
+    deprecated, in statement order within a rank; an unknown rank counts as
+    normal. Before, only preferred moved forward.
+  * `external_ids` therefore keeps the first (best-ranked) relation per value
+    whatever the statement order. A deprecated twin listed before a normal
+    statement of the same value no longer publishes it as `Deprecated`.
+  * `imdb_qids`: a batch that fails on every endpoint logs one WARNING on
+    `eidr_core.external.wikidata`, naming the batch (n/N) and its ID count.
+    The return shape is unchanged.
+* **`external`, `external.tmdb`, `external.wikimedia`, `external.failover`.**
+  * `JsonFactCache`: a damaged cache file raises `ValueError` naming the path
+    ("delete or repair it"). It never loads as empty.
+  * `TmdbClient` (`facts`, `find_imdb`, `credits`, `bmr_facts`): a 200 whose
+    body is torn (bad gzip, truncated read) or is not a JSON object is
+    retried, then returned as status `error`. It used to be `found` with
+    empty facts, which a `FactCache` then stored.
+  * `wikimedia.action_api_json` and `sparql_request`: a JSON body that is
+    not an object raises `ValueError` at the boundary (FATAL, no retry, for
+    `action_api_json`), not an `AttributeError` in the caller.
+  * `failover.RequestPacer` (shared mode): an unwritable lock file or default
+    scope folder raises `PermissionError` naming the path. On a host where
+    two OS users run EIDR programs, pass `scope_dir=` a directory every user
+    can write. `TRANSIENT_HTTP_MARKERS` keeps its value, `("429", "500",
+    "502", "503", "504")`, now derived from one private status set that
+    the TMDb and Wikimedia clients share.
+* **`secrets_loader`.** `load_secrets`'s fallback warning is logged on
+  `eidr_core.secrets_loader` at WARNING, with the same `[secrets WARNING]`
+  text. With no logging configured it still appears on stderr; a program
+  that configures logging now gets it in its log. `load_local`, `load_aws`
+  and `load_secrets` raise `SecretsError` naming the file or secret for a
+  payload that is not a JSON object. `load_aws` gives the install hint only
+  for an `ImportError`; a broken boto3 raises its own error.
+* **`db_schemas`.** `load_manifest` and `contract_version` raise
+  `ValueError` for a manifest that is not a JSON object (a packaging error).
+  `contract_version` always returns `str`.
+* **`registry`.** `OperationStatus.details` and `.type`, from
+  `parse_operation_status` and `parse_operation_statuses`, are decoded text:
+  `&amp;` becomes `&`, and numeric references are decoded too. `token` stays
+  raw. A caller that unescaped these itself should stop.
+* **`bmr_io`.**
+  * `open_sheet` and `read_sheet` ignore the sheet's declared `<dimension>`
+    (`ws.reset_dimensions()`, as `check_sheet` has done since 0.68.0), so a
+    stale dimension no longer drops headers or rows. A header row that gives
+    no headers logs a warning naming `header_row=`; it does not raise.
+  * `write_sheet` / `WriteReport`: `expanded` no longer lists a family that
+    could not be expanded (no anchor column). Its values are in `dropped`,
+    as before.
+  * `fix_shared_strings`: the table's `count` is the workbook's total `t="s"`
+    references. Excel, openpyxl and EPPlus ignore it.
+* **`altidtool_io`.** `parse_line` refuses an empty EIDR ID with
+  `parse_edit_line`'s message. It returns columns verbatim, while
+  `parse_edit_line` trims (owner ruling 2026-12-02).
+  `multi_form_domains` is cached for the process lifetime;
+  `multi_form_domains.cache_clear()` forces a re-read.
+* **`altid_apply`.** In `apply_file`, a failed dry run that writes no report
+  raises `ApplyRefused` naming the exit code and stderr. A failed submit
+  with no report does not raise, because records may have been sent: it
+  adds a warning to `warnings`, logs it, and leaves `entries` empty.
+  Before, both read as an empty report and withheld every record as
+  unreadable. `read_intended` trims each cell and refuses a malformed line
+  as `path:line` with `ApplyRefused`.
+* **`bmr_map`.** `row_from_blocks` and `row_from_record` read
+  `SystemGenerated` `"1"` as true (the main title under
+  `system_titles="drop"`). **`merge`** rule 3 reads the flag the same way,
+  so a supplied title flagged `"false"` or `"0"` is no longer skipped as
+  generated.
+* **`mddf_json`.**
+  * `SchemaSet` raises `ValueError` for a file that is not an XSD. It was an
+    `AssertionError`, and under `python -O` nothing.
+  * `xml_to_json` and `embed_xml` no longer honour a `str` input's declared
+    encoding. A str declaring ISO-8859-1 keeps its characters (`é` became
+    `Ã©`), and one declaring UTF-16 now parses. `bytes` are unchanged.
+  * `eidr_schema`: python-sdk's bundle is the source of the XSDs; this set
+    follows it.
+* **`vendor`.** The Python 3.10 manifest fallback keeps a `#` inside quotes.
+  The closure check reads imports from the `ast`, so a parenthesised
+  `from eidr_core import (...)` is checked by name, and `sync` refuses a
+  `.py` that does not parse as `file:line`. No `SPEC_VERSION` move.
+* **`normalize`.** `alias_title`, `alias_name`, `norm_title` and
+  `norm_name` raise `RuntimeError` at first use when `word_alias.csv` is
+  missing. Before, aliasing switched off silently and every key shifted.
+  Importing never fails on it.
+* **Faster, same output.** `normalize.ascii_fold` (translate tables, exact
+  ASCII fast paths) and `sanitize_field` (one translate pass). The
+  compare/normalize regexes are compiled once at import. Also faster:
+  `bmr_map`'s family layouts (cached per header set), `write_sheet`'s family
+  counts, `subset_rows`, merge's fuzzy thresholds, `imdb_qids`'
+  de-duplication and `import eidr_core`. Output is identical. EIDR MCP's
+  `sanitize_field` copy agreement test is the cross-check.
+* **Tooling.** `tools/gen_dictionary.py --write --usage` also reports the
+  public names no scanned consumer imports (report only). `--check` refuses
+  `--usage`.
+* **Tests and CI only.** These change nothing a consumer runs:
+  * conftest restores compare's params after every test (autouse).
+  * the registry trust tests run without the SDK.
+  * plain `mypy` also checks `tools/`, and CI runs it.
+  * pytest is pinned exactly at `pytest==9.1.1`, per the portfolio rule (it
+    was `>=9.0.3`).
+* **Release notes.** The release notes that were comments at the top of
+  `pyproject.toml` moved to `DICTIONARY-CHANGES-ARCHIVE.md`.
+* **Vendored copies.** python-tools re-syncs its vendored copies (`bmr_io`,
+  `bmr_map`, `merge`, `altidtool_io`, `mddf_json`, `inheritance`,
+  `normalize`, `ids`) at its own pace. Until it does, those copies keep
+  0.88.1 behaviour.
 
 ### 0.88.1 (2026-12-02)
 
@@ -659,8 +779,8 @@ Additive; no existing key changes its result.
 ### Before 0.70.0
 
 Moved to `DICTIONARY-CHANGES-ARCHIVE.md` in the eidr-core repository
-(0.43.0 to 0.69.1, with the pre-0.43.0 notes); the full release history
-is also in the comments at the top of `pyproject.toml`.
+(0.43.0 to 0.69.1, with the pre-0.43.0 notes, including the release
+notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 
 ## Find it fast
 
@@ -785,6 +905,7 @@ edition's Changes entry.
 | [`eidr_core.bmr_io.parent_chain`](#parent_chain) | function | Walks a row's parent references within the sheet, nearest parent first, returning one `ParentRef` per step. |
 | [`eidr_core.bmr_io.read_headers`](#read_headers) | function | Returns the header map `{1-based column: header}` of an open worksheet, using the shared `header_map` policy. |
 | [`eidr_core.bmr_io.read_sheet`](#read_sheet) | function | Reads one BMR sheet fully into memory as a header map plus one `{header: value}` dict per data row. |
+| [`eidr_core.bmr_io.required_headers`](#required_headers) | function | Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. |
 | [`eidr_core.bmr_io.resolve_parent`](#resolve_parent) | function | Resolves one child row's `Parent EIDR/Row ID` cell, which holds an EIDR ID or a Row ID, into a `ParentRef`. |
 | [`eidr_core.bmr_io.rightmost_in`](#rightmost_in) | function | Returns the rightmost column whose header is a family member name, bare or followed by a space. |
 | [`eidr_core.bmr_io.subset_rows`](#subset_rows) | function | Copies a BMR workbook, keeping the header rows and only the chosen data rows of one sheet, in source order. |
@@ -809,7 +930,6 @@ edition's Changes entry.
 | [`eidr_core.bmr_io.SCHEMA_MAX`](#schema_max-constant) | constant | Registry maximum group count per family, from the schema's `maxOccurs` (`common.xsd`; Alternate No. |
 | [`eidr_core.bmr_io.SHEET_TO_TEMPLATE`](#sheet_to_template-constant) | constant | Data tab name to `TEMPLATES` key: `"Episodics"` to `episodic`, `"Stand-Alone Works"` to `non_episodic`, `"Edits"` to `edit`, `"Clips"` to `clip`, `"Manifestations"` to `manifestation`, `"Compilations"` to `compilation`. |
 | [`eidr_core.bmr_io.TEMPLATES`](#templates-constant) | constant | The six Template-22 content templates as `Template` values, keyed `episodic`, `non_episodic`, `edit`, `clip`, `manifestation` and `compilation`. |
-| [`eidr_core.bmr_io.subset.required_headers`](#required_headers) | function | Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. |
 | [`eidr_core.bmr_map.administrators_of`](#administrators_of) | function | Finds Registrant and Metadata Authority where this record carries them. |
 | [`eidr_core.bmr_map.creation_type_from_row`](#creation_type_from_row) | function | Decides the creation type a row describes. |
 | [`eidr_core.bmr_map.header_base`](#header_base) | function | Strips the group number from a family column header, so template columns compare with `PRODUCED_BASES`. |
@@ -1268,9 +1388,9 @@ No parameters.
 **Returns** `frozenset[str]` -- Lowercased, whitespace-stripped Proprietary domains exempt from rule 6. At 0.43.0: `decellc.com`, `mediafilm.ca`, `pbs.org`. Named types never appear.
 <!-- /dict -->
 
-**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. It reads the package data file on every call (no cache); a missing file raises RuntimeError naming it, a malformed one json.JSONDecodeError or KeyError. An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
+**Does.** Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. Compare a Kind's domain, lowercased, against the set; a listed Kind may legitimately hold several `IsSameAs` values. The result is cached for the process lifetime (since 0.89.0; it read the file on every call), and `multi_form_domains.cache_clear()` forces a re-read. A missing file raises RuntimeError naming it and is not cached; a malformed one raises json.JSONDecodeError or KeyError. An entry is listed on a `measured` or an operator-`ruled` basis, but callers get one set either way.
 
-**Notes.** Call it once per run and keep the result, rather than once per row. Never copy the list into a consumer. The file sits inside the `altidtool_io` package and is found through the module's own name (moved from `specs/` on 2026-11-29), so a vendored copy synced from a commit that carries it answers with the same list; a copy synced from an older pin cannot call it.
+**Notes.** Calling it per row is cheap since the cache. Never copy the list into a consumer. The file sits inside the `altidtool_io` package and is found through the module's own name (moved from `specs/` on 2026-11-29), so a vendored copy synced from a commit that carries it answers with the same list; a copy synced from an older pin cannot call it.
 
 ### `parse_edit_line`
 
@@ -1308,7 +1428,7 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 **Returns** `AltIdRow` -- The row, with missing trailing columns set to `""`. Column text is kept exactly as found, surrounding spaces included.
 <!-- /dict -->
 
-**Does.** Parses one 3-, 4- or 5-column AltIDTool addition line back into an AltIdRow. Raises ValueError for any other column count, which catches blank lines, 1- or 2-column removals and `//` comments with fewer than 2 tabs. It also accepts the retired BMRtoAltID fixed-5 dialect with empty trailing columns. Since 0.68.0 it also raises ValueError for an empty or whitespace-only Value (spec v1.1 reads that line as a removal) and for a line whose first column starts with `//` (a comment). A malformed EIDR ID is still returned as found.
+**Does.** Parses one 3-, 4- or 5-column AltIDTool addition line back into an AltIdRow. Raises ValueError for any other column count, which catches blank lines, 1- or 2-column removals and `//` comments with fewer than 2 tabs. It also accepts the retired BMRtoAltID fixed-5 dialect with empty trailing columns. Since 0.68.0 it also raises ValueError for an empty or whitespace-only Value (spec v1.1 reads that line as a removal) and for a line whose first column starts with `//` (a comment). Since 0.89.0 it also refuses an empty or whitespace-only EIDR ID, with `parse_edit_line`'s message ("no EIDR ID in column 1"). A malformed but non-empty EIDR ID is still returned as found. Columns come back verbatim, untrimmed, so `format_line(*parse_line(line)) == line` for any line it accepts; `parse_edit_line` trims each column, so the two differ on a padded line (owner ruling 2026-12-02).
 
 **Notes.** Before 0.68.0 an empty-Value line came back as an `AltIdRow` with `value=""`, and a `//` comment holding 2 to 4 tabs as a row with `eidr_id` starting `//`; a caller that relied on that now gets ValueError. Use `parse_edit_line` for any file that may contain removals or comments.
 
@@ -1513,7 +1633,7 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 ## `eidr_core.bmr_io`
 
 <!-- dict-module:eidr_core.bmr_io -->
-Source `src/eidr_core/bmr_io/__init__.py`. Public names: 21 functions, 9 classes, 9 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/bmr_io/subset.py`, `src/eidr_core/bmr_io/writer.py`.
+Source `src/eidr_core/bmr_io/__init__.py`. Public names: 22 functions, 9 classes, 9 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/bmr_io/subset.py`, `src/eidr_core/bmr_io/writer.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one shared implementation for reading, writing and editing EIDR BMR workbooks: the Template-22 `.xlsx` sheets the BMR tool registers from. It holds the workbook surgery (extracted 2026-08-03 from eidr-wikidata `bmr/writer.py`, replacing a copy in BMR-Review that had drifted), the reader half (2026-08-06; the streaming `open_sheet` was contributed by BMRtoAltID), parent-reference resolution, the Template-22 facts and the writer composition (2026-09-11, from eidr-wikidata, with BMR-Review as second consumer), and the row-subset copy (2026-09-11, for BMRtoAltID). It is shared because several projects read or write these sheets and their private copies drifted: header scans that stopped at the first blank cell, family pairing that shifted companion columns, and routing tables that disagreed on Compilation.
@@ -1523,7 +1643,7 @@ Source `src/eidr_core/bmr_io/__init__.py`. Public names: 21 functions, 9 classes
 * You pair the columns of a repeating family (`Alternate Title N` with `Alt Title Language N`, and so on): `family_layout`.
 * You resolve `Parent EIDR/Row ID`: build an index with `index_rows`, then call `resolve_parent` or `parent_chain`.
 * You write rows onto a Template-22 sheet: map each row to `{column name: value}` in your project, route it with `template_for_creation_type`, then call `write_sheet`.
-* You send some rows of an existing BMR sheet onward (`subset_rows`), write one column back into a sheet (`fill_column`), or want to know first whether a sheet conforms (`check_sheet`).
+* You send some rows of an existing BMR sheet onward (`subset_rows`), write one column back into a sheet (`fill_column`), or want to know first whether a sheet conforms (`check_sheet`; `required_headers` lists the columns it requires).
 * You flatten records into a wide repeat-group layout: `RepeatPlan` plus `pad_groups`.
 
 **Do not use it when.**
@@ -1691,7 +1811,7 @@ Defined in `src/eidr_core/bmr_io/__init__.py`.
 
 **Does.** Converts inline-string cells in every worksheet of an `.xlsx` to shared-string references, rewriting the file in place. The EPPlus-based BMR tool needs shared strings. Existing shared strings keep their indices but are re-emitted as plain text (rich-text runs are flattened), and the `[Content_Types].xml` entry for the shared-strings part is added if missing. Writes to a temp file in the same directory, then replaces the original.
 
-**Notes.** If an existing `xl/sharedStrings.xml` fails to parse, it raises `ValueError` and leaves the file untouched (since 0.67.0; it used to rebuild the table from the inline strings, pointing existing shared-string cells at the wrong entries). When the file has no `xl/sharedStrings.xml` (an openpyxl save writes none), the part it creates gets both a `[Content_Types].xml` entry and a relationship in `xl/_rels/workbook.xml.rels` (since 0.67.0; it used to get no relationship). `write_sheet`, `subset_rows` and `fill_column` already call this; call it yourself only after your own openpyxl save plus `transplant`.
+**Notes.** If an existing `xl/sharedStrings.xml` fails to parse, it raises `ValueError` and leaves the file untouched (since 0.67.0; it used to rebuild the table from the inline strings, pointing existing shared-string cells at the wrong entries). When the file has no `xl/sharedStrings.xml` (an openpyxl save writes none), the part it creates gets both a `[Content_Types].xml` entry and a relationship in `xl/_rels/workbook.xml.rels` (since 0.67.0; it used to get no relationship). `write_sheet`, `subset_rows` and `fill_column` already call this; call it yourself only after your own openpyxl save plus `transplant`. The rebuilt table's `count` attribute is the workbook's total number of `t="s"` references, cells that were already shared included (since 0.89.0; it counted only the cells this pass converted). Excel, openpyxl and EPPlus ignore it.
 
 ### `header_map`
 
@@ -1775,7 +1895,7 @@ Defined in `src/eidr_core/bmr_io/__init__.py`.
 **Returns** `Iterator[tuple[dict[int, str], Iterator[tuple[int, dict[str, object]]]]]` -- a context manager yielding `(headers, rows)`. `headers` is `{1-based column: header}`; `rows` lazily yields `(absolute sheet row number, {header: value})` and works only inside the `with` block.
 <!-- /dict -->
 
-**Does.** Opens one BMR sheet for streaming reads, yielding the header map and a lazy iterator of numbered row dicts. Use it as `with open_sheet(path, tab) as (headers, rows):`; leaving the block closes the workbook, which on Windows releases the file lock that would otherwise block Excel. The file is opened read-only with `data_only=True`, so a formula cell gives its cached value (`None` if never calculated). Values are raw and untrimmed (str, int, float, datetime, ...); empty cells, `""` values and columns without a header are absent from each dict.
+**Does.** Opens one BMR sheet for streaming reads, yielding the header map and a lazy iterator of numbered row dicts. Use it as `with open_sheet(path, tab) as (headers, rows):`; leaving the block closes the workbook, which on Windows releases the file lock that would otherwise block Excel. The file is opened read-only with `data_only=True`, so a formula cell gives its cached value (`None` if never calculated). Values are raw and untrimmed (str, int, float, datetime, ...); empty cells, `""` values and columns without a header are absent from each dict. The sheet's declared `<dimension>` is ignored (`ws.reset_dimensions()` before reading, since 0.89.0, as `check_sheet` has done since 0.68.0), so a stale or missing dimension no longer truncates rows or columns. A header row that yields no headers logs a warning naming `header_row=`, and the sheet then yields no rows (since 0.89.0); it does not raise, because multi-tab readers open tabs that legitimately have none.
 
 **Notes.** Duplicate headers: the last NON-EMPTY cell wins (eidr-core ruling 2026-11-28, audit #23). Of two columns with the same header (after trimming), a row's value is the rightmost one that holds a value; an empty cell never overwrites a value to its left. A reader that takes the last cell even when empty disagrees on the same sheet, so do not mix the two. Row numbers jump over blank rows that `stop=None` skipped. Keep them: they are what `subset_rows` and `fill_column` take, and what an operator sees in Excel. Needs openpyxl (the `bmr` extra); importing `eidr_core.bmr_io` does not.
 
@@ -1864,7 +1984,7 @@ Defined in `src/eidr_core/bmr_io/__init__.py`.
 **Returns** `tuple[dict[int, str], list[dict[str, object]]]` -- `(headers, rows)`: `headers` as in `open_sheet`; `rows` is a list of `{header: value}` dicts, one per data row, without row numbers.
 <!-- /dict -->
 
-**Does.** Reads one BMR sheet fully into memory as a header map plus one `{header: value}` dict per data row. It is a `list()` over `open_sheet`, so the header policy, value handling and stop rules are identical. Row numbers are not returned; use `open_sheet` when you need them or when the sheet is large (a 60k-row, 500-column sheet is multi-GB here). For a header that appears twice, the last non-empty cell wins, as in `open_sheet`.
+**Does.** Reads one BMR sheet fully into memory as a header map plus one `{header: value}` dict per data row. It is a `list()` over `open_sheet`, so the header policy, value handling and stop rules are identical. Row numbers are not returned; use `open_sheet` when you need them or when the sheet is large (a 60k-row, 500-column sheet is multi-GB here). For a header that appears twice, the last non-empty cell wins, as in `open_sheet`. As there, the declared `<dimension>` is ignored and an empty header map logs a warning (since 0.89.0).
 
 ### `resolve_parent`
 
@@ -1996,7 +2116,7 @@ Defined in `src/eidr_core/bmr_io/writer.py`.
 
 **Does.** Writes mapped rows onto a copy of one Template-22 sheet, expanding column families, and reports what it could not place. The sequence: copy the template, expand each family to the highest group any row uses (up to its cap), append `extra_columns`, clear every row from `DATA_START` down, write each value by header name, save, `transplant` into the copy, then `fix_shared_strings`. `None` and `""` values leave the cell blank. Needs openpyxl (the `bmr` extra).
 
-**Notes.** Any failure after the copy (missing tab, duplicate extra column, `strict=True`) removes `out_path` (since 0.67.0), as `subset_rows` and `fill_column` do; it used to leave an unmodified template copy that read as a finished sheet. Caps limit expansion only: a value in a group the template already ships is written even when that group is above your cap (it shows in `capped`, not in `dropped`). Decide what each row says, and which template it goes to, in your own mapper.
+**Notes.** Any failure after the copy (missing tab, duplicate extra column, `strict=True`) removes `out_path` (since 0.67.0), as `subset_rows` and `fill_column` do; it used to leave an unmodified template copy that read as a finished sheet. Caps limit expansion only: a value in a group the template already ships is written even when that group is above your cap (it shows in `capped`, not in `dropped`). Decide what each row says, and which template it goes to, in your own mapper. A family the template has no anchor column for cannot be expanded: its values land in `dropped`, and since 0.89.0 `WriteReport.expanded` no longer lists it.
 
 ### `Family` (class)
 
@@ -2180,7 +2300,7 @@ Defined in `src/eidr_core/bmr_io/writer.py`.
 | `dropped` | `dict[str, int]` | `field(default_factory=dict)` | `{column name: number of non-empty values that had no column on the sheet}`. |
 <!-- /dict -->
 
-**Does.** Reports what `write_sheet` did, including what it could not place. Check `dropped` after every write: with `strict=False`, a value whose column is not on the sheet is skipped and only counted here (and in a log line).
+**Does.** Reports what `write_sheet` did, including what it could not place. Check `dropped` after every write: with `strict=False`, a value whose column is not on the sheet is skipped and only counted here (and in a log line). Since 0.89.0 `expanded` lists only a family whose group count actually grew; a family that could not be expanded (no anchor column) is no longer listed there.
 
 ### `ASSIGNED_ID_COLUMN` (constant)
 
@@ -2254,30 +2374,9 @@ Defined in `src/eidr_core/bmr_io/writer.py`.
 **Value** `TEMPLATES: dict[str, Template] = { "episodic": Template( "episodic", "EIDR_Episodic_Template-22.xlsx", "Episodics", (_OR...` -- The six Template-22 content templates as `Template` values, keyed `episodic`, `non_episodic`, `edit`, `clip`, `manifestation` and `compilation`. The Service template is deliberately absent. Treat it as read-only; `SHEET_TO_TEMPLATE` is computed from it once at import.
 <!-- /dict -->
 
-## `eidr_core.bmr_io.subset`
-
-<!-- dict-module:eidr_core.bmr_io.subset -->
-Source `src/eidr_core/bmr_io/subset.py`. Public names: 1 function (declared by `__all__`).
-<!-- /dict-module -->
-
-**Purpose.** The submodule behind `subset_rows`, `check_sheet` and `fill_column` (all re-exported from `eidr_core.bmr_io` and documented there), and the home of the Template-22 conformance rules. It was added 2026-09-11 for BMRtoAltID under the "copy, do not construct" ruling: BMR rows sent onward are copied, so no column a downstream scorer reads can be lost. `required_headers` is the one public name here that `eidr_core.bmr_io` does not re-export.
-
-**Use it when.** You need the list of columns whose absence makes a sheet non-conforming for a template, for example to build a test fixture or to explain a `TemplateMismatch` to an operator: `from eidr_core.bmr_io.subset import required_headers`.
-
-**Do not use it when.**
-* You want to check a real file. Call `check_sheet`, which applies `required_headers` together with the tab and header-row checks in the one shared place.
-* Do not keep your own list of required BMR columns. The two-tier rule (operator ruling 2026-09-11: a column that is optional in the registry, or that a child record can inherit, may be empty or missing) lives here.
-* Import `subset_rows`, `check_sheet`, `fill_column` and their report classes from `eidr_core.bmr_io`, not from this submodule.
-
-**Used by.**
-<!-- dict-usedby:eidr_core.bmr_io.subset -->
-Scan of 2026-12-02; regenerated at each release from the consumer trees.
-* **BMRtoAltID**: `required_headers`
-<!-- /dict-usedby -->
-
 ### `required_headers`
 
-<!-- dict:eidr_core.bmr_io.subset.required_headers -->
+<!-- dict:eidr_core.bmr_io.required_headers -->
 ```python
 def required_headers(template: str) -> tuple[str, ...]
 ```
@@ -2291,9 +2390,9 @@ Defined in `src/eidr_core/bmr_io/subset.py`.
 **Returns** `tuple[str, ...]` -- the required header names, in shipped row-3 order.
 <!-- /dict -->
 
-**Does.** Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. Every template requires `Unique Row ID`, `Operator's Notes`, `Assigned EIDR ID` and `Registration Errors & Notes`. Stand-Alone Works and Compilations add the root base fields (Structural Type, Mode, Referent Type, Title, Title Language, Original Language 1, Release Date, Country of Origin 1, Publication Status, Approx Length); Episodics add only `Parent EIDR/Row ID`; Edits, Clips and Manifestations add the parent plus their mandatory creation-type columns. Every other shipped column is optional: reported when missing, never refused.
+**Does.** Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. Every template requires `Unique Row ID`, `Operator's Notes`, `Assigned EIDR ID` and `Registration Errors & Notes`. Stand-Alone Works and Compilations add the root base fields (Structural Type, Mode, Referent Type, Title, Title Language, Original Language 1, Release Date, Country of Origin 1, Publication Status, Approx Length); Episodics add only `Parent EIDR/Row ID`; Edits, Clips and Manifestations add the parent plus their mandatory creation-type columns. Every other shipped column is optional: reported when missing, never refused. Use it to build a test fixture or to explain a `TemplateMismatch` to an operator; to check a real file, call `check_sheet`, which applies it together with the tab and header-row checks.
 
-**Notes.** The creation-type columns: Edits require Edit Use, Color Type, In 3D, Description, Approx Length and Release Date; Clips require Component Mode, Start Time and Content Duration; Manifestations require Manif Class 1. `Registrant` is never required, because the BMR tool supplies it from its Configuration tab.
+**Notes.** The creation-type columns: Edits require Edit Use, Color Type, In 3D, Description, Approx Length and Release Date; Clips require Component Mode, Start Time and Content Duration; Manifestations require Manif Class 1. `Registrant` is never required, because the BMR tool supplies it from its Configuration tab. The two-tier rule (operator ruling 2026-09-11: a column that is optional in the registry, or that a child record can inherit, may be empty or missing) lives here, so do not keep your own list of required BMR columns. Defined in `eidr_core.bmr_io.subset` (added 2026-09-11 for BMRtoAltID) and re-exported from `eidr_core.bmr_io` since 0.89.0, which is why that submodule no longer has a section of its own: import it from `eidr_core.bmr_io`. BMRtoAltID can drop its `eidr_core.bmr_io.subset` import; that path keeps working.
 
 ## `eidr_core.codes`
 
@@ -3423,7 +3522,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 **Returns** `str` -- The contract's date version, such as `"2026.08.03-1"` (the mirror at 0.43.0).
 <!-- /dict -->
 
-**Does.** Returns the version string of a database's packaged schema contract. Raises KeyError for an unknown database. Log it at startup so an operator can match a failure to a `CHANGES.md` entry.
+**Does.** Returns the version string of a database's packaged schema contract. Raises KeyError for an unknown database. Log it at startup so an operator can match a failure to a `CHANGES.md` entry. The result is always a `str` (since 0.89.0), and a manifest that is not a JSON object raises `ValueError`, as for `load_manifest`.
 
 ### `load_manifest`
 
@@ -3441,7 +3540,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 **Returns** `dict` -- The parsed `manifest.json`, with keys `database`, `version`, `generated_at`, `owner`, `source` and `tables`. `tables` maps each table name (no schema prefix) to `{"columns": [{"name", "type", "nullable"}, ...]}`.
 <!-- /dict -->
 
-**Does.** Loads and returns a database's packaged schema manifest as a dict. Raises KeyError for a name not in `DATABASES`. The file is read once per process, and since 0.68.0 every call returns a fresh deep copy.
+**Does.** Loads and returns a database's packaged schema manifest as a dict. Raises KeyError for a name not in `DATABASES`. The file is read once per process, and since 0.68.0 every call returns a fresh deep copy. A manifest that is not a JSON object raises `ValueError` naming the file, a packaging error (since 0.89.0).
 
 **Notes.** Before 0.68.0 every call returned the same cached dict, so a caller that mutated it changed the contract for every later caller, `assert_tables` included. `eidr_core.vendor.load_manifest` has the same name and is unrelated.
 
@@ -3706,9 +3805,9 @@ Defined in `src/eidr_core/external/__init__.py`.
 | `store` | `def store(results: dict[Key, Entry]) -> None` | Stamps each entry with the current time, merges it in, and rewrites the WHOLE file atomically (writes `<path>.tmp`, then `os.replace`). Entries must be JSON-serialisable: a bad one raises `TypeError` and, since 0.68.0, leaves the file, the memory and the directory as they were (it used to leave a partial `<path>.tmp` and poison every later `store`). |
 <!-- /dict -->
 
-**Does.** Persists fact entries in one JSON file, with an optional single expiry time and atomic whole-file writes. A crash mid-store leaves the previous file intact. Expired entries are never purged: they stay in the file and are rewritten on every store, and one `ttl_seconds` applies to every status (found, not_found and error alike). Not safe for two writers at once (processes or threads); use a database-backed `FactCache` for that.
+**Does.** Persists fact entries in one JSON file, with an optional single expiry time and atomic whole-file writes. A crash mid-store leaves the previous file intact. Expired entries are never purged: they stay in the file and are rewritten on every store, and one `ttl_seconds` applies to every status (found, not_found and error alike). Not safe for two writers at once (processes or threads); use a database-backed `FactCache` for that. A damaged cache file (not JSON, or not the stored shape) raises `ValueError` naming the path ("delete or repair it") when the cache is built (since 0.89.0); it never loads as empty, which would discard the stored facts.
 
-**Notes.** Every `store` rewrites the whole file, so store a batch of results in one call rather than one key at a time on a large cache. Added in 0.35.0 for BMR-Review T25, which has not adopted it yet.
+**Notes.** Every `store` rewrites the whole file, so store a batch of results in one call rather than one key at a time on a large cache. Added in 0.35.0 for BMR-Review T25, which has not adopted it yet: it has had no code consumer since then, and is kept for BMR-Review's open T25 adoption (its OPEN_TASKS item) and as the on-disk `FactCache` implementation (Full Code Review 2026-12-02, kept by the bloat arbiter).
 
 ### `NullFactCache` (class)
 
@@ -3795,7 +3894,7 @@ Defined in `src/eidr_core/external/failover.py`.
 
 **Does.** Paces requests: one at a time by default, 0.3 s apart, and 5 s after any request slower than 1 s (Wikimedia's rules for an unauthenticated client). It holds its own state, and the caller decides its scope: one per client, or one shared by every client in the process when the rule is process-wide, or, with `shared_scope` (0.61.0), one pace for every process on the machine, for a rule that counts all of EIDR's programs as one client (Wikidata's AC9: eidr-wikidata's and BMR-Review's Action API clients). A process that dies holding a slot releases it, because the OS drops its file lock. No instance exists at import. Added in 0.47.0 for eidr-wikidata's Action API client and BMR-Review's Wikidata verifier, which each carried the same pacer.
 
-**Notes.** Use it inside the `attempt` you pass to `call_with_failover`; on a 429 or `maxlag` answer also call `back_off(retry_after_seconds(exc))`, so the NEXT call waits as well as the retry.
+**Notes.** Use it inside the `attempt` you pass to `call_with_failover`; on a 429 or `maxlag` answer also call `back_off(retry_after_seconds(exc))`, so the NEXT call waits as well as the retry. With `shared_scope`, the state and lock files live in a machine-wide folder by default; on a host where two OS users run EIDR programs, a lock file or default scope folder the current user cannot write raises `PermissionError` naming the path (since 0.89.0). Pass `scope_dir=` a directory every user of the scope can write. The default stays machine-wide on purpose: a per-user one would silently split one IP address's pacing between users.
 
 ## `eidr_core.external.failover`
 
@@ -3803,7 +3902,7 @@ Defined in `src/eidr_core/external/failover.py`.
 Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 8 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The retry, backoff, Retry-After and endpoint-failover loop shared by every outside-service client in the portfolio, plus the SPARQL error classifiers. It was extracted from eidr-wikidata's `_query_endpoints` (register R13, 2026-08-09) to replace three diverging retry loops. The chassis owns the loop; the caller owns the transport (`attempt`) and the meaning of errors (`classify`). Stdlib only; its verdicts, `call_with_failover`, `classify_sparql_error` and `endpoint_chain` are also re-exported from `eidr_core.external`.
+**Purpose.** The retry, backoff, Retry-After and endpoint-failover loop shared by every outside-service client in the portfolio, plus the SPARQL error classifiers. It was extracted from eidr-wikidata's `_query_endpoints` (register R13, 2026-08-09) to replace three diverging retry loops. The chassis owns the loop; the caller owns the transport (`attempt`) and the meaning of errors (`classify`). Stdlib only. Import from `eidr_core.external.failover`: that is the canonical path and the only one that carries every name. The package `eidr_core.external` re-exports only the verdicts (`RETRY`, `NEXT_ENDPOINT`, `OUTAGE`, `FATAL`), `call_with_failover`, `classify_sparql_error`, `endpoint_chain` and `RequestPacer`, for compatibility with existing imports.
 
 **Use it when.**
 * A client calls an HTTP or SPARQL service and needs retries: wrap one request in `attempt`, write or reuse a `classify`, and call `call_with_failover`.
@@ -3812,7 +3911,7 @@ Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 8 consta
 * Your own code needs the Retry-After interval or the HTTP status an exception carries: `retry_after_seconds`, `http_status`.
 
 **Do not use it when.**
-* You need pacing between the requests of a batch loop, or a token bucket: inter-batch sleeps stay with the batch loop that owns them, and no token-bucket pacer exists yet. Only `delay_seconds` (a sleep before each attempt) is here.
+* You need pacing between requests and reach for `delay_seconds`: that is only a sleep before each attempt of one call. For a concurrency cap, a minimum interval between requests and a pause after a slow one, use `RequestPacer` (in this module). Inter-batch sleeps stay with the batch loop that owns them.
 * The source reports status codes rather than exception text: do not use `classify_sparql_error`; write a small `classify` of your own (eidr-dq's TMDb client and eidr-imdb's S3 client do).
 * Do not hand-roll a retry loop, a Retry-After parser (delta-seconds and HTTP-date forms) or a local copy of `OUTAGE_SIGNATURES`; call `call_with_failover` (with `[url]` for a single host) and `retry_after_seconds`.
 
@@ -3953,7 +4052,7 @@ Defined in `src/eidr_core/external/failover.py`.
 <!-- dict:eidr_core.external.failover.TRANSIENT_HTTP_MARKERS -->
 Defined in `src/eidr_core/external/failover.py`.
 
-**Value** `TRANSIENT_HTTP_MARKERS = ("429", "500", "502", "503", "504")` -- Status-code substrings that make `classify_sparql_error` return `RETRY` when found anywhere in an exception's text (tested after the outage and bad-query checks).
+**Value** `TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(_TRANSIENT_HTTP_STATUSES))` -- Status-code substrings that make `classify_sparql_error` return `RETRY` when found anywhere in an exception's text (tested after the outage and bad-query checks). The value is `("429", "500", "502", "503", "504")`, derived since 0.89.0 from one private status set that the TMDb and Wikimedia clients read too, so the providers cannot drift.
 <!-- /dict -->
 
 ### `WIKIMEDIA_MIN_INTERVAL` (constant)
@@ -4332,7 +4431,7 @@ Defined in `src/eidr_core/inheritance/__init__.py`.
 
 **Does.** Builds a child's full record object from its self-defined one and its parent's full record, by the `build_full_base` policy. Title inputs come from the child's `sequence_number`, `distribution_number`, `release_date`, (0.74.0) `time_slot` and (0.76.0) `end_date` attributes, each optional; a generated title is a deep copy of the parent's MAIN title element (the one marked `is_resource`, else the first; 0.75.0) with `text`, `title_class`, `system_generated=True`, `self_defined=False` and `is_resource=True` set where the class has them, so it takes that title's `lang`. Generation and inheritance replace the main title only and keep the child's own alternates; an inherited title is the parent's main title element only (0.75.0; the whole list, alternates included, until then). Elements of the list attributes get `self_defined` stamped (False when inherited, otherwise `not system_generated`, and an existing explicit False is kept), so running it again over an already-built cached record does not promote inherited values to self-defined. Raises `TitleConstructionError` as `build_full_base` does, after inheritance, with `partial` and `provenance` attached.
 
-**Notes.** When the record has no `titles` attribute at all, title handling is skipped. `titles=None` is treated as untitled (since 0.68.0; it was skipped silently), so a title is generated or inherited, or `TitleConstructionError` raised, exactly as `build_full_base` does. A field whose attribute is missing on either record is skipped silently. If the object cannot take the `eidr_provenance` attribute (slotted or frozen), the map is dropped silently and `provenance()` returns `{}`. A `ResourceName` entry in a custom `attrs` is ignored (since 0.68.0): titles are built only by the title logic, so the parent's title no longer leaks into `exc.partial` and a system-generated title is no longer reported as `'self'`.
+**Notes.** When the record has no `titles` attribute at all, title handling is skipped. `titles=None` is treated as untitled (since 0.68.0; it was skipped silently), so a title is generated or inherited, or `TitleConstructionError` raised, exactly as `build_full_base` does. A field whose attribute is missing on either record is skipped silently. If the object cannot take the `eidr_provenance` attribute (slotted or frozen), the map is dropped silently and `provenance()` returns `{}`. `attrs=` is deprecated (since 0.89.0): passing it emits a `DeprecationWarning`, and a later minor release removes it. No consumer passes it; `RECORD_ATTRS` is the mapping. Until then it still works, and a `ResourceName` entry in it is ignored (since 0.68.0): titles are built only by the title logic, so the parent's title no longer leaks into `exc.partial` and a system-generated title is no longer reported as `'self'`.
 
 ### `has_user_supplied_title`
 
@@ -4532,7 +4631,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 **Returns** `str | None` -- The folded text, case preserved; not lower-cased and not whitespace-normalised. A falsy input comes back as itself; `None` returns `None` (typed by overloads since 0.68.0).
 <!-- /dict -->
 
-**Does.** Folds Latin diacritics and ligatures to ASCII so they do not count as differences. It maps a fixed ligature table (æ -> ae, ß -> ss, ø -> o), applies NFKD, then drops every combining mark (é -> e). Because combining marks are dropped in every script, some non-Latin letters change too (Cyrillic й -> и, Japanese が -> か) (the docstring said non-Latin scripts were left intact until 0.68.0). NFKD also folds compatibility forms (full-width `Ａ` -> `A`, `²` -> `2`).
+**Does.** Folds Latin diacritics and ligatures to ASCII so they do not count as differences. It maps a fixed ligature table (æ -> ae, ß -> ss, ø -> o), applies NFKD, then drops every combining mark (é -> e). Because combining marks are dropped in every script, some non-Latin letters change too (Cyrillic й -> и, Japanese が -> か) (the docstring said non-Latin scripts were left intact until 0.68.0). NFKD also folds compatibility forms (full-width `Ａ` -> `A`, `²` -> `2`). Since 0.89.0 it is faster (one translate-table pass and exact ASCII fast paths); the output is identical.
 
 ### `cmp_key`
 
@@ -4661,7 +4760,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 **Does.** Normalises a personal or organisation name for comparison. Text with exactly one comma is read as `Last, First` and inverted when the part after the comma is non-empty. Then `&` and `+` become `and`, other punctuation becomes a space, Roman numerals i to xii and number words one to twelve become digits, and each token passes through `alias_name` (ordinals, the CT list and the T nickname list, so `bill` -> `william`). A single letter beside an ampersand, or a one-letter name, is kept verbatim (`A&E` -> `a and e`), and no article is stripped.
 
-**Notes.** Generational suffixes fold too (`John Smith III` -> `john smith 3`). Since 0.45.0 the alias map is idempotent across its two domains, so `Jacque Brel` and `Jacques Brel` normalise alike.
+**Notes.** Generational suffixes fold too (`John Smith III` -> `john smith 3`). Since 0.45.0 the alias map is idempotent across its two domains, so `Jacque Brel` and `Jacques Brel` normalise alike. A missing `word_alias.csv` raises `RuntimeError` at the first call, through `alias_name` (since 0.89.0; aliasing silently switched off).
 
 ### `norm_title`
 
@@ -4683,7 +4782,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 **Does.** Normalises a title for comparison, folding Unicode, case, punctuation, numerals and common word variants. The steps are NFKC, ASCII fold, casefold, curly quotes to `'`, `&` and `+` to `and`, other punctuation to spaces, then per token Roman numerals i to xii and number words one to twelve to digits and `alias_title` (ordinals and the CT list), so `Part II`, `Part 2` and `Part Two` agree. A letter beside an ampersand stays verbatim and is never taken for an article (`A&E Networks` -> `a and e networks`).
 
-**Notes.** The leading article is tested on the first word as written, before numeral and alias folding (since 0.69.0, operator ruling 2026-10-19; Italian `i` and `lo` were folded to `1` and `low` first). `lo` is always an article (`Lo Hobbit` -> `hobbit`). `i` is one only when an Italian plural, an Italian cardinal or `più` follows (`I Promessi Sposi` -> `promessi sposi`), so English `I Love Lucy`, `I, Robot` and `I Spy` normalise as before (`1 love lucy`). Known misses: about 1 in 40 Italian `I ...` titles (loanwords such as `I babysitter`); `Lo and Behold` loses `lo`. Apostrophes split words (`Don't` -> `don t`, `L'Amour` -> `amour`). By default a trailing article (`Matrix, The`) is not moved back to the front; `trailing_articles=True` moves it, and then the leading-article rule above applies to the result, so `Promessi sposi, I` -> `promessi sposi` but `Robot, I` -> `1 robot` (the key of `I, Robot`) and `Huis, Het` -> `het huis` (`het` is moved but is not in the strip list, as for `Het Huis`). Only a whole final word after the last comma is moved, but any title that really ends that way is un-inverted too (`Me, Myself, I` -> `1 me myself`).
+**Notes.** The leading article is tested on the first word as written, before numeral and alias folding (since 0.69.0, operator ruling 2026-10-19; Italian `i` and `lo` were folded to `1` and `low` first). `lo` is always an article (`Lo Hobbit` -> `hobbit`). `i` is one only when an Italian plural, an Italian cardinal or `più` follows (`I Promessi Sposi` -> `promessi sposi`), so English `I Love Lucy`, `I, Robot` and `I Spy` normalise as before (`1 love lucy`). Known misses: about 1 in 40 Italian `I ...` titles (loanwords such as `I babysitter`); `Lo and Behold` loses `lo`. Apostrophes split words (`Don't` -> `don t`, `L'Amour` -> `amour`). By default a trailing article (`Matrix, The`) is not moved back to the front; `trailing_articles=True` moves it, and then the leading-article rule above applies to the result, so `Promessi sposi, I` -> `promessi sposi` but `Robot, I` -> `1 robot` (the key of `I, Robot`) and `Huis, Het` -> `het huis` (`het` is moved but is not in the strip list, as for `Het Huis`). Only a whole final word after the last comma is moved, but any title that really ends that way is un-inverted too (`Me, Myself, I` -> `1 me myself`). A missing `word_alias.csv` raises `RuntimeError` at the first call, through `alias_title` (since 0.89.0; aliasing silently switched off).
 
 ### `parse_date`
 
@@ -4755,7 +4854,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 **Returns** `str` -- The value on one line: NUL bytes removed, tab, CR, LF and every other C0 control character replaced by a space, then stripped; `''` for `None`, empty or whitespace-only input. Never `None`.
 <!-- /dict -->
 
-**Does.** Makes a text value safe to carry through a TSV file or PostgreSQL COPY stream without changing what it says. It removes NUL bytes (PostgreSQL rejects them), replaces tab, CR, LF and every other C0 control character with a space, and then strips surrounding whitespace. Apply it last, on the way out, and never compare on its output.
+**Does.** Makes a text value safe to carry through a TSV file or PostgreSQL COPY stream without changing what it says. It removes NUL bytes (PostgreSQL rejects them), replaces tab, CR, LF and every other C0 control character with a space, and then strips surrounding whitespace. Apply it last, on the way out, and never compare on its output. Since 0.89.0 it is one `str.translate` pass, faster with identical output.
 
 **Notes.** It escapes nothing: backslashes, quotes and commas pass through, so CSV quoting and COPY's own backslash escaping stay the writer's job. It does not collapse runs of spaces. Stripping runs last since 0.68.0, so a control character at either end no longer leaves a space behind (`'a\t'` gives `'a'`; it gave `'a '`). DEL (0x7F) and C1 controls (0x80 to 0x9F) pass through unchanged. EIDR MCP keeps two local copies by decision (register R6, extract-only), pinned to this one by its agreement test and changed with it in 0.68.0; new code calls this one.
 
@@ -4805,7 +4904,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 constant (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** Token-level word aliasing for `norm_title` and `norm_name`: it maps one word to a canonical form before string-distance comparison. The source is the third-party WordAlias list, packaged once portfolio-wide as `src/eidr_core/normalize/data/word_alias.csv`, plus the spelled ordinals `first` to `twelfth`. The list has two domains, CT (titles, company terms, international name variants) and T (personal-name nicknames), and each domain's map is resolved so that chains and cycles collapse to one representative and applying an alias twice is stable. The name map merges the two resolved maps without resolving again, so a chain that crosses domains is not followed (see `alias_name`). It moved from BMR-Review together with `normalize` on 2026-07-28.
+**Purpose.** Token-level word aliasing for `norm_title` and `norm_name`: it maps one word to a canonical form before string-distance comparison. The source is the third-party WordAlias list, packaged once portfolio-wide as `src/eidr_core/normalize/data/word_alias.csv`, plus the spelled ordinals `first` to `twelfth`. The list has two domains, CT (titles, company terms, international name variants) and T (personal-name nicknames), and each domain's map is resolved so that chains and cycles collapse to one representative and applying an alias twice is stable. The name map merges the two resolved maps without resolving again, so a chain that crosses domains is not followed (see `alias_name`). It moved from BMR-Review together with `normalize` on 2026-07-28. The CSV is required: a missing file raises `RuntimeError` at first use (since 0.89.0), never at import.
 
 **Use it when.**
 * You tokenise text yourself and need the same per-token canonical form `norm_title` or `norm_name` would give.
@@ -4839,7 +4938,7 @@ Defined in `src/eidr_core/normalize/aliases.py`.
 **Returns** `str` -- The canonical form (a digit string for a spelled ordinal), or `tok` unchanged when no map holds it.
 <!-- /dict -->
 
-**Does.** Returns the canonical form of a personal or organisation name token. It checks the ordinals, then the CT and T lists combined (T wins on a clash), so `bill` -> `william` and `y` -> `and`. The CSV is read once and cached for the process; if the file is missing the CSV maps are silently empty and every token except a spelled ordinal comes back unchanged.
+**Does.** Returns the canonical form of a personal or organisation name token. It checks the ordinals, then the CT and T lists combined (T wins on a clash), so `bill` -> `william` and `y` -> `and`. The CSV is read once and cached for the process. If the file is missing, the first call raises `RuntimeError` naming it (since 0.89.0; the CSV maps were silently empty, and every token except a spelled ordinal came back unchanged). Importing the module never fails on it.
 
 **Notes.** Since 0.45.0 the name map is CT + T resolved as one map, so it is idempotent across domains (`jacque` and `jacques` both give `jacob`). Before, a T entry whose target was itself a CT word stopped one step short. `tests/test_normalize_aliases.py` pins both maps.
 
@@ -5206,7 +5305,7 @@ Defined in `src/eidr_core/registry/operation_status.py`.
 **Returns** `OperationStatus | None` -- The first non-pending verdict in the body, or None when there is none. None means "still pending": never read it as success or failure.
 <!-- /dict -->
 
-**Does.** Extracts the registry's verdict on one write from a status-lookup body; None means no verdict yet. Only text from an `<OperationStatus>` tag onward is read, so the envelope's own success status, which comes first, can never be mistaken for the write's, and a block with code 2 or type `pending` (any case) is skipped. Parsing is a regex over the raw text: the tags must appear literally (no namespace prefix, no attributes), and `Details` text comes back without XML entities decoded (`&amp;` stays `&amp;`). For a paged batch body use `parse_operation_statuses`; this returns only the first verdict.
+**Does.** Extracts the registry's verdict on one write from a status-lookup body; None means no verdict yet. Only text from an `<OperationStatus>` tag onward is read, so the envelope's own success status, which comes first, can never be mistaken for the write's, and a block with code 2 or type `pending` (any case) is skipped. Parsing is a regex over the raw text: the tags must appear literally (no namespace prefix, no attributes), and `Type` and `Details` text come back decoded (`&amp;` becomes `&`, numeric references too; since 0.89.0, when `&amp;` stayed `&amp;`), while `Token` is kept raw. For a paged batch body use `parse_operation_statuses`; this returns only the first verdict.
 
 **Notes.** The match stops at a block boundary (since 0.68.0): a block with no `<Code>`/`<Type>` pair of its own yields no verdict. Before, it took the NEXT block's verdict under its own token, and that block was dropped. A `<Token>` is captured only when it directly follows `<OperationStatus>`. The same applies to `parse_operation_statuses`.
 
@@ -5269,7 +5368,7 @@ Defined in `src/eidr_core/registry/operation_status.py`.
 | `is_failure` | `def is_failure() -> bool` (property) | True when `code` is not 0: the registry REJECTED the write. Safe only because an instance never means pending; with `OperationStatus \| None`, branch on None first. |
 <!-- /dict -->
 
-**Does.** Holds the registry's reached verdict on one submitted write: code, type, details and token. It is a frozen dataclass (immutable and hashable), and `str()` gives `code=4 type=validation error details=...`, leaving out details when empty. There is deliberately no `is_pending`: "no verdict yet" is None from the parse functions, never an instance, so do not build one with code 2 yourself.
+**Does.** Holds the registry's reached verdict on one submitted write: code, type, details and token. It is a frozen dataclass (immutable and hashable), and `str()` gives `code=4 type=validation error details=...`, leaving out details when empty. `type` and `details` are decoded text: XML character references are resolved (`&amp;` becomes `&`, numeric references such as `&#38;` too; since 0.89.0), while `token` is kept as sent. There is deliberately no `is_pending`: "no verdict yet" is None from the parse functions, never an instance, so do not build one with code 2 yourself.
 
 ### `CODE_PENDING` (constant)
 
@@ -5345,7 +5444,7 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 **Returns** `dict` -- The secret parsed as JSON, from `SecretString`, else `SecretBinary` decoded as UTF-8. Not checked to be a dict.
 <!-- /dict -->
 
-**Does.** Fetches one secret from AWS Secrets Manager and parses it as JSON. Raises `SecretsError` when boto3 is not installed, on any botocore error (credentials, profile, access, missing secret), when the payload is empty, or (since 0.45.0) when it is not valid JSON.
+**Does.** Fetches one secret from AWS Secrets Manager and parses it as JSON. Raises `SecretsError` when boto3 is not installed, on any botocore error (credentials, profile, access, missing secret), when the payload is empty, (since 0.45.0) when it is not valid JSON, or (since 0.89.0) when it is not a JSON object, naming the secret. The install hint is given only for an `ImportError`; a boto3 that is installed but broken raises its own error (since 0.89.0).
 
 ### `load_local`
 
@@ -5363,7 +5462,7 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 **Returns** `dict` -- The parsed JSON (normally a dict; not checked).
 <!-- /dict -->
 
-**Does.** Reads a local secrets JSON file, tolerating trailing commas before `}` or `]`. Raises `SecretsError` if the file does not exist, or is still not valid JSON after the trailing commas are removed; an unreadable file raises the underlying `OSError`. The file is read as UTF-8 with an optional byte-order mark (since 0.45.0), and bytes that are not UTF-8 raise `UnicodeDecodeError`. The comma repair runs only when the first parse fails, and it never touches string values (since 0.45.0; before, a password containing `,}` was altered).
+**Does.** Reads a local secrets JSON file, tolerating trailing commas before `}` or `]`. Raises `SecretsError` if the file does not exist, or is still not valid JSON after the trailing commas are removed; an unreadable file raises the underlying `OSError`. The file is read as UTF-8 with an optional byte-order mark (since 0.45.0), and bytes that are not UTF-8 raise `UnicodeDecodeError`. The comma repair runs only when the first parse fails, and it never touches string values (since 0.45.0; before, a password containing `,}` was altered). A file whose top level is not a JSON object (`[]`, `""`) raises `SecretsError` naming the file (since 0.89.0).
 
 ### `load_secrets`
 
@@ -5392,7 +5491,7 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 **Returns** `dict` -- The loaded secrets (the parsed JSON, after `validate` has run).
 <!-- /dict -->
 
-**Does.** Loads a program's secrets in the portfolio order: explicit path, local-mode flag, then AWS with local fallback. Local mode with a missing file raises `SecretsError` without trying AWS. On an AWS failure, with fallback on and the local file present, it prints a `[secrets WARNING]` line to stderr and loads that file (a bad file then raises `load_local`'s error); otherwise it raises `SecretsError` chained to the AWS error. Empty environment variables count as unset.
+**Does.** Loads a program's secrets in the portfolio order: explicit path, local-mode flag, then AWS with local fallback. Local mode with a missing file raises `SecretsError` without trying AWS. On an AWS failure, with fallback on and the local file present, it logs a `[secrets WARNING]` line at WARNING on the `eidr_core.secrets_loader` logger and loads that file (since 0.89.0; it was a `print` to stderr. The text is the same, and with no logging configured it still reaches stderr) (a bad file then raises `load_local`'s error); otherwise it raises `SecretsError` chained to the AWS error. Either loader raises `SecretsError` for a payload that is not a JSON object, naming the file or the secret (since 0.89.0). Empty environment variables count as unset.
 
 **Notes.** Each consumer passes its own historical environment-variable names (eidr-dq reads `DQ_SECRETS_PATH`, for example), so operator environments keep working; keep your names when you adopt it rather than switching to the defaults.
 
@@ -5476,7 +5575,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `Manifest` -- The validated `[vendor]` table, with `commit` lowercased and `path` made absolute.
 <!-- /dict -->
 
-**Does.** Reads and validates a consumer's `vendor.toml` into a Manifest. Raises VendorError when the `[vendor]` table or a required key is missing, `commit` is not a 40-hex SHA (branches and tags are refused), `package` is not a dotted import path, or `modules` is empty, holds a non-identifier, or repeats a name. A TOML syntax error and a missing or unreadable file also raise VendorError (since 0.68.0; they raised `tomllib.TOMLDecodeError` and FileNotFoundError).
+**Does.** Reads and validates a consumer's `vendor.toml` into a Manifest. Raises VendorError when the `[vendor]` table or a required key is missing, `commit` is not a 40-hex SHA (branches and tags are refused), `package` is not a dotted import path, or `modules` is empty, holds a non-identifier, or repeats a name. A TOML syntax error and a missing or unreadable file also raise VendorError (since 0.68.0; they raised `tomllib.TOMLDecodeError` and FileNotFoundError). On Python 3.10, which has no `tomllib`, the fallback reader keeps a `#` inside a quoted string (since 0.89.0; it cut `"...git#main"` and refused a manifest tomllib reads).
 
 **Notes.** `eidr_core.db_schemas.load_manifest` has the same name and is unrelated.
 
@@ -5497,7 +5596,7 @@ Defined in `src/eidr_core/vendor/__init__.py`.
 **Returns** `SyncReport` -- The absolute target directory, the pinned commit, the eidr-core version at that commit, and the SHA-256 of every file written except `MANIFEST.json`.
 <!-- /dict -->
 
-**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, the pinned commit's own tool implements a different contract (`SPEC_VERSION`, read as text from the checkout; also when it has no tool) from the running one (since 2026-11-29: the pin and the contract move together), a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, or `pyproject.toml` has no version. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
+**Does.** Replaces the consumer's target directory with the listed modules copied from the pinned commit, imports rewritten. It deletes the whole target directory first, then writes the copied modules (package data included), a generated `__init__.py` that imports nothing, `_version.py`, `README.md` and `MANIFEST.json`. Before touching the target it raises VendorError if git fails, the local checkout is not at the pin or is dirty, the pinned commit's own tool implements a different contract (`SPEC_VERSION`, read as text from the checkout; also when it has no tool) from the running one (since 2026-11-29: the pin and the contract move together), a module does not exist, an import reaches a module not listed, a copied `.py` still contains `eidr_core`, a `.py` does not parse (reported as `file:line`, since 0.89.0), or `pyproject.toml` is unreadable or has no version. The closure check reads each file's imports from its `ast` (since 0.89.0), so a parenthesised `from eidr_core import (...)` is checked name by name; the line reader refused it naming no module. Needs `git` on PATH, even with `source_path`; without it the call raises FileNotFoundError, not VendorError.
 
 ### `Manifest` (class)
 
@@ -5834,7 +5933,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 **Returns** `dict[str, str | None]` -- one row, `{column header: text or None}`, numbered families as `"<base> N"`; never `Unique Row ID`.
 <!-- /dict -->
 
-**Does.** Maps one record's blocks to one row under the documented defaults: the sheet Domain is an Alt ID's Domain, else its Type; `IMDB` to `IMDb`, `ISAN` to `ISAN` (to `V-ISAN` on Clip), the rest to `Alt ID N` uncapped; `ResourceName` entry 0 is the main title and an alternate is never promoted into `Title` (0.75.0; alternates from `AlternateResourceName`, or ResourceName entries 1..n in the older one-list shape); Metadata Authority to the Party ID column only; credits from DisplayName, then Name, then value; episodic parent from EpisodeInfo over SeasonInfo over SeriesInfo; Manifestation `Digital` XML to `Operator's Notes` as one line; `Language Mode N` only from the template's own language family (Original Language on Abstraction templates, Version Language on Edit and Manifestation, none on Clip; 0.51.0). Otherwise the reference's behaviour, row for row (checked against it on real sheets and 20,000 synthetic records, 2026-10-13).
+**Does.** Maps one record's blocks to one row under the documented defaults: the sheet Domain is an Alt ID's Domain, else its Type; `IMDB` to `IMDb`, `ISAN` to `ISAN` (to `V-ISAN` on Clip), the rest to `Alt ID N` uncapped; `ResourceName` entry 0 is the main title and an alternate is never promoted into `Title` (0.75.0; alternates from `AlternateResourceName`, or ResourceName entries 1..n in the older one-list shape); Metadata Authority to the Party ID column only; credits from DisplayName, then Name, then value; episodic parent from EpisodeInfo over SeasonInfo over SeriesInfo; Manifestation `Digital` XML to `Operator's Notes` as one line; `Language Mode N` only from the template's own language family (Original Language on Abstraction templates, Version Language on Edit and Manifestation, none on Clip; 0.51.0). Otherwise the reference's behaviour, row for row (checked against it on real sheets and 20,000 synthetic records, 2026-10-13). For `system_titles="drop"`, the main title is system-generated when its `SystemGenerated` reads `true` or `1`, the two xs:boolean spellings (since 0.89.0; only `true` did).
 
 ### `row_from_record`
 
@@ -5856,7 +5955,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 **Returns** `dict[str, str | None]` -- the row, as `row_from_blocks` returns it.
 <!-- /dict -->
 
-**Does.** Maps a whole record with the documented defaults: exactly what XML_to_JSON's `--sheet-out` did per record, minus the `Unique Row ID` column and the echo of an unconvertible row, which stay with the caller.
+**Does.** Maps a whole record with the documented defaults: exactly what XML_to_JSON's `--sheet-out` did per record, minus the `Unique Row ID` column and the echo of an unconvertible row, which stay with the caller. `SystemGenerated` `"1"` reads as true, as in `row_from_blocks` (since 0.89.0).
 
 ### `select_blocks`
 
@@ -6287,7 +6386,7 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 | `eidr_id` | `str` | required | The record to write to; `""` for none. Validated with `ids.fault` and upper-cased; an invalid ID is an `INVALID_ASSERTED_ID` finding. |
 | `alt_ids` | `Sequence[AltId]` | required | The Alt IDs the source asserts, any relation applied already. |
 | `client` | - | `None` (keyword-only) | A `MirrorClient`, or anything with its three batch methods. |
-| `conn` | - | `None` (keyword-only) | A DB-API connection to the mirror, used when no `client` is given to build a default `MirrorClient`. |
+| `conn` | - | `None` (keyword-only) | A psycopg (2 or 3) connection to the PostgreSQL mirror (see `MirrorClient`), used when no `client` is given to build a default `MirrorClient`. |
 | `quarantine` | `str` | `"row"` (keyword-only) | `"row"` or `"alt_id"`, as for `audit_rows`. |
 | `multi_form_domains` | `frozenset[str] \| None` | `None` (keyword-only) | As for `audit_rows`. |
 | `contributed` | `Contributed \| None` | `None` (keyword-only) | As for `audit_rows`. |
@@ -6493,7 +6592,7 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 
 | Method | Signature | Purpose |
 |---|---|---|
-| `__init__` | `def __init__(conn, *, alt_id_table: str = ALT_ID_TABLES[0], alias_status: str = "alias", max_alias_depth: int = 10)` | Wraps a DB-API connection; `alt_id_table` one of `ALT_ID_TABLES` (ValueError otherwise); `alias_status` the `content_core.status` of an alias; `max_alias_depth` the hop cap. |
+| `__init__` | `def __init__(conn, *, alt_id_table: str = ALT_ID_TABLES[0], alias_status: str = "alias", max_alias_depth: int = 10)` | Wraps a psycopg (2 or 3) connection to the PostgreSQL mirror, not any DB-API one: the SQL uses `ANY(%s)` and `unnest(%s::text[])`, and the cursor is used as a context manager; `alt_id_table` one of `ALT_ID_TABLES` (ValueError otherwise); `alias_status` the `content_core.status` of an alias; `max_alias_depth` the hop cap. |
 | `assert_schema` | `def assert_schema() -> None` | Raises when the mirror's schema contract lacks a table or column this needs (`MIRROR_NEEDS`); call at startup. |
 | `known_id_types` | `def known_id_types() -> dict[str, str]` | `{UPPERCASED type: the registry's casing}`, for a caller to canonicalise Types before the audit. |
 | `resolve_aliases` | `def resolve_aliases(eidr_ids: list[str]) -> dict[str, AliasResolution]` | Follows each ID's alias chain, capped and cycle-guarded. |
@@ -7202,7 +7301,7 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 **Returns** `dict` -- the decoded JSON answer.
 <!-- /dict -->
 
-**Does.** Sends one request under the rules and retries what is transient (maxlag, 429, 5xx, network errors) through `call_with_failover`, which honours `Retry-After` and a maxlag interval; `pacer.back_off` makes the next request wait too, whichever program sends it. Raises the last error when every try fails. Identical to eidr-wikidata's `_get_retry` on gzip, maxlag, 429 with and without `Retry-After`, 503, 400 and repeated 500s.
+**Does.** Sends one request under the rules and retries what is transient (maxlag, 429, 5xx, network errors) through `call_with_failover`, which honours `Retry-After` and a maxlag interval; `pacer.back_off` makes the next request wait too, whichever program sends it. Raises the last error when every try fails. Identical to eidr-wikidata's `_get_retry` on gzip, maxlag, 429 with and without `Retry-After`, 503, 400 and repeated 500s. A JSON body that is not an object raises `ValueError` at the boundary (since 0.89.0; it surfaced as an `AttributeError` in the caller), which `classify_action_api` reads as FATAL: no retry.
 
 ### `action_api_pacer`
 
@@ -7413,7 +7512,7 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 **Returns** `dict` -- the decoded JSON results document.
 <!-- /dict -->
 
-**Does.** Sends one SPARQL request: GET or POST by host (`SPARQL_ENDPOINT_METHODS`), gzip asked for and decoded. Raises on a `null` body, which `call_with_failover` reserves.
+**Does.** Sends one SPARQL request: GET or POST by host (`SPARQL_ENDPOINT_METHODS`), gzip asked for and decoded. Raises `ValueError` on a JSON body that is not an object: `null` because `call_with_failover` reserves None, anything else (since 0.89.0) because a SELECT result is always an object and the caller reads it as one.
 
 ### `sparql_select`
 
@@ -7541,7 +7640,9 @@ Defined in `src/eidr_core/external/wikidata.py`.
 **Returns** `list[dict]` -- the statements, deprecated dropped, preferred first.
 <!-- /dict -->
 
-**Does.** Reads a property's statements under the package's rank rule; every other reader goes through it.
+**Does.** Reads a property's statements under the package's rank rule; every other reader goes through it. Statements come back preferred first, then normal, then deprecated, in statement order within a rank; an unknown rank counts as normal.
+
+**Notes.** Deprecated statements sort last since 0.89.0. Before, only preferred moved forward, so a deprecated statement listed before a normal one stayed ahead of it (and `external_ids` could keep its relation).
 
 ### `duration_minutes`
 
@@ -7801,7 +7902,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 **Returns** `list[tuple[str, str]]` -- `(value, relation)` pairs; relation `""` or `"Deprecated"`.
 <!-- /dict -->
 
-**Does.** Reads an external identifier under the OD-43 rule (operator, 2026-10-18): normal and preferred statements are identity; a deprecated statement becomes `Deprecated` only when its P2241 reason says the identifier was retired (no longer resolves, redirects), and is dropped otherwise. Same decision as eidr-wikidata on 100 live deprecated IMDb IDs (84 kept).
+**Does.** Reads an external identifier under the OD-43 rule (operator, 2026-10-18): normal and preferred statements are identity; a deprecated statement becomes `Deprecated` only when its P2241 reason says the identifier was retired (no longer resolves, redirects), and is dropped otherwise. Same decision as eidr-wikidata on 100 live deprecated IMDb IDs (84 kept). The first (best-ranked) relation per value is kept whatever the statement order: since 0.89.0 a deprecated twin listed before a normal statement of the same value no longer wins and publishes the value as `Deprecated`.
 
 ### `P_DEPRECATION_REASON` (constant)
 
@@ -7842,7 +7943,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 **Returns** `dict[str, str]` -- `{tt id: QID}` for the IDs Wikidata carries as P345.
 <!-- /dict -->
 
-**Does.** Resolves IMDb IDs to Wikidata items by P345, batched over `SPARQL_CHAIN`; the lowest QID wins a tie; a failed batch is skipped. Extracted from eidr-dq's `resolve_imdb_batch`; identical to it on 403 live IDs (300 resolved). BMR-Review does the same lookup one ID at a time through the Action API search.
+**Does.** Resolves IMDb IDs to Wikidata items by P345, batched over `SPARQL_CHAIN`; the lowest QID wins a tie; a failed batch is skipped. Since 0.89.0 a batch that fails on every endpoint logs one WARNING on the `eidr_core.external.wikidata` logger, naming the batch (n/N) and its ID count, so lost coverage is not mistaken for no match; the return shape (`{tt: qid}`) is unchanged. Extracted from eidr-dq's `resolve_imdb_batch`; identical to it on 403 live IDs (300 resolved). BMR-Review does the same lookup one ID at a time through the Action API search.
 
 ## `eidr_core.mddf_json`
 
@@ -7896,7 +7997,7 @@ No parameters.
 **Returns** `SchemaSet` -- the cached `SchemaSet` over the bundled files listed in `schemas/eidr-2.7.0/MANIFEST.json`.
 <!-- /dict -->
 
-**Does.** Loads common, api-common, api, service, md-v28-eidr, doi, doiavs and iso3166a2. EIDR's namespace is unversioned, so this file set is the version; the registry reports 2.7.1, which is not published.
+**Does.** Loads common, api-common, api, service, md-v28-eidr, doi, doiavs and iso3166a2. EIDR's namespace is unversioned, so this file set is the version; the registry reports 2.7.1, which is not published. python-sdk's bundle (`src/eidr/schemas/bundled`) is the source of these XSDs: a schema update lands there first and is copied here, and a local test compares the two where the sibling checkout exists (CI skips it).
 
 ### `embed_xml`
 
@@ -7915,7 +8016,7 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 **Returns** `dict[str, str]` -- `{name: xml_text}`.
 <!-- /dict -->
 
-**Does.** Keeps the XML byte for byte, white space included, so a signature over it still verifies. JSON escaping of quotes, backslashes and control characters is left to the serializer.
+**Does.** Keeps the XML byte for byte, white space included, so a signature over it still verifies. JSON escaping of quotes, backslashes and control characters is left to the serializer. When it reads the root name itself, a `str` document's declared encoding is ignored, as in `xml_to_json` (since 0.89.0).
 
 ### `is_signed`
 
@@ -7978,7 +8079,7 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 **Returns** `dict[str, Any]` -- the JSON object (`dict`), ready for `dumps`.
 <!-- /dict -->
 
-**Does.** Applies the 13 XML->JSON rules of `specs/mddf-json.md`: local-name keys, `_attr`, declarations on the declaring element, wildcard elements keep their prefix, strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. An element the schema allows once but that occurs twice raises.
+**Does.** Applies the 13 XML->JSON rules of `specs/mddf-json.md`: local-name keys, `_attr`, declarations on the declaring element, wildcard elements keep their prefix, strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. An element the schema allows once but that occurs twice raises. A `str` input is parsed as the text it already is: its XML declaration's encoding is no longer honoured (since 0.89.0), so a str declaring ISO-8859-1 keeps its characters (`é` became `Ã©`) and one declaring UTF-16 now parses (it was refused). `bytes` keep the declaration's meaning.
 
 ### `MddfJsonError` (class)
 
@@ -8022,7 +8123,7 @@ Defined in `src/eidr_core/mddf_json/_schema.py`.
 | `content` | `def content(ref: TypeRef) -> ContentModel` | The content model (children with effective maxOccurs, type and order; wildcards) of a type, cached. |
 <!-- /dict -->
 
-**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Ignores attributes, facets and xs:redefine. Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`.
+**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Ignores attributes, facets and xs:redefine. Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`. A file whose root is not `xs:schema` raises `ValueError` naming it (since 0.89.0; it was an `AssertionError`, and under `python -O` nothing, so a non-schema file loaded as an empty or wrong schema set).
 
 ### `SignedXmlError` (class)
 
@@ -8458,7 +8559,7 @@ Defined in `src/eidr_core/external/tmdb.py`.
 | `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
 <!-- /dict -->
 
-**Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
+**Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. A 200 whose body is torn (bad gzip, truncated read) or is not a JSON object is retried like a transport failure, then returned as `error` (since 0.89.0; it came back as `found` with empty facts, which a `FactCache` then stored as found). 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
 
 **Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`).
 
@@ -8843,7 +8944,7 @@ Defined in `src/eidr_core/external/tmdb.py`.
 | `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
 <!-- /dict -->
 
-**Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
+**Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. A 200 whose body is torn (bad gzip, truncated read) or is not a JSON object is retried like a transport failure, then returned as `error` (since 0.89.0; it came back as `found` with empty facts, which a `FactCache` then stored as found). 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
 
 **Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`).
 
@@ -9005,7 +9106,7 @@ Defined in `src/eidr_core/altid_apply/__init__.py`.
 **Returns** `ApplyResult` -- An `ApplyResult`: the dry-run report, the withheld records with reasons, and (when submitted) the submit report, from which the caller records outcomes.
 <!-- /dict -->
 
-**Does.** Runs eidr-imdb's apply sequence without its database. First the production gate. Then `parse_file`, which refuses the whole file on any line `parse_edit_line` refuses. Then the staleness verdict: a refusal stops the run unless `force_stale`. Then it leaves out the records in `done`. Then it ALWAYS dry-runs AltIDTool, even with `submit`, because the dry run is the only reading of the target registry's live records. Then comes the guard (operator, 2026-11-24: "Alt ID updates should not remove existing IDs unless that's the specific intent (never as a side effect)"). It withholds a record whose dry run removes a value that is neither re-added nor in `intended[eidr_id]`, and a record missing from the dry-run report, since nothing shows its removals are safe. The withheld records go to the withheld TSV. A stale TSV from an earlier run is deleted on a clean run. Only with `submit` are the remaining records sent. Raises `ApplyRefused` when the gate, the file, the staleness check or the report shape refuses; nothing has been submitted then.
+**Does.** Runs eidr-imdb's apply sequence without its database. First the production gate. Then `parse_file`, which refuses the whole file on any line `parse_edit_line` refuses. Then the staleness verdict: a refusal stops the run unless `force_stale`. Then it leaves out the records in `done`. Then it ALWAYS dry-runs AltIDTool, even with `submit`, because the dry run is the only reading of the target registry's live records. Then comes the guard (operator, 2026-11-24: "Alt ID updates should not remove existing IDs unless that's the specific intent (never as a side effect)"). It withholds a record whose dry run removes a value that is neither re-added nor in `intended[eidr_id]`, and a record missing from the dry-run report, since nothing shows its removals are safe. The withheld records go to the withheld TSV. A stale TSV from an earlier run is deleted on a clean run. Only with `submit` are the remaining records sent. Raises `ApplyRefused` when the gate, the file, the staleness check or the report shape refuses; nothing has been submitted then. When AltIDTool exits non-zero without writing a report (since 0.89.0; the missing report was read as an empty one, which withheld every record as unreadable): the dry run raises `ApplyRefused` naming the exit code and stderr; the submit run does not raise, because records may have been sent, but adds a warning to `warnings` (and logs it) that the outcome is unknown and must be reconciled by token, with `entries` empty.
 
 ### `build_command`
 
@@ -9200,7 +9301,7 @@ Defined in `src/eidr_core/altid_apply/__init__.py`.
 **Returns** `dict[str, set[str]]` -- `{eidr_id: {value, ...}}`; `{}` for `None`.
 <!-- /dict -->
 
-**Does.** Reads an intended-removal list, the shape of eidr-imdb's `altid_remove.intended.tsv`. Raises `ApplyRefused` when a path is given and missing, because a removal file is never applied without the list that says which removals are meant.
+**Does.** Reads an intended-removal list, the shape of eidr-imdb's `altid_remove.intended.tsv`. Raises `ApplyRefused` when a path is given and missing, because a removal file is never applied without the list that says which removals are meant. Each cell is trimmed, and a data line without two non-empty tab-separated cells raises `ApplyRefused` naming it as `path:line` (since 0.89.0; it escaped as an unpacking `ValueError`, past an `except ApplyRefused`).
 
 ### `run_tool`
 

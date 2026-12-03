@@ -78,13 +78,20 @@ import sys
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from eidr_core.altidtool_io import is_identity_relation
 from eidr_core.bmr_rows import REGISTRY_IDS_COLUMN, SOURCE_ASSERTED_COLUMN
 from eidr_core.ids import is_valid_eidr_id
-from eidr_core.lookup import AliasResult, resolve_aliases
-from eidr_core.verdicts import Resolution
+from eidr_core.lookup import AliasResult, _fetch, resolve_aliases
+
+if TYPE_CHECKING:
+    # Annotation only (FCR core-AA-09, 2026-12-02): pairs_from_verdicts reads
+    # Resolution by attribute, so importing verdicts at runtime would pull in
+    # bmr_io (and its zip/XML machinery) just to define this table. The
+    # module has ``from __future__ import annotations``, and gen_dictionary
+    # reads annotations from the AST, so the dictionary text is unchanged.
+    from eidr_core.verdicts import Resolution
 
 __all__ = [
     "DECIDERS",
@@ -305,11 +312,6 @@ def _paramstyle(conn, paramstyle: str | None) -> str:
 def _sql(text: str, style: str) -> str:
     # The module's SQL holds no literal '?' or '%', so the swap is exact.
     return text.replace("?", "%s") if style == "format" else text
-
-
-def _fetch(cur) -> list[tuple[Any, ...]]:
-    # eidr-wikidata's pool uses a dict row factory; read both (as lookup does).
-    return [tuple(r.values()) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
 
 
 # -- normalising ---------------------------------------------------------------

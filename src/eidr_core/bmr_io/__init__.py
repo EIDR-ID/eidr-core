@@ -92,6 +92,14 @@ import os
 import posixpath
 import re
 import tempfile
+
+# Stdlib ElementTree on purpose, not defusedxml (Full Code Review 2026-12-02,
+# bandit B314/B405). The trust boundary: the XML parsed here is the parts of
+# a workbook the operator opened on purpose (its workbook, relationships and
+# shared-strings parts).
+# ElementTree resolves no external entities, and expat 2.4.1 and later bound
+# entity expansion. Revisit with defusedxml at bmr_map's record readers if
+# third-party XML ever comes in.
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -120,7 +128,7 @@ __all__ = ["HEADER_ROW", "DATA_START", "read_headers", "count_family",
            "max_counts", "WriteReport", "write_sheet",
            # row-subset copy (bmr_io/subset.py)
            "TemplateMismatch", "SubsetReport", "SheetCheck", "FillReport", "subset_rows",
-           "check_sheet", "fill_column",
+           "check_sheet", "fill_column", "required_headers",
            # the header-row policy over a plain row of values (BMR-Review
            # discovers the header row itself and then needs THE same policy)
            "header_map"]
@@ -188,8 +196,9 @@ def read_headers(ws: Any, header_row: int = HEADER_ROW) -> dict[int, str]:
     and is believed when it is stale. ``iter_rows`` with no column bound
     reads the row's real width when the dimension is unknown, so a caller
     that opened read-only should call ``ws.reset_dimensions()`` first to
-    read past a stale one, as ``check_sheet`` does (dictionary audit
-    2026-10-02; 0.68.0). In normal mode the result is unchanged.
+    read past a stale one, as ``open_sheet`` (so ``read_sheet``) and
+    ``check_sheet`` both do (dictionary audit 2026-10-02, 0.68.0; FCR
+    BR-01 for ``open_sheet``). In normal mode the result is unchanged.
 
     For a path rather than an open worksheet, use ``read_sheet``, which
     also returns the data rows and streams instead of random-accessing.
@@ -343,11 +352,10 @@ def transplant(template_xlsx: str, edited_xlsx: str) -> None:
                     zn.writestr("xl/sharedStrings.xml", ze.read("xl/sharedStrings.xml"))
         os.replace(tmp, template_xlsx)
     finally:
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except Exception:
-            pass
+        # Cleanup must never mask the in-flight error; OSError (missing file,
+        # or a Windows lock) is all os.remove raises (FCR BM-06).
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
 
 _XML_REF = re.compile(r"&(#[0-9]+|#x[0-9A-Fa-f]+|amp|lt|gt|quot|apos);")
 _XML_NAMED = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'"}
@@ -385,7 +393,6 @@ def fix_shared_strings(xlsx_path: str) -> None:
             names = set(z_in.namelist())
             sl: list[str] = []
             si: dict[str, int] = {}
-            total = 0
 
             if "xl/sharedStrings.xml" in names:
                 # An unreadable table is an ERROR, never "start afresh": cells
@@ -420,7 +427,6 @@ def fix_shared_strings(xlsx_path: str) -> None:
                     continue
 
                 def _sub(m: re.Match[bytes]) -> bytes:
-                    nonlocal total
                     texts = []
                     for tm in t_re.finditer(m.group(2)):
                         try:
@@ -428,7 +434,7 @@ def fix_shared_strings(xlsx_path: str) -> None:
                         except UnicodeDecodeError:
                             raw = tm.group(1).decode("utf-8", "replace")
                         texts.append(_xml_unescape(raw))
-                    idx = _add("".join(texts)); total += 1
+                    idx = _add("".join(texts))
                     # count MUST be a keyword: positional `count` is deprecated
                     # since CPython 3.13 and slated to become a TypeError. On
                     # 3.14 the positional form emitted a DeprecationWarning per
@@ -441,6 +447,18 @@ def fix_shared_strings(xlsx_path: str) -> None:
 
             if not changed:
                 return
+
+            # count is the TOTAL number of shared-string references in the
+            # workbook (ECMA-376), not the cells this pass converted: cells
+            # already stored as t="s" count too. Excel, openpyxl and EPPlus
+            # ignore it today; a stricter reader could size or validate the
+            # table by it (FCR BR-14). Untouched parts are read once more,
+            # which is cheap for template-sized tabs.
+            s_ref = re.compile(rb'<c\b[^>]*\bt="s"')
+            total = sum(
+                len(s_ref.findall(changed[part] if part in changed else z_in.read(part)))
+                for part in names
+                if part.startswith("xl/worksheets/") and part.endswith(".xml"))
 
             ss_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
             root2 = ET.Element(f"{{{ss_ns}}}sst")
@@ -493,11 +511,10 @@ def fix_shared_strings(xlsx_path: str) -> None:
 
         os.replace(tmp, xlsx_path)
     finally:
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except Exception:
-            pass
+        # Cleanup must never mask the in-flight error; OSError (missing file,
+        # or a Windows lock) is all os.remove raises (FCR BM-06).
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
 
 
 # ---------------------------------------------------------------------------
@@ -571,6 +588,14 @@ def open_sheet(path: str, sheet_name: str, *,
                 f"{wb.sheetnames!r}"
             )
         ws = wb[sheet_name]
+        # Read at the sheet's REAL width and length, not its declared
+        # <dimension>: read-only iter_rows truncates every row to the
+        # declared width and stops at the declared last row, so a stale,
+        # under-reporting dimension silently dropped headers and rows (see
+        # read_headers' docstring; check_sheet has done this since 0.68.0,
+        # open_sheet since FCR BR-01). A correct or over-reporting
+        # dimension reads the same either way.
+        ws.reset_dimensions()
 
         headers: dict[int, str] = {}
         for row_vals in ws.iter_rows(min_row=header_row, max_row=header_row,
@@ -579,6 +604,15 @@ def open_sheet(path: str, sheet_name: str, *,
             # the row ACCESS differs (streaming here, random-access there).
             headers = _header_map(row_vals)
             break
+        if not headers:
+            # Every consumer reads by header name, so an empty map makes the
+            # whole sheet unreachable and the rows below come back as zero
+            # rows: a plausible "empty sheet" nobody questions. Warn rather
+            # than raise: python-tools' multi-tab readers open unused tabs
+            # that legitimately have no header row (FCR BR-15).
+            log.warning("%s [%s]: no headers on row %d, so no rows will be "
+                        "read; pass header_row= if the headers are elsewhere",
+                        path, sheet_name, header_row)
 
         n_cols = max(headers, default=0)
         headers_by_pos = [headers.get(i + 1) for i in range(n_cols)]
@@ -620,7 +654,7 @@ def read_sheet(path: str, sheet_name: str, *,
     """Read one BMR sheet: ``(headers, rows)``, rows fully materialized.
 
     Identical semantics to :func:`open_sheet` — a thin ``list()`` over
-    it, so the header policy and all three stop rules keep exactly ONE
+    it, so the header policy and every stop rule keep exactly ONE
     implementation and the two entry points cannot drift — minus the row
     numbers, which predate that call and no existing caller asked for
     (adding them here would be a breaking change).
@@ -938,6 +972,7 @@ from eidr_core.bmr_io.subset import (  # noqa: E402
     TemplateMismatch,
     check_sheet,
     fill_column,
+    required_headers,
     subset_rows,
 )
 from eidr_core.bmr_io.writer import (  # noqa: E402

@@ -167,6 +167,45 @@ def test_a_relative_import_out_of_the_module_must_be_listed_too(tmp_path, source
     assert "from ..ids import" in (m.target_dir / "relmod" / "__init__.py").read_text()
 
 
+def test_a_parenthesised_import_is_checked_by_its_real_names(tmp_path, source):
+    """FCR CR-10: the line regex read `from eidr_core import (` as the name
+    '' and refused with no module named, never seeing the continuation
+    lines. ruff format wraps long import lists this way. Listed names sync
+    (and the first line is rewritten); an unlisted one is refused BY NAME."""
+    _add_and_commit(source, {
+        "wrapped.py": "from eidr_core import (\n    ids,\n)\n"
+                      "from eidr_core.ids import (\n    is_valid_eidr_id,\n)\n",
+        "wrapped_out.py": "from eidr_core import (\n    ids,\n    codes,\n)\n",
+        "wrapped_rel/__init__.py": "def f():\n    from ..ids import (\n"
+                                   "        is_valid_eidr_id,\n    )\n    return 1\n",
+    })
+    m = _manifest(tmp_path, source, ["ids", "wrapped"], package="eidr_tools._core")
+    sync(m, source_path=source)
+    text = (m.target_dir / "wrapped.py").read_text()
+    assert text.startswith("from eidr_tools._core import (\n    ids,\n)\n")
+    assert "from eidr_tools._core.ids import (\n" in text and "eidr_core" not in text
+    with pytest.raises(VendorError,
+                       match=r"wrapped_out\.py:1: `from eidr_core import codes` reaches outside"):
+        sync(_manifest(tmp_path, source, ["ids", "wrapped_out"]), source_path=source)
+    with pytest.raises(VendorError, match=r"wrapped_rel/__init__\.py:2: a relative import "
+                                          r"reaches eidr_core\.ids"):
+        sync(_manifest(tmp_path, source, ["wrapped_rel"]), source_path=source)
+    sync(_manifest(tmp_path, source, ["wrapped_rel", "ids"]), source_path=source)
+
+
+def test_an_import_named_only_in_a_docstring_is_not_a_reference(tmp_path, source):
+    """With the ast, text that merely LOOKS like an import (a docstring
+    example) is not checked; only real import statements are. The line
+    regex refused this module for a module nothing imports. The textual
+    rewrite still renames the package on that line, as it always did."""
+    _add_and_commit(source, {
+        "doc_example.py": '"""Usage:\n\nfrom eidr_core.codes import x\n"""\nX = 1\n',
+    })
+    m = _manifest(tmp_path, source, ["doc_example"], package="eidr_tools._core")
+    sync(m, source_path=source)
+    assert "from eidr_tools._core.codes import x" in (m.target_dir / "doc_example.py").read_text()
+
+
 def test_a_relative_import_past_the_root_is_refused(tmp_path, source):
     _add_and_commit(source, {"climber.py": "from .. import anything\n"})
     with pytest.raises(VendorError, match="beyond eidr_core"):
@@ -242,6 +281,21 @@ def test_flat_toml_fallback_matches_the_subset_the_manifest_uses():
                                                  "modules": ["ids", "codes"]}}
     with pytest.raises(VendorError, match="unsupported value"):
         _parse_flat_toml("[vendor]\nn = 3\n")
+
+
+def test_flat_toml_keeps_a_hash_inside_quotes():
+    """FCR CM-09: the 3.10 fallback cut a value at a `#` inside its quotes
+    (a URL fragment), then refused the manifest tomllib reads. Only a `#`
+    outside quotes starts a comment."""
+    text = ('[vendor]\nsource = "file:///x#y"  # comment\n'
+            'modules = ["a#b", "c"]  # another\n')
+    assert _parse_flat_toml(text) == {"vendor": {"source": "file:///x#y",
+                                                 "modules": ["a#b", "c"]}}
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        return
+    assert tomllib.loads(text) == _parse_flat_toml(text)
 
 
 # ── check: every kind of drift ───────────────────────────────────────────
@@ -425,7 +479,6 @@ def test_real_altidtool_io_vendors_and_works_without_eidr_core(tmp_path, source)
         (m.target_dir / MANIFEST_FILE).read_text(encoding="utf-8"))["files"]
 
 
-
 # -- bmr_map vendors with its closure (B5, 2026-10-13) -----------------------
 # python-tools adopts bmr_map by vendoring (its blocker B3: the tools run with
 # only the SDK installed). bmr_map imports bmr_io (family_layout) and
@@ -594,3 +647,34 @@ def test_missing_git_is_a_vendor_error(tmp_path, source, monkeypatch):
     with pytest.raises(VendorError, match="git is not installed"):
         sync(m, source_path=source)
     assert main(["sync", "--config", str(m.path), "--from", str(source)]) == 2
+
+
+# ── FCR CA-06 / CA-07: one reading of the pyproject version ──────────────
+
+def test_the_pyproject_version_has_one_reading_and_vendor_uses_it(tmp_path):
+    """CA-07: eidr_core._pyproject_version is the package's one reading;
+    __version__ (editable install) and vendor's pinned-checkout version both
+    go through it. An unreadable or version-less file is None, which vendor
+    refuses as a VendorError."""
+    from eidr_core import __version__, _pyproject_version
+    from eidr_core.vendor import _source_version
+    root = Path(__file__).resolve().parent.parent
+    assert __version__ == _pyproject_version(root / "pyproject.toml") is not None
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "x"\nversion = "1.2.3"\n')
+    assert _pyproject_version(tmp_path / "pyproject.toml") == _source_version(tmp_path) == "1.2.3"
+    assert _pyproject_version(tmp_path / "absent.toml") is None
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "x"\n')
+    with pytest.raises(VendorError, match="has no version"):
+        _source_version(tmp_path)
+
+
+def test_importing_the_package_does_not_load_importlib_metadata():
+    """CA-06: an editable install answers __version__ from pyproject.toml,
+    so `import eidr_core` must not pay for importlib.metadata."""
+    code = ("import sys, eidr_core\n"
+            "print('importlib.metadata' in sys.modules, eidr_core.__version__)\n")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                       cwd=Path(__file__).resolve().parent.parent)
+    assert r.returncode == 0, r.stderr
+    loaded, version = r.stdout.split()
+    assert loaded == "False" and version != "0.0.0+unknown"

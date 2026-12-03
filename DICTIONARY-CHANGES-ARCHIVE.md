@@ -526,8 +526,11 @@ approved by the operator.
 
 ### Before 0.43.0
 
-The full release history is in the comments at the top of `pyproject.toml`.
-These recent changes may still be reaching consumers:
+Until 2026-12-02 the release history before 0.43.0 lived as comments at the
+top of `pyproject.toml`. Those notes are kept below, as written, under
+"Release notes from pyproject.toml" (moved by the Full Code Review, FCR
+core-CA-23; the 0.43.0-0.70.0 notes there were already in this archive or in
+`DICTIONARY.md`). These recent changes may still be reaching consumers:
 
 * **0.42.1:** an `<OperationStatus>` block that says pending (Code 2) is no
   verdict. `parse_operation_status` returns `None` for it, and
@@ -537,3 +540,111 @@ These recent changes may still be reaching consumers:
 * **0.40.0:** `cmp_titles` includes Internal-class titles at a discount when
   the registered params carry `INTERNAL_TITLE_DISCOUNT`. It is inert until a
   compare-spec version defines the knob.
+
+#### Release notes from pyproject.toml
+
+Moved here verbatim on 2026-12-02 from the comment block above `version =`
+in `pyproject.toml`, newest first. They are the only versioned record of
+these releases, including the operator's 0.19.0 and 0.20.0 rulings on
+inheritance.
+
+##### 0.40.0 (2026-09-30)
+
+Additive, inert. cmp_titles INCLUDES Internal-class titles (machine
+translations) at a discount when the registered params carry
+INTERNAL_TITLE_DISCOUNT; without the knob nothing changes, byte for byte
+(LanguageTool's request; normalized-record.md 4.1 / section 7 gap 1).
+BMR-Review adds the knob and measures before a compare-spec version makes it
+live. Also specs/merge-rules.md as a DRAFT (no version, nothing built) and
+golden_pairs_pending/ for fixtures that wait on their engine version.
+
+##### 0.20.2 (2026-08-30)
+
+Compilation is NOT a child (tree root: entries, no Parent ID). CHILD_TYPES
+closes the world; a parent supplied for a non-child type is IGNORED in both
+adapters. TitleConstructionError now carries .partial/.provenance so a caller
+that proceeds does not re-derive inheritance through a second code path.
+
+##### 0.20.1 (2026-08-30)
+
+FIX two residual adapter divergences found by audit -- the object adapter
+inherited titles only for the three NAMED child types (a Compilation child
+got the title through one shape and not the other), and a kept
+system-generated title was stamped self_defined=True. Both adapters now
+behave identically for any creation type, pinned cross-shape.
+
+##### 0.20.0 (2026-08-30)
+
+POLICY CORRECTIONS from the operator. (a) AlternateResourceName is NOT
+inheritable -- only the primary ResourceName is; the set is 12 fields, not
+13. (b) What BLOCKS inheritance is a USER-SUPPLIED value: a system-generated
+ResourceName no longer blocks, so a corrected parent title now propagates
+instead of a stale derived string outliving it. Both change what consumers
+produce.
+
+##### 0.19.0 (2026-08-30)
+
+A FIX I shipped in 0.18.0, plus a SCORING change.
+(a) build_full_base overwrote a submitted ResourceName with a generated
+    title -- the JSON adapter broke on the 13th field the rule its own
+    loop applies to the other 12, and disagreed with the object adapter.
+    Raised by XML_to_JSON; operator ruled. (b) is_absent is now PUBLIC:
+    it is policy, and a consumer had to copy it because it was private.
+(c) cmp_titles compares a ONE-SIDED system-generated title instead of
+    dropping it (operator ruling via BMR-Review). (c) MOVES SCORES --
+    BMR-Review measures it in its own tuning cycle.
+
+##### 0.18.0 (2026-08-29)
+
+New MODULE -- eidr_core.inheritance. Full-record construction (what a child
+inherits from its parent + the four system-generated title patterns),
+accepted from BMR-Review with XML_to_JSON as the reference implementation. A
+SPECIFICATION from the EIDR schema's inheritedBaseObjectInfoGroup, not a
+convenience: all three prior implementations were wrong in different ways.
+Two shape adapters, one policy; eidr_core imports neither consumer's model.
+
+##### 0.17.1 (2026-08-28)
+
+FIX -- 0.17.0's writable= was dead on arrival. It imported Registry from
+`eidr` (top level) where it actually lives in `eidr.registries`; Client and
+Credentials ARE top-level, which is the trap. Found by eidr-dq. The 3 tests
+missed it because the guard short-circuits before the import, so only the
+rejection path was covered.
+
+##### 0.17.0 (2026-08-27)
+
+Additive, both raised by eidr-dq while adopting its OPEN_TASKS T1/T2 --
+get_registry_client gains writable= (and declares the Registry pass-through
+that already worked but was undeclared), and the failover signature matching
+is now case-insensitive. No existing call site changes.
+
+##### 0.16.0 (2026-08-26)
+
+bmr_io.open_sheet -- the STREAMING reader, contributed by BMRtoAltID for
+sheets too large to materialize (60k rows x 500+ columns). read_sheet is now
+a list() over it, so both share one implementation. Additive; no existing
+caller changes. NOTE: BMRtoAltID's handoff proposed 0.15.0, which had
+already been taken by eidr_core.ids the same day -- two sessions numbering
+independently is why a consumer must not pick the version (see CLAUDE.md
+"Proposing a change to shared code").
+
+##### 0.15.0 (2026-08-26)
+
+New MODULE -- eidr_core.ids (EIDR Content ID syntax + ISO 7064 Mod 37,36
+check character), accepted from BMR-Review over R13's second-consumer rule
+because the shape is externally specified and a wrong implementation fails
+silently against real data. Register decision log.
+
+##### 0.14.0 (2026-08-25)
+
+New public API surface -- read_headers grew a header_row= parameter
+(compatible default) so a consumer that DISCOVERS its header row can stop
+keeping a second implementation (register R3). Minor, not patch: consumers
+pin @main so the number is informational, but it should still say
+"something was added" rather than "something was fixed".
+
+##### 0.13.2 (2026-08-10)
+
+A dev-tooling-only bump -- no runtime code moved, but T6 makes this repo's
+CI gate the precondition for consumers pinning @main, so WHICH checker
+verified the py.typed annotations is part of what that version identifies.

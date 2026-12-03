@@ -357,7 +357,10 @@ class TestResume:
                          format_line(A, "IMDB", "tt3")]
 
     def test_last_runs_report_is_never_read(self, tmp_path):
-        """A tool that writes nothing must not leave the old report standing in."""
+        """A tool that writes nothing must not leave the old report standing
+        in. Since FCR BR-02 a failed dry run with no report is refused,
+        naming the tool's stderr, instead of withholding every record as
+        unreadable (which blamed their IDs for an environment fault)."""
         f = write(tmp_path / "x.tsv", format_line(A, "IMDB", "tt2"))
         old = tmp_path / "out" / "x.dryrun_report.json"
         old.parent.mkdir()
@@ -367,9 +370,44 @@ class TestResume:
         def silent(cmd, **kw):
             return subprocess.CompletedProcess(cmd, 2, "", "UsageError")
 
-        result = run(f, silent, tmp_path, submit=True)
-        assert result.dry_run == [] and set(result.withheld) == {A}
-        assert result.returncodes == [2]
+        with pytest.raises(aa.ApplyRefused, match="exited 2 .*UsageError"):
+            run(f, silent, tmp_path, submit=True)
+        assert not old.exists()
+
+    def test_a_failed_dry_run_that_wrote_a_report_is_read_as_usual(self, tmp_path):
+        """BR-02 refuses only when there is no report: a report that exists
+        is read whatever the exit code."""
+        f = write(tmp_path / "x.tsv", format_line(A, "IMDB", "tt2"))
+        tool = FakeAltIDTool({A: imdb("tt1")})
+
+        def failing(cmd, **kw):
+            proc = tool(cmd, **kw)
+            return subprocess.CompletedProcess(cmd, 1, proc.stdout, "partial")
+
+        result = run(f, failing, tmp_path)
+        assert [e["id"] for e in result.dry_run] == [A] and not result.withheld
+        assert result.returncodes == [1]
+
+    def test_a_failed_submit_with_no_report_warns_and_logs(self, tmp_path):
+        """BR-02, submit pass: the run may have sent records before failing,
+        so it is not refused; a warning names the exit code and reconciling
+        by token, in ApplyResult.warnings and through log (eidr-imdb reads
+        only the log)."""
+        f = write(tmp_path / "x.tsv", format_line(A, "IMDB", "tt2"))
+        tool = FakeAltIDTool({A: imdb("tt1")})
+
+        def submit_fails(cmd, **kw):
+            if "--dryrun" in cmd:
+                return tool(cmd, **kw)
+            return subprocess.CompletedProcess(cmd, 1, "", "No module named eidr_tools")
+
+        lines: list[str] = []
+        result = run(f, submit_fails, tmp_path, submit=True, log=lines.append)
+        assert result.entries == [] and result.returncodes == [0, 1]
+        [note] = [w for w in result.warnings if "submit report" in w]
+        assert "exited 1" in note and "StatusTool -tok" in note
+        assert "No module named eidr_tools" in note
+        assert note in lines
 
 
 # ---------------------------------------------------------------------------
@@ -498,6 +536,20 @@ class TestReading:
         assert aa.read_intended(None) == {}
         with pytest.raises(aa.ApplyRefused, match="missing"):
             aa.read_intended(tmp_path / "absent.tsv")
+
+    @pytest.mark.parametrize("bad", [A, f"{A} tt1", f"{A}\t", "\ttt1", f"{A}\t  "])
+    def test_read_intended_refuses_a_malformed_line_with_its_number(self, tmp_path, bad):
+        """FCR BR-04: a line without an EIDR ID and a value, tab-separated,
+        raised an unpacking ValueError past the caller's except ApplyRefused."""
+        f = write(tmp_path / "i.tsv", "eidr_id\timdb_id", f"{B}\ttt5", bad)
+        with pytest.raises(aa.ApplyRefused, match=r"i\.tsv:3: an intended removal needs"):
+            aa.read_intended(f)
+
+    def test_read_intended_trims_padded_cells(self, tmp_path):
+        """FCR BR-04: 'tt1 ' must match the report's 'tt1', or the record is
+        withheld as a side-effect removal."""
+        f = write(tmp_path / "i.tsv", "eidr_id\timdb_id", f" {A} \t tt1 ")
+        assert aa.read_intended(f) == {A: {"tt1"}}
 
     def test_a_report_parses_and_every_submit_key_is_present(self):
         text = json.dumps([{"id": A, "added": [], "removed": [], "unchanged": [],

@@ -85,11 +85,23 @@ class Claimant(NamedTuple):
     alias: AliasResult
 
 
+def _fetch(cur) -> list[tuple[Any, ...]]:
+    """Every row of an executed cursor, as tuples.
+
+    eidr-wikidata's pool uses a dict row factory; read both. The ONE copy of
+    this reader in eidr-core (FCR core-AA-10, 2026-12-02): swap imports
+    ``_rows`` from here and confirmed_pairs imports ``_fetch``. Neither swap
+    nor lookup is in any vendoring closure, so the cross-module import costs
+    nothing there.
+    """
+    return [tuple(r.values()) if isinstance(r, dict) else tuple(r)
+            for r in cur.fetchall()]
+
+
 def _rows(conn, sql: str, params: tuple) -> list[tuple[Any, ...]]:
     with conn.cursor() as cur:
         cur.execute(sql, params)
-        return [tuple(r.values()) if isinstance(r, dict) else tuple(r)
-                for r in cur.fetchall()]
+        return _fetch(cur)
 
 
 def live_status(ids: Iterable[str], *, conn) -> dict[str, str | None]:
@@ -184,10 +196,12 @@ def claimants_of(kinds: Sequence[tuple[str, str, str]], *, conn,
     # the plain alt_id index (measured 2026-10-16), not the partial identity
     # index. A blank domain is sent as '' because that is how the mirror
     # stores it (never NULL; see altid_audit.MirrorClient.lookup_alt_ids).
+    # alt_id_table is allow-listed at the top of this function, so it is
+    # safe to interpolate; every value is a bound parameter.
     rows = _rows(conn,
-                 "SELECT k.t, k.d, k.v, a.content_id "
+                 "SELECT k.t, k.d, k.v, a.content_id "  # noqa: S608
                  "FROM unnest(%s::text[], %s::text[], %s::text[]) AS k(t, d, v) "
-                 f"JOIN {alt_id_table} a "  # noqa: S608
+                 f"JOIN {alt_id_table} a "
                  "  ON a.id_type = k.t AND a.alt_id = k.v "
                  " AND COALESCE(a.domain, '') = k.d "
                  "WHERE a.relation IS NULL OR a.relation = %s",

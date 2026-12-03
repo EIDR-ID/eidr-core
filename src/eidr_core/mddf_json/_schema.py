@@ -117,7 +117,14 @@ class SchemaSet:
                 prefixes.setdefault(p, uri)
             elif root is None:
                 root = item
-        assert root is not None and root.tag == _XS + "schema", path
+        # Not an assert: python -O strips asserts, and a non-schema file
+        # would then load silently as an empty or wrong schema set (FCR
+        # CM-12). ValueError, not MddfJsonError: this module cannot import
+        # the package __init__ without a cycle, and MddfJsonError is itself
+        # a ValueError.
+        if root is None or root.tag != _XS + "schema":
+            raise ValueError(f"{path} is not an XML Schema document (root is "
+                             f"{getattr(root, 'tag', None)!r})")
         doc = _Doc(root.get("targetNamespace", ""), prefixes,
                    root.get("elementFormDefault") == "qualified")
         for p, uri in prefixes.items():
@@ -226,7 +233,7 @@ class SchemaSet:
             model.children[q].max += n
 
     @staticmethod
-    def _combine(parts: list[dict[str, float]], choice: bool) -> dict[str, float]:
+    def _combine(parts: list[dict[str, float]], *, choice: bool) -> dict[str, float]:
         """Effective maxOccurs of each element across sibling particles.
 
         In a sequence (or all) every particle occurs, so an element declared
@@ -244,9 +251,9 @@ class SchemaSet:
         return out
 
     def _particles(self, node: ET.Element, doc: _Doc, mult: float, model: ContentModel,
-                   counter: list[int], choice: bool = False) -> dict[str, float]:
+                   counter: list[int], *, choice: bool = False) -> dict[str, float]:
         return self._combine([self._particles_one(child, doc, mult, model, counter)
-                              for child in node], choice)
+                              for child in node], choice=choice)
 
     def _particles_one(self, child: ET.Element, doc: _Doc, mult: float, model: ContentModel,
                        counter: list[int]) -> dict[str, float]:

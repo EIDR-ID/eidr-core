@@ -356,6 +356,33 @@ def test_system_titles_drop_withholds_it_without_promoting_the_next():
     assert "Title" not in M.row_from_record(record, "edit", system_titles="drop")
 
 
+def test_system_titles_drop_reads_both_xs_boolean_spellings_of_true():
+    """FCR BR-10: "1" is xs:boolean true, as _xml_title and merge's
+    _generated already read it; "true" alone kept a hand-built "1" title."""
+    for flag in ("1", " TRUE "):
+        base = {"ResourceName": [{"value": "Gen", "SystemGenerated": flag},
+                                 {"value": "FKA X", "SystemGenerated": "0"}]}
+        row = M.row_from_blocks(base, {}, "edit", system_titles="drop")
+        assert "Title" not in row, flag
+        assert row["Alternate Title 1"] == "FKA X"
+
+
+def test_family_layout_cache_is_a_memo_over_the_one_definition():
+    """FCR BP-03: _groups reads family_layout through a per-header-set
+    cache. Same answer as the public function, and the second row of a
+    sheet is a cache hit rather than a fresh regex scan."""
+    from eidr_core.bmr_io import family_layout
+    headers = ("Title", "Alt ID", "Domain 1", "Alt ID 2", "Domain 2", "Relation 2")
+    members = ("Alt ID", "Domain", "Relation")
+    M._layout.cache_clear()
+    assert M._layout(headers, members) == family_layout(headers, members)
+    row = dict.fromkeys(headers, "v")
+    first = M._groups(row, list(members))
+    hits = M._layout.cache_info().hits
+    assert M._groups(row, list(members)) == first
+    assert M._layout.cache_info().hits == hits + 1
+
+
 def test_system_titles_drop_keeps_a_user_supplied_title():
     base = {"ResourceName": [{"value": "Real", "SystemGenerated": "false"}]}
     assert M.row_from_blocks(base, {}, "edit", system_titles="drop")["Title"] == "Real"

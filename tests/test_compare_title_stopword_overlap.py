@@ -25,7 +25,7 @@ import pytest
 pytest.importorskip("rapidfuzz")
 
 import eidr_core.compare as ec  # noqa: E402
-from eidr_core.compare import _params, cmp_titles, set_params  # noqa: E402
+from eidr_core.compare import cmp_titles, set_params  # noqa: E402
 from eidr_core.compare.spec import load_spec  # noqa: E402
 from eidr_core.compare.titles import fuzzy, title_similarity  # noqa: E402
 
@@ -57,11 +57,7 @@ class _Rec:
     date_estimated: bool = False
 
 
-@pytest.fixture(autouse=True)
-def _restore_source():
-    before = _params.get_source()
-    yield
-    set_params(before)
+# compare.set_params is restored after every test by tests/conftest.py.
 
 
 def _params_with(**knobs):

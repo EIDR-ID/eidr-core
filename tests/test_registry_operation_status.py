@@ -401,7 +401,6 @@ def test_a_real_rejection_still_reads_as_failure():
     assert status is not None and status.is_failure
 
 
-
 # --- 0.68.0: a block without its own <Code> --------------------------------
 # The gap between <OperationStatus> and <Code> was an unbounded `.*?` under
 # re.S, so a block lacking <Code> borrowed the NEXT block's verdict (wrong
@@ -439,3 +438,22 @@ def test_an_unclosed_block_does_not_borrow_the_next_verdict_either():
     assert "</OperationStatus>" in body and body.count("</OperationStatus>") == 1
     got = parse_operation_statuses(body)
     assert [s.token for s in got] == ["222"]
+
+
+# --- XML character references in Details and Type (code review 2026-12) ----
+# Element text arrives escaped; details was kept as "A &amp; B" and logged
+# and reported that way. Named and numeric references are both decoded.
+
+def test_details_and_type_are_decoded_text():
+    body = REJECTED.replace(
+        "Duplicate Alternate ID: Proprietary, 6406358491388851112, comcast.com",
+        "Duplicate: A &amp; B").replace(
+        "<Type>validation error</Type>", "<Type>validation &#38; error</Type>")
+    status = parse_operation_status(body)
+    assert status is not None
+    assert status.details == "Duplicate: A & B"
+    assert status.type == "validation & error"
+    assert status.token == "1786308010989200992"
+    numeric = REJECTED.replace("comcast.com", "a &#x26; b &lt;c&gt;")
+    got = parse_operation_status(numeric)
+    assert got is not None and got.details.endswith("a & b <c>")

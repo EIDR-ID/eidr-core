@@ -63,3 +63,63 @@ def test_runtime_candidates_reads_a_scalar_as_one_runtime(facts, want):
 
 def test_compare_runtime_on_a_string_runtime():
     assert compare_runtime(90.0, {"runtime_minutes": "90"})[0] == "match"
+
+
+def _f(release_date, precision=None):
+    facts = {"release_date": release_date}
+    if precision is not None:
+        facts["release_date_precision"] = precision
+    return facts
+
+
+# Window mode's precision branches (FCR core-BR-03, 2026-12-02): eidr-dq runs
+# RELEASE_DATE_TOO_EARLY/TOO_LATE through them with Wikidata facts of day,
+# month or year precision, and a wrong branch answers "match" or "mismatch"
+# plausibly. Characterisation tests: each pins the full (verdict, note) for
+# the current code. The tolerance_days=28 adjacent-month case is the one that
+# catches a ">= 28" -> "> 28" change; the two-months-apart case catches an
+# adjacency test widened beyond one month.
+@pytest.mark.parametrize("reg_date,reg_year,facts,kw,want", [
+    # (a) day precision: the tolerance is inclusive
+    (date(2000, 1, 1), None, _f("2000-01-31"), {"tolerance_days": 30},
+     ("match", "date 2000-01-31 vs 2000-01-01 (30d, match)")),
+    (date(2000, 1, 1), None, _f("2000-02-01"), {"tolerance_days": 30},
+     ("mismatch", "date 2000-02-01 vs 2000-01-01 (31d, mismatch)")),
+    (date(2000, 1, 1), None, _f("2000-01-01", "day"), {},
+     ("match", "date 2000-01-01 vs 2000-01-01 (0d, match)")),
+    # (b) month precision
+    (date(2000, 6, 30), None, _f("2000-06-01", "month"), {},
+     ("match", "month 2000-06 vs 2000-06 (match)")),
+    (date(2000, 5, 15), None, _f("2000-06-01", "month"), {"tolerance_days": 28},
+     ("match", "month 2000-06 vs 2000-05 (match)")),
+    (date(2000, 5, 15), None, _f("2000-06-01", "month"), {"tolerance_days": 30},
+     ("match", "month 2000-06 vs 2000-05 (match)")),
+    (date(2000, 5, 15), None, _f("2000-06-01", "month"), {"tolerance_days": 27},
+     ("mismatch", "month 2000-06 vs 2000-05 (mismatch)")),
+    (date(1999, 12, 31), None, _f("2000-01-01", "month"), {"tolerance_days": 28},
+     ("match", "month 2000-01 vs 1999-12 (match)")),        # adjacent across a year
+    (date(2000, 4, 15), None, _f("2000-06-01", "month"), {"tolerance_days": 30},
+     ("mismatch", "month 2000-06 vs 2000-04 (mismatch)")),  # two months apart
+    # (c) year precision with a full registry date: years only
+    (date(2000, 12, 31), None, _f("2000-01-01", "year"), {},
+     ("match", "year 2000 (match)")),
+    (date(2001, 1, 1), None, _f("2000-01-01", "year"), {},
+     ("mismatch", "year 2000 vs 2001 (mismatch)")),
+    # (d) no full registry date: the year decides, whatever the precision
+    (None, 2000, _f("2000-06-01"), {},
+     ("match", "year 2000 (match)")),
+    (None, 1999, _f("2000-06-01", "month"), {},
+     ("mismatch", "year 2000 vs 1999 (mismatch)")),
+    (None, None, _f("2000-06-01"), {},
+     ("insufficient", "registry has no date")),
+])
+def test_window_mode_honours_the_external_precision(reg_date, reg_year, facts, kw, want):
+    assert compare_release_date(reg_date, reg_year, facts, mode="window", **kw) == want
+
+
+@pytest.mark.parametrize("precision", ["month", "year"])
+def test_exact_date_mode_refuses_a_coarse_external_fact(precision):
+    # (e) a month- or year-precision fact cannot answer a same-day question.
+    assert compare_release_date(date(2000, 6, 1), 2000, _f("2000-06-01", precision),
+                                mode="exact_date") == (
+        "insufficient", f"external precision {precision}")

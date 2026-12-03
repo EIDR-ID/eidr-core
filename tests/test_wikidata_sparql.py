@@ -100,3 +100,25 @@ def test_imdb_qids_cleans_ids_and_lowest_qid_wins():
                        opener=op)
     assert got == {"tt1": "Q12"}
     assert len(op.requests) == 1 and b"VALUES" in op.requests[0].data
+
+
+def test_imdb_qids_logs_a_batch_lost_on_every_endpoint_and_keeps_the_rest(
+        monkeypatch, caplog):
+    # A failed batch is skipped (eidr-dq relies on carrying on), but it used
+    # to leave no trace in imdb_qids itself: lost coverage read as "no
+    # matches". The return shape is unchanged; the loss is one warning.
+    monkeypatch.setattr("eidr_core.external.failover.time.sleep", lambda s: None)
+
+    def answer(req):
+        sent = (req.data or b"").decode() + req.full_url
+        if "tt2" in sent:
+            return _http(503)
+        return Resp({"results": {"bindings": [
+            {"imdb": {"value": "tt1"}, "item": {"value": "http://www.wikidata.org/entity/Q7"}}]}})
+    with caplog.at_level("WARNING", logger="eidr_core.external.wikidata"):
+        got = WD.imdb_qids(["tt1", "tt2"], user_agent=UA, pacer=_pacer(), batch_size=1,
+                           opener=Opener(answer))
+    assert got == {"tt1": "Q7"}
+    lost = [r for r in caplog.records if r.name == "eidr_core.external.wikidata"]
+    assert len(lost) == 1
+    assert "batch 2/2 (1 ids) failed on every endpoint" in lost[0].getMessage()

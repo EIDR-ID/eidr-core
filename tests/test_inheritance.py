@@ -855,6 +855,18 @@ def test_full_base_key_order_does_not_depend_on_string_hashing():
 
 _ATTRS_WITH_TITLE = {"ResourceName": "titles", "Mode": "mode"}
 
+# attrs= is deprecated (FCR AA-12): these tests keep exercising it until it
+# is removed, each under pytest.warns so the warning is pinned too.
+
+
+def test_attrs_is_deprecated_and_the_default_mapping_does_not_warn():
+    import warnings
+    with pytest.warns(DeprecationWarning, match=r"attrs=\) is deprecated"):
+        build_full_record(_Rec(creation_type="Basic"), None, "Basic", attrs={"Mode": "mode"})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        build_full_record(_Rec(creation_type="Basic"), None, "Basic")
+
 
 def test_custom_attrs_do_not_report_a_system_generated_title_as_self():
     """The attrs self loop read ResourceName by presence, so a kept
@@ -862,12 +874,14 @@ def test_custom_attrs_do_not_report_a_system_generated_title_as_self():
     child = _Rec(creation_type="Season",
                  titles=[_Title(text="Old Gen", is_resource=True,
                                 system_generated=True)])
-    full = build_full_record(child, None, "Season", attrs=_ATTRS_WITH_TITLE)
+    with pytest.warns(DeprecationWarning):
+        full = build_full_record(child, None, "Season", attrs=_ATTRS_WITH_TITLE)
     assert provenance(full).get("ResourceName") != "self"
     # And a user-supplied one is still 'self' -- via the title logic.
     child2 = _Rec(creation_type="Season",
                   titles=[_Title(text="Given", is_resource=True)])
-    full2 = build_full_record(child2, None, "Season", attrs=_ATTRS_WITH_TITLE)
+    with pytest.warns(DeprecationWarning):
+        full2 = build_full_record(child2, None, "Season", attrs=_ATTRS_WITH_TITLE)
     assert provenance(full2)["ResourceName"] == "self"
 
 
@@ -875,7 +889,7 @@ def test_custom_attrs_do_not_hand_a_failed_season_its_parents_title():
     """The attrs inheritance loop copied the parent's title into the
     TitleConstructionError partial, marked 'inherited'. Compared against the
     JSON adapter on the same input: neither partial may carry a title."""
-    with pytest.raises(TitleConstructionError) as ei:
+    with pytest.raises(TitleConstructionError) as ei, pytest.warns(DeprecationWarning):
         build_full_record(_Rec(creation_type="Season"), _parent_rec(),
                           "Season", attrs=_ATTRS_WITH_TITLE)
     partial = ei.value.partial
@@ -893,8 +907,9 @@ def test_custom_attrs_do_not_hand_a_failed_season_its_parents_title():
 
 def test_custom_attrs_still_let_an_edit_inherit_its_parents_title():
     # Skipping ResourceName in the attrs loops must not stop _apply_title.
-    full = build_full_record(_Rec(creation_type="Edit"), _parent_rec(),
-                             "Edit", attrs=_ATTRS_WITH_TITLE)
+    with pytest.warns(DeprecationWarning):
+        full = build_full_record(_Rec(creation_type="Edit"), _parent_rec(),
+                                 "Edit", attrs=_ATTRS_WITH_TITLE)
     assert full.titles[0].text == "The Series"
     assert provenance(full)["ResourceName"] == "inherited"
 
@@ -975,6 +990,34 @@ def test_both_adapters_drop_a_stale_generated_title_from_the_partial():
         k: rec_exc.provenance[k] for k in json_exc.provenance}
     # ...and it is still a partial: the other fields inherited.
     assert json_exc.partial["Mode"] == rec_exc.partial.mode == "AudioVisual"
+
+
+def test_both_adapters_agree_on_the_whole_partial_of_a_failed_title():
+    """FCR AM-06: the TitleConstructionError path is shared by both adapters
+    (_raise_partial). Compared on one input with self, inherited and stale
+    generated values: the same provenance for every field both shapes
+    model, the same values, no title, and the record's attached map equal
+    to the exception's."""
+    json_base = {"ResourceName": _GEN, "Mode": "Audio",
+                 "CountryOfOrigin": ["FR"]}
+    with pytest.raises(TitleConstructionError) as ej:
+        build_full_base(json_base, PARENT, "Season")
+    rec = _Rec(creation_type="Season", mode="Audio", countries=["FR"],
+               titles=[_Title(text="Old Generated", is_resource=True,
+                              system_generated=True)])
+    with pytest.raises(TitleConstructionError) as er:
+        build_full_record(rec, _parent_rec(), "Season")
+    jp, rp = ej.value.provenance, er.value.provenance
+    shared = {"Mode", "CountryOfOrigin", "ReferentType", "ReleaseDate"}
+    assert {k: jp[k] for k in shared} == {k: rp[k] for k in shared} == {
+        "Mode": "self", "CountryOfOrigin": "self",
+        "ReferentType": "inherited", "ReleaseDate": "inherited"}
+    assert "ResourceName" not in jp and "ResourceName" not in rp
+    j, r = ej.value.partial, er.value.partial
+    assert (j["Mode"], j["CountryOfOrigin"], j["ReleaseDate"]) == (
+        r.mode, r.countries, r.release_date) == ("Audio", ["FR"], "2001")
+    assert "ResourceName" not in j and r.titles == []
+    assert provenance(r) == rp
 
 
 def test_a_re_entered_record_does_not_keep_a_stale_system_provenance():

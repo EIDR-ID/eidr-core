@@ -176,6 +176,28 @@ def test_parse_edit_line_refuses_a_line_without_an_id_and_over_five_columns():
         parse_edit_line("a\tb\tc\td\te\tf")
 
 
+@pytest.mark.parametrize("line", ["\tIMDB\ttt1", "  \tIMDB\ttt1", "\tIMDB\ttt1\t\t"])
+def test_parse_line_refuses_an_addition_with_no_eidr_id(line):
+    """FCR BR-09: parse_line returned an addition with an empty EIDR ID,
+    which the AltIDTool cannot place; it now refuses with parse_edit_line's
+    message, so both parsers refuse the same line the same way."""
+    for parser in (parse_line, parse_edit_line):
+        with pytest.raises(ValueError, match="no EIDR ID in column 1"):
+            parser(line)
+
+
+def test_the_parsers_differ_on_padding_exactly_as_documented():
+    """FCR BR-09 (owner ruling 2026-12-02): parse_line returns columns
+    verbatim, because eidr-wikidata reads back what format_line wrote and
+    probes the mirror with those values; parse_edit_line trims, as the
+    AltIDTool does. Pinned so neither drifts toward the other unnoticed."""
+    line = f" {ID} \tIMDB \t tt123 \t\t"
+    assert parse_line(line) == AltIdRow(f" {ID} ", "IMDB ", " tt123 ", "", "")
+    assert parse_edit_line(line) == AltIdRow(ID, "IMDB", "tt123")
+    padded = AltIdRow(ID, "IMDB", " tt123 ")
+    assert parse_line(format_line(*padded)) == padded
+
+
 def test_format_line_round_trips_through_both_parsers():
     for row in (AltIdRow(ID, "IMDB", "tt1"),
                 AltIdRow(ID, "Proprietary", "Q42", "wikidata.org", "IsEntirelyContainedBy"),

@@ -31,7 +31,7 @@ import pytest
 
 pytest.importorskip("rapidfuzz")          # eidr_core.compare imports it eagerly
 
-from eidr_core.compare import _params, cmp_titles, set_params  # noqa: E402
+from eidr_core.compare import cmp_titles, set_params  # noqa: E402
 from eidr_core.compare.spec import load_spec  # noqa: E402
 
 DISCOUNT = 0.8
@@ -70,13 +70,7 @@ ENGLISH = _Rec([_real("The Great Journey")])
 INTERNAL_ONLY = _Rec([_internal("The Great Journey")])
 
 
-@pytest.fixture(autouse=True)
-def _restore_source():
-    # set_params is process-global; put back whatever was registered so the
-    # knob never leaks into another module's tests.
-    before = _params.get_source()
-    yield
-    set_params(before)
+# compare.set_params is restored after every test by tests/conftest.py.
 
 
 def _spec_without_knob():

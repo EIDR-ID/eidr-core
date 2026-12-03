@@ -28,7 +28,6 @@ pytest.importorskip("rapidfuzz")
 
 from eidr_core.compare import (  # noqa: E402
     COMPARATORS,
-    _params,
     cmp_alt_ids,
     cmp_titles,
     set_params,
@@ -172,10 +171,8 @@ def _rationale(sub, cand):
 
 @pytest.fixture(autouse=True)
 def _spec_params():
-    before = _params.get_source()
+    # Restored after the test by tests/conftest.py's autouse fixture.
     set_params(SimpleNamespace(**load_spec()))
-    yield
-    set_params(before)
 
 
 def _bands():

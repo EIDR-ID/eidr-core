@@ -126,7 +126,9 @@ from __future__ import annotations
 import contextlib
 import copy
 import re
-from typing import Any
+import warnings
+from collections.abc import Iterable
+from typing import Any, NoReturn
 
 
 class TitleConstructionError(ValueError):
@@ -729,9 +731,7 @@ def build_full_base(
             full["ResourceName"] = kept
         else:
             full.pop("ResourceName", None)
-        prov.pop("ResourceName", None)
-        title_error.partial, title_error.provenance = full, dict(prov)
-        raise title_error
+        _raise_partial(title_error, full, prov, attach=False)
 
     return full, prov
 
@@ -747,15 +747,28 @@ def _without_generated(titles: Any) -> list[Any]:
     if is_absent(titles):
         return []
     items = titles if isinstance(titles, (list, tuple)) else [titles]
-    kept = []
-    for item in items:
-        if isinstance(item, dict):
-            generated = str(item.get("SystemGenerated")).strip().lower() == "true"
-        else:
-            generated = bool(getattr(item, "system_generated", False))
-        if not generated:
-            kept.append(item)
-    return kept
+    # _is_generated itself, not a copy of its test: the sentence above is
+    # then true by construction rather than by keeping two copies in step
+    # (FCR AM-16).
+    return [item for item in items if not _is_generated(item)]
+
+
+def _raise_partial(title_error: TitleConstructionError, full: Any,
+                   prov: dict[str, str], *, attach: bool) -> NoReturn:
+    """The last step of the TitleConstructionError path, shared by both
+    adapters so their partials cannot drift apart (FCR AM-06).
+
+    The caller has already dropped any stale generated title from ``full``
+    in its own shape. Here: forget any ``ResourceName`` provenance (a prior
+    pass may have left one, and the partial holds no title), attach the map
+    to a record object (``attach=True``; a dict base carries none), hand
+    the work done to the exception and raise it.
+    """
+    prov.pop("ResourceName", None)
+    if attach:
+        _attach(full, prov)
+    title_error.partial, title_error.provenance = full, dict(prov)
+    raise title_error
 
 
 def _main_title(base: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -786,9 +799,9 @@ def _best_title(base: dict[str, Any] | None) -> str:
 
 # Canonical EIDR field name -> attribute name on a portfolio record object.
 # A convention, not an import: eidr-core must not depend on any consumer's
-# model. Pass `attrs=` to override. Fields absent from a given model are
-# skipped silently, which is why `Status` (which CanonicalRecord does not
-# carry) needs no special handling.
+# model. (`attrs=` overrides it, deprecated since FCR AA-12.) Fields absent
+# from a given model are skipped silently, which is why `Status` (which
+# CanonicalRecord does not carry) needs no special handling.
 RECORD_ATTRS: dict[str, str] = {
     "StructuralType": "structural_type",
     "Mode": "mode",
@@ -830,16 +843,31 @@ def build_full_record(
     where the model exposes those, so the existing element-level flags stay
     truthful alongside the new field-level map.
 
-    ``attrs`` maps canonical field names to attribute names. A
-    ``ResourceName`` entry in it is ignored: the title is always decided by
-    the title logic (user-supplied test, then generation or inheritance) on
-    the model's ``titles`` attribute, never copied or reported by presence.
-    A model whose ``titles`` is ``None`` is treated as untitled; only a model
-    with no ``titles`` attribute at all skips title handling.
+    ``attrs`` is DEPRECATED (FCR AA-12): passing it emits a
+    ``DeprecationWarning``, and a later release removes it. No consumer
+    passes it; every caller uses :data:`RECORD_ATTRS`. It can be re-added,
+    additively, if a model with other attribute names ever needs it. Until
+    then it still works: it maps canonical field names to attribute names,
+    and a ``ResourceName`` entry in it is ignored.
+
+    The title is always decided by the title logic (user-supplied test,
+    then generation or inheritance) on the model's ``titles`` attribute,
+    never copied or reported by presence. A model whose ``titles`` is
+    ``None`` is treated as untitled; only a model with no ``titles``
+    attribute at all skips title handling.
 
     ``series_title`` (0.78.0): as for :func:`build_full_base`, the Series'
     main title when the parent is a Season.
     """
+    if attrs is not None:
+        # One release of warning before removal: the keyword is
+        # keyword-only and no consumer passes it, so the warning is the
+        # compatible path (bloat arbiter, FCR AA-12). The two ResourceName
+        # guards it needs go with it.
+        warnings.warn(
+            "build_full_record(attrs=) is deprecated and will be removed in a "
+            "later eidr-core release; omit it (RECORD_ATTRS is the mapping)",
+            DeprecationWarning, stacklevel=2)
     attrs = attrs or RECORD_ATTRS
     full = copy.deepcopy(self_rec)
     ctype = creation_type or getattr(full, "creation_type", None) or ""
@@ -857,52 +885,8 @@ def build_full_record(
     # reading forward and let presence decide only what it can.
     prior = dict(getattr(full, _PROVENANCE_ATTR, None) or {})
 
-    prov: dict[str, str] = {}
-    for field, attr in attrs.items():
-        # ResourceName is skipped here and in the inheritance loop below,
-        # even when a caller's custom `attrs` maps it: titles are decided by
-        # the title logic (the user-supplied test just below, and
-        # _apply_title), never by presence. Read by presence, a
-        # system-generated title was reported 'self' -- a title nobody
-        # submitted (dictionary audit 2026-10-02; 0.68.0).
-        if field == "ResourceName":
-            continue
-        if hasattr(full, attr) and not _is_empty(getattr(full, attr)):
-            prov[field] = "self"
-    for attr in _CREDIT_ATTRS:
-        if hasattr(full, attr) and not _is_empty(getattr(full, attr)):
-            prov["Credits"] = "self"
-    if has_user_supplied_title(getattr(full, "titles", None)):
-        prov["ResourceName"] = "self"
-    for field, state in prior.items():
-        if state != "self":
-            prov[field] = state
-
-    # Everything the submitter supplied is self-defined -- EXCEPT an element
-    # already flagged system_generated, which by definition the submitter did
-    # not supply. Stamping those True produced contradictory flags
-    # (system_generated=True, self_defined=True) on the no-parent path, and
-    # BMR-Review's inherited-discount rule reads both flags.
-    #
-    # An element already flagged self_defined=False was not supplied by the
-    # submitter EITHER: it was inherited, by an earlier run of this builder
-    # over the same object. Callers materialize in place over a CACHED record
-    # (BMR-Review's report.evaluate_case, over mirror.MirrorSource.load), so
-    # any record appearing on two rows reaches this loop twice, and stamping
-    # True on the second pass promoted inherited values to self-defined --
-    # silently disabling the consumer's inherited-value discount and rewriting
-    # provenance from `inherited` to `self`. Respect an explicit False for the
-    # same reason system_generated is respected.
-    for attr in ("titles", "directors", "actors", "countries",
-                 "original_languages", "version_languages", "assoc_orgs",
-                 "alt_ids"):
-        for element in getattr(full, attr, None) or []:
-            if not hasattr(element, "self_defined"):
-                continue
-            if getattr(element, "self_defined", None) is False:
-                continue
-            element.self_defined = not getattr(
-                element, "system_generated", False)
+    prov = _self_provenance(full, attrs, prior)
+    _stamp_self_defined(full)
 
     # RULE 1 -- see build_full_base: for a non-child type a supplied parent
     # is ignored. Self IS Full.
@@ -935,9 +919,10 @@ def build_full_record(
         if _is_empty(pv):
             continue
         inherited = copy.deepcopy(pv)
-        for element in inherited if isinstance(inherited, list) else []:
-            if hasattr(element, "self_defined"):
-                element.self_defined = False
+        # Only a LIST value's elements are marked here; the credits loop
+        # below marks any iterable (a tuple of credits included). The two
+        # iterations differ on purpose and stay in their callers (AM-06).
+        _mark_inherited(inherited if isinstance(inherited, list) else [])
         setattr(full, attr, inherited)
         prov[field] = "inherited"
 
@@ -956,9 +941,7 @@ def build_full_record(
         if not _is_empty(getattr(full, attr)) or _is_empty(getattr(parent_full, attr)):
             continue
         inherited = copy.deepcopy(getattr(parent_full, attr))
-        for element in inherited or []:
-            if hasattr(element, "self_defined"):
-                element.self_defined = False
+        _mark_inherited(inherited or [])
         setattr(full, attr, inherited)
         prov["Credits"] = "inherited"
 
@@ -972,12 +955,81 @@ def build_full_record(
         # ruling 2026-10-19; 0.69.0).
         if getattr(full, "titles", None):
             full.titles = _without_generated(full.titles)
-        prov.pop("ResourceName", None)
-        _attach(full, prov)
-        title_error.partial, title_error.provenance = full, dict(prov)
-        raise title_error
+        _raise_partial(title_error, full, prov, attach=True)
     _attach(full, prov)
     return full
+
+
+# The stages of build_full_record, extracted so the orchestrator reads as
+# its ordered steps (FCR AM-06; behaviour unchanged, pinned by the
+# cross-adapter tests). The ORDER comments stay on the orchestrator.
+
+def _self_provenance(full: Any, attrs: dict[str, str],
+                     prior: dict[str, str]) -> dict[str, str]:
+    """The record's own fields as ``'self'``, with any non-self reading a
+    previous pass left in ``prior`` carried forward over presence."""
+    prov: dict[str, str] = {}
+    for field, attr in attrs.items():
+        # ResourceName is skipped here and in the inheritance loop of
+        # build_full_record, even when a caller's custom `attrs` maps it:
+        # titles are decided by the title logic (the user-supplied test just
+        # below, and _apply_title), never by presence. Read by presence, a
+        # system-generated title was reported 'self' -- a title nobody
+        # submitted (dictionary audit 2026-10-02; 0.68.0).
+        if field == "ResourceName":
+            continue
+        if hasattr(full, attr) and not _is_empty(getattr(full, attr)):
+            prov[field] = "self"
+    for attr in _CREDIT_ATTRS:
+        if hasattr(full, attr) and not _is_empty(getattr(full, attr)):
+            prov["Credits"] = "self"
+    if has_user_supplied_title(getattr(full, "titles", None)):
+        prov["ResourceName"] = "self"
+    for field, state in prior.items():
+        if state != "self":
+            prov[field] = state
+    return prov
+
+
+def _stamp_self_defined(full: Any) -> None:
+    """Mark the submitter's own list elements ``self_defined``.
+
+    Everything the submitter supplied is self-defined -- EXCEPT an element
+    already flagged system_generated, which by definition the submitter did
+    not supply. Stamping those True produced contradictory flags
+    (system_generated=True, self_defined=True) on the no-parent path, and
+    BMR-Review's inherited-discount rule reads both flags.
+
+    An element already flagged self_defined=False was not supplied by the
+    submitter EITHER: it was inherited, by an earlier run of this builder
+    over the same object. Callers materialize in place over a CACHED record
+    (BMR-Review's report.evaluate_case, over mirror.MirrorSource.load), so
+    any record appearing on two rows reaches this loop twice, and stamping
+    True on the second pass promoted inherited values to self-defined --
+    silently disabling the consumer's inherited-value discount and rewriting
+    provenance from `inherited` to `self`. Respect an explicit False for the
+    same reason system_generated is respected.
+    """
+    for attr in ("titles", "directors", "actors", "countries",
+                 "original_languages", "version_languages", "assoc_orgs",
+                 "alt_ids"):
+        for element in getattr(full, attr, None) or []:
+            if not hasattr(element, "self_defined"):
+                continue
+            if getattr(element, "self_defined", None) is False:
+                continue
+            element.self_defined = not getattr(
+                element, "system_generated", False)
+
+
+def _mark_inherited(elements: Iterable[Any]) -> None:
+    """Flag each element that can carry it ``self_defined=False``. The caller
+    chooses what to iterate: the field loop passes only a list value's
+    elements, the credits loop any iterable (AM-06's note: merging the two
+    iterations would change the credits path for tuple-valued credits)."""
+    for element in elements:
+        if hasattr(element, "self_defined"):
+            element.self_defined = False
 
 
 def _apply_title(

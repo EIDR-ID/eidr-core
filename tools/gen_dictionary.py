@@ -42,7 +42,9 @@ Two more generated parts (0.46.0, operator-accepted suggestions):
 * **"Used by." blocks**, generated from a scan of the consumer trees
   (``--usage <targets.json>``, the eidr-core-ops publication list). The scan
   needs the consumers on disk, so CI cannot rerun it: ``--check`` never
-  compares these blocks, and they are refreshed at each release instead.
+  compares these blocks (and refuses ``--usage``), and they are refreshed at
+  each release instead. The same run prints the public names no scanned
+  consumer imports, as a report: nothing fails on it.
 
 Usage:
     python tools/gen_dictionary.py --check   # exit 1 and list every problem
@@ -56,9 +58,11 @@ import argparse
 import ast
 import datetime
 import json
+import os
 import re
 import sys
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -355,10 +359,6 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def _uncell(text: str) -> str:
-    return text.replace("\\|", "|")
-
-
 def _param_rows(params: list[Param], kept: dict[str, str], header: str) -> list[str]:
     rows = [f"| {header} | Type | Default | Purpose |", "|---|---|---|---|"]
     for p in params:
@@ -494,6 +494,9 @@ def _anchor(sym: Symbol) -> str:
 
 
 def pyproject_version() -> str:
+    # A deliberate copy of eidr_core._pyproject_version, the canonical
+    # reading (FCR CA-07): this tool stays stdlib/ast-only and never imports
+    # the package it documents. Change the two together.
     m = re.search(r'(?m)^version\s*=\s*"([^"]+)"',
                   (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     if not m:
@@ -513,9 +516,17 @@ def _module_span(text: str, qual: str) -> tuple[int, int] | None:
     return m.start(), (m.end() + nxt.start()) if nxt else len(text)
 
 
-def regenerate(text: str) -> tuple[str, list[str]]:
-    """Return the refreshed text and the notes about what was added."""
-    mods, symbols = discover()
+Found = tuple[dict[str, Module], dict[str, list[Symbol]]]
+
+
+def regenerate(text: str, found: Found | None = None) -> tuple[str, list[str]]:
+    """Return the refreshed text and the notes about what was added.
+
+    ``found`` is a ``discover()`` result the caller already has: discovery
+    reads and parses the whole package, and check() and main() each ran it
+    twice. Omitted, it is computed here, so ``regenerate(text)`` keeps
+    working for callers that load this tool by path."""
+    mods, symbols = found if found is not None else discover()
     notes: list[str] = []
     by_qual = {s.qual: s for syms in symbols.values() for s in syms}
 
@@ -569,7 +580,7 @@ def regenerate(text: str) -> tuple[str, list[str]]:
 def check(text: str) -> list[str]:
     problems: list[str] = []
     mods, symbols = discover()
-    fresh, notes = regenerate(text)
+    fresh, notes = regenerate(text, (mods, symbols))
     problems += [f"missing: {n.split(' ', 2)[-1]} has no entry" for n in notes]
     quals = {s.qual for syms in symbols.values() for s in syms}
     for m in BLOCK_RE.finditer(text):
@@ -633,6 +644,18 @@ def _vendored(root: Path) -> tuple[list[str], str]:
     return names, (pin.group(1)[:7] if pin else "")
 
 
+def _py_files(root: Path) -> Iterator[Path]:
+    """Every .py file under ``root`` outside SCAN_SKIP. os.walk, pruning
+    ``dirnames`` in place, so a skipped directory is never entered: rglob
+    walked each consumer's .venv (thousands of files) and only then filtered
+    the paths out."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP]
+        for name in filenames:
+            if name.endswith(".py"):
+                yield Path(dirpath, name)
+
+
 def scan_usage(targets: list[dict], symbols: dict[str, list[Symbol]]
                ) -> dict[str, dict[str, set[str]]]:
     """section module -> project -> names it imports, by AST over each tree."""
@@ -664,9 +687,7 @@ def scan_usage(targets: list[dict], symbols: dict[str, list[Symbol]]
         for m in mods:
             if f"eidr_core.{m}" in symbols:
                 usage[f"eidr_core.{m}"][project].add(f"(vendors the module, pin `{pin}`)")
-        for p in root.rglob("*.py"):
-            if SCAN_SKIP & set(p.relative_to(root).parts):
-                continue
+        for p in _py_files(root):
             try:
                 tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"))
             except (SyntaxError, ValueError):
@@ -688,6 +709,25 @@ def scan_usage(targets: list[dict], symbols: dict[str, list[Symbol]]
                         and node.value.id in alias:
                     credit(project, alias[node.value.id], node.attr)
     return usage
+
+
+def unused_names(usage: dict[str, dict[str, set[str]]],
+                 symbols: dict[str, list[Symbol]]) -> list[str]:
+    """Public names no scanned consumer imports, for the release report.
+
+    Each is a semver commitment and a dictionary entry with no consumer
+    behind it; printing them makes that measurement free at each release
+    (code review 2026-12). A report only: no check fails on it, and a name
+    stays public until a ruled, versioned trim. A vendored module is left
+    out, because the vendored copy's use is not scanned name by name."""
+    out: list[str] = []
+    for mod, syms in symbols.items():
+        projects = usage.get(mod) or {}
+        if any(n.startswith("(vendors") for names in projects.values() for n in names):
+            continue
+        used: set[str] = set().union(*projects.values())
+        out += [s.qual for s in syms if s.name not in used]
+    return sorted(out)
 
 
 def render_usedby(qual: str, usage: dict[str, dict[str, set[str]]], when: str) -> str:
@@ -739,20 +779,32 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--usage", type=Path, help="targets JSON ([{name, path}]): refresh "
                     "the 'Used by.' blocks from a scan of those trees")
     args = ap.parse_args(argv)
+    if args.check and args.usage:
+        # --check never compares the Used-by blocks (module docstring), so
+        # accepting --usage there and ignoring it would look like a scan ran.
+        ap.error("--usage applies to --write only")
     text = DICT.read_text(encoding="utf-8") if DICT.exists() else ""
     if args.write:
-        fresh, notes = regenerate(text)
+        found = discover()
+        fresh, notes = regenerate(text, found)
+        unused: list[str] | None = None
         if args.usage:
-            _, symbols = discover()
+            _, symbols = found
             targets = json.loads(args.usage.read_text(encoding="utf-8"))
-            fresh = apply_usage(fresh, scan_usage(targets, symbols), symbols,
-                                datetime.date.today().isoformat())
+            usage = scan_usage(targets, symbols)
+            fresh = apply_usage(fresh, usage, symbols, datetime.date.today().isoformat())
+            unused = unused_names(usage, symbols)
         DICT.write_text(fresh, encoding="utf-8", newline="\n")
         PKG_COPY.write_text(fresh, encoding="utf-8", newline="\n")
         for n in notes:
             print(n)
         todo = fresh.count(TODO)
         print(f"wrote {DICT.name} and its package copy; {todo} TODO marker(s) left")
+        if unused is not None:
+            print(f"{len(unused)} public name(s) no scanned consumer imports "
+                  f"(report only; vendored modules left out):")
+            for q in unused:
+                print(f"  {q}")
         return 0
     problems = check(text)
     for p in problems:

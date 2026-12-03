@@ -184,16 +184,22 @@ OUTAGE_SIGNATURES = (
     "Aggressively rate-limiting",
 )
 
-# HTTP codes worth retrying on the same endpoint. The seed retried
-# 429/502/503/504; eidr-dq's providers also retry 500. Union adopted on
-# harmonization: a WDQS 500 is transient in practice, and the cost of a
-# wrong RETRY is bounded by max_retries, while the cost of a wrong
-# NEXT_ENDPOINT is losing a healthy endpoint. Substring matching against
-# exception text is inherited from the seed (SPARQLWrapper offers nothing
-# more structured); the false-positive hazard (a code digit appearing in
-# echoed query text) is mitigated by classification order — outage and
-# bad-query signatures are checked first.
-TRANSIENT_HTTP_MARKERS = ("429", "500", "502", "503", "504")
+# HTTP codes worth retrying on the same endpoint: the ONE definition inside
+# external (tmdb and wikimedia import it), so the providers cannot drift. The
+# seed retried 429/502/503/504; eidr-dq's providers also retry 500. Union
+# adopted on harmonization: a WDQS 500 is transient in practice, and the
+# cost of a wrong RETRY is bounded by max_retries, while the cost of a wrong
+# NEXT_ENDPOINT is losing a healthy endpoint. Private on purpose: the public
+# name is the text form below, and a second public spelling would be one
+# more surface to keep.
+_TRANSIENT_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+# The same codes as strings, for matching exception text. Substring matching
+# is inherited from the seed (SPARQLWrapper offers nothing more structured);
+# the false-positive hazard (a code digit appearing in echoed query text) is
+# mitigated by classification order — outage and bad-query signatures are
+# checked first. Derived, so it cannot disagree with the set above.
+TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(_TRANSIENT_HTTP_STATUSES))
 
 
 def is_outage_error(exc: Exception) -> bool:
@@ -630,7 +636,16 @@ class _FileLock:
         self._fd: int | None = None
 
     def try_acquire(self) -> bool:
-        fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o644)
+        try:
+            fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o644)
+        except PermissionError as exc:
+            # Another OS user created the file (or the folder) first: on a
+            # shared host the default machine-wide folder is not writable by
+            # everyone. Still an error, never a False (that would spin the
+            # caller's wait loop forever), but one that says what to do.
+            raise PermissionError(
+                f"cannot open the pacer lock file {self._path}: {exc.strerror or exc}; "
+                "pass scope_dir= a directory every user of this scope can write") from exc
         try:
             if sys.platform == "win32":
                 import msvcrt
@@ -686,7 +701,12 @@ class RequestPacer:
     system temp directory), guarded by operating-system file locks, which
     are released when a holder exits. Shared mode keeps time on the wall
     clock, the only clock processes share; with the default ``clock`` it
-    uses ``time.time``.
+    uses ``time.time``. The default folder is machine-wide, so on a host
+    where two OS users run EIDR programs the first user's files may not be
+    writable by the second; that raises PermissionError naming the path.
+    Pacing across users then needs an explicit ``scope_dir`` that every user
+    of the scope can write. The default is not made per-user, because that
+    would split one IP address's pacing between users without a word.
 
     Use it around the request itself, for example inside the ``attempt`` you
     hand to ``call_with_failover``::
@@ -727,7 +747,15 @@ class RequestPacer:
         self._clock = time.time if clock is time.monotonic else clock
         folder = os.fspath(scope_dir) if scope_dir is not None else os.path.join(
             tempfile.gettempdir(), "eidr-core-pacer")
-        os.makedirs(folder, exist_ok=True)
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except PermissionError as exc:
+            # The default stays machine-wide on purpose (a per-user default
+            # would silently split per-IP pacing between users), so the
+            # remedy for a shared host is the caller's, and the error says so.
+            raise PermissionError(
+                f"cannot create the pacer scope folder {folder}: {exc.strerror or exc}; "
+                "pass scope_dir= a directory every user of this scope can write") from exc
         base = os.path.join(folder, shared_scope)
         self._state_path = base + ".state"
         self._mutex = _FileLock(base + ".lock")
@@ -820,4 +848,3 @@ class RequestPacer:
                     yield
                 finally:
                     self.done(self._clock() - started)
-

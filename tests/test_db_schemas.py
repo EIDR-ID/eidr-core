@@ -55,3 +55,17 @@ def test_assert_tables_points_at_the_packaged_changes_file():
         with pytest.raises(RuntimeError) as e:
             assert_tables(db, {"no_such_table_xyz": []})
         assert f"src/eidr_core/specs/db_schemas/{db}/CHANGES.md" in str(e.value)
+
+
+def test_databases_lists_exactly_the_packaged_contracts():
+    # FCR core-CA-19 (2026-12-02): DATABASES is a hand-maintained literal
+    # (it stays one, so the dictionary can show it), and only "every listed
+    # name has a manifest" was checked. This is the inverse: every packaged
+    # specs/db_schemas/<name>/manifest.json is listed. A contract dumped by
+    # eidr-core-ops dump_db_schema.py must also be added to DATABASES, or
+    # load_manifest refuses it with a KeyError.
+    from importlib.resources import files
+
+    root = files("eidr_core") / "specs" / "db_schemas"
+    packaged = {d.name for d in root.iterdir() if (d / "manifest.json").is_file()}
+    assert set(DATABASES) == packaged

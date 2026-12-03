@@ -33,9 +33,31 @@ cannot disagree about which removals exist.
 BMR-Review's dedupe pipeline does not emit this format; MCP's
 ``eidrtoaltid.py`` is a different artifact (an extract REPORT with a header
 and its own columns) and is deliberately NOT unified here.
+
+What else lives here, and why
+-----------------------------
+The module holds three groups, not only the line format described above:
+
+* **The AltIDTool line format** (``AltIdRow``, ``format_line``,
+  ``write_lines``, ``parse_line``, ``parse_edit_line``, ``format_removal``,
+  ``AltIdRemoval``, ``emission_problem``, ``multi_form_domains``): for
+  python-tools' AltIDTool and every writer of AltIDTool files (eidr-wikidata,
+  BMRtoAltID).
+* **The audit ladder's identity vocabulary** (``IS_SAME_AS``, ``AltId``,
+  ``kind_key``, ``is_audited``, ``is_single_form``, ``same_relation``,
+  ``offered_once``, ``is_identity_relation``, ``identity_relation_sql``):
+  here, not in the altid_audit module, because altid_audit cannot be
+  vendored (its db_schemas dependency reads package data by a literal
+  package name), and merge rule 18 needs the same vocabulary in a vendored
+  copy. altid_audit re-exports it; BMRtoAltID uses it.
+* **eidr-wikidata's value checks** (``value_uri_problem``,
+  ``apply_altid_corrections``): its validator's rules, which the merge
+  engine also calls, so python-tools' MergeTool depends on them through its
+  vendored merge.
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 from collections.abc import Iterable
@@ -124,9 +146,18 @@ def parse_line(line: str) -> AltIdRow:
     """Parse a 3/4/5-column AltIDTool ADDITION line back into an AltIdRow.
 
     Strict: raises ``ValueError`` for anything that is not an addition --
-    a width outside 3-5, a ``//`` comment line, or an EMPTY (or
-    whitespace-only) Value. Use ``parse_edit_line`` to read edit files,
-    which may hold removals and comments.
+    a width outside 3-5, a ``//`` comment line, an EMPTY (or
+    whitespace-only) EIDR ID, or an EMPTY (or whitespace-only) Value. Use
+    ``parse_edit_line`` to read edit files, which may hold removals and
+    comments.
+
+    Columns come back VERBATIM, untrimmed: this reads exactly what
+    ``format_line`` wrote, so ``format_line(*parse_line(line)) == line`` for
+    any line it accepts, padding included. ``parse_edit_line`` trims each
+    column (the AltIDTool's own reading), so the two differ on a padded
+    line. The difference is deliberate: eidr-wikidata reads back lines
+    format_line wrote and probes the mirror with those exact values (FCR
+    BR-09, owner ruling 2026-12-02).
     """
     body = line.rstrip("\r\n")
     # A comment is not an addition. Before 0.68.0 a ``//`` line with enough
@@ -137,6 +168,12 @@ def parse_line(line: str) -> AltIdRow:
     parts = body.split("\t")
     if not 3 <= len(parts) <= 5:
         raise ValueError(f"not an AltIDTool line ({len(parts)} columns): {line!r}")
+    # An addition with no record to attach to: the AltIDTool cannot place
+    # it. parse_edit_line refused it already; parse_line returned it, so a
+    # feed with a blank ID column parsed cleanly and failed only at the tool
+    # (FCR BR-09). Same message as parse_edit_line's.
+    if not parts[0].strip():
+        raise ValueError(f"not an AltIDTool edit line (no EIDR ID in column 1): {line!r}")
     # The spec reads a three-column line with an empty Value as a REMOVAL of
     # the type (v1.1), so returning it as an addition with value '' handed a
     # removal to code that only knows additions -- the accident parse_line's
@@ -278,6 +315,7 @@ def format_removal(eidr_id: str, alt_type: str, domain: str = "") -> str:
     return line
 
 
+@functools.lru_cache(maxsize=1)
 def multi_form_domains() -> frozenset[str]:
     """Proprietary domains exempt from rule 6 (altidtool-format v1.5), lowercase.
 
@@ -306,6 +344,14 @@ def multi_form_domains() -> frozenset[str]:
     (``mediafilm.ca``: numeric and ``mf-tt-N``, disjoint number ranges).
     Callers see one set either way; the basis matters only to whoever
     reviews the list.
+
+    Read once per process and cached (FCR BP-06): merge() asks for the set
+    on every call that needs rule 6, so a MergeTool run re-read the file
+    once per row. The file is package data, which changes only with a
+    reinstall or a vendor re-sync, and both start a new process. The result
+    is a frozenset, so sharing it is safe. A missing file raises and is not
+    cached, so a later call after a repair reads it. ``cache_clear()``
+    forces a re-read.
     """
     import json
     from importlib.resources import files

@@ -114,3 +114,21 @@ def test_a_deprecated_identifier_is_published_only_when_it_was_retired():
                              ext("tt3", "deprecated", "Q28091153"), ext("tt4", "deprecated"),
                              ext("tt1", "deprecated", "Q21441764")]}}
     assert WD.external_ids(e, "P345") == [("tt1", ""), ("tt2", "Deprecated")]
+
+
+def test_a_deprecated_twin_listed_before_its_normal_statement_does_not_win():
+    # claims() sorted only "preferred first", so deprecated and normal kept
+    # statement order and external_ids kept whichever came first: a live tt
+    # id listed after its own retired twin was published as Deprecated.
+    # Deprecated now sorts last (preferred, normal, deprecated).
+    def ext(v, rank="normal", reason=None):
+        c = {"rank": rank, "mainsnak": {"datavalue": {"type": "external-id", "value": v}}}
+        if reason:
+            c["qualifiers"] = {"P2241": [{"datavalue": {"value": {"id": reason}}}]}
+        return c
+    e = {"claims": {"P345": [ext("tt1", "deprecated", "Q21441764"), ext("tt1")]}}
+    assert WD.external_ids(e, "P345") == [("tt1", "")]
+    ranks = [c["rank"] for c in WD.claims(
+        {"claims": {"P1": [ext("a", "deprecated"), ext("b", "odd"), ext("c", "preferred"),
+                           ext("d")]}}, "P1", include_deprecated=True)]
+    assert ranks == ["preferred", "odd", "normal", "deprecated"]   # unknown rank = normal

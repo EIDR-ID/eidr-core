@@ -416,6 +416,34 @@ def test_header_map_is_the_public_name_for_the_one_policy():
     assert got == {1: "Unique Row ID", 4: "Title"}
 
 
+def test_an_empty_header_row_warns_and_names_header_row(tmp_path, caplog):
+    """FCR BR-15: headers that are not on the row asked for gave an empty
+    map and zero rows, which reads like an empty sheet. The result is
+    unchanged (python-tools opens unused tabs with no header row), but a
+    warning now names the path, sheet and row, and points at header_row=."""
+    import logging
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = SHEET
+    ws.cell(5, 1).value = "Unique Row ID"
+    ws.cell(5, 2).value = "Title"
+    ws.cell(6, 1).value = "R1"
+    ws.cell(6, 2).value = "T"
+    p = str(tmp_path / "off_row_3.xlsx")
+    wb.save(p)
+    with caplog.at_level(logging.WARNING, logger="eidr_core.bmr_io"):
+        assert read_sheet(p, SHEET) == ({}, [])
+    warned = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warned) == 1
+    assert SHEET in warned[0] and "row 3" in warned[0] and "header_row=" in warned[0]
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="eidr_core.bmr_io"):
+        headers, rows = read_sheet(p, SHEET, header_row=5, data_start=6)
+    assert headers == {1: "Unique Row ID", 2: "Title"}
+    assert rows == [{"Unique Row ID": "R1", "Title": "T"}]
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]
+
+
 def test_skip_blank_first_col_skips_and_keeps_reading(tmp_path):
     # 0.47.0, BMR-Review's loader: a row whose column A is blank is skipped
     # (the orphan AND the fully blank row) and reading continues to the end,

@@ -4,9 +4,14 @@ One implementation of the local-file / AWS-Secrets-Manager loading skeleton
 that eidr-dq, XML_to_JSON, and eidr-wikidata each carried a variant of.
 Extraction unified the BEST behavior from each variant:
 
-* AWS → local fallback with a VISIBLE stderr warning (from eidr-dq's
-  2026-07 fix: a production AWS misconfiguration must never be silently
-  masked, but must also not be fatal when a valid local file exists);
+* AWS → local fallback with a VISIBLE warning (from eidr-dq's 2026-07
+  fix: a production AWS misconfiguration must never be silently masked,
+  but must also not be fatal when a valid local file exists). Since the
+  2026-12 code review it goes through ``logging`` (logger
+  ``eidr_core.secrets_loader``), not ``print``: with no logging configured
+  the same ``[secrets WARNING]`` line still reaches stderr through
+  logging's last-resort handler, and a program that configures logging
+  gets it in its log;
 * trailing-comma tolerance in the local file (from eidr-wikidata's
   2026-07-14 fix: the file is hand-edited and a trailing comma broke every
   pipeline command). The repair runs only after a first parse fails, and
@@ -42,8 +47,8 @@ need it installed (pyproject extra: ``eidr-core[aws]``).
 from __future__ import annotations
 
 import json
+import logging
 import os
-import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, overload
@@ -57,6 +62,8 @@ __all__ = [
     "load_secrets",
     "SecretsError",
 ]
+
+log = logging.getLogger(__name__)
 
 
 class SecretsError(RuntimeError):
@@ -118,7 +125,8 @@ def _strip_trailing_commas(text: str) -> str:
 
 
 def load_local(path: str | os.PathLike) -> dict:
-    """Load a local secrets JSON file, tolerating trailing commas and a BOM."""
+    """Load a local secrets JSON file, tolerating trailing commas and a BOM.
+    The top level must be a JSON object, else SecretsError."""
     p = Path(path)
     if not p.exists():
         raise SecretsError(f"Secrets file not found: {p.resolve()}")
@@ -127,22 +135,32 @@ def load_local(path: str | os.PathLike) -> dict:
     # kept local copies of this loader for that one reason.
     raw = p.read_text(encoding="utf-8-sig")
     try:
-        return json.loads(raw)
+        data = json.loads(raw)
     except json.JSONDecodeError:
         try:
-            return json.loads(_strip_trailing_commas(raw))
+            data = json.loads(_strip_trailing_commas(raw))
         except json.JSONDecodeError as exc:
             raise SecretsError(
                 f"Secrets file is not valid JSON: {p}: {exc}") from exc
+    # Every consumer reads sections out of a mapping. A file saved as `[]` or
+    # `""` would otherwise pass here and fail in the consumer as an
+    # AttributeError that names no file.
+    if not isinstance(data, dict):
+        raise SecretsError(f"Secrets file is not a JSON object: {p}")
+    return data
 
 
 def load_aws(secret_name: str, region: str,
              profile: str | None = None) -> dict:
-    """Fetch and parse a secret from AWS Secrets Manager."""
+    """Fetch and parse a secret from AWS Secrets Manager. The payload must be
+    a JSON object, else SecretsError."""
     try:
         import boto3
         from botocore.exceptions import BotoCoreError, ClientError
-    except Exception as exc:                       # boto3 not installed
+    except ImportError as exc:
+        # Only "not installed" earns the install hint. A boto3 that is present
+        # but broken raises something else, which propagates as itself rather
+        # than sending the operator to reinstall a package they already have.
         raise SecretsError(
             "boto3 is required to load secrets from AWS "
             "(pip install eidr-core[aws]).") from exc
@@ -156,7 +174,13 @@ def load_aws(secret_name: str, region: str,
             raw = resp["SecretBinary"].decode("utf-8")
         if not raw:
             raise SecretsError("AWS secret returned empty payload.")
-        return json.loads(raw)
+        data = json.loads(raw)
+        # Same rule as load_local: a secret stored as a plain string or a
+        # list is refused here, naming the secret. SecretsError is not caught
+        # by the clauses below, so it passes through unchanged.
+        if not isinstance(data, dict):
+            raise SecretsError(f"AWS secret {secret_name!r} is not a JSON object")
+        return data
     except (BotoCoreError, ClientError) as exc:
         raise SecretsError(f"AWS Secrets Manager error: {exc}") from exc
     except json.JSONDecodeError as exc:
@@ -189,7 +213,11 @@ def load_secrets(
     3. AWS Secrets Manager (name from ``secret_name_envs`` /
        ``default_secret_name``); on ANY AWS failure, fall back to the
        local file if it exists (``aws_fallback_to_local``) with a visible
-       stderr warning — otherwise raise.
+       warning, logged at WARNING on ``eidr_core.secrets_loader`` (on
+       stderr when the program configures no logging) — otherwise raise.
+
+    Either loader raises SecretsError for a payload that is not a JSON
+    object, naming the file or the secret.
 
     ``validate`` (if given) is called with the loaded dict before return
     and may mutate it (e.g. to inject defaults); raise SecretsError (or
@@ -212,9 +240,14 @@ def load_secrets(
                 _first_env(profile_envs, default_profile))
         except Exception as aws_err:
             if aws_fallback_to_local and Path(local_path).exists():
-                print(f"[secrets WARNING] AWS secrets unavailable "
-                      f"({aws_err}); falling back to local secrets file: "
-                      f"{local_path}", file=sys.stderr)
+                # Through logging, not print: a program with no logging
+                # configured still sees this exact line on stderr (logging's
+                # last-resort handler prints WARNING and above), and one that
+                # configures logging gets it in its log instead of in a
+                # stream it may redirect. Same text as the old print.
+                log.warning("[secrets WARNING] AWS secrets unavailable (%s); "
+                            "falling back to local secrets file: %s",
+                            aws_err, local_path)
                 cfg = load_local(local_path)
             else:
                 # The hint names only env vars the caller actually has.

@@ -126,3 +126,16 @@ def test_the_default_opener_is_looked_up_at_call_time(monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", op)
     assert W.action_api_json({"action": "query"}, user_agent=UA, pacer=Pacer()) == {"ok": 1}
     assert len(op.requests) == 1
+
+
+def test_a_body_that_is_not_a_json_object_is_named_at_the_boundary():
+    # A JSON array used to pass through as "data" and fail later as an
+    # AttributeError in the caller. Now a ValueError, which
+    # classify_action_api reads as FATAL: one request, no retry.
+    op = Opener(Resp([]), Resp({"ok": 1}))
+    with pytest.raises(ValueError, match="non-object"):
+        W.action_api_json({"action": "query"}, user_agent=UA, pacer=Pacer(), opener=op,
+                          backoff=0)
+    assert len(op.requests) == 1
+    with pytest.raises(ValueError, match="non-object"):
+        W.sparql_request(W.WDQS_ENDPOINT, "SELECT 1", user_agent=UA, opener=Opener(Resp([])))

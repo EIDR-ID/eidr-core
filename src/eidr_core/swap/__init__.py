@@ -27,7 +27,9 @@ the ``verified`` parameter.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
-from typing import Any
+
+# The shared dict-or-tuple row reader (FCR core-AA-10): one copy, in lookup.
+from eidr_core.lookup import _rows
 
 __all__ = [
     "HELPDESK",
@@ -84,13 +86,6 @@ def plan_swaps(claims: Iterable[tuple[str, str]],
         ancestor = ancestors.get(eidr_id)
         plan[claim] = (SWAP, ancestor) if ancestor else (HELPDESK, None)
     return plan
-
-
-def _rows(conn, sql: str, params: tuple) -> list[tuple[Any, ...]]:
-    with conn.cursor() as cur:
-        cur.execute(sql, params)
-        return [tuple(r.values()) if isinstance(r, dict) else tuple(r)
-                for r in cur.fetchall()]
 
 
 def abstraction_ancestors(eidr_ids: Iterable[str], *, conn,

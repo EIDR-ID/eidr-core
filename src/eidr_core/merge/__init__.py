@@ -56,6 +56,14 @@ import copy
 import hashlib
 import json
 import re
+
+# Stdlib ElementTree on purpose, not defusedxml (Full Code Review 2026-12-02,
+# bandit B314/B405). The trust boundary: the XML parsed here is registry XML
+# from EIDR's own registry and the operator's supplied record
+# (_read_supplied).
+# ElementTree resolves no external entities, and expat 2.4.1 and later bound
+# entity expansion. Revisit with defusedxml at bmr_map's record readers if
+# third-party XML ever comes in.
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -343,6 +351,19 @@ def _distance(a: object, b: object) -> int:
     return _lev(_norm(a), _norm(b))
 
 
+def _within(a: object, b: object, k: int) -> bool:
+    """``_distance(a, b) <= k``, without the DP when the lengths alone settle
+    it: a Levenshtein distance is never less than the length difference, so
+    strings further apart in length than ``k`` cannot be within it (FCR
+    BP-05). Same answer as the comparison in every case; only callers that
+    test a threshold use it. Rule 3 keeps ``_distance``, because it tells an
+    exact match (silent) from a near one (reported)."""
+    na, nb = _norm(a), _norm(b)
+    if abs(len(na) - len(nb)) > k:
+        return False
+    return _lev(na, nb) <= k
+
+
 def _same(a: object, b: object) -> bool:
     """normalized-exact (countries, languages, org IDs, roles)."""
     return _norm(a) == _norm(b)
@@ -373,15 +394,15 @@ def _names_differ(a: str, b: str) -> bool:
     """Director/actor display names, nickname-in-quotes tolerant (the .NET
     three-step test): the full names, then without the quoted nickname, then
     from the first quote on."""
-    if _distance(a, b) <= FUZZY_THRESHOLD:
+    if _within(a, b, FUZZY_THRESHOLD):
         return False
     if '"' not in a and '"' not in b:
         return True
-    if _distance(_strip_nickname(a), _strip_nickname(b)) <= FUZZY_THRESHOLD:
+    if _within(_strip_nickname(a), _strip_nickname(b), FUZZY_THRESHOLD):
         return False
     tail_a = a.split('"', 1)[1] if '"' in a else a
     tail_b = b.split('"', 1)[1] if '"' in b else b
-    return _distance(tail_a, tail_b) > FUZZY_THRESHOLD
+    return not _within(tail_a, tail_b, FUZZY_THRESHOLD)
 
 
 def _as_list(v: Any) -> list[Any]:
@@ -845,7 +866,10 @@ def _rule3(ctx: _Ctx) -> None:
     cap = _cap("base", "AlternateResourceName")
     added = False
     for s in [t for group in _titles(ctx.s_bod) for t in group]:
-        if not isinstance(s, Mapping) or s.get("SystemGenerated"):
+        # _generated, not truthiness: "false" and "0" are truthy strings, and
+        # rules 1a and post.1 already read the flag through _generated, so
+        # every title rule agrees on what "generated" means (FCR BR-10).
+        if not isinstance(s, Mapping) or _generated(s):
             continue      # a generated title is the registry's, never supplied data
         text = _title_text(s)
         dists = [_distance(text, _title_text(t)) for t in mains + alts]
@@ -1052,7 +1076,7 @@ def _org_matches(e: Mapping[str, Any], s: Mapping[str, Any]) -> bool:
     if s_id and e_id:
         return _same(s_id, e_id)
     if s_name and e_name:
-        return _distance(s_name, e_name) <= FUZZY_THRESHOLD_ORG
+        return _within(s_name, e_name, FUZZY_THRESHOLD_ORG)
     return False
 
 

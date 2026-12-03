@@ -118,3 +118,58 @@ def test_a_new_shared_strings_part_is_related_from_the_workbook(tmp_path):
         assert b"sharedStrings.xml" in z.read("xl/_rels/workbook.xml.rels")
         assert b"sharedStrings.xml" in z.read("[Content_Types].xml")
     assert openpyxl.load_workbook(src).active["A1"].value == "hello"
+
+
+def test_sst_count_is_every_shared_string_reference_not_just_the_converted(tmp_path):
+    """FCR BR-14: count is the workbook's TOTAL number of t="s" references
+    (ECMA-376). It used to be only the cells this pass converted, so a
+    workbook that already had a table plus inline strings was written with
+    a count smaller than its references. uniqueCount stays len(si)."""
+    import re
+    import zipfile
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    path = tmp_path / "base.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active["A1"] = "x"
+    wb.create_sheet("Second")["A1"] = "y"
+    wb.save(path)
+    # Sheet 1: three cells already shared (one string referenced twice) and
+    # two inline strings, one repeating a shared string, one new. Sheet 2:
+    # one more shared reference, so the count must cross worksheet parts.
+    sheet1 = (f'<worksheet xmlns="{ns}"><sheetData><row r="1">'
+              '<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
+              '<c r="C1" t="s"><v>0</v></c>'
+              + _inline_cell("D1", "shared one") + _inline_cell("E1", "brand new")
+              + '</row></sheetData></worksheet>')
+    sheet2 = (f'<worksheet xmlns="{ns}"><sheetData><row r="1">'
+              '<c r="A1" t="s"><v>1</v></c></row></sheetData></worksheet>')
+    table = (f'<sst xmlns="{ns}" count="4" uniqueCount="2">'
+             '<si><t>shared one</t></si><si><t>shared two</t></si></sst>')
+    src = tmp_path / "src.xlsx"
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(src, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info.filename)
+            if info.filename == "xl/worksheets/sheet1.xml":
+                data = sheet1.encode()
+            elif info.filename == "xl/worksheets/sheet2.xml":
+                data = sheet2.encode()
+            elif info.filename == "xl/sharedStrings.xml":
+                continue
+            zout.writestr(info, data)
+        zout.writestr("xl/sharedStrings.xml", table)
+    fix_shared_strings(str(src))
+    with zipfile.ZipFile(src) as z:
+        refs = sum(len(re.findall(rb'<c\b[^>]*\bt="s"', z.read(n)))
+                   for n in z.namelist()
+                   if n.startswith("xl/worksheets/") and n.endswith(".xml"))
+        sst = z.read("xl/sharedStrings.xml")
+    assert refs == 6                     # 4 already shared + 2 converted
+    count = re.search(rb' count="(\d+)"', sst)
+    unique = re.search(rb' uniqueCount="(\d+)"', sst)
+    assert count is not None and unique is not None
+    assert int(count.group(1)) == refs   # was 2: only the converted cells
+    assert int(unique.group(1)) == len(re.findall(rb"<(?:\w+:)?si>", sst)) == 3
+    back = openpyxl.load_workbook(src)
+    assert [back.active[c].value for c in ("A1", "B1", "D1", "E1")] == [
+        "shared one", "shared two", "shared one", "brand new"]
+    assert back["Second"]["A1"].value == "shared two"

@@ -56,3 +56,27 @@ def test_check_catches_a_drifted_signature():
     drifted = text[:sig] + "def get_registry_client(old_param, " + \
         text[sig + len("def get_registry_client("):]
     assert any("out of date" in p for p in tool.check(drifted))
+
+
+def test_check_refuses_usage_rather_than_ignoring_it():
+    # --check never compares the Used-by blocks, so `--check --usage x`
+    # reported "N problem(s)" as if a scan had run (code review 2026-12).
+    import pytest
+
+    tool = _tool()
+    with pytest.raises(SystemExit) as info:
+        tool.main(["--check", "--usage", "targets.json"])
+    assert info.value.code == 2
+
+
+def test_unused_names_reports_unimported_names_and_skips_vendored_modules():
+    tool = _tool()
+
+    def sym(module, name):
+        return tool.Symbol(qual=f"{module}.{name}", module=module, name=name,
+                           kind="function", defined_in="x.py", line=1)
+    syms = {"eidr_core.a": [sym("eidr_core.a", "used"), sym("eidr_core.a", "idle")],
+            "eidr_core.v": [sym("eidr_core.v", "x")]}
+    usage = {"eidr_core.a": {"P1": {"used"}},
+             "eidr_core.v": {"P2": {"(vendors the module, pin `abc1234`)"}}}
+    assert tool.unused_names(usage, syms) == ["eidr_core.a.idle"]

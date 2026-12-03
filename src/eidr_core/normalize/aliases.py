@@ -11,6 +11,15 @@ resolved together, so a chain that crosses the two domains is idempotent too
 
 Symbols ('&', '+') are handled in normalize.py (-> "and") before tokenising, so
 they are dropped from the token maps here.
+
+The table (``data/word_alias.csv``) is required. A missing file raises
+``RuntimeError`` at first use of the table, never at import. Until the Full
+Code Review of 2026-12-02 (FCR core-AA-16) a missing file was swallowed and
+both maps came back empty, which silently shifted every title and name key
+while still looking plausible: the silent wrong answer this library's tests
+exist to catch. Every install path ships the file (wheel package-data, the
+vendoring tool's rglob, python-tools' vendored copy), so its absence is a
+packaging defect, reported the way altidtool_io reports its vendored data.
 """
 import csv
 import functools
@@ -55,17 +64,25 @@ def _resolve(raw: dict[str, str]) -> dict[str, str]:
 def _load() -> tuple[dict[str, str], dict[str, str]]:
     ct_raw: dict[str, str] = {}
     t_raw: dict[str, str] = {}
+    # Raised here, in the lazy load, so importing normalize has no side
+    # effect and cannot fail; the first title or name key that needs the
+    # table reports the defect instead of computing a key without it.
     try:
         with open(_DATA, encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                w, dom, h = row["word"], row.get("domain", ""), row["hash"]
-                if not w or h is None:
-                    continue
-                if not w.isalnum() or not h.isalnum():   # drop symbol entries (&,+,b.v.)
-                    continue
-                (ct_raw if dom == "CT" else t_raw)[w] = h
+            rows = list(csv.DictReader(fh))
     except FileNotFoundError:
-        pass
+        raise RuntimeError(
+            f"normalize: the word-alias table {_DATA} is missing; "
+            "the package data was not shipped or vendored with the normalize "
+            "package. Reinstall eidr-core, or re-run the vendoring tool so "
+            "normalize/data/word_alias.csv is copied.") from None
+    for row in rows:
+        w, dom, h = row["word"], row.get("domain", ""), row["hash"]
+        if not w or h is None:
+            continue
+        if not w.isalnum() or not h.isalnum():   # drop symbol entries (&,+,b.v.)
+            continue
+        (ct_raw if dom == "CT" else t_raw)[w] = h
     ct = _resolve(ct_raw)
     # Names get CT + T, resolved as ONE map (2026-10-02). Resolving each domain
     # alone and then merging left a chain that crosses domains unresolved:

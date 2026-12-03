@@ -52,7 +52,14 @@ def _cached_manifest(database: str) -> dict:
     if database not in DATABASES:
         raise KeyError(f"unknown database {database!r}; known: {DATABASES}")
     p = files("eidr_core") / "specs" / "db_schemas" / database / "manifest.json"
-    return json.loads(p.read_text(encoding="utf-8"))
+    data = json.loads(p.read_text(encoding="utf-8"))
+    # The manifest ships inside the package, so a non-object here is a
+    # packaging error: name it now rather than as a TypeError in whichever
+    # caller indexes it first.
+    if not isinstance(data, dict):
+        raise ValueError(f"schema manifest for {database} is not a JSON object "
+                         f"(packaging error): {p}")
+    return data
 
 
 def load_manifest(database: str) -> dict:
@@ -64,7 +71,9 @@ def load_manifest(database: str) -> dict:
 
 
 def contract_version(database: str) -> str:
-    return _cached_manifest(database)["version"]
+    # str(): the manifest is parsed JSON (Any to the type checker); the
+    # signature promises a string.
+    return str(_cached_manifest(database)["version"])
 
 
 def table_columns(database: str, table: str) -> list[str]:

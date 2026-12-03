@@ -87,6 +87,14 @@ _PART_OF = re.compile(r"^(.*?)[\s,:;.\-]*\(?\b([0-9]+)\s+of\s+([0-9]+)\)?\s*$", 
 # bare trailing number, no part word: "Rocky 2", "Rocky II", "Ocean's Eight".
 # 4-digit numbers are excluded (years); the base must be non-empty.
 _BARE_NUM = re.compile(r"^(.*?\S)[\s\-–:]+(" + _NUM_TOKEN + r")\s*$", re.I)
+# A four-digit token is a year, never a bare part number (parse_part).
+_FOUR_DIGITS = re.compile(r"[0-9]{4}")
+# A LEADING numeral token, stripped for parts_conflict's bare-base variants.
+# Compiled here, not inside parts_conflict, which runs once per cmp_titles
+# call (FCR core-AP-03, 2026-12-02; as are _FOUR_DIGITS and _SEG_SPLIT).
+_LEAD_NUMERAL = re.compile(r"^(?:[0-9]{1,2}|[ivx]{1,4})\s+")
+# The delimiters of a segment title ('A / B', 'A; B'), for segments().
+_SEG_SPLIT = re.compile(r"[/;]")
 
 
 def _to_int(tok):
@@ -132,7 +140,7 @@ def parse_part(raw, *, bare=True):
             return norm_title(m.group(1)), idx
     if bare:
         m = _BARE_NUM.match(s)
-        if m and not re.fullmatch(r"[0-9]{4}", m.group(2)):
+        if m and not _FOUR_DIGITS.fullmatch(m.group(2)):
             idx = _to_int(m.group(2))
             base = m.group(1).strip().rstrip(",:;.-")
             if idx is not None and base:
@@ -315,9 +323,9 @@ def segments(raw):
     """Split a slash- or semicolon-delimited segment title into an ordered
     list of normalised segments (duplicates kept, empties dropped), or None
     when there are fewer than two."""
-    if not raw or not re.search(r"[/;]", str(raw)):
+    if not raw or not _SEG_SPLIT.search(str(raw)):
         return None
-    parts = [norm_title(p) for p in re.split(r"[/;]", str(raw))]
+    parts = [norm_title(p) for p in _SEG_SPLIT.split(str(raw))]
     parts = [p for p in parts if p]
     return parts if len(parts) > 1 else None
 
@@ -626,9 +634,8 @@ def parts_conflict(a_raws, b_raws):
     # reading -- word or part-one marker -- makes a pair against "<base> 2" a
     # part question, so the stripped variant participates in the bare-base
     # check.
-    _lead = re.compile(r"^(?:[0-9]{1,2}|[ivx]{1,4})\s+")
-    na = na + [_lead.sub("", t) for t in na if _lead.match(t)]
-    nb = nb + [_lead.sub("", t) for t in nb if _lead.match(t)]
+    na = na + [_LEAD_NUMERAL.sub("", t) for t in na if _LEAD_NUMERAL.match(t)]
+    nb = nb + [_LEAD_NUMERAL.sub("", t) for t in nb if _LEAD_NUMERAL.match(t)]
     for x in pa:
         if not x:
             continue

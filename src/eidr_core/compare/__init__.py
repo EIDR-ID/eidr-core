@@ -16,10 +16,13 @@ migration step 1, 2026-07-28) together with ``titles`` and ``nonlinear``; the
 L1 normalizers moved to ``eidr_core.normalize``. This is the portfolio's ONE
 comparator library (L2): per-field continuous qualities consumed by the
 scoring engine and, as banded states, by the De-Dupe UI payloads. Tuning
-constants are read through ``_params`` — consumers register their config via
-``set_params`` (BMR-Review registers its ``config.py``; later the loaded
-compare-spec.json). BMR-Review keeps thin re-export shims so its internal
-imports and the engine-tuning workflow are unchanged.
+constants are read through ``_params`` — a reader registers its parameter
+object via ``set_params``. BMR-Review registers its ``config.py``, the
+authoring surface from which ``compare-spec.json`` is generated (see
+``spec``); De-Dupe UI's vector generator inherits that registration through
+BMR-Review's shim; eidr-core's own tests register
+``SimpleNamespace(**load_spec())``. BMR-Review keeps thin re-export shims so
+its internal imports and the engine-tuning workflow are unchanged.
 """
 import math
 from dataclasses import dataclass
@@ -541,7 +544,7 @@ def cmp_countries(a, b):
     # same country, different EIDR code set. Register Phase 1.1; crosswalk is
     # single-homed in eidr_core.codes. Re-applied 2026-07-27 after a parallel
     # engine-improvement pass rebuilt this file from a pre-1.1 baseline —
-    # pinned by tests/test_country_normalization.py, do not swap back.
+    # pinned by BMR-Review tests/test_country_normalization.py, do not swap back.
     return _cmp_codes(a.countries, b.countries, "country", norm_country)
 
 

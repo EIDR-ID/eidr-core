@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from eidr_core import verdicts as V
+from eidr_core.bmr_io import ROW_ID_COLUMN
 
 E1 = "10.5240/7791-8534-2C23-9030-8610-5"
 E2 = "10.5240/FB57-D43B-1EED-CAD7-929C-N"
@@ -86,3 +87,68 @@ def test_an_unknown_review_code_is_reported_not_interpreted():
     got = V.resolve_row({"EIDR Assessment": "Review", "Human Review": "ACCEPT_SOMETHING",
                          "Human Reviewed Match": E1}, 4)
     assert got.status == "UNRESOLVED" and "not one of" in got.detail
+
+
+# --- copied from BMRtoAltID tests/test_verdicts.py (FCR core-AR-13 (a)) -------
+# verdicts has one consumer, and that consumer's CI does not gate a push
+# here, so these four branches -- each a silent wrong answer if it breaks --
+# now fail here first. Kept as close to the originals as the local helpers
+# allow; the BMRtoAltID suite still holds the full set.
+
+E3 = "10.5240/43A3-BBBA-125C-CD42-C155-7"
+
+
+def _resolve(require_human=False, **cells):
+    row = {ROW_ID_COLUMN: "R1"}
+    row.update(cells)
+    return V.resolve_row(row, sheet_row=4, require_human=require_human)
+
+
+def test_duplicates_merge_resolves_to_the_survivor_and_keeps_the_merged_ids():
+    # The reviewer asserts the CANDIDATES are duplicates of one another, so
+    # the row resolves to the survivor AND the merged ids are reportable.
+    got = _resolve(**{V.ASSESSMENT_COLUMN: "Review",
+                      V.HUMAN_REVIEW_COLUMN: "DUPLICATES_MERGE",
+                      "Human Reviewed Match": E1, "Duplicate EIDR IDs": f"{E2},{E3}"})
+    assert got.status == "CONFIRMED" and got.resolved_id == E1
+    assert set(got.merged_ids) == {E2, E3}
+
+
+@pytest.mark.parametrize("code", ["ACCEPT_NOMATCH", "CORRECT_NOMATCH", "SET_NOMATCH"])
+def test_the_no_match_codes_resolve_to_no_match_not_to_an_id(code):
+    got = _resolve(**{V.ASSESSMENT_COLUMN: "Review", V.HUMAN_REVIEW_COLUMN: code,
+                      "Human Reviewed Match": V.NO_MATCH, "EIDR Proposed Match": E2})
+    assert got.status == "NO_MATCH"
+    assert got.resolved_id == ""
+
+
+def test_an_uncleared_verdict_needs_review_under_either_policy():
+    for require_human in (True, False):
+        got = _resolve(require_human=require_human,
+                       **{V.ASSESSMENT_COLUMN: "Review", "EIDR Proposed Match": E1})
+        assert got.status == "NEEDS_REVIEW"
+        assert V.fill_map([got]) == {}
+
+
+def test_a_sheet_that_was_never_assessed_is_refused_at_the_header(tmp_path):
+    # Systemic: it fails identically on every row, so it stops the run
+    # before any row is read.
+    openpyxl = pytest.importorskip("openpyxl")  # the [bmr] extra: open_sheet reads it
+    from eidr_core.bmr_io import ASSIGNED_ID_COLUMN, DATA_START, HEADER_ROW
+    from eidr_core.bmr_io.subset import required_headers
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Stand-Alone Works"
+    ws.cell(1, 1).value = "Version:"
+    ws.cell(1, 2).value = "22"
+    headers = list(required_headers("non_episodic")) + ["Alt ID 1", "Domain 1"]
+    for c, h in enumerate(headers, 1):
+        ws.cell(HEADER_ROW, c).value = h
+    col = {h: c for c, h in enumerate(headers, 1)}
+    ws.cell(DATA_START, col[ROW_ID_COLUMN]).value = "R0"
+    ws.cell(DATA_START, col[ASSIGNED_ID_COLUMN]).value = E1
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    with pytest.raises(ValueError, match="EIDR Assessment"):
+        V.resolve_sheet(str(path), "Stand-Alone Works")

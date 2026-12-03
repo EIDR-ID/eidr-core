@@ -47,9 +47,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from eidr_core.external.failover import (
+    _TRANSIENT_HTTP_STATUSES,
     FATAL,
     NEXT_ENDPOINT,
     OUTAGE,
@@ -119,7 +120,6 @@ PREFIX schema: <http://schema.org/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 """
 
-_TRANSIENT_HTTP = (429, 500, 502, 503, 504)
 _NEXT_ENDPOINT_HTTP = (400, 414)   # this host will not serve it; another may
 _FATAL_HTTP = (401, 403)           # no endpoint in the chain will help
 
@@ -130,7 +130,11 @@ ACTION_API_SCOPE = "wikimedia-action-api"
 
 GZIP_HEADERS = {"Accept-Encoding": "gzip"}
 MAXLAG_SECONDS = 5                 # API:Etiquette, non-interactive requests
-MIN_429_WAIT_SECONDS = 5.0         # Robot Policy: no Retry-After -> at least 5 s
+# Robot Policy: no Retry-After -> at least 5 s. Wikimedia's own number, kept
+# separate from failover.DEFAULT_RATE_LIMIT_FLOOR (same value today) and
+# passed explicitly, so this module's rule holds even if the chassis default
+# ever changes.
+MIN_429_WAIT_SECONDS = 5.0
 
 _CONTACT = re.compile(r"(\S+@\S+\.\S+)|(https?://\S+)")
 
@@ -183,7 +187,7 @@ def classify_action_api(exc: Exception) -> str:
     if isinstance(exc, MaxLag):
         return RETRY
     if isinstance(exc, urllib.error.HTTPError):
-        return RETRY if http_status(exc) in (429, 500, 502, 503, 504) else FATAL
+        return RETRY if http_status(exc) in _TRANSIENT_HTTP_STATUSES else FATAL
     if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
         return RETRY
     return FATAL
@@ -209,6 +213,11 @@ def _one_request(url: str, ua: str, timeout: float, pacer: RequestPacer,
         except (TypeError, ValueError):
             wait = float(MAXLAG_SECONDS)
         raise MaxLag(wait)
+    if not isinstance(data, dict):
+        # Named here, at the boundary, rather than as an AttributeError in the
+        # caller. classify_action_api reads a ValueError as FATAL: a body
+        # that is not an object will not improve on retry.
+        raise ValueError("Action API returned a non-object JSON body")
     return data
 
 
@@ -248,7 +257,9 @@ def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: Reques
         backoff=backoff, rate_limit_floor=MIN_429_WAIT_SECONDS, op_label=op_label)
     if data is None:
         raise exc if exc is not None else RuntimeError("Action API request failed")
-    return data
+    # call_with_failover is typed Any; what it hands back is attempt()'s
+    # value, which _one_request has already checked is a dict.
+    return cast(dict, data)
 
 
 def classify_sparql_http(exc: Exception) -> str:
@@ -264,7 +275,7 @@ def classify_sparql_http(exc: Exception) -> str:
     if classify_sparql_error(exc) == OUTAGE:
         return OUTAGE
     if isinstance(exc, urllib.error.HTTPError):
-        if exc.code in _TRANSIENT_HTTP:
+        if exc.code in _TRANSIENT_HTTP_STATUSES:
             return RETRY
         if exc.code in _FATAL_HTTP:
             return FATAL
@@ -277,7 +288,9 @@ def classify_sparql_http(exc: Exception) -> str:
 def sparql_request(endpoint: str, query: str, *, user_agent: str, timeout: float = 60.0,
                    opener: Callable[..., Any] | None = None) -> dict:
     """One SPARQL request, GET or POST by host, gzip asked for and decoded.
-    Raises on a ``null`` body: ``call_with_failover`` reserves None."""
+    Raises ValueError on a body that is not a JSON object: ``null`` because
+    ``call_with_failover`` reserves None, anything else because a SELECT
+    result is always an object and the caller reads it as one."""
     headers = {"User-Agent": user_agent, "Accept": "application/sparql-results+json",
                **GZIP_HEADERS}
     host = (urllib.parse.urlsplit(endpoint).hostname or "").lower()
@@ -296,6 +309,8 @@ def sparql_request(endpoint: str, query: str, *, user_agent: str, timeout: float
     payload = json.loads(raw.decode("utf-8"))
     if payload is None:
         raise ValueError("SPARQL endpoint returned a null JSON body")
+    if not isinstance(payload, dict):
+        raise ValueError("SPARQL endpoint returned a non-object JSON body")
     return payload
 
 

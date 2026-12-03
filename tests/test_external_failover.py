@@ -347,7 +347,7 @@ def test_without_a_memo_no_state_outlives_the_call(clock):
     first = Script({"a": [_http_error(429, 120)]})
     call_with_failover(["a"], first, classify_all(NEXT_ENDPOINT), **FAST)
     second = Script({"a": ["ok"], "b": ["unused"]})
-    res, used, _ = call_with_failover(["a", "b"], second, classify_all(RETRY), **FAST)
+    _, used, _ = call_with_failover(["a", "b"], second, classify_all(RETRY), **FAST)
     assert used == "a"
     assert not hasattr(fo, "_cooldowns")
 
@@ -357,7 +357,6 @@ def test_an_outage_429_still_records_its_window(clock):
     script = Script({"a": [_http_error(429, 60)], "b": ["ok"]})
     call_with_failover(["a", "b"], script, classify_all(OUTAGE), cooldowns=memo, **FAST)
     assert fo.cooldown_remaining(memo, "a") == 60.0
-
 
 
 # --- 0.68.0: dictionary audit 2026-10-02 -----------------------------------

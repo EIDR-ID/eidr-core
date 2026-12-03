@@ -339,8 +339,7 @@ def fill_column(src_xlsx: str, dst_xlsx: str, sheet_name: str, column: str,
             fix_shared_strings(dst_xlsx)
         finally:
             with contextlib.suppress(OSError):
-                if os.path.exists(tmp):
-                    os.remove(tmp)
+                os.remove(tmp)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(dst_xlsx)
@@ -405,16 +404,24 @@ def subset_rows(src_xlsx: str, dst_xlsx: str, sheet_name: str,
                     values[c - 1] = None
             kept.append(values)
 
-        # Clear the data area, then lay the kept rows down contiguously
-        # from DATA_START in source order — positional, values only.
-        if max_row >= DATA_START:
-            for r in range(DATA_START, max_row + 1):
-                for c in range(1, max_col + 1):
-                    ws.cell(r, c).value = None
+        # Lay the kept rows down contiguously from DATA_START in source
+        # order — positional, values only — writing EVERY column, None
+        # included, so each destination row is cleared and filled in one
+        # pass. Rows past the kept range are dropped by delete_rows below.
+        # Why not clear the whole data area first (the earlier shape): ws.cell
+        # allocates a Cell per coordinate, so the clear cost max_row x
+        # max_col allocations (0.9M transient cells for a 2,000 x 461
+        # source) to empty rows delete_rows then removes anyway (FCR
+        # BP-01). Why not delete_rows(DATA_START, ...) and write fresh:
+        # the kept rows would land in default-styled cells, and a date read
+        # back as datetime would be rewritten with openpyxl's default
+        # number format instead of the sheet's own. Writing over the
+        # existing cells keeps each cell's style, so the output is the
+        # same bytes the clear-then-write shape produced
+        # (test_large_subset_is_byte_identical_to_the_clear_then_write_shape).
         for i, values in enumerate(kept, DATA_START):
             for c, v in enumerate(values, 1):
-                if v is not None:
-                    ws.cell(i, c).value = v
+                ws.cell(i, c).value = v
         report.rows_kept = len(kept)
         # Clearing cells leaves the source's <row> elements behind, empty,
         # and the <dimension> still names the source's last row: a 5,000-row
@@ -434,8 +441,7 @@ def subset_rows(src_xlsx: str, dst_xlsx: str, sheet_name: str,
             fix_shared_strings(dst_xlsx)
         finally:
             with contextlib.suppress(OSError):
-                if os.path.exists(tmp):
-                    os.remove(tmp)
+                os.remove(tmp)
     except BaseException:
         # A refused or failed emit leaves no half-written sheet for a
         # downstream tool to pick up as if it were complete.

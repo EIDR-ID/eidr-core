@@ -86,8 +86,9 @@ asserted ID is invalid, its alias chain does not end, the reviewer's relation
 names another record, the record was deleted) leaves nothing to write
 against, so it withholds the row; rule 7 and the emission checks are always per Alt ID.
 
-Rows are audited in batches so the mirror is queried three times per batch,
-not once per Alt ID (a 60k-row sheet at 200 Alt IDs a row is 12M lookups).
+Rows are audited in batches so the mirror is queried with two statements plus
+one per alias hop (at least one, at most ``max_alias_depth``) per batch, not
+once per Alt ID (a 60k-row sheet at 200 Alt IDs a row is 12M lookups).
 Results still come back one row at a time in input order, which keeps each
 EIDR ID's lines together in an AltIDTool file.
 
@@ -308,8 +309,13 @@ class AliasResolution(NamedTuple):
 class MirrorClient:
     """Batched, read-only mirror (``eidr_mirror_db``) queries. One per run.
 
-    ``conn`` is a DB-API connection the caller opened; eidr-core declares no
-    driver. Each batch issues three statements whatever its size: alias
+    ``conn`` is a psycopg (2 or 3) connection to the PostgreSQL mirror, opened
+    by the caller; eidr-core declares no driver. Not any DB-API connection:
+    the statements use ``ANY(%s)`` and ``unnest(%s::text[])``, and ``_query``
+    uses the cursor as a context manager, which PEP 249 does not define
+    (sqlite3's cursor, for one, has no ``__enter__``). Each batch issues two
+    statements plus one per alias hop (at least one, at most
+    ``max_alias_depth``), whatever its size, not one per Alt ID: alias
     resolution (iterated, capped), Alt ID -> content_id, and the target
     records' existing Alt IDs.
     """
@@ -322,6 +328,8 @@ class MirrorClient:
                 f"expected one of {ALT_ID_TABLES}"
             )
         self._conn = conn
+        # Checked against ALT_ID_TABLES above, so it is safe to interpolate
+        # into the SQL below (the S608 suppressions); values stay bound.
         self._table = alt_id_table
         self._alias_status = alias_status
         self._max_alias_depth = max_alias_depth
@@ -434,10 +442,10 @@ class MirrorClient:
         # extra "OR relation = ''" matches nothing since the 2026-09-23 mirror
         # repair, not to protect an index.
         rows = self._query(
-            "SELECT k.t, k.d, k.v, a.content_id "
+            "SELECT k.t, k.d, k.v, a.content_id "  # noqa: S608
             "FROM unnest(%s::text[], %s::text[], %s::text[]) "
             "     AS k(t, d, v) "
-            f"JOIN {self._table} a "  # noqa: S608
+            f"JOIN {self._table} a "
             "  ON a.id_type = k.t "
             " AND a.alt_id = k.v "
             " AND COALESCE(a.domain, '') = k.d "
@@ -463,8 +471,8 @@ class MirrorClient:
         if not content_ids:
             return out
         rows = self._query(
-            "SELECT content_id, id_type, domain, alt_id, relation "
-            f"FROM {self._table} WHERE content_id = ANY(%s)",  # noqa: S608
+            "SELECT content_id, id_type, domain, alt_id, relation "  # noqa: S608
+            f"FROM {self._table} WHERE content_id = ANY(%s)",
             (sorted(set(content_ids)),),
         )
         for content_id, id_type, domain, alt_id, relation in rows:

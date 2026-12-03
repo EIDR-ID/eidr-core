@@ -87,6 +87,12 @@ def eidr_schema() -> SchemaSet:
     import. The practice: "the most recent published version for the
     namespace" -- EIDR's namespace is unversioned, so this file set IS the
     version, and replacing it changes the output for every caller at once.
+
+    Direction: python-sdk's bundle (``src/eidr/schemas/bundled``) is the
+    SOURCE and this set follows it. A schema update lands there first and
+    is copied here; ``test_bundled_xsds_match_the_python_sdk_manifest``
+    compares the two on a machine with the sibling checkout (CI skips it),
+    because the copies otherwise agree by discipline only (FCR CA-18).
     """
     return SchemaSet([_SCHEMA_DIR / "eidr-2.7.0" / f for f in _EIDR_FILES], label="EIDR 2.7.0")
 
@@ -105,13 +111,31 @@ class _Node:
     children: list[_Node] = field(default_factory=list)
 
 
+def _iterparse(xml: str | bytes) -> Iterator[tuple[str, Any]]:
+    """``ET.iterparse`` (start-ns, start and end events) over a document
+    given as text or bytes: THE one place a document is decoded. _parse
+    reads through it, and embed_xml's root-name parse goes through _parse,
+    so the two cannot read a document differently.
+
+    A str was already decoded by the caller, so its XML declaration no
+    longer describes anything: its UTF-8 encoding is parsed as UTF-8 whatever
+    the declaration says. Honouring a declared ISO-8859-1 turned "é" into
+    "Ã©" with no error, and a declared UTF-16 was refused (FCR CR-05). Bytes
+    keep the declaration's meaning, as XML defines.
+    """
+    if isinstance(xml, str):
+        return ET.iterparse(io.BytesIO(xml.encode("utf-8")),
+                            events=("start-ns", "start", "end"),
+                            parser=ET.XMLParser(encoding="utf-8"))
+    return ET.iterparse(io.BytesIO(xml), events=("start-ns", "start", "end"))
+
+
 def _parse(xml: str | bytes) -> _Node:
-    data = xml.encode("utf-8") if isinstance(xml, str) else xml
     stack: list[_Node] = []
     pending: list[tuple[str, str]] = []
     root: _Node | None = None
     elems: list[ET.Element] = []
-    for event, item in ET.iterparse(io.BytesIO(data), events=("start-ns", "start", "end")):
+    for event, item in _iterparse(xml):
         if event == "start-ns":
             pending.append(item)
         elif event == "start":
@@ -242,10 +266,11 @@ def xml_to_json(xml: str | bytes, *, schema: SchemaSet | None = None, api: bool 
         rtype = sch.element_type(root.qname)
     else:
         where = sch.label or "the schema"
-        _unknown(strict, f"root element {root.qname} is not declared in {where}")
+        _unknown(f"root element {root.qname} is not declared in {where}", strict=strict)
         rtype = None
     known = sch.has_element(root.qname)
-    body = _element(root, rtype, sch, strict, known, omit_decls=api and omit_namespaces)
+    body = _element(root, rtype, sch, strict=strict, known=known,
+                    omit_decls=api and omit_namespaces)
     if api:
         if body is None:
             return {}
@@ -255,13 +280,13 @@ def xml_to_json(xml: str | bytes, *, schema: SchemaSet | None = None, api: bool 
     return {_split(root.qname)[1]: body}
 
 
-def _unknown(strict: bool, msg: str) -> None:
+def _unknown(msg: str, *, strict: bool) -> None:
     if strict:
         raise MddfJsonError(msg)
     warnings.warn(msg, MddfJsonWarning, stacklevel=3)
 
 
-def _attributes(node: _Node, omit_decls: bool) -> dict[str, Any]:
+def _attributes(node: _Node, *, omit_decls: bool) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if not omit_decls:
         for p, uri in node.decls:
@@ -278,8 +303,11 @@ def _is_nil(node: _Node) -> bool:
     return v is not None and v.strip(_TRIM) in ("true", "1")
 
 
-def _element(node: _Node, typ: TypeRef, sch: SchemaSet, strict: bool, known: bool,
+def _element(node: _Node, typ: TypeRef, sch: SchemaSet, *, strict: bool, known: bool,
              omit_decls: bool = False) -> Any:
+    # strict and known travel together through every recursion and share a
+    # type, so they are keyword-only: a positional swap would type-check and
+    # silently change which elements warn and which raise (FCR CM-17).
     # xsi:type names the type that governs this element's content (EIDR's
     # AlternateID); it is also kept as an attribute ("_xsi:type").
     xt = node.attrs.get(f"{{{XSI}}}type")
@@ -288,7 +316,7 @@ def _element(node: _Node, typ: TypeRef, sch: SchemaSet, strict: bool, known: boo
         q = "{{{}}}{}".format(node.scope.get(p, ""), local)
         if sch.has_type(q):
             typ = q
-    attrs = _attributes(node, omit_decls)
+    attrs = _attributes(node, omit_decls=omit_decls)
     if _is_nil(node) and set(attrs) == {_attr_key(node, f"{{{XSI}}}nil")}:
         return None
     model = sch.content(typ) if known else ContentModel()
@@ -323,8 +351,9 @@ def _element(node: _Node, typ: TypeRef, sch: SchemaSet, strict: bool, known: boo
                 ctype = sch.element_type(q) if cknown else None
             else:
                 if known and not model.simple:
-                    _unknown(strict, f"{local!r} is not allowed in {_split(node.qname)[1]!r} "
-                                     f"by {sch.label or 'the schema'}; cardinality observed")
+                    _unknown(f"{local!r} is not allowed in {_split(node.qname)[1]!r} "
+                             f"by {sch.label or 'the schema'}; cardinality observed",
+                             strict=strict)
                 key, multi, ctype, cknown = local, len(nodes) > 1, None, False
         if key in used_keys:
             raise MddfJsonError(f"two child elements of {_split(node.qname)[1]!r} share the key "
@@ -333,7 +362,7 @@ def _element(node: _Node, typ: TypeRef, sch: SchemaSet, strict: bool, known: boo
         if not multi and len(nodes) > 1 and (strict or cknown):
             raise MddfJsonError(f"{local!r} occurs {len(nodes)} times in "
                                 f"{_split(node.qname)[1]!r}; the schema allows one")
-        vals = [_element(n, ctype, sch, strict, cknown) for n in nodes]
+        vals = [_element(n, ctype, sch, strict=strict, known=cknown) for n in nodes]
         out[key] = vals if multi or len(vals) > 1 else vals[0]
     return out
 
@@ -375,7 +404,7 @@ def json_to_xml(obj: dict[str, Any], *, schema: SchemaSet | None = None,
     extra = dict(namespaces or {})
     out: list[str] = ['<?xml version="1.0" encoding="UTF-8"?>'] if xml_declaration else []
     _write(out, rq, body, sch.element_type(rq) if sch.has_element(rq) else None, sch, scope,
-           extra, sch.has_element(rq), top=True)
+           extra, known=sch.has_element(rq), top=True)
     return "".join(out)
 
 
@@ -393,7 +422,8 @@ def _root_namespace(sch: SchemaSet, local: str, body: dict[str, Any],
 
 
 def _write(out: list[str], qname: str, value: Any, typ: TypeRef, sch: SchemaSet,
-           scope: dict[str, str], extra: dict[str, str], known: bool, top: bool = False) -> None:
+           scope: dict[str, str], extra: dict[str, str], *, known: bool,
+           top: bool = False) -> None:
     scope = dict(scope)
     decls: list[tuple[str, str]] = []
     attrs: list[tuple[str, str]] = []
@@ -449,7 +479,7 @@ def _write(out: list[str], qname: str, value: Any, typ: TypeRef, sch: SchemaSet,
         out.append(escape(text))
     for cq, cval, ctype, cknown in ordered:
         for item in (cval if isinstance(cval, list) else [cval]):
-            _write(out, cq, item, ctype, sch, scope, {}, cknown)
+            _write(out, cq, item, ctype, sch, scope, {}, known=cknown)
     out.append(f"</{tag}>")
 
 

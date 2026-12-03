@@ -36,6 +36,7 @@ from eidr_core.merge import (
     MergeOptions,
     _cap,
     _distance,
+    _within,
     merge,
     spec_values_digest,
 )
@@ -203,6 +204,33 @@ def test_comparison_form_folds_diacritics_and_the_dotnet_punctuation():
     assert _distance("Amélie & Co.", "Amelie and Co") == 0
     assert _distance("Spider-Man", "Spider Man") == 0
     assert _distance("«Le Film»", "le film") == 0
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Spider-Man", "Spider Man"), ("John Smith", "Jon Smith"),
+    ("Amélie Poulain", "Amelie Poulin"), ("Ab", "Abcdef"), ("Ab", "Abcdefg"),
+    ("", "abcd"), ("", "abcde"), ("Kurosawa Akira", "Akira Kurosawa"),
+    ("The Long Title of a Film Part One", "The Long Title of a Film"),
+    ("x" * 54, "x" * 66), ("Studio Ghibli Inc.", "Studio Ghibli"),
+])
+@pytest.mark.parametrize("k", [FUZZY_THRESHOLD, FUZZY_THRESHOLD_ORG, 0])
+def test_within_agrees_with_the_distance_comparison(a, b, k):
+    """FCR BP-05: _within short-circuits on the length difference; it must
+    give the threshold comparison's answer for every pair, both ways."""
+    assert _within(a, b, k) is (_distance(a, b) <= k)
+    assert _within(b, a, k) is (_distance(b, a) <= k)
+
+
+def test_rule_3_offers_a_supplied_title_flagged_not_generated():
+    """FCR BR-10: rule 3 reads SystemGenerated through _generated, like
+    rules 1a and post.1, so a "false" flag is not "generated" and the new
+    title is offered as an alternate."""
+    sup = {"SelfDefinedMetadata": {"BaseObjectData": dict(BASE, ResourceName=[
+        {"Title": "A Completely Different Name", "_lang": "en",
+         "SystemGenerated": "false"}])}}
+    rep = merge(_xml(), sup)
+    assert [(c.rule, c.field, c.new) for c in rep.changes] == [
+        ("3", "title:alternate", "A Completely Different Name")]
 
 
 def test_replace_runs_the_replace_class_and_add_only_does_not():

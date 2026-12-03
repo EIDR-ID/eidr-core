@@ -26,7 +26,7 @@ import pytest
 pytest.importorskip("rapidfuzz")
 
 import eidr_core.compare as ec  # noqa: E402
-from eidr_core.compare import _params, cmp_titles, set_params  # noqa: E402
+from eidr_core.compare import cmp_titles, set_params  # noqa: E402
 from eidr_core.compare.spec import load_spec  # noqa: E402
 from eidr_core.compare.states import field_item_states  # noqa: E402
 from eidr_core.compare.titles import (  # noqa: E402
@@ -68,11 +68,7 @@ SIBLING = _rec("2025-09-04", _Title(SIBLING_TITLE, system_generated=True))
 TRUE = _rec("2026-09-04", "Esporte Total")
 
 
-@pytest.fixture(autouse=True)
-def _restore_source():
-    before = _params.get_source()
-    yield
-    set_params(before)
+# compare.set_params is restored after every test by tests/conftest.py.
 
 
 def _params_with(**knobs):

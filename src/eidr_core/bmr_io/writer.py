@@ -434,16 +434,24 @@ def max_counts(rows: Iterable[Mapping[str, Any]],
     """
     member_to_primary = {m: f.primary for f in families for m in f.anchor_members}
     counts: dict[str, int] = {}
+    # Column names repeat on every row while cells number rows x columns, so
+    # each name is parsed once per call, not once per cell (FCR BP-04:
+    # 132 ms -> 21 ms on 5,000 rows x 64 columns). (None, 0) marks a name
+    # that belongs to no family.
+    seen: dict[str, tuple[str | None, int]] = {}
     for row in rows:
         for col, val in row.items():
             if val is None or val == "":
                 continue
-            m = _NUMBERED.match(col)
-            if not m:
-                continue
-            primary = member_to_primary.get(m.group(1))
-            if primary is not None:
-                counts[primary] = max(counts.get(primary, 0), int(m.group(2)))
+            hit = seen.get(col)
+            if hit is None:
+                m = _NUMBERED.match(col)
+                hit = ((member_to_primary.get(m.group(1)), int(m.group(2)))
+                       if m else (None, 0))
+                seen[col] = hit
+            primary, n = hit
+            if primary is not None and n > counts.get(primary, 0):
+                counts[primary] = n
     return counts
 
 
@@ -549,10 +557,18 @@ def write_sheet(template_path: str, sheet_name: str,
             if cap is not None and want > cap:
                 report.capped[fam.primary] = want
                 want = cap
-            if want > count_family(headers, fam.primary):
+            before = count_family(headers, fam.primary)
+            if want > before:
                 expand_family(ws, fam.primary, list(fam.anchor_members),
                               list(fam.insert_members), want, headers)
-                report.expanded[fam.primary] = count_family(headers, fam.primary)
+                # expand_family skips (with only a log line) a family the
+                # sheet has no anchor column for, so the count may not have
+                # moved: listing it as "expanded" would tell the caller the
+                # opposite of what happened, while its values land in
+                # dropped (FCR BR-06).
+                after = count_family(headers, fam.primary)
+                if after > before:
+                    report.expanded[fam.primary] = after
         # Re-read rather than trust the shifted dict: it is the authority on
         # what the sheet now says, and the two consumers disagreed on which to
         # trust. Same result when expand_family is correct; the honest one
@@ -601,11 +617,8 @@ def write_sheet(template_path: str, sheet_name: str,
             transplant(template_xlsx=out_path, edited_xlsx=tmp)
             fix_shared_strings(out_path)
         finally:
-            try:
-                if os.path.exists(tmp):
-                    os.remove(tmp)
-            except OSError:
-                pass
+            with contextlib.suppress(OSError):
+                os.remove(tmp)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(out_path)

@@ -131,8 +131,16 @@ def test_batch_size_and_the_single_row_form_never_change_an_answer():
     C = AltId("Proprietary", "c.com", "8", "", "Alt ID 3")
     rows = [row(4, E1, A, B), row(5, E1, B), row(6, "", A), row(7, E2, C, B),
             row(8, E1, C)]
+    # The batch counts prove batch_alt_ids took effect (FCR core-BM-10): if it
+    # were ignored, both runs would be one batch and the equality alone would
+    # still pass. _flush calls resolve_aliases once per batch; the per-row
+    # count is kept loose (> 1) so the test does not pin _flush's pattern.
+    fake.batches = 0
     one_batch = [r._replace(row=None) for r in audit_rows(rows, fake)]
+    assert fake.batches == 1
+    fake.batches = 0
     per_row = [r._replace(row=None) for r in audit_rows(rows, fake, batch_alt_ids=1)]
+    assert fake.batches > 1
     assert one_batch == per_row
     singles = [audit(w.asserted_id, w.alt_ids, client=fake)._replace(row=None)
                for w in rows]
@@ -431,9 +439,14 @@ def test_the_rulings_do_not_depend_on_the_batch_or_the_single_row_form():
             row(5, E1, imdb("tt3"), imdb("tt3", "Deprecated")),
             row(6, E2, imdb("tt1"), imdb("tt1"))]
     for mode in MODES:
+        # As above: the counts show the per-row run really was split.
+        fake.batches = 0
         one = [r._replace(row=None) for r in audit_rows(rows, fake, quarantine=mode)]
+        assert fake.batches == 1
+        fake.batches = 0
         per = [r._replace(row=None)
                for r in audit_rows(rows, fake, quarantine=mode, batch_alt_ids=1)]
+        assert fake.batches > 1
         single = [audit(w.asserted_id, w.alt_ids, client=fake,
                         quarantine=mode)._replace(row=None) for w in rows]
         assert one == per == single

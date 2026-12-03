@@ -44,8 +44,11 @@ jobs:
       - name: Lint (ruff)
         run: ruff check src/ tests/ tools/
 
+      # Plain `mypy`: the checked set (src/eidr_core and tools/) is the
+      # `files` key in pyproject.toml's [tool.mypy], so a local run checks
+      # exactly what CI checks.
       - name: Type check (mypy)
-        run: mypy src/eidr_core
+        run: mypy
 
       - name: Run tests
         run: pytest tests/ -q

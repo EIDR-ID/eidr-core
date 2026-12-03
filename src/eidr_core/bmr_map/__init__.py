@@ -49,6 +49,14 @@ which is closed under imports (tests/test_vendor.py syncs exactly that).
 from __future__ import annotations
 
 import re
+
+# Stdlib ElementTree on purpose, not defusedxml (Full Code Review 2026-12-02,
+# bandit B314/B405). The trust boundary: the XML parsed here is registry XML
+# from EIDR's own registry (record_from_xml), fetched by the consumer or
+# supplied by the operator; record_to_xml re-parses only XML it generated.
+# ElementTree resolves no external entities, and expat 2.4.1 and later bound
+# entity expansion. Revisit with defusedxml at bmr_map's record readers if
+# third-party XML ever comes in.
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from datetime import datetime, time
@@ -400,8 +408,11 @@ def row_from_blocks(base: Mapping[str, Any], extra: Mapping[str, Any], template:
     # alternate in the one-list shape) the main title when entry 0 was not a
     # dict.
     main = _entry(titles[0]) if titles else None
+    # "1" is the other xs:boolean spelling of true, as _xml_title accepts
+    # (FCR BR-10); "true" alone treated a hand-built row's "1" as not
+    # generated.
     main_generated = bool(titles) and isinstance(titles[0], Mapping) and \
-        str(titles[0].get("SystemGenerated")).strip().lower() == "true"
+        str(titles[0].get("SystemGenerated")).strip().lower() in ("true", "1")
     alt_titles = [e for e in (_entry(t) for t in list(titles[1:]) + list(alternates))
                   if e is not None]
     if system_titles == "drop" and main_generated:
@@ -678,6 +689,22 @@ def _prune(obj: Any) -> Any:
     return obj
 
 
+@lru_cache(maxsize=256)
+def _layout(headers: tuple[str, ...], members: tuple[str, ...],
+            ) -> dict[int, dict[str, str]]:
+    """``bmr_io.family_layout`` cached per (header set, member set).
+
+    Every row of a sheet carries the same keys, and record_from_row asks
+    for about twelve families per row, so without the cache each row paid
+    twelve full regex scans of the same headers (FCR BP-03: ~155 us -> a
+    tuple build and a lookup). family_layout stays the ONE definition; this
+    is a memo over it, not a second parser. The returned dict is SHARED
+    between calls: callers must only read it. 256 entries covers families
+    x sheets in one process; hand-built rows with varying keys just miss.
+    """
+    return family_layout(headers, members)
+
+
 def _groups(row: Mapping[str, Any], members: list[str]) -> list[dict[str, str | None]]:
     """A family's groups in the sheet's own group order, each as {member: text}.
 
@@ -686,9 +713,11 @@ def _groups(row: Mapping[str, Any], members: list[str]) -> list[dict[str, str | 
     group index, never by dense position. Groups whose members are all blank
     are dropped.
     """
+    # by_text is per row: it maps the header text back to the row's OWN key
+    # (a key need not be a str). The layout is read-only here (cached).
     by_text = {str(k): k for k in row}
     out = []
-    for g in sorted(layout := family_layout(by_text, members)):
+    for g in sorted(layout := _layout(tuple(by_text), tuple(members))):
         vals = {m: _text(row.get(by_text[h])) for m, h in layout[g].items()}
         if any(v is not None for v in vals.values()):
             out.append(vals)

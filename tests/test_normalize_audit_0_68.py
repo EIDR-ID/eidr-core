@@ -71,18 +71,15 @@ def test_cmp_release_date_scores_an_impossible_date_as_year_only():
     genuinely year-only input, which must score identically."""
     from types import SimpleNamespace
 
-    from eidr_core.compare import _params, set_params
+    from eidr_core.compare import set_params
     from eidr_core.compare.spec import load_spec
 
     # set_params is process-global: register the packaged spec (real
-    # thresholds) and put back whatever was there before.
-    before = _params.get_source()
+    # thresholds). tests/conftest.py's autouse fixture puts back whatever
+    # was there before.
     set_params(SimpleNamespace(**load_spec()))
-    try:
-        bad = cmp_release_date(_R("2006-13-45"), _R("2006-05-01"))
-        year_only = cmp_release_date(_R("2006"), _R("2006-05-01"))
-    finally:
-        set_params(before)
+    bad = cmp_release_date(_R("2006-13-45"), _R("2006-05-01"))
+    year_only = cmp_release_date(_R("2006"), _R("2006-05-01"))
     assert bad.quality is not None
     assert (bad.quality, bad.detail) == (year_only.quality, year_only.detail)
 
@@ -112,3 +109,26 @@ def test_sanitize_field_replaces_first_and_strips_last(raw, expected):
 def test_sanitize_field_leaves_del_and_c1_controls_alone(raw):
     # eidr-wikidata pins that these pass through; only C0 is swept.
     assert sanitize_field(raw) == raw
+
+
+def _sanitize_field_reference(s):
+    """sanitize_field's body before the one-pass translate (FCR core-AP-10),
+    verbatim: the reference the shipped function is compared against."""
+    if s is None:
+        return ""
+    t = str(s).replace("\x00", "")
+    t = t.replace("\t", " ").replace("\r", " ").replace("\n", " ")
+    t = "".join(" " if (ord(ch) < 0x20 and ch != " ") else ch for ch in t)
+    return t.strip()
+
+
+def test_sanitize_field_equals_the_reference_body_for_every_c0_and_c1_code_point():
+    # Two paths that must agree (CLAUDE.md): every code point 0x00-0x9F at the
+    # start, middle and end of a string, alone, and U+0085 (which str.strip
+    # treats as whitespace) at an edge.
+    for cp in range(0xA0):
+        ch = chr(cp)
+        for raw in (ch, ch + "ab", "a" + ch + "b", "ab" + ch, ch + " a " + ch):
+            assert sanitize_field(raw) == _sanitize_field_reference(raw), (hex(cp), raw)
+    for raw in ("\x85a", "a\x85", "\x85", 12, 0, "  \x00\t x \x1f "):
+        assert sanitize_field(raw) == _sanitize_field_reference(raw), raw

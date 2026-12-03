@@ -144,3 +144,13 @@ def test_est_appears_only_where_leniency_changed_the_full_date_score(ct, days):
 def test_est_is_absent_where_the_band_does_not_move():
     r = _days(5, "Basic", True)
     assert r.quality == pytest.approx(0.95) and "est" not in r.detail
+
+
+def test_with_no_parameter_source_a_comparator_says_so():
+    # FCR core-AA-15 (2026-12-02): the unregistered state had no test. A
+    # comparator that reads a tuning constant with nothing registered must
+    # fail loudly, naming set_params, never score from a default. The
+    # conftest.py autouse fixture puts the previous source back afterwards.
+    set_params(None)
+    with pytest.raises(RuntimeError, match="no parameter source registered"):
+        cmp_release_date(R("2000-01-01"), R("2000-06-01"))

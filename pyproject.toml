@@ -4,115 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eidr-core"
-# 0.70.0 (2026-11-12): new MODULE eidr_core.mddf_json (additive). One XML<->JSON
-# converter under the MovieLabs MDDF JSON practice (specs/mddf-json.md 1.0.0)
-# for XML_to_JSON, python-sdk and python-tools; arrays per parent type from the
-# bundled EIDR 2.7.0 schema set; conformance corpus specs/mddf_json/.
-# 0.48.0 (2026-10-03): compare-spec 2.19.0 (T42, the operator's Medium-review
-# rules): +4 gate values, three cross-type candidate rules (feature-length
-# episode / short series / theatrical serial meet Basic, capped into Review),
-# two fixtures (corpus 40). No library code changed.
-# 0.47.0 (2026-10-02, the dictionary replies' signature gaps): ordering.is_shortdoi
-# strips; altidtool_io.is_identity_relation / identity_relation_sql (one
-# definition, Python and SQL); bmr_io stop='skip_blank_first_col';
-# compare.fuzzy public (private aliases kept); classify_sparql_error(
-# retry_timeouts=); external.RequestPacer (Wikimedia pacing, caller-scoped);
-# ids.CONTENT_ID_SUFFIX. All additive; cmp_alt_ids uses the shared predicates.
-# 0.46.0 (2026-10-02, operator-accepted suggestions): every public module now
-# declares __all__ (exactly the documented names), so star-imports stop
-# leaking stdlib/third-party names and the compare `config` alias; new module
-# eidr_core.dictionary (`python -m eidr_core.dictionary <name>`) reads the
-# DICTIONARY.md shipped with the installed code; the dictionary's Used-by
-# lines are generated from a consumer scan.
-# 0.45.1 (2026-10-02): altidtool_io is vendorable again. multi_form_domains()
-# finds its data through the module's parent package instead of naming it, so
-# the vendoring tool no longer refuses the module (python-tools' pin had been
-# frozen at 0.34.1 since 0.39.0). No behaviour change where eidr-core is
-# installed; a vendored copy raises a clear RuntimeError from that one function.
-# 0.45.0 (2026-10-02): two silent-failure fixes from the dictionary audit
-# (operator-approved). normalize.aliases resolves the name map (CT + T) as one
-# map, so 'Jacque' and 'Jacques' normalise alike (the only entry that moves:
-# jacque -> jacob). secrets_loader.load_local: the trailing-comma repair skips
-# string values (a password containing ',}' was silently altered) and a BOM is
-# tolerated; load_aws raises SecretsError for a non-JSON payload.
-# 0.44.0 (2026-10-02): compare-spec 2.18.0 (T38, operator GO and "Accept both
-# changes"). cmp_titles with INTERNAL_TITLE_DISCOUNT registered: an Internal
-# pair earns first-match credit only, never the accumulation bonus (a weak
-# cross-language pairing is not a second agreeing title). Knob absent: byte
-# for byte as before. Spec 2.18.0 defines the knob (0.8) and BMR-Review's
-# Internal-carried Accept rule; four fixtures move into the corpus (38);
-# golden-pairs notes_* invariants read notes AND reason.
-# 0.40.0 (2026-09-30): additive, inert. cmp_titles INCLUDES Internal-class
-# titles (machine translations) at a discount when the registered params
-# carry INTERNAL_TITLE_DISCOUNT; without the knob nothing changes, byte for
-# byte (LanguageTool's request; normalized-record.md 4.1 / section 7 gap 1).
-# BMR-Review adds the knob and measures before a compare-spec version makes it
-# live. Also specs/merge-rules.md as a DRAFT (no version, nothing built) and
-# golden_pairs_pending/ for fixtures that wait on their engine version.
-# 0.20.2 (2026-08-30): Compilation is NOT a child (tree root: entries, no
-# Parent ID). CHILD_TYPES closes the world; a parent supplied for a
-# non-child type is IGNORED in both adapters. TitleConstructionError now
-# carries .partial/.provenance so a caller that proceeds does not re-derive
-# inheritance through a second code path.
-# 0.20.1 (2026-08-30): FIX two residual adapter divergences found by audit --
-# the object adapter inherited titles only for the three NAMED child types
-# (a Compilation child got the title through one shape and not the other),
-# and a kept system-generated title was stamped self_defined=True. Both
-# adapters now behave identically for any creation type, pinned cross-shape.
-# 0.20.0 (2026-08-30): POLICY CORRECTIONS from the operator. (a)
-# AlternateResourceName is NOT inheritable -- only the primary ResourceName
-# is; the set is 12 fields, not 13. (b) What BLOCKS inheritance is a
-# USER-SUPPLIED value: a system-generated ResourceName no longer blocks, so
-# a corrected parent title now propagates instead of a stale derived string
-# outliving it. Both change what consumers produce.
-# 0.19.0 (2026-08-30): a FIX I shipped in 0.18.0, plus a SCORING change.
-# (a) build_full_base overwrote a submitted ResourceName with a generated
-#     title -- the JSON adapter broke on the 13th field the rule its own
-#     loop applies to the other 12, and disagreed with the object adapter.
-#     Raised by XML_to_JSON; operator ruled. (b) is_absent is now PUBLIC:
-#     it is policy, and a consumer had to copy it because it was private.
-# (c) cmp_titles compares a ONE-SIDED system-generated title instead of
-#     dropping it (operator ruling via BMR-Review). (c) MOVES SCORES --
-#     BMR-Review measures it in its own tuning cycle.
-# 0.18.0 (2026-08-29): new MODULE -- eidr_core.inheritance. Full-record
-# construction (what a child inherits from its parent + the four
-# system-generated title patterns), accepted from BMR-Review with XML_to_JSON
-# as the reference implementation. A SPECIFICATION from the EIDR schema's
-# inheritedBaseObjectInfoGroup, not a convenience: all three prior
-# implementations were wrong in different ways. Two shape adapters, one
-# policy; eidr_core imports neither consumer's model.
-# 0.17.1 (2026-08-28): FIX -- 0.17.0's writable= was dead on arrival. It
-# imported Registry from `eidr` (top level) where it actually lives in
-# `eidr.registries`; Client and Credentials ARE top-level, which is the trap.
-# Found by eidr-dq. The 3 tests missed it because the guard short-circuits
-# before the import, so only the rejection path was covered.
-# 0.17.0 (2026-08-27): additive, both raised by eidr-dq while adopting its
-# OPEN_TASKS T1/T2 -- get_registry_client gains writable= (and declares the
-# Registry pass-through that already worked but was undeclared), and the
-# failover signature matching is now case-insensitive. No existing call site
-# changes.
-# 0.16.0 (2026-08-26): bmr_io.open_sheet — the STREAMING reader, contributed
-# by BMRtoAltID for sheets too large to materialize (60k rows x 500+ columns).
-# read_sheet is now a list() over it, so both share one implementation.
-# Additive; no existing caller changes. NOTE: BMRtoAltID's handoff proposed
-# 0.15.0, which had already been taken by eidr_core.ids the same day — two
-# sessions numbering independently is why a consumer must not pick the
-# version (see CLAUDE.md "Proposing a change to shared code").
-# 0.15.0 (2026-08-26): new MODULE — eidr_core.ids (EIDR Content ID syntax +
-# ISO 7064 Mod 37,36 check character), accepted from BMR-Review over R13's
-# second-consumer rule because the shape is externally specified and a wrong
-# implementation fails silently against real data. Register decision log.
-# 0.14.0 (2026-08-25): new public API surface — read_headers grew a
-# header_row= parameter (compatible default) so a consumer that DISCOVERS
-# its header row can stop keeping a second implementation (register R3).
-# Minor, not patch: consumers pin @main so the number is informational, but
-# it should still say "something was added" rather than "something was
-# fixed".
-# Prior note, 0.13.2 (2026-08-10): a dev-tooling-only bump — no runtime code
-# moved, but T6 makes this repo's CI gate the precondition for consumers
-# pinning @main, so WHICH checker verified the py.typed annotations is part
-# of what that version identifies.
-version = "0.88.1"
+# Release notes: DICTIONARY.md, section Changes (0.70.0 on); older ones,
+# including the notes that lived here until 2026-12-02: DICTIONARY-CHANGES-ARCHIVE.md.
+version = "0.89.0"
 description = "Shared library, specifications, and reference data contracts for the EIDR tool portfolio"
 readme = "README.md"
 # Floor set by the oldest consumer (eidr-dq targets 3.10+); other consumers
@@ -143,11 +37,14 @@ scripts = ["regex>=2024.1"]
 # eidr_core.registry is the portfolio's SDK factory — it imports `eidr` lazily
 # inside get_registry_client(), so only consumers that actually talk to the
 # registry API need this extra.
-# Floor raised to 1.1.2 (2026-08-28): earlier releases report a REJECTED
-# async write as PENDING -- the defect that made operation_status necessary
-# (register R5). 1.1.2 is on PyPI. The seam still stands: the three-way
-# success / failed-with-reason / no-verdict-yet distinction is registry
-# protocol, not a workaround for the bug.
+# Floor eidr[client]>=1.2.0 since 0.34.1 (SDK release 2026-09-12); it was
+# first raised to 1.1.2 (2026-08-28) because earlier releases report a
+# REJECTED async write as PENDING -- the defect that made operation_status
+# necessary (register R5). The seam still stands: the three-way success /
+# failed-with-reason / no-verdict-yet distinction is registry protocol, not
+# a workaround for the bug. get_registry_client feature-detects
+# TransportConfig(trust=) (SDK 1.3.0+), so the floor need not rise for it
+# (operator 2026-11-29: floors stay at released versions).
 # truststore: verification by the platform's own verifier, which is what
 # trust="system" means. Needed wherever TLS is inspected locally (this
 # portfolio's machine: Norton Web/Mail Shield, measured 2026-09-20) because
@@ -162,6 +59,9 @@ registry = ["eidr[client]>=1.2.0", "truststore>=0.10.4"]
 # safety surfaces whose wrong answer is SILENT are pinned here instead of
 # in a consumer: tests/test_registry_operation_status.py (R5) and
 # tests/test_external_failover.py (R13).
+# pytest is pinned exactly too (portfolio rule, 2026-12-02; it was floored
+# at >=9.0.3 in 0.88.1): a test-runner release can redden a build with no
+# code change just as a checker release can, as pytest 9 showed.
 # ruff/mypy are pinned EXACTLY, not floored: this package ships py.typed, so
 # consumers' type checkers read its real annotations (PEP 561) — the gate
 # below is the publisher's side of that contract (T4, handoff 2026-08-09).
@@ -181,7 +81,7 @@ registry = ["eidr[client]>=1.2.0", "truststore>=0.10.4"]
 # register, because both are per-repo copies with the same "miss one and it
 # fails alone, later" hazard.
 dev = [
-    "pytest>=9.0.3",
+    "pytest==9.1.1",
     "ruff==0.16.7",
     "mypy==2.3.1",
 ]
@@ -212,6 +112,13 @@ python_version = "3.10"
 # Optional-extra imports (rapidfuzz, openpyxl, boto3, eidr) are absent in
 # the base install; the gate must not require installing every extra.
 ignore_missing_imports = true
+# What a bare `mypy` checks, locally and in CI (ci.yml runs plain `mypy`), so
+# the two cannot drift. tools/ is included because tests/test_dictionary.py
+# imports gen_dictionary.py as a release gate and gen_merge_pairs.py writes
+# the merge-rules golden corpus consumers read (FCR core-CA-12, 2026-12-02).
+# No strict override for tools/: the lenient global settings apply, and the
+# 3.10 target above holds for them too, since CI runs them on 3.10.
+files = ["src/eidr_core", "tools"]
 
 # Modules a consumer VENDORS and checks under its own `mypy --strict`
 # (python-tools since 0.78.0: its vendored copy is part of its package, so a
@@ -295,7 +202,12 @@ where = ["src"]
 # The EIDR 2.7.0 schema set mddf_json reads its cardinality from (0.70.0).
 "eidr_core.mddf_json" = ["schemas/*/*.xsd", "schemas/*/MANIFEST.json"]
 # word_alias.csv ships with the normalize package (aliases.py loads it
-# relative to its own file; degrades gracefully if absent).
+# relative to its own file). It is REQUIRED: until 2026-12-02 a missing file
+# was swallowed and every word alias silently switched off, which shifts
+# every title and name key while still looking plausible. That fallback was
+# removed (FCR core-AA-16): the first use of the alias table now raises a
+# RuntimeError naming the path, never import, as altidtool_io does for its
+# vendored data.
 "eidr_core.normalize" = ["data/*.csv"]
 # The rule-6 exemption list ships INSIDE altidtool_io (moved from specs/ on
 # 2026-11-29), because the vendoring tool copies a module's own directory and

@@ -45,19 +45,19 @@ ONE HOME PER SOURCE
 Per-source clients stay with their owning program until a genuine second
 consumer appears; only the chassis is shared. Current homes:
 
-* **Wikidata** — eidr-wikidata (``wikidata/api.py``, ``sparql.py``): the full
-  client (entity fetch, episode expansion, endpoint-fallback chain).
-  eidr-dq ALSO has a narrow one (``external/wikidata.py``: batched SPARQL for
-  P2047 duration and P577 date only). That is a justified second
-  implementation, not drift — eidr-dq's is stdlib-only by constraint ("no new
-  dependencies on the DQ host"), which eidr-wikidata's SPARQLWrapper-based
-  client cannot satisfy. See the register R13 note for the outage gap between
-  them.
+* **Wikidata** — here, since 0.63.0-0.66.0: ``eidr_core.external.wikimedia``
+  (the Action API rules, the SPARQL transport, the pacers) and
+  ``eidr_core.external.wikidata`` (the entity readers, ``external_ids``, and
+  ``imdb_qids``, extracted from eidr-dq's batched IMDb lookup, which eidr-dq
+  now imports from here). eidr-wikidata keeps what only it needs: entity-fetch
+  orchestration, P31 classification and episode expansion.
 * **TMDb** — here, ``eidr_core.external.tmdb``: extracted from eidr-dq
   ``external/tmdb.py`` (with BMR-Review's credit reading) when eidr-imdb
-  became its third consumer (eidr-metadata-sources OD-72). Until they adopt
-  it, eidr-dq's module and BMR-Review's ``TmdbVerifier`` are copies to
-  retire.
+  became its third consumer (eidr-metadata-sources OD-72). eidr-dq adopted it
+  on 2026-11-27 (its ``external/tmdb.py`` is now a thin wrapper). BMR-Review's
+  ``TmdbVerifier`` is the remaining copy; retiring it is BMR-Review's own open
+  task (its OPEN_TASKS item of 2026-11-27). eidr-imdb's Phase 5 use is
+  pending.
 * **IMDb** — planned (rate-managed, pre-configured library).
 
 THE OTHER CHASSIS LEGS
@@ -65,9 +65,14 @@ THE OTHER CHASSIS LEGS
 R13 scopes the chassis as cache + rate limit + retry/backoff + serialization +
 secrets convention. Retry/backoff + endpoint failover landed 2026-08-09 in
 ``eidr_core.external.failover`` (extracted from eidr-wikidata's
-``_query_endpoints``; re-exported here). The rate-limit leg is the
-``delay_seconds`` pre-attempt pacing that travelled with it — a token-bucket
-pacer waits for the planned IMDb client, its first real consumer. Secrets
+``_query_endpoints``). Import it from there: that is the canonical path and
+the only one that carries every name; this package re-exports only the
+verdicts, ``call_with_failover``, ``classify_sparql_error``,
+``endpoint_chain`` and ``RequestPacer``, for compatibility with existing
+imports (Full Code Review 2026-12-02: no new re-exports, none removed). The
+rate-limit leg is ``failover.RequestPacer`` (0.47.0: a concurrency cap, a
+minimum interval and a pause after a slow request, caller-scoped), beside
+the ``delay_seconds`` pre-attempt sleep that travelled with the loop. Secrets
 convention lives in ``eidr_core.secrets_loader`` (R10); serialization is the
 fact-dict contract above.
 """
@@ -92,7 +97,9 @@ from .failover import (
 
 __all__ = [
     "FactCache", "NullFactCache", "DictFactCache", "JsonFactCache", "Key", "Entry",
-    # failover chassis (canonical home: eidr_core.external.failover)
+    # failover chassis. Canonical path: import from eidr_core.external.failover,
+    # which carries every name. Only these eight are re-exported here, for
+    # compatibility with existing imports; add no more and remove none.
     "RETRY", "NEXT_ENDPOINT", "OUTAGE", "FATAL",
     "call_with_failover", "classify_sparql_error", "endpoint_chain",
     "RequestPacer",
@@ -139,7 +146,9 @@ class JsonFactCache:
 
     Added 0.35.0 for the second consumer that wanted persistence
     (BMR-Review T25; eidr-dq keeps its own ``DbFactCache`` because that one
-    lives in the DQ schema). Entries are written with the time they were
+    lives in the DQ schema). It has had no code consumer since: it is kept
+    for BMR-Review's open T25 adoption and as the on-disk ``FactCache``
+    implementation (Full Code Review 2026-12-02). Entries are written with the time they were
     stored; ``ttl_seconds`` makes older ones invisible to ``load`` -- absent
     means "fetch it", exactly as the protocol says. Writes are whole-file
     and atomic (write to a sibling, then replace), so a crash mid-store
@@ -152,9 +161,18 @@ class JsonFactCache:
         self._ttl = ttl_seconds
         self._d: dict[Key, tuple[float, Entry]] = {}
         if os.path.exists(self._path):
-            with open(self._path, encoding="utf-8") as fh:
-                for source, ext_id, stored_at, entry in json.load(fh):
-                    self._d[(source, ext_id)] = (float(stored_at), entry)
+            # store() is atomic, so a damaged file comes from outside (a full
+            # disk, a hand edit). Raise naming the file rather than a bare
+            # JSONDecodeError or unpack error that names nothing; never start
+            # empty, which would discard the stored facts without a word.
+            try:
+                with open(self._path, encoding="utf-8") as fh:
+                    for source, ext_id, stored_at, entry in json.load(fh):
+                        self._d[(source, ext_id)] = (float(stored_at), entry)
+            except (ValueError, TypeError) as exc:
+                raise ValueError(
+                    f"fact cache {self._path} is not readable; delete or repair it: {exc}"
+                ) from exc
 
     def _live(self, key: Key) -> Entry | None:
         hit = self._d.get(key)

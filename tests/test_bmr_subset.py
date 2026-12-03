@@ -307,3 +307,96 @@ def test_formula_text_survives_but_its_cached_value_does_not(source, tmp_path):
     assert openpyxl.load_workbook(out)[SHEET].cell(DATA_START, col).value == "=1+1"
     assert openpyxl.load_workbook(out, data_only=True)[SHEET].cell(DATA_START, col).value is None
 
+
+
+# ── FCR BP-01: one write pass, same bytes as clear-then-write ─────────────
+
+def _clear_then_write_reference(src, dst, sheet, keep):
+    """The pre-BP-01 algorithm, kept here as the reference the new single
+    pass must agree with byte for byte: clear every data cell, write the
+    non-None kept values, drop the rows past the kept range, then the same
+    save / transplant / shared-strings steps subset_rows takes."""
+    import shutil
+    import tempfile
+
+    from eidr_core.bmr_io import fix_shared_strings, transplant
+    shutil.copyfile(src, dst)
+    wb = openpyxl.load_workbook(dst, data_only=False)
+    ws = wb[sheet]
+    max_row, max_col = ws.max_row, ws.max_column
+    kept = [[ws.cell(r, c).value for c in range(1, max_col + 1)]
+            for r in sorted(keep) if r <= max_row]
+    for r in range(DATA_START, max_row + 1):
+        for c in range(1, max_col + 1):
+            ws.cell(r, c).value = None
+    for i, values in enumerate(kept, DATA_START):
+        for c, v in enumerate(values, 1):
+            if v is not None:
+                ws.cell(i, c).value = v
+    last_kept = DATA_START + len(kept) - 1
+    if max_row > last_kept:
+        ws.delete_rows(last_kept + 1, max_row - last_kept)
+    fd, tmp = tempfile.mkstemp(suffix=".xlsx", dir=os.path.dirname(dst))
+    os.close(fd)
+    try:
+        wb.save(tmp)
+        transplant(template_xlsx=dst, edited_xlsx=tmp)
+        fix_shared_strings(dst)
+    finally:
+        os.remove(tmp)
+
+
+def test_large_subset_is_byte_identical_to_the_clear_then_write_shape(tmp_path):
+    """The single pass must not move a byte of the sheet: values, styles and
+    number formats included. The source is wide and long enough to have
+    blank coordinates, sparse rows, rows past the kept range and date cells
+    in a NON-default format (a fresh cell would get openpyxl's
+    'yyyy-mm-dd h:mm:ss'; the sheet's own 'dd/mm/yyyy' must survive)."""
+    import datetime
+    import zipfile
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = SHEET
+    for c, h in enumerate(HEADERS, 1):
+        ws.cell(HEADER_ROW, c).value = h
+    col = {h: c for c, h in enumerate(HEADERS, 1)}
+    for i in range(300):
+        r = DATA_START + i
+        ws.cell(r, col["Unique Row ID"]).value = f"R{i}"
+        if i % 3:
+            ws.cell(r, col["Title"]).value = f"Title {i}"
+        d = ws.cell(r, col["Release Date"])
+        d.value = datetime.datetime(2000 + i % 20, 1 + i % 12, 1 + i % 28)
+        d.number_format = "dd/mm/yyyy"
+        if i % 7 == 0:
+            ws.cell(r, col["Alt ID 4"]).value = i     # an int, not a string
+        ws.cell(r, EXTRA_COL).value = f"10.5240/T{i}" if i % 2 else None
+    src = tmp_path / "large.xlsx"
+    wb.save(src)
+    keep = [DATA_START + n for n in (0, 1, 5, 17, 18, 40, 99, 150, 151, 250)]
+    new, ref = tmp_path / "new.xlsx", tmp_path / "ref.xlsx"
+    subset_rows(str(src), str(new), SHEET, keep)
+    _clear_then_write_reference(str(src), str(ref), SHEET, keep)
+    assert _sheet_xml(new) == _sheet_xml(ref)
+    with zipfile.ZipFile(new) as zn, zipfile.ZipFile(ref) as zr:
+        for part in ("xl/styles.xml", "xl/sharedStrings.xml"):
+            assert zn.read(part) == zr.read(part), part
+    # The output is compared as XML, not loaded back: an openpyxl-made
+    # source gains a cellXfs entry on openpyxl's re-save while transplant
+    # keeps the source's styles.xml, so a full load of THIS synthetic
+    # output trips over a style index. That is a property of the shared
+    # transplant step (identical in both shapes, as the asserts above
+    # show), not of the single pass under test.
+    xml = _sheet_xml(new)
+    last = DATA_START + len(keep) - 1
+    assert f'<row r="{last}"' in xml and f'<row r="{last + 1}"' not in xml
+
+
+def test_required_headers_and_template_mismatch_are_package_level_names():
+    """FCR BA-07: required_headers was the one subset name public only on
+    the submodule path. Both spellings now resolve to the same object."""
+    import eidr_core.bmr_io as bmr_io
+    import eidr_core.bmr_io.subset as subset
+    assert "required_headers" in bmr_io.__all__
+    assert bmr_io.required_headers is subset.required_headers
+    assert bmr_io.TemplateMismatch is subset.TemplateMismatch

@@ -52,6 +52,7 @@ The contract (``specs/vendoring.md``):
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import hashlib
 import json
@@ -65,6 +66,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+
+from eidr_core import _pyproject_version
 
 __all__ = ["VendorError", "Manifest", "SyncReport", "load_manifest", "sync", "check",
            "MANIFEST_FILE", "SPEC_VERSION"]
@@ -99,14 +102,34 @@ class Manifest:
         return (self.path.parent / self.target).resolve()
 
 
+def _strip_comment(raw: str) -> str:
+    """``raw`` up to its first ``#`` OUTSIDE a quoted string.
+
+    Splitting at the first ``#`` anywhere cut ``source = "...git#main"``
+    inside its quotes, so the 3.10 fallback refused a manifest tomllib
+    reads (FCR CM-09). The manifest's strings have no escapes (see
+    _parse_flat_toml), so toggling on every quote is exact."""
+    in_str = False
+    for i, ch in enumerate(raw):
+        if ch == '"':
+            in_str = not in_str
+        elif ch == "#" and not in_str:
+            return raw[:i]
+    return raw
+
+
 def _parse_flat_toml(text: str) -> dict[str, dict[str, object]]:
     """The subset of TOML a vendor manifest uses — tables, string values,
     arrays of strings — for Python 3.10, which has no ``tomllib``. Anything
-    outside that subset is refused rather than guessed."""
+    outside that subset is refused rather than guessed.
+
+    Needed only while requires-python is >=3.10 (eidr-dq holds the floor;
+    both vendoring consumers already require 3.11). Delete it and the
+    ``ModuleNotFoundError`` branch in load_manifest with the floor bump."""
     tables: dict[str, dict[str, object]] = {}
     cur: dict[str, object] | None = None
     for lineno, raw in enumerate(text.splitlines(), 1):
-        line = raw.split("#", 1)[0].strip() if not raw.strip().startswith('"') else raw.strip()
+        line = _strip_comment(raw).strip()
         if not line:
             continue
         if line.startswith("[") and line.endswith("]"):
@@ -223,10 +246,15 @@ def _source_checkout(manifest: Manifest, source_path: str | os.PathLike[str] | N
 
 
 def _source_version(src: Path) -> str:
-    m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', (src / "pyproject.toml").read_text("utf-8"))
-    if not m:
+    # The pinned checkout's pyproject, through the package's one reading of
+    # a version line (FCR CA-07). Importing eidr_core.vendor already imports
+    # the package __init__, and neither is ever vendored, so this adds no
+    # coupling. An unreadable file now refuses here as a VendorError too,
+    # where it used to escape as a raw OSError.
+    version = _pyproject_version(src / "pyproject.toml")
+    if version is None:
         raise VendorError(f"{src}/pyproject.toml has no version")
-    return m.group(1)
+    return version
 
 
 _SPEC_VERSION_RE = re.compile(r'(?m)^SPEC_VERSION\s*=\s*"([^"]+)"')
@@ -277,15 +305,10 @@ _IMPORT_RE = re.compile(
     r"|import\s+eidr_core(?P<sub2>(?:\.[A-Za-z_][A-Za-z0-9_]*)+)(?P<rest>.*))$")
 
 
-# A relative import: its dots and what follows them. Relative imports are
-# left as written (they resolve inside the copy), but one that climbs out of
-# its module reaches a SIBLING top-level module, which must be listed too.
-_REL_IMPORT_RE = re.compile(
-    r"^\s*from\s+(?P<dots>\.+)(?P<sub>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)?"
-    r"\s+import\s+(?P<names>.+)$")
-
-
-def _relative_tops(line: str, relpath: str) -> list[str]:
+# Relative imports are left as written (they resolve inside the copy), but
+# one that climbs out of its module reaches a SIBLING top-level module,
+# which must be listed too.
+def _relative_tops(node: ast.ImportFrom, relpath: str) -> list[str]:
     """Top-level eidr_core modules a relative import in ``relpath`` reaches,
     or ``[]`` when it stays inside its own module.
 
@@ -294,57 +317,85 @@ def _relative_tops(line: str, relpath: str) -> list[str]:
     bmr_io-only sync, and the copy's ``resolve_parent`` then failed with
     ModuleNotFoundError (python-tools' trial, 2026-10-18).
     """
-    m = _REL_IMPORT_RE.match(line)
-    if not m:
-        return []
     # The file's package, as path parts under eidr_core: "bmr_io/writer.py"
     # and "bmr_io/__init__.py" are both in package ("bmr_io",); a root-level
     # "foo.py" is in the root package ().
     pkg = relpath.split("/")[:-1]
-    up = len(m.group("dots")) - 1
+    up = node.level - 1
     if up < len(pkg):
         return []                       # still inside the module's own package
     if up > len(pkg):
         return ["<beyond eidr_core>"]   # climbs past the root: never valid
-    if m.group("sub"):
-        return [m.group("sub").split(".")[0]]
-    return [n.strip().split(" as ")[0].strip("() ")
-            for n in m.group("names").split(",") if n.strip()]
+    if node.module:
+        return [node.module.split(".")[0]]
+    return [a.name for a in node.names]
 
 
-def _rewrite(text: str, relpath: str, manifest: Manifest) -> str:
-    """Rewrite ``eidr_core`` imports to ``manifest.package``, refusing any
-    that reach a module outside the closed list (relative imports that climb
-    out of their module included)."""
+def _check_closure(text: str, relpath: str, manifest: Manifest) -> None:
+    """Refuse any import in ``text`` that reaches an eidr_core module outside
+    the closed list (relative imports that climb out of their module
+    included).
+
+    Read from the file's ``ast``, not line by line (FCR CR-10): a line regex
+    sees only the first physical line of a parenthesised ``from eidr_core
+    import (`` (which ruff format produces for any long import list), read
+    its names as ``['']`` and refused with no module named, never looking at
+    the continuation lines that hold the real names. The ast gives module,
+    level and names whatever the wrapping. Nodes are checked in source order
+    so the first offending line is the one reported, as before.
+    """
+    try:
+        tree = ast.parse(text, filename=relpath)
+    except SyntaxError as e:
+        raise VendorError(f"{relpath}:{e.lineno}: does not parse ({e.msg}), so its imports "
+                          "cannot be checked") from e
     allowed = set(manifest.modules)
-    out = []
-    for lineno, line in enumerate(text.splitlines(keepends=True), 1):
-        m = _IMPORT_RE.match(line.rstrip("\r\n"))
-        if not m:
-            bad = [t for t in _relative_tops(line.rstrip("\r\n"), relpath) if t not in allowed]
+    nodes = sorted((n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))),
+                   key=lambda n: (n.lineno, n.col_offset))
+    for node in nodes:
+        lineno = node.lineno
+        if isinstance(node, ast.ImportFrom) and node.level:
+            bad = [t for t in _relative_tops(node, relpath) if t not in allowed]
             if bad:
                 raise VendorError(
                     f"{relpath}:{lineno}: a relative import reaches eidr_core.{bad[0]}, which is "
                     f"not in modules={list(manifest.modules)}; the module list must be closed "
                     "under imports")
+            continue
+        if isinstance(node, ast.ImportFrom):
+            subs = [node.module or ""]
+        else:
+            # `import eidr_core` alone names no module and is not rewritten
+            # (the line regex needs a `.x`), so only dotted forms count.
+            subs = [a.name for a in node.names]
+        for name in subs:
+            if name == "eidr_core" and isinstance(node, ast.ImportFrom):
+                # `from eidr_core import X, Y` — every X must be a listed module.
+                bad = [a.name for a in node.names if a.name not in allowed]
+                if bad:
+                    raise VendorError(
+                        f"{relpath}:{lineno}: `from eidr_core import {', '.join(bad)}` reaches "
+                        f"outside modules={list(manifest.modules)}")
+            elif name.startswith("eidr_core."):
+                top = name.split(".")[1]
+                if top not in allowed:
+                    raise VendorError(
+                        f"{relpath}:{lineno}: imports eidr_core.{top}, which is not in modules="
+                        f"{list(manifest.modules)}; the module list must be closed under imports")
+
+
+def _rewrite(text: str, relpath: str, manifest: Manifest) -> str:
+    """Rewrite ``eidr_core`` imports to ``manifest.package``, after refusing
+    any that reach a module outside the closed list (``_check_closure``).
+    The rewrite itself stays textual and per line: only the first line of a
+    parenthesised import names the package, and that line is the one the
+    regex matches."""
+    _check_closure(text, relpath, manifest)
+    out = []
+    for line in text.splitlines(keepends=True):
+        if not _IMPORT_RE.match(line.rstrip("\r\n")):
             out.append(line)
             continue
-        sub = m.group("sub") if m.group("sub") is not None else m.group("sub2")
-        if sub:
-            top = sub.split(".")[1]
-            if top not in allowed:
-                raise VendorError(
-                    f"{relpath}:{lineno}: imports eidr_core.{top}, which is not in modules="
-                    f"{list(manifest.modules)}; the module list must be closed under imports")
-        elif m.group("names") is not None:
-            # `from eidr_core import X, Y` — every X must be a listed module.
-            names = [n.strip().split(" as ")[0].strip("() ")
-                     for n in m.group("names").split(",") if n.strip()]
-            bad = [n for n in names if n not in allowed]
-            if bad:
-                raise VendorError(
-                    f"{relpath}:{lineno}: `from eidr_core import {', '.join(bad)}` reaches "
-                    f"outside modules={list(manifest.modules)}")
         eol = line[len(line.rstrip("\r\n")):]
         new = line.rstrip("\r\n").replace("eidr_core", manifest.package, 1)
         out.append(new + eol)

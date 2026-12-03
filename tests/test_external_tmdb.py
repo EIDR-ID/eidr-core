@@ -346,3 +346,26 @@ def test_bmr_facts_a_movie_never_has_an_end_date_whatever_its_status():
     c, _op = _client(Resp({"title": "M", "original_title": "M", "status": "Ended",
                            "last_air_date": "1991-06-01"}))
     assert c.bmr_facts("movie", "1")["facts"]["End Date"] == ""
+
+
+class _TornGzip(Resp):
+    """A 200 that says gzip and is not: a torn or proxy-mangled body."""
+
+    def __init__(self):
+        super().__init__({})
+        self._raw = b"not gzip at all"
+        self.headers = {"Content-Encoding": "gzip"}
+
+
+def test_a_200_with_a_torn_or_non_object_body_is_an_error_not_found_empty():
+    # _json_or_empty swallowed every failure into {}, so a torn gzip body or
+    # a proxy's error page on a 200 came back as "found" with no facts, which
+    # a FactCache then stored as found. The 200 path now parses strictly:
+    # retried, and an exhausted budget is an "error" entry.
+    c, op = _client(_TornGzip(), _TornGzip())
+    got = c.facts("movie", "1")
+    assert got["status"] == "error" and got["facts"] == {}
+    assert len(op.requests) == 2
+    c, op = _client(Resp(["not", "an", "object"]), Resp({"id": 1, "title": "X"}))
+    assert c.facts("movie", "1") == {"status": "found", "facts": {"label": "X"}}
+    assert len(op.requests) == 2

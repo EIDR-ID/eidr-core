@@ -1,4 +1,4 @@
-"""Runtime parameter source for the L2 comparators (interim mechanism).
+"""Runtime parameter source for the L2 comparators.
 
 The comparators read tuning constants (NL_MODIFIER, FIELD_BONUS_CAP,
 NAME_MATCH_MIN, DATE_*, DUR_*, ...) through this module via
@@ -9,11 +9,20 @@ parameter object once at startup:
     import eidr_core.compare
     eidr_core.compare.set_params(<module or object with the constants>)
 
-BMR-Review registers its ``eidr_dedup_score.config`` in its compare shim, so
-its tuning surface is exactly what it was before the extraction — tune there,
-per creation type, as always. When ``compare-spec.json`` lands
-(unified-scoring.md migration step 2) the registered object becomes the loaded
-spec and this module is unchanged.
+Who registers what, today:
+
+* BMR-Review registers its ``eidr_dedup_score.config`` in its compare shim.
+  That module is the AUTHORING surface: ``compare-spec.json`` is generated
+  from it (see ``spec``, "Direction of authority"), so BMR-Review tunes
+  there, per creation type, as always.
+* De-Dupe UI's vector generator inherits that registration through
+  BMR-Review's shim.
+* eidr-core's own tests register ``SimpleNamespace(**load_spec())``, the
+  packaged spec.
+
+Whether this process-global registration stays, or gives way to the spec
+being loaded directly, waits on the authoring-direction ruling (Full Code
+Review 2026-12-02, conflict 20).
 
 All comparator reads are lazy (inside function bodies — verified at
 extraction time), so registration only needs to happen before the first

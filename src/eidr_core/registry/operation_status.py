@@ -69,6 +69,7 @@ working even if the SDK's own parsing changes underneath us.
 from __future__ import annotations
 
 import contextlib
+import html
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -122,6 +123,9 @@ class OperationStatus:
     verdict yet" is represented by ``None`` from the parse functions, never
     by an instance — keeping those two apart is the whole point, so there
     is deliberately no ``is_pending`` here to blur them.
+
+    ``type`` and ``details`` are decoded text (XML character references
+    such as ``&amp;`` resolved); ``token`` is kept as sent.
     """
 
     code: int
@@ -156,7 +160,12 @@ def _iter_matches(raw_body: str | bytes | None) -> Iterator[OperationStatus]:
             if isinstance(raw_body, bytes) else raw_body)
     for m in _OP_STATUS_RE.finditer(text):
         code = int(m.group("code"))
-        type_ = (m.group("type") or "").strip()
+        # Element text arrives XML-escaped: an organisation "A & B" is
+        # "A &amp; B" on the wire, and was logged and reported that way.
+        # html.unescape, not saxutils.unescape, because it also decodes the
+        # numeric references XML allows (&#38;, &#x26;); HTML-only named
+        # entities cannot occur in registry XML. The token is an ID: left raw.
+        type_ = html.unescape((m.group("type") or "").strip())
         # A pending block is the registry saying "no verdict yet" in-band.
         # Yielding it would make is_failure true for a write that may still
         # succeed (see the module docstring, 2026-10-01).
@@ -165,7 +174,7 @@ def _iter_matches(raw_body: str | bytes | None) -> Iterator[OperationStatus]:
         yield OperationStatus(
             code=code,
             type=type_,
-            details=(m.group("details") or "").strip(),
+            details=html.unescape((m.group("details") or "").strip()),
             token=(m.group("token") or "").strip(),
         )
 

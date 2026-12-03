@@ -23,31 +23,10 @@ registry-write changes. Consumers (refreshed by the dictionary audit
 
 EIDR MCP stays exempt until the SDK grows mirror-ingest surfaces.
 
-Why this module exists (original rationale)
--------------------------------------------
-The originating project has two distinct EIDR-data paths:
-
-  * **Read path (Phase 2 / Phase 4 augment).** Sources EIDR records from
-    the local PostgreSQL mirror via ``eidr/mirror_client.py``. The
-    mirror is ~6.5 h faster per BMR run than the live registry API
-    and stays as the canonical read path for the foreseeable future.
-  * **Live-registry path (Phase 4+ writes, Phase 5 propagate).** Any
-    operation that needs to MODIFY EIDR records — BMR Match/Merge,
-    Alt-ID propagation, future record registration — must go through
-    the live registry API. The official EIDR Python SDK is the
-    canonical client for those operations.
-
-Pre-2026-05-12 the project had no live-registry code at all. This
-module is the forward-looking entry point: when a new caller needs to
-hit the registry it imports ``get_registry_client`` from here rather
-than constructing an ``eidr.Client`` directly. That gives us:
-
-  * one place to set credentials precedence (project ``.secrets.json``
-    or SDK auto-detect);
-  * one place to pick the registry target (sandbox vs production);
-  * one place to opt into / out of the SDK's superparty write gate;
-  * a single import path the operator can audit when reviewing
-    registry-write changes.
+The originating project's rationale (its mirror read path versus the live
+registry write path) is in the history of eidr-wikidata's
+``eidr/registry_client.py``, from which this was extracted on 2026-08-05;
+the policy it led to is the paragraph above.
 
 Usage (Phase 4+ pattern)
 ------------------------
@@ -74,12 +53,12 @@ Or with explicit credentials lifted from the project's secrets:
 
 ::
 
-    from eidr_wikidata.secrets import load_secrets
+    from eidr_core.secrets_loader import load_secrets
     from eidr_core.registry import (
         build_registry_credentials, get_registry_client,
     )
 
-    secrets = load_secrets()
+    secrets = load_secrets(default_secret_name="<project secret>")
     creds = build_registry_credentials(secrets)
     with get_registry_client(credentials=creds) as client:
         ...
@@ -176,7 +155,7 @@ def build_registry_credentials(secrets: dict | None = None) -> _SDKCredentials:
     surrounding whitespace.
 
     Project secrets convention — the operator's actual ``.secrets.json``
-    (added 2026-07-14; see ``sample.secrets.json``) uses a
+    (added 2026-07-14) uses a
     ``"registry"`` section with uppercase keys and no base URL (the
     registry endpoint is selected per-run from the SDK's named
     registries, never stored in secrets)::

@@ -24,6 +24,7 @@ from eidr_core.bmr_io import (
     check_sheet,
     expand_family,
     read_headers,
+    read_sheet,
     transplant,
 )
 
@@ -195,6 +196,29 @@ def test_check_sheet_reads_past_a_stale_dimension(template_sheet):
     _set_dimension(template_sheet, b'<dimension ref="A1:C4"/>')
     chk = check_sheet(str(template_sheet), SHEET)
     assert [chk.headers[c] for c in sorted(chk.headers)] == CANON
+
+
+def test_read_sheet_reads_past_a_stale_dimension(tmp_path):
+    """FCR BR-01: open_sheet (so read_sheet) believed an under-reporting
+    <dimension> in read-only mode and silently dropped every header past
+    column C and every row past row 4. Pinned: the full header map, a value
+    in the LAST column, and a row below the declared last row."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = SHEET
+    for c, h in enumerate(CANON, 1):
+        ws.cell(HEADER_ROW, c).value = h
+    last = len(CANON)
+    ws.cell(HEADER_ROW + 1, 1).value = "R1"
+    ws.cell(HEADER_ROW + 1, last).value = "far right"
+    ws.cell(HEADER_ROW + 3, 1).value = "R3"      # below the declared A1:C4
+    path = tmp_path / "stale.xlsx"
+    wb.save(path)
+    _set_dimension(path, b'<dimension ref="A1:C4"/>')
+
+    headers, rows = read_sheet(str(path), SHEET)
+    assert [headers[c] for c in sorted(headers)] == CANON
+    assert rows == [{CANON[0]: "R1", CANON[-1]: "far right"}, {CANON[0]: "R3"}]
 
 
 def test_read_headers_on_an_unsized_read_only_sheet(template_sheet):

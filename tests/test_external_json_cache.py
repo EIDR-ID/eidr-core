@@ -61,3 +61,22 @@ def test_an_unserialisable_store_leaves_cache_file_and_tmp_as_they_were(tmp_path
     c.store({("a", "3"): {"status": "not_found", "facts": {}}})
     assert set(JsonFactCache(p).load([("a", "1"), ("a", "2"), ("a", "3")])) == {
         ("a", "1"), ("a", "3")}
+
+
+def test_a_damaged_file_raises_naming_the_file_and_never_starts_empty(tmp_path):
+    """A truncated or hand-edited facts.json raised a bare JSONDecodeError or
+    unpack ValueError that named no file; starting empty instead would
+    discard the stored facts silently."""
+    import pytest
+
+    truncated = tmp_path / "truncated.json"
+    truncated.write_text('[["a","1",1.0,', encoding="utf-8")
+    with pytest.raises(ValueError, match="delete or repair it") as err:
+        JsonFactCache(truncated)
+    assert str(truncated) in str(err.value)
+
+    wrong_shape = tmp_path / "wrong_shape.json"
+    wrong_shape.write_text('[["a","1"]]', encoding="utf-8")
+    with pytest.raises(ValueError, match="delete or repair it") as err:
+        JsonFactCache(wrong_shape)
+    assert str(wrong_shape) in str(err.value)

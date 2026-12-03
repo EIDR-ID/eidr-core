@@ -101,7 +101,7 @@ rows that are clean only because their lookups never happened (2026-08-26).
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from typing import NamedTuple
+from typing import Any, NamedTuple, Protocol
 
 # The Alt-ID identity helpers (AltId, kind_key, is_audited, is_single_form,
 # same_relation, IS_SAME_AS) are defined in altidtool_io since the merge
@@ -320,8 +320,11 @@ class MirrorClient:
     records' existing Alt IDs.
     """
 
-    def __init__(self, conn, *, alt_id_table: str = ALT_ID_TABLES[0],
-                 alias_status: str = "alias", max_alias_depth: int = 10):
+    # conn: Any, honestly: a PEP 249 connection (psycopg in production,
+    # sqlite3 in tests), and typing it would make every consumer install a
+    # driver's stubs for an annotation (FCR core-BM-02, 2026-12-02).
+    def __init__(self, conn: Any, *, alt_id_table: str = ALT_ID_TABLES[0],
+                 alias_status: str = "alias", max_alias_depth: int = 10) -> None:
         if alt_id_table not in ALT_ID_TABLES:
             raise ValueError(
                 f"unknown alt id table {alt_id_table!r}; "
@@ -339,11 +342,12 @@ class MirrorClient:
         """Fail at startup when the mirror contract lacks what this needs."""
         assert_tables("eidr_mirror_db", MIRROR_NEEDS)
 
-    def _query(self, sql: str, params: tuple):
+    def _query(self, sql: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
         try:
             with self._conn.cursor() as cur:
                 cur.execute(sql, params)
-                return cur.fetchall()
+                rows: list[tuple[Any, ...]] = cur.fetchall()
+                return rows
         except Exception as exc:
             # A lookup failure aborts the run (BMRtoAltID ruling 2026-08-26).
             raise MirrorError(f"mirror query failed: {exc}") from exc
@@ -485,7 +489,26 @@ class MirrorClient:
 Contributed = Callable[[str, AltId], bool]
 
 
-def audit_rows(rows: Iterable[AuditRow], client, *,
+
+class _MirrorClientLike(Protocol):
+    """The three batch methods ``_flush`` calls: what ``audit_rows`` and
+    ``audit`` need from ``client``. Private and structural (FCR core-BM-02,
+    2026-12-02): ``MirrorClient`` satisfies it, and so do the test fakes in
+    BMRtoAltID's and this repo's suites, without inheriting from anything.
+    The parameters are positional-only so a fake's own parameter names never
+    matter. A shape change to these returns is caught here at check time
+    rather than as a KeyError in ``_adjudicate``."""
+
+    def resolve_aliases(self, eidr_ids: list[str], /) -> dict[str, AliasResolution]: ...
+
+    def lookup_alt_ids(self, kinds: list[tuple[str, str, str]], /
+                       ) -> dict[tuple[str, str, str], set[str]]: ...
+
+    def existing_alt_ids(self, content_ids: list[str], /
+                         ) -> dict[str, dict[tuple[str, str, str], set[str]]]: ...
+
+
+def audit_rows(rows: Iterable[AuditRow], client: _MirrorClientLike, *,
                batch_alt_ids: int = DEFAULT_BATCH_ALT_IDS,
                quarantine: str = "row",
                multi_form_domains: frozenset[str] | None = None,
@@ -531,7 +554,8 @@ def audit_rows(rows: Iterable[AuditRow], client, *,
         yield from _flush(batch, client, quarantine, multi_form_domains, contributed)
 
 
-def audit(eidr_id: str, alt_ids: Sequence[AltId], *, client=None, conn=None,
+def audit(eidr_id: str, alt_ids: Sequence[AltId], *,
+          client: _MirrorClientLike | None = None, conn: Any = None,
           quarantine: str = "row",
           multi_form_domains: frozenset[str] | None = None,
           contributed: Contributed | None = None) -> RowAudit:
@@ -557,7 +581,7 @@ def audit(eidr_id: str, alt_ids: Sequence[AltId], *, client=None, conn=None,
                            contributed=contributed))
 
 
-def _flush(batch: list[AuditRow], client, quarantine: str,
+def _flush(batch: list[AuditRow], client: _MirrorClientLike, quarantine: str,
            multi_form_domains: frozenset[str] | None,
            contributed: Contributed | None) -> Iterator[RowAudit]:
     """Resolve one batch against the mirror, then adjudicate row by row."""
@@ -590,7 +614,7 @@ def _find(cls: str, alt: AltId | None, detail: str, effective: str = "",
                    tuple(sorted(conflicting)))
 
 
-def _identity_values(held: dict) -> dict[tuple[str, str], set[str]]:
+def _identity_values(held: dict[tuple[str, str, str], set[str]]) -> dict[tuple[str, str], set[str]]:
     """``{Kind: {value, ...}}`` the record claims as identity. A value it
     holds only under another relation (Deprecated, a containment) is no
     claim, so it never makes a rival (operator, 2026-11-24)."""
@@ -602,7 +626,7 @@ def _identity_values(held: dict) -> dict[tuple[str, str], set[str]]:
 
 
 def _research(findings: list[Finding], audited: list[AltId], effective: str,
-              held: dict, multi_form_domains: frozenset[str] | None
+              held: dict[tuple[str, str, str], set[str]], multi_form_domains: frozenset[str] | None
               ) -> tuple[Research, ...]:
     """The Help Desk's entries: one per value rule 6 withheld (2026-11-24).
 
@@ -629,7 +653,8 @@ def _research(findings: list[Finding], audited: list[AltId], effective: str,
         for alt, details in reasons.values())
 
 
-def _same_kind_conflicts(audited: list[AltId], effective: str, held: dict,
+def _same_kind_conflicts(audited: list[AltId], effective: str,
+                         held: dict[tuple[str, str, str], set[str]],
                          multi_form_domains: frozenset[str] | None) -> list[Finding]:
     """Rule 6: a second identity value of a single-form Kind, on the row
     itself or already on the target record."""
@@ -672,7 +697,10 @@ def _same_kind_conflicts(audited: list[AltId], effective: str, held: dict,
     return out
 
 
-def _adjudicate(work: AuditRow, aliases: dict, matches: dict, existing: dict,
+# The three maps are exactly _MirrorClientLike's three returns.
+def _adjudicate(work: AuditRow, aliases: dict[str, AliasResolution],
+                matches: dict[tuple[str, str, str], set[str]],
+                existing: dict[str, dict[tuple[str, str, str], set[str]]],
                 quarantine: str, multi_form_domains: frozenset[str] | None,
                 contributed: Contributed | None) -> RowAudit:
     findings: list[Finding] = []

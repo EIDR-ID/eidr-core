@@ -82,7 +82,7 @@ import contextlib
 import json
 import os
 import time
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from .failover import (
     FATAL,
@@ -106,7 +106,10 @@ __all__ = [
 ]
 
 Key = tuple[str, str]          # (source, external_id)
-Entry = dict                   # {"status": str, "facts": dict}
+# {"status": str, "facts": dict}. dict[str, Any], not a bare dict (FCR
+# core-CM-01, 2026-12-02): this alias is the FactCache contract eidr-dq
+# implements, and a bare dict is dict[Any, Any] to a consumer's checker.
+Entry = dict[str, Any]
 
 
 @runtime_checkable

@@ -124,7 +124,7 @@ def _strip_trailing_commas(text: str) -> str:
     return "".join(out)
 
 
-def load_local(path: str | os.PathLike) -> dict:
+def load_local(path: str | os.PathLike[str]) -> dict[str, Any]:
     """Load a local secrets JSON file, tolerating trailing commas and a BOM.
     The top level must be a JSON object, else SecretsError."""
     p = Path(path)
@@ -151,7 +151,7 @@ def load_local(path: str | os.PathLike) -> dict:
 
 
 def load_aws(secret_name: str, region: str,
-             profile: str | None = None) -> dict:
+             profile: str | None = None) -> dict[str, Any]:
     """Fetch and parse a secret from AWS Secrets Manager. The payload must be
     a JSON object, else SecretsError."""
     try:
@@ -190,7 +190,7 @@ def load_aws(secret_name: str, region: str,
 
 
 def load_secrets(
-    path: str | os.PathLike | None = None,
+    path: str | os.PathLike[str] | None = None,
     *,
     default_secret_name: str,
     secret_name_envs: Sequence[str] = ("AWS_SECRET_ID",),
@@ -202,8 +202,8 @@ def load_secrets(
     local_path_envs: Sequence[str] = ("SECRETS_PATH",),
     default_local_path: str = ".secrets.json",
     aws_fallback_to_local: bool = True,
-    validate: Callable[[dict], Any] | None = None,
-) -> dict:
+    validate: Callable[[dict[str, Any]], Any] | None = None,
+) -> dict[str, Any]:
     """Load secrets with the portfolio resolution order:
 
     1. explicit ``path`` argument (local file);

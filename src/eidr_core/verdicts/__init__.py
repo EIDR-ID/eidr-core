@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection
+from dataclasses import dataclass
 from typing import NamedTuple
 
 from eidr_core.bmr_io import ASSIGNED_ID_COLUMN, ROW_ID_COLUMN, open_sheet
@@ -62,6 +63,12 @@ __all__ = [
     "read_asserted_id",
     "trim",
     "HUMAN_REVIEW_COLUMN",
+    # Exported 2026-12-02 (FCR core-AA-13): they name BMR-Review's sheet
+    # columns exactly as ASSESSMENT_COLUMN and HUMAN_REVIEW_COLUMN do, and
+    # public means __all__, so the five are declared one way.
+    "PROPOSED_MATCH_COLUMN",
+    "HUMAN_MATCH_COLUMN",
+    "DUPLICATE_IDS_COLUMN",
     "NO_MATCH",
     "STATUSES",
     "TERMINAL_ASSESSMENTS",
@@ -86,6 +93,15 @@ __all__ = [
 # accident.
 NO_ID_SENTINELS = frozenset({"candidates found", "no match"})
 
+
+def _is_sentinel(raw: str, sentinels: Collection[str]) -> bool:
+    """``raw`` (already trimmed) is one of ``sentinels``, both sides trimmed
+    and lower-cased. Until 2026-12-02 only the cell was lowered, so a set
+    widened with a capitalised value ('Pending') never matched and the cell
+    went to ids.fault as an invalid ID (FCR core-AR-01). The set is a
+    handful of strings, so normalising it per call costs nothing."""
+    return raw.lower() in {str(s).strip().lower() for s in sentinels}
+
 # BMR-Review's reviewer free-text column (their report.NEW_COLS). Read for
 # ONE thing: its FIRST line, when BMR-Review's Relation control wrote it
 # (their CONTRACT section 4, 2026-09-21): `RELATION: <EIDR ID> <Relation>`.
@@ -100,6 +116,13 @@ def trim(v: object) -> str:
     return str(v).strip()
 
 
+# A frozen, slotted dataclass since 2026-12-02 (FCR core-AM-22), replacing a
+# hand-written __slots__/__init__/__repr__ class. Same field order, so every
+# positional construction is unchanged. What a consumer could notice: it is
+# now immutable (assignment raises FrozenInstanceError) and compares and
+# hashes by value, where it used to compare by identity. No consumer assigned
+# to or compared one (grep of five trees, 2026-12-02).
+@dataclass(frozen=True, slots=True)
 class AssertedId:
     """The result of reading an "Assigned EIDR ID" (or decided-ID) cell.
 
@@ -109,22 +132,14 @@ class AssertedId:
     malformed and failed check character need different responses).
     """
 
-    __slots__ = ("raw", "value", "invalid", "reason")
-
-    def __init__(self, raw: str, value: str = "", invalid: bool = False,
-                 reason: str = ""):
-        self.raw = raw
-        self.value = value
-        self.invalid = invalid
-        self.reason = reason
+    raw: str
+    value: str = ""
+    invalid: bool = False
+    reason: str = ""
 
     @property
     def absent(self) -> bool:
         return not self.value and not self.invalid
-
-    def __repr__(self) -> str:      # pragma: no cover - debugging aid
-        return (f"AssertedId(raw={self.raw!r}, value={self.value!r}, "
-                f"invalid={self.invalid}, reason={self.reason!r})")
 
 
 def read_asserted_id(cell: object, sentinels: Collection[str] = NO_ID_SENTINELS
@@ -132,7 +147,7 @@ def read_asserted_id(cell: object, sentinels: Collection[str] = NO_ID_SENTINELS
     """Interpret an ID cell: empty or a sentinel means "no EIDR ID"; anything
     else must be a valid EIDR Content ID (upper-cased), or it is invalid."""
     raw = trim(cell)
-    if not raw or raw.lower() in sentinels:
+    if not raw or _is_sentinel(raw, sentinels):
         return AssertedId(raw)
     reason = _eidr_fault(raw)
     if reason is None:
@@ -493,7 +508,7 @@ def _check_against_assertion(got: Resolution, row: dict,
     if got.status != "CONFIRMED":
         return got
     existing = trim(row.get(ASSIGNED_ID_COLUMN))
-    if not existing or existing.lower() in sentinels:
+    if not existing or _is_sentinel(existing, sentinels):
         return got
     asserted = read_asserted_id(existing, sentinels)
     if asserted.invalid or asserted.absent:

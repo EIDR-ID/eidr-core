@@ -287,7 +287,7 @@ class UriMapping:
         return Resolvability(url, RESOLVES, kind, f"{kind} resolves to {url}", page=url)
 
 
-def load_entries(path: str | os.PathLike[str]) -> list[dict] | dict:
+def load_entries(path: str | os.PathLike[str]) -> list[dict[str, Any]] | dict[str, Any]:
     """The parsed JSON of a mapping file (list, or the older object form).
     Raises ``OSError`` or ``ValueError`` on an unreadable file or bad JSON:
     a caller asking for the authority must hear that it did not get it."""

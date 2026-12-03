@@ -74,6 +74,32 @@ def test_sentinels_mean_no_id_and_can_be_widened():
     assert V.read_asserted_id("10.5240/7791-8534-2C23-9030-8610-X").invalid
 
 
+def test_a_widened_sentinel_matches_whatever_its_case_or_padding():
+    """FCR core-AR-01: the cell was lowered but the caller's set was not, so
+    'Pending' (the natural spelling of a sheet value) never matched and the
+    cell read as an invalid ID -- a wrong answer that looks like a finding."""
+    widened = V.NO_ID_SENTINELS | {"Pending", " On Hold "}
+    for cell in ("pending", "Pending", "PENDING", "on hold", "On Hold"):
+        got = V.read_asserted_id(cell, widened)
+        assert got.absent and not got.invalid, cell
+
+
+def test_asserted_id_is_a_frozen_value_with_the_old_field_order():
+    """FCR core-AM-22: a frozen slotted dataclass. Positional construction
+    keeps raw/value/invalid/reason; equality and hashing are by value now."""
+    import dataclasses
+
+    a = V.AssertedId("x", "X", False, "")
+    assert (a.raw, a.value, a.invalid, a.reason) == ("x", "X", False, "")
+    assert a == V.AssertedId("x", "X") and hash(a) == hash(V.AssertedId("x", "X"))
+    assert V.read_asserted_id(E1) == V.read_asserted_id(E1)
+    assert repr(V.AssertedId("r")) == "AssertedId(raw='r', value='', invalid=False, reason='')"
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        a.value = "Y"  # type: ignore[misc]
+    assert not hasattr(a, "__dict__")      # slots=True
+    assert V.AssertedId("").absent and not V.AssertedId("x", invalid=True).absent
+
+
 def test_the_reviewers_relation_line_travels_and_a_contradicting_one_is_held():
     row = {"EIDR Assessment": "Review", "Human Review": "CORRECT_PICK",
            "Human Reviewed Match": E2, "Human Review Notes": f"RELATION: {E2} IsPackagingOf\nok"}

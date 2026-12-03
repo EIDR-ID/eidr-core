@@ -194,7 +194,7 @@ def classify_action_api(exc: Exception) -> str:
 
 
 def _one_request(url: str, ua: str, timeout: float, pacer: RequestPacer,
-                 opener: Callable[..., Any]) -> dict:
+                 opener: Callable[..., Any]) -> dict[str, Any]:
     """ONE paced request: a slot, the pace, the request, its duration
     recorded, gzip decoded, and a maxlag refusal raised as ``MaxLag``."""
     req = urllib.request.Request(
@@ -225,7 +225,7 @@ def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: Reques
                     timeout: float = 30.0, attempts: int = 5, backoff: float = 1.0,
                     endpoint: str = ACTION_API,
                     opener: Callable[..., Any] | None = None,
-                    op_label: str = "action-api") -> dict:
+                    op_label: str = "action-api") -> dict[str, Any]:
     """One Action API request under the rules, with retries.
 
     ``format=json`` and ``maxlag`` are added to ``params``. Retries go through
@@ -241,7 +241,7 @@ def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: Reques
     query = {**params, "format": "json", "maxlag": str(MAXLAG_SECONDS)}
     url = endpoint + "?" + urllib.parse.urlencode(query)
 
-    def attempt(u: str) -> dict:
+    def attempt(u: str) -> dict[str, Any]:
         try:
             return _one_request(u, user_agent, timeout, pacer, open_url)
         except Exception as exc:
@@ -259,7 +259,7 @@ def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: Reques
         raise exc if exc is not None else RuntimeError("Action API request failed")
     # call_with_failover is typed Any; what it hands back is attempt()'s
     # value, which _one_request has already checked is a dict.
-    return cast(dict, data)
+    return cast(dict[str, Any], data)
 
 
 def classify_sparql_http(exc: Exception) -> str:
@@ -286,7 +286,7 @@ def classify_sparql_http(exc: Exception) -> str:
 
 
 def sparql_request(endpoint: str, query: str, *, user_agent: str, timeout: float = 60.0,
-                   opener: Callable[..., Any] | None = None) -> dict:
+                   opener: Callable[..., Any] | None = None) -> dict[str, Any]:
     """One SPARQL request, GET or POST by host, gzip asked for and decoded.
     Raises ValueError on a body that is not a JSON object: ``null`` because
     ``call_with_failover`` reserves None, anything else because a SELECT
@@ -319,7 +319,7 @@ def sparql_select(query: str, *, user_agent: str, pacer: RequestPacer | None = N
                   max_retries: int = 3, outage_endpoints: set[str] | None = None,
                   cooldowns: dict[str, float] | None = None, op_label: str = "sparql",
                   opener: Callable[..., Any] | None = None
-                  ) -> tuple[list[dict], str | None]:
+                  ) -> tuple[list[dict[str, Any]], str | None]:
     """Run one SELECT across the chain: ``(bindings, endpoint_used)``.
 
     Every attempt goes through ``pacer`` (default: a new ``sparql_pacer()``,
@@ -331,7 +331,7 @@ def sparql_select(query: str, *, user_agent: str, pacer: RequestPacer | None = N
     """
     pace = pacer if pacer is not None else sparql_pacer()
 
-    def attempt(endpoint: str) -> dict:
+    def attempt(endpoint: str) -> dict[str, Any]:
         with pace.request():
             return sparql_request(endpoint, query, user_agent=user_agent,
                                   timeout=timeout, opener=opener)

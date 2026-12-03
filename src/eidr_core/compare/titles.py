@@ -30,6 +30,7 @@ Part/segment rules apply to all creation types (part numbering shows up in
 non-episodic titles too); system-generated filtering is most relevant to
 episodes.
 """
+import functools
 import re
 
 from rapidfuzz import fuzz
@@ -110,14 +111,31 @@ def _to_int(tok):
     return _ROMAN.get(tok)
 
 
-def parse_part(raw, *, bare=True):
+def parse_part(raw: object, *, bare: bool = True) -> tuple[str, int] | None:
     """Return (base_normalised, part_index:int) or None. With ``bare`` (the
     default), a trailing number without a part word also counts ('Rocky 2',
     'Ocean's Eight'); 4-digit trailing numbers are treated as years, not
-    parts."""
+    parts.
+
+    Memoised (FCR core-AP-01, 2026-12-02) through a private
+    ``functools.lru_cache(maxsize=65536)`` function, for the reason
+    ``norm_title`` is: the comparators parse the same raw titles once per
+    title pair and per candidate. The result is a tuple, so a cached answer
+    cannot be changed by the caller it is handed to. A test that patches
+    the part regexes or ``norm_title``'s tables must call this module's
+    ``_parse_part_cached.cache_clear()``."""
+    # Guard and coercion stay out here: the cache key is always the stripped
+    # str and a bool, so a falsy, unhashable or non-str cell never reaches
+    # lru_cache (which would raise TypeError on a list), and "x" and " x "
+    # share one entry.
     if not raw:
         return None
-    s = str(raw).strip()
+    return _parse_part_cached(str(raw).strip(), bool(bare))
+
+
+@functools.lru_cache(maxsize=65536)
+def _parse_part_cached(s: str, bare: bool) -> tuple[str, int] | None:
+    """parse_part's body, memoised; ``s`` is already stripped."""
     m = _PART_OF.match(s)
     if m:
         idx = _to_int(m.group(2))

@@ -23,8 +23,10 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Mapping, Sequence
 from functools import cache
 from importlib.resources import files
+from typing import Any
 
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
@@ -48,7 +50,7 @@ DATABASES = ("eidr_mirror_db", "eidr_dq_db", "language_registry", "imdb_snapshot
 # result (clearing ["tables"]) changed the contract for every later caller in
 # the process, assert_tables included (dictionary audit 2026-10-02; 0.68.0).
 @cache
-def _cached_manifest(database: str) -> dict:
+def _cached_manifest(database: str) -> dict[str, Any]:
     if database not in DATABASES:
         raise KeyError(f"unknown database {database!r}; known: {DATABASES}")
     p = files("eidr_core") / "specs" / "db_schemas" / database / "manifest.json"
@@ -62,7 +64,7 @@ def _cached_manifest(database: str) -> dict:
     return data
 
 
-def load_manifest(database: str) -> dict:
+def load_manifest(database: str) -> dict[str, Any]:
     """Load a database's schema manifest. Raises KeyError for unknown names.
 
     Returns a fresh deep copy on every call: the caller owns it and may
@@ -81,9 +83,12 @@ def table_columns(database: str, table: str) -> list[str]:
     return [c["name"] for c in _cached_manifest(database)["tables"][table]["columns"]]
 
 
-def assert_tables(database: str, needs: dict) -> None:
+# Mapping/Sequence, not dict/list: the body only iterates, so any read-only
+# mapping of sequences (a tuple of columns, a MappingProxyType) is accepted;
+# None per table is the same as an empty list (FCR core-CM-01, 2026-12-02).
+def assert_tables(database: str, needs: Mapping[str, Sequence[str] | None]) -> None:
     """Assert that every table/column this consumer NEEDS exists in the
-    contract. ``needs`` = {table: [column, ...]} (empty list = table
+    contract. ``needs`` = {table: [column, ...]} (empty list or None = table
     presence only). Raises RuntimeError listing every miss, with the
     contract version so the operator knows which schema change to look at."""
     m = _cached_manifest(database)   # read-only here; no copy needed

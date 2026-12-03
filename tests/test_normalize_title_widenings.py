@@ -193,3 +193,46 @@ def test_mild_and_wild_are_not_a_number_change():
     # LanguageTool's numbers() read 'mild' as 1449, so this one-letter typo
     # scored 0 (a number change). The well-formed test is the fix.
     assert title_numbers(_key("Mild Things")) == title_numbers(_key("Wild Things"))
+
+
+# --- the norm_title cache (FCR core-AP-01, 2026-12-02) ----------------------
+# Two code paths that must agree: the memoised public norm_title and the
+# undecorated body (__wrapped__). A cache cannot change a pure function's
+# answer, but a body that read mutable state, or a guard moved to the wrong
+# side of the cache, would make a hit differ from a fresh computation -- a
+# plausible key, silently wrong. Asked twice so the second answer is a hit.
+_CACHE_TITLES = ["The Matrix", "Matrix, The", "L'Auberge espagnole", "Rocky II",
+                 "I Love Lucy", "I promessi sposi", "Promessi sposi, I", "A&E",
+                 "Amélie", "Æon Flux", "straße", "Se7en", "x", " "]
+
+
+@pytest.mark.parametrize("strip_articles", [True, False])
+@pytest.mark.parametrize("trailing", [True, False])
+def test_the_cached_norm_title_agrees_with_its_uncached_body(strip_articles, trailing):
+    from eidr_core.normalize import _norm_title_cached
+
+    body = _norm_title_cached.__wrapped__
+    for t in _CACHE_TITLES:
+        want = body(t, strip_articles, trailing)
+        for _ in range(2):
+            assert norm_title(t, strip_articles, trailing_articles=trailing) == want, t
+
+
+def test_falsy_titles_never_reach_the_cache():
+    from eidr_core.normalize import _norm_title_cached
+
+    _norm_title_cached.cache_clear()
+    assert norm_title("") == "" and norm_title(None) == ""  # type: ignore[arg-type]
+    assert _norm_title_cached.cache_info().currsize == 0
+
+
+def test_non_str_titles_are_stringified_before_the_cache():
+    # 1, 1.0 and True are equal as dict keys; without the str() step the
+    # first one seen would answer for all three (FCR core-AP-01 review).
+    from eidr_core.normalize import _norm_title_cached, norm_title
+    _norm_title_cached.cache_clear()
+    first = [norm_title(1), norm_title(1.0), norm_title(True)]
+    _norm_title_cached.cache_clear()
+    second = [norm_title(True), norm_title(1.0), norm_title(1)][::-1]
+    assert first == second == ['1', '1 0', 'true']
+    assert norm_title(['x']) == norm_title(str(['x']))  # unhashable: stringified, never a TypeError

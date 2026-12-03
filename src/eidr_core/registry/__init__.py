@@ -141,7 +141,8 @@ def _required_field(lower: Mapping[str, Any], field: str) -> str:
     return text
 
 
-def build_registry_credentials(secrets: dict | None = None) -> _SDKCredentials:
+def build_registry_credentials(
+        secrets: Mapping[str, Any] | None = None) -> _SDKCredentials:
     """
     Build SDK ``Credentials`` from the project's loaded secrets dict
     (the same shape ``load_secrets`` returns), falling back to the
@@ -302,7 +303,7 @@ def get_registry_client(
     *,
     registry: str | Any = DEFAULT_REGISTRY,
     credentials: _SDKCredentials | None = None,
-    secrets: dict | None = None,
+    secrets: Mapping[str, Any] | None = None,
     transport_config: Any | None = None,
     tracing: Any | None = None,
     enforce_superparty_gate: bool = True,
@@ -441,7 +442,11 @@ def get_registry_client(
         # check the SDK's __init__ before assuming.
         from eidr.registries import Registry  # lazy
 
-        registry_target = Registry(  # type: ignore[operator]  # conditional export
+        # No type: ignore here (removed 2026-12-02, FCR core-CM-03): Registry
+        # is a plain class in eidr.registries, not the conditional top-level
+        # export, so the old [operator] ignore was unused with the SDK
+        # installed and moot without it (eidr is then Any).
+        registry_target = Registry(
             name="CUSTOM",
             url=registry,
             writable=writable,
@@ -453,7 +458,13 @@ def get_registry_client(
     elif transport_config is not None and trust == "system":
         _warn_if_callers_config_lost_system_trust(transport_config)
 
-    return Client(  # type: ignore[operator]  # same conditional-export story as above
+    # Both ignore codes are for the env WITH the SDK installed (portfolio
+    # envs, editable python-sdk): Client is the conditional top-level export,
+    # so mypy types it `object` ([operator]: "object" not callable) and the
+    # call's result Any ([no-any-return], reported under --strict or
+    # warn_return_any). In CI the SDK is absent, eidr is Any, and neither
+    # fires; warn_unused_ignores is off for this module, so that is silent.
+    return Client(  # type: ignore[operator, no-any-return]
         registry=registry_target,
         credentials=credentials,
         transport_config=transport_config,

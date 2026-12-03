@@ -62,7 +62,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,8 +216,12 @@ def _git(*args: str, cwd: str | os.PathLike[str] | None = None) -> str:
     return r.stdout.strip()
 
 
+# -> Iterator[Path] (FCR core-CM-03, 2026-12-02): unannotated, the yielded
+# `src` was Any through sync/check, so a typo in their path arithmetic
+# went unchecked.
 @contextlib.contextmanager
-def _source_checkout(manifest: Manifest, source_path: str | os.PathLike[str] | None):
+def _source_checkout(manifest: Manifest,
+                     source_path: str | os.PathLike[str] | None) -> Iterator[Path]:
     """Yield a directory holding eidr-core AT THE PINNED COMMIT.
 
     With ``source_path`` (``--from``), a local checkout is used and its

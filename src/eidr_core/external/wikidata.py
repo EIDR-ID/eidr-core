@@ -142,7 +142,7 @@ def _get(d: Any, *path: str) -> Any:
 
 
 def claims(entity: Mapping[str, Any], prop: str, *,
-           include_deprecated: bool = False) -> list[dict]:
+           include_deprecated: bool = False) -> list[dict[str, Any]]:
     """The property's statements: deprecated rank dropped (unless asked
     for), preferred before normal before deprecated, then statement order
     within a rank. An unknown rank sorts as normal."""
@@ -156,7 +156,7 @@ def claims(entity: Mapping[str, Any], prop: str, *,
     return sorted(out, key=lambda c: _RANK_ORDER.get(c.get("rank"), 1))
 
 
-def _value(claim: dict) -> dict | None:
+def _value(claim: Mapping[str, Any]) -> dict[str, Any] | None:
     dv = _get(claim, "mainsnak", "datavalue")
     return dv if isinstance(dv, dict) else None
 

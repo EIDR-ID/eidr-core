@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.89.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.90.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,69 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.90.0 (2026-12-02)
+
+* **Full Code Review fixes, wave 2a.** This release implements nine more
+  VERIFIED findings of eidr-core's Full Code Review packet (2026-12-02):
+  the typing findings CM-01, BM-02, CM-03 and AA-11, the verdicts findings
+  AA-13, AM-22 and AR-01, and the memoisation finding AP-01. The compare
+  decomposition and the failover decomposition follow in their own
+  releases. No spec changed, so no `SPEC_VERSION` moved. It is a minor
+  release because `AssertedId` now compares by value, a public behaviour
+  change.
+* **`verdicts`.**
+  * `AssertedId` is a frozen, slotted dataclass, with the same fields in the
+    same order. It is immutable (assignment raises `FrozenInstanceError`)
+    and compares and hashes by value; before, it compared by identity. No
+    consumer assigned to or compared one (grep of five trees).
+  * Added to `__all__`: `PROPOSED_MATCH_COLUMN`, `HUMAN_MATCH_COLUMN` and
+    `DUPLICATE_IDS_COLUMN`, BMR-Review's other three verdict columns, so all
+    five are declared the same way as `ASSESSMENT_COLUMN` and
+    `HUMAN_REVIEW_COLUMN`. Their values are unchanged.
+  * `read_asserted_id` and `resolve_row`'s check against `Assigned EIDR ID`
+    compare sentinels trimmed and case-insensitively on both sides. A
+    widened set with a capitalised value (`NO_ID_SENTINELS | {"Pending"}`)
+    now matches; before, such a cell was reported INVALID.
+* **Performance.** `normalize.norm_title` and `compare.titles.parse_part`
+  are memoised, each through a private `functools.lru_cache` of 65,536
+  entries. Outputs and golden pairs are byte-identical, and the De-Dupe UI
+  vectors are identical. One record of five titles against 20 candidates
+  went from 30.2 to 7.0 ms, and `norm_title` bodies run from 1,818 to 77.
+  python-tools picks this up at its next vendor sync. Code that patches
+  `normalize`'s article or alias tables, or `compare.titles`' part
+  patterns, must call `normalize._norm_title_cached.cache_clear()` or
+  `compare.titles._parse_part_cached.cache_clear()`.
+  A non-`str` title is converted to `str` before the cache, so numbers and
+  booleans keep their own results (`1`, `1.0` and `True` are equal as cache
+  keys) and an unhashable cell never raises.
+* **Typing (annotation only; no runtime change).**
+  * Bare `dict` is widened or made precise: `secrets_loader.load_local`,
+    `load_aws` and `load_secrets` (`dict[str, Any]`, `os.PathLike[str]`);
+    `db_schemas.load_manifest` (`dict[str, Any]`) and `assert_tables`
+    (`needs: Mapping[str, Sequence[str] | None]`);
+    `registry.build_registry_credentials` and `get_registry_client`
+    (`secrets: Mapping[str, Any] | None`); `verify.runtime_candidates`,
+    `compare_runtime`, `compare_release_date` and
+    `compare_year_arbitration` (`facts: Mapping[str, Any]`);
+    `uri_mapping.load_entries`; `external.tmdb.TmdbClient`'s four methods;
+    `external.wikimedia.action_api_json`, `sparql_request` and
+    `sparql_select`; `external.wikidata.claims`.
+  * `external.Entry`, the fact-dict alias, is `dict[str, Any]`.
+  * `compare.titles.parse_part` is annotated
+    `(raw: object, *, bare: bool = True) -> tuple[str, int] | None`.
+  * `altid_audit.audit` and `audit_rows` type `client` against a private
+    structural Protocol (the three batch methods, positional-only, so test
+    fakes satisfy it as they are). `MirrorClient`'s `conn` stays `Any`, so
+    no consumer needs a database driver's stubs.
+  * eidr-dq's and eidr-wikidata's mypy runs see the new types.
+  * `ids`, `altidtool_io` and `merge` join the per-module strict override in
+    `pyproject.toml`. python-sdk vendors `ids` under `--strict`, and
+    python-tools vendors all three; they already passed, and now this gate
+    keeps them passing.
+* **`registry`.** The `type: ignore` codes on `get_registry_client`'s SDK
+  calls are corrected for both environments, with the SDK installed and
+  without it.
 
 ### 0.89.0 (2026-12-02)
 
@@ -1041,7 +1104,7 @@ edition's Changes entry.
 | [`eidr_core.external.JsonFactCache`](#jsonfactcache-class) | class | Persists fact entries in one JSON file, with an optional single expiry time and atomic whole-file writes. |
 | [`eidr_core.external.NullFactCache`](#nullfactcache-class) | class | Implements `FactCache` by storing nothing and returning nothing, so every lookup becomes a fetch. |
 | [`eidr_core.external.RequestPacer`](#requestpacer-class) | class | Paces requests: one at a time by default, 0.3 s apart, and 5 s after any request slower than 1 s (Wikimedia's rules for an unauthenticated client). |
-| [`eidr_core.external.Entry`](#entry-constant) | constant | Type alias (plain `dict` at runtime) for one cached fact dict in the fact-dict contract: key "status" is "found", "not_found" or "error"; key "facts" may hold "runtime_minutes" (list of float), "episode_runtime_minutes" (list of float), "release_date" ("YYYY-MM-DD", earliest known), "release_date_precision" ("day", "month" or "year") and "label" (str); key "error" (str) is present when status is "error". |
+| [`eidr_core.external.Entry`](#entry-constant) | constant | Type alias (`dict[str, Any]` since 0.90.0, a bare `dict` before; annotation only, the dicts themselves are unchanged) for one cached fact dict in the fact-dict contract: key "status" is "found", "not_found" or "error"; key "facts" may hold "runtime_minutes" (list of float), "episode_runtime_minutes" (list of float), "release_date" ("YYYY-MM-DD", earliest known), "release_date_precision" ("day", "month" or "year") and "label" (str); key "error" (str) is present when status is "error". |
 | [`eidr_core.external.FATAL`](#fatal-constant) | constant | Verdict string a `classify` returns when no endpoint can help (authentication failure, malformed input): the walk stops at once and `call_with_failover` returns `(None, None, exc)`. |
 | [`eidr_core.external.Key`](#key-constant) | constant | Type alias for a cache key: `(source, external_id)`, both strings, for example `("wikidata", "Q42")` as eidr-dq writes them. |
 | [`eidr_core.external.NEXT_ENDPOINT`](#next_endpoint-constant) | constant | Verdict string for "this endpoint will not take this request" (for example a stricter SPARQL parser): move to the next endpoint at once, without remembering it, since it may still serve other requests. |
@@ -1300,10 +1363,13 @@ edition's Changes entry.
 | [`eidr_core.verdicts.Resolution`](#resolution-class) | class | One row's resolution. |
 | [`eidr_core.verdicts.ResolveStats`](#resolvestats-class) | class | Counts of one sheet's resolutions. |
 | [`eidr_core.verdicts.ASSESSMENT_COLUMN`](#assessment_column-constant) | constant | the assessment column BMR-Review appends. |
+| [`eidr_core.verdicts.DUPLICATE_IDS_COLUMN`](#duplicate_ids_column-constant) | constant | EIDR IDs the reviewer marked as duplicates of the match; read only for `DUPLICATES_MERGE` and carried as `merged_ids` on the `Resolution`. |
+| [`eidr_core.verdicts.HUMAN_MATCH_COLUMN`](#human_match_column-constant) | constant | the reviewer's chosen EIDR ID; when `Human Review` names a pick it wins over the proposal, which is then never used. |
 | [`eidr_core.verdicts.HUMAN_REVIEW_COLUMN`](#human_review_column-constant) | constant | the reviewer's code column. |
 | [`eidr_core.verdicts.NO_ID_SENTINELS`](#no_id_sentinels-constant) | constant | the BMR tool's cell values meaning "no EIDR ID" (operator 2026-08-26). |
 | [`eidr_core.verdicts.NO_MATCH`](#no_match-constant) | constant | the value BMR-Review writes for "no registry record is right". |
 | [`eidr_core.verdicts.NOTES_COLUMN`](#notes_column-constant) | constant | the reviewer's notes column, read only for its first `RELATION:` line. |
+| [`eidr_core.verdicts.PROPOSED_MATCH_COLUMN`](#proposed_match_column-constant) | constant | BMR-Review's proposed-match column, the EIDR ID the assessment proposes; read for the verdict only when the assessment clears without a human. |
 | [`eidr_core.verdicts.STATUSES`](#statuses-constant) | constant | every status a resolution can carry: CONFIRMED, NO_MATCH, UNRESOLVED, NEEDS_REVIEW, NOT_CLEARED, INVALID. |
 | [`eidr_core.verdicts.TERMINAL_ASSESSMENTS`](#terminal_assessments-constant) | constant | clause one of the no-review rule; not the list of clearing verdicts. |
 | [`eidr_core.verify.compare_release_date`](#compare_release_date) | function | Compares a registered release date or year with an external release-date fact, honouring the fact's precision. |
@@ -3279,22 +3345,22 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.parse_part -->
 ```python
-def parse_part(raw, *, bare=True)
+def parse_part(raw: object, *, bare: bool = True) -> tuple[str, int] | None
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | Raw title (converted with `str()`); None or empty gives None. |
-| `bare` | - | `True` (keyword-only) | When True, a trailing number without a part word also counts (`Rocky 2`, `Rocky II`, `Ocean's Eight`); trailing 4-digit numbers are years and never count. |
+| `raw` | `object` | required | Raw title (converted with `str()`); None or empty gives None. |
+| `bare` | `bool` | `True` (keyword-only) | When True, a trailing number without a part word also counts (`Rocky 2`, `Rocky II`, `Ocean's Eight`); trailing 4-digit numbers are years and never count. |
 
-**Returns** not annotated -- `(base, part)`: base normalised by `norm_title` (leading article dropped), part an `int`; or `None` when no part number is found.
+**Returns** `tuple[str, int] | None` -- `(base, part)`: base normalised by `norm_title` (leading article dropped), part an `int`; or `None` when no part number is found.
 <!-- /dict -->
 
 **Does.** Parses a part number out of a title and returns the normalised base title with the part as an integer. Forms tried in order: `X (1 of 2)`; `X, Part 2` with part words in several languages (part, pt, teil, partie, parte, deel, del, chapter, kapitel, episode, folge, avsnitt, osa, book, vol, ...); postfix `X 3. del`; mid-title `X 2: Subtitle`; and, with `bare`, a trailing `X 2`. Number tokens are 1-2 digits with optional st/nd/rd/th, roman numerals i to xii, spelled one to twenty, or ordinals first to twelfth (the `of` form takes any digits). A number with no base title before it gives None (`3. del` alone).
 
-**Notes.** With `bare` on, a title that is only a part word and a number (`Part 2`) parses as base `part`, part 2. Roman tokens beyond xii (`Show xiii`) give None.
+**Notes.** With `bare` on, a title that is only a part word and a number (`Part 2`) parses as base `part`, part 2. Roman tokens beyond xii (`Show xiii`) give None. Annotated since 0.90.0 (annotation only). Memoised since 0.90.0 through a private `functools.lru_cache` of 65,536 entries keyed on the stripped `str(raw)` and `bare`, so `'x'` and `' x '` share an entry, and a falsy or unhashable cell is handled before the cache and never reaches it; results are unchanged. A test that patches the part regexes or `norm_title`'s tables must call `compare.titles._parse_part_cached.cache_clear()` (and `normalize._norm_title_cached.cache_clear()`).
 
 ### `parts_ambiguous`
 
@@ -3489,7 +3555,7 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.db_schemas.assert_tables -->
 ```python
-def assert_tables(database: str, needs: dict) -> None
+def assert_tables(database: str, needs: Mapping[str, Sequence[str] | None]) -> None
 ```
 
 Defined in `src/eidr_core/db_schemas/__init__.py`.
@@ -3497,14 +3563,14 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `database` | `str` | required | One of `DATABASES`, for example `"eidr_mirror_db"`. Any other name raises KeyError. |
-| `needs` | `dict` | required | `{table: [column, ...]}` naming only what this program reads. An empty list (or None) checks only that the table exists. |
+| `needs` | `Mapping[str, Sequence[str] \| None]` | required | `{table: [column, ...]}` naming only what this program reads. An empty list (or None) checks only that the table exists. |
 
 **Returns** `None` -- Nothing. It returns normally when every declared table and column is in the contract.
 <!-- /dict -->
 
 **Does.** Checks that every table and column a consumer declares exists in the packaged schema contract. On any miss it raises RuntimeError naming every missing table and column, the database and the contract version. Raises KeyError for an unknown database. It reads only the packaged manifest (cached) and never connects to a database.
 
-**Notes.** The RuntimeError message points to "eidr-core specs/db_schemas/<db>/CHANGES.md", but the file is at `src/eidr_core/specs/db_schemas/<db>/CHANGES.md`.
+**Notes.** The RuntimeError message names the packaged `src/eidr_core/specs/db_schemas/<db>/CHANGES.md` (since 0.68.0; it used to point to the repo-root `specs/`, which holds no db_schemas). Since 0.90.0 `needs` is typed `Mapping[str, Sequence[str] | None]` (bare `dict` before), so a read-only mapping or a tuple of columns type-checks; None per table was always accepted; annotation only, no runtime change.
 
 ### `contract_version`
 
@@ -3528,7 +3594,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 
 <!-- dict:eidr_core.db_schemas.load_manifest -->
 ```python
-def load_manifest(database: str) -> dict
+def load_manifest(database: str) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/db_schemas/__init__.py`.
@@ -3537,12 +3603,12 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 |---|---|---|---|
 | `database` | `str` | required | One of `DATABASES`. Any other name raises KeyError. |
 
-**Returns** `dict` -- The parsed `manifest.json`, with keys `database`, `version`, `generated_at`, `owner`, `source` and `tables`. `tables` maps each table name (no schema prefix) to `{"columns": [{"name", "type", "nullable"}, ...]}`.
+**Returns** `dict[str, Any]` -- The parsed `manifest.json`, with keys `database`, `version`, `generated_at`, `owner`, `source` and `tables`. `tables` maps each table name (no schema prefix) to `{"columns": [{"name", "type", "nullable"}, ...]}`.
 <!-- /dict -->
 
 **Does.** Loads and returns a database's packaged schema manifest as a dict. Raises KeyError for a name not in `DATABASES`. The file is read once per process, and since 0.68.0 every call returns a fresh deep copy. A manifest that is not a JSON object raises `ValueError` naming the file, a packaging error (since 0.89.0).
 
-**Notes.** Before 0.68.0 every call returned the same cached dict, so a caller that mutated it changed the contract for every later caller, `assert_tables` included. `eidr_core.vendor.load_manifest` has the same name and is unrelated.
+**Notes.** Before 0.68.0 every call returned the same cached dict, so a caller that mutated it changed the contract for every later caller, `assert_tables` included. `eidr_core.vendor.load_manifest` has the same name and is unrelated. Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `table_columns`
 
@@ -3831,7 +3897,7 @@ Defined in `src/eidr_core/external/__init__.py`.
 <!-- dict:eidr_core.external.Entry -->
 Defined in `src/eidr_core/external/__init__.py`.
 
-**Value** `Entry = dict` -- Type alias (plain `dict` at runtime) for one cached fact dict in the fact-dict contract: key "status" is "found", "not_found" or "error"; key "facts" may hold "runtime_minutes" (list of float), "episode_runtime_minutes" (list of float), "release_date" ("YYYY-MM-DD", earliest known), "release_date_precision" ("day", "month" or "year") and "label" (str); key "error" (str) is present when status is "error". The "facts" dict is what `eidr_core.verify`'s compare functions take.
+**Value** `Entry = dict[str, Any]` -- Type alias (`dict[str, Any]` since 0.90.0, a bare `dict` before; annotation only, the dicts themselves are unchanged) for one cached fact dict in the fact-dict contract: key "status" is "found", "not_found" or "error"; key "facts" may hold "runtime_minutes" (list of float), "episode_runtime_minutes" (list of float), "release_date" ("YYYY-MM-DD", earliest known), "release_date_precision" ("day", "month" or "year") and "label" (str); key "error" (str) is present when status is "error". The "facts" dict is what `eidr_core.verify`'s compare functions take.
 <!-- /dict -->
 
 ### `FATAL` (constant)
@@ -4784,6 +4850,8 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 **Notes.** The leading article is tested on the first word as written, before numeral and alias folding (since 0.69.0, operator ruling 2026-10-19; Italian `i` and `lo` were folded to `1` and `low` first). `lo` is always an article (`Lo Hobbit` -> `hobbit`). `i` is one only when an Italian plural, an Italian cardinal or `più` follows (`I Promessi Sposi` -> `promessi sposi`), so English `I Love Lucy`, `I, Robot` and `I Spy` normalise as before (`1 love lucy`). Known misses: about 1 in 40 Italian `I ...` titles (loanwords such as `I babysitter`); `Lo and Behold` loses `lo`. Apostrophes split words (`Don't` -> `don t`, `L'Amour` -> `amour`). By default a trailing article (`Matrix, The`) is not moved back to the front; `trailing_articles=True` moves it, and then the leading-article rule above applies to the result, so `Promessi sposi, I` -> `promessi sposi` but `Robot, I` -> `1 robot` (the key of `I, Robot`) and `Huis, Het` -> `het huis` (`het` is moved but is not in the strip list, as for `Het Huis`). Only a whole final word after the last comma is moved, but any title that really ends that way is un-inverted too (`Me, Myself, I` -> `1 me myself`). A missing `word_alias.csv` raises `RuntimeError` at the first call, through `alias_title` (since 0.89.0; aliasing silently switched off).
 
+Memoised since 0.90.0: the work is done by a private `functools.lru_cache` of 65,536 entries (`normalize._norm_title_cached`), because the comparators re-normalise the same raw titles for every title pair and every candidate. Results are unchanged: a non-`str` value is stringified before the cache (as it was before), so `1`, `1.0` and `True`, equal as cache keys, keep their own answers and an unhashable cell never raises. The cache assumes `_ARTICLES` and the alias table do not change at runtime: code that patches either (a test, say) must call `normalize._norm_title_cached.cache_clear()` before and after.
+
 ### `parse_date`
 
 <!-- dict:eidr_core.normalize.parse_date -->
@@ -5247,27 +5315,27 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.registry.build_registry_credentials -->
 ```python
-def build_registry_credentials(secrets: dict | None = None) -> _SDKCredentials
+def build_registry_credentials(secrets: Mapping[str, Any] | None = None) -> _SDKCredentials
 ```
 
 Defined in `src/eidr_core/registry/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `secrets` | `dict \| None` | `None` | A loaded secrets dict (what `load_secrets` or `load_local` returns). Credentials come from its `registry` section, else its `eidr_registry` section, else `USER_ID` / `PARTY_ID` / `PASSWORD` at the top level. The section names `registry` and `eidr_registry` must be lower-case exactly; the keys inside a section, and the top-level keys, match case-insensitively. None, or none of those present: the SDK's `Credentials.load()` is used instead. |
+| `secrets` | `Mapping[str, Any] \| None` | `None` | A loaded secrets dict (what `load_secrets` or `load_local` returns). Credentials come from its `registry` section, else its `eidr_registry` section, else `USER_ID` / `PARTY_ID` / `PASSWORD` at the top level. The section names `registry` and `eidr_registry` must be lower-case exactly; the keys inside a section, and the top-level keys, match case-insensitively. None, or none of those present: the SDK's `Credentials.load()` is used instead. |
 
 **Returns** `_SDKCredentials` -- An SDK `eidr.Credentials` (`_SDKCredentials` is a type-checking alias for it). Built from the dict: `user_id`, `party_id` and `password` stripped of surrounding whitespace, and `base_url` from the section when present, else None. From the fallback: whatever `Credentials.load()` returns.
 <!-- /dict -->
 
 **Does.** Builds SDK `Credentials` from a project secrets dict, falling back to the SDK's own credential discovery. A section that is present but lacks `user_id`, `party_id` or `password` raises `KeyError`; an empty section counts as absent. Without the SDK installed it raises `ImportError`, even when `secrets` is None. The fallback `Credentials.load()` (environment variables, EIDR XML config, `~/.eidr/secrets.json` or `./.secrets.json`, AWS) raises `EIDRCredentialsNotFoundError` when nothing resolves and, in SDK 1.3.0, `EIDRCredentialAmbiguityError` when more than one source does.
 
-**Notes.** The `registry` key must hold a mapping: anything else (a target name, for example) raises `TypeError` (since 0.68.0; it was `AttributeError`). A required field that is absent, `null` or blank raises `KeyError` naming it (since 0.68.0; a `null` used to reach the registry as the string `"None"`). `EIDRCredentialAmbiguityError` comes from the SDK fallback when more than one source resolves. A section spelled in any other case (`Registry`) is not recognised: the top-level keys are tried, then the SDK fallback.
+**Notes.** The `registry` key must hold a mapping: anything else (a target name, for example) raises `TypeError` (since 0.68.0; it was `AttributeError`). A required field that is absent, `null` or blank raises `KeyError` naming it (since 0.68.0; a `null` used to reach the registry as the string `"None"`). `EIDRCredentialAmbiguityError` comes from the SDK fallback when more than one source resolves. A section spelled in any other case (`Registry`) is not recognised: the top-level keys are tried, then the SDK fallback. Since 0.90.0 `secrets` is typed `Mapping[str, Any] | None` (bare `dict` before), so a read-only mapping type-checks; annotation only, no runtime change.
 
 ### `get_registry_client`
 
 <!-- dict:eidr_core.registry.get_registry_client -->
 ```python
-def get_registry_client(*, registry: str | Any = DEFAULT_REGISTRY, credentials: _SDKCredentials | None = None, secrets: dict | None = None, transport_config: Any | None = None, tracing: Any | None = None, enforce_superparty_gate: bool = True, writable: bool | None = None, trust: Literal["certifi", "system"] | None = "system") -> _SDKClient
+def get_registry_client(*, registry: str | Any = DEFAULT_REGISTRY, credentials: _SDKCredentials | None = None, secrets: Mapping[str, Any] | None = None, transport_config: Any | None = None, tracing: Any | None = None, enforce_superparty_gate: bool = True, writable: bool | None = None, trust: Literal["certifi", "system"] | None = "system") -> _SDKClient
 ```
 
 Defined in `src/eidr_core/registry/__init__.py`.
@@ -5276,7 +5344,7 @@ Defined in `src/eidr_core/registry/__init__.py`.
 |---|---|---|---|
 | `registry` | `str \| Any` | `DEFAULT_REGISTRY` (keyword-only) | Target: a name (`sandbox2`, `sandbox1`, `production`, or another name the SDK accepts such as `sb2`, `prod`, `resolve`; any case), an `http://` or `https://` URL, or a ready SDK `Registry` (passed through). An unknown name raises `KeyError` from the SDK. |
 | `credentials` | `_SDKCredentials \| None` | `None` (keyword-only) | Pre-built SDK `Credentials`. None: built from `secrets` by `build_registry_credentials`. |
-| `secrets` | `dict \| None` | `None` (keyword-only) | Loaded secrets dict, used only when `credentials` is None. None: the SDK's `Credentials.load()` discovery. |
+| `secrets` | `Mapping[str, Any] \| None` | `None` (keyword-only) | Loaded secrets dict, used only when `credentials` is None. None: the SDK's `Credentials.load()` discovery. |
 | `transport_config` | `Any \| None` | `None` (keyword-only) | SDK `TransportConfig` (timeouts, retries, TLS). Passed through untouched, so `trust` is then yours to set on it. None: one is built from `trust`. |
 | `tracing` | `Any \| None` | `None` (keyword-only) | SDK `TraceSink`, or True for the SDK's default file sink, to capture request/response diagnostics. None: off. |
 | `enforce_superparty_gate` | `bool` | `True` (keyword-only) | Keep the SDK's gate that refuses Party-administration calls (create, modify, delete party and similar) unless the credential's party is the superparty. Disable only after verifying the party-write policy with the registry operator. |
@@ -5287,6 +5355,8 @@ Defined in `src/eidr_core/registry/__init__.py`.
 <!-- /dict -->
 
 **Does.** Builds the configured SDK `Client` that every portfolio program must use for live registry calls. Defaults are sandbox2 and OS-store TLS trust; production must be named explicitly. `writable=` with a non-URL target raises `ValueError` before the SDK is imported, a missing SDK raises `ImportError`, and credential errors come from `build_registry_credentials`. Credentials are always resolved, so this factory never builds an anonymous client, and it logs a WARNING (logger `eidr_core.registry`) when a supplied transport config has dropped system trust.
+
+**Notes.** Since 0.90.0 `secrets` is typed `Mapping[str, Any] | None` (bare `dict` before), so a read-only mapping type-checks; annotation only, no runtime change.
 
 ### `parse_operation_status`
 
@@ -5430,7 +5500,7 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.secrets_loader.load_aws -->
 ```python
-def load_aws(secret_name: str, region: str, profile: str | None = None) -> dict
+def load_aws(secret_name: str, region: str, profile: str | None = None) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/secrets_loader/__init__.py`.
@@ -5441,41 +5511,45 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 | `region` | `str` | required | AWS region for the Secrets Manager client, for example `us-west-2`. |
 | `profile` | `str \| None` | `None` | AWS named profile for the boto3 session. None or empty: boto3's default session. |
 
-**Returns** `dict` -- The secret parsed as JSON, from `SecretString`, else `SecretBinary` decoded as UTF-8. Not checked to be a dict.
+**Returns** `dict[str, Any]` -- The secret parsed as JSON, from `SecretString`, else `SecretBinary` decoded as UTF-8; always a JSON object (since 0.89.0).
 <!-- /dict -->
 
 **Does.** Fetches one secret from AWS Secrets Manager and parses it as JSON. Raises `SecretsError` when boto3 is not installed, on any botocore error (credentials, profile, access, missing secret), when the payload is empty, (since 0.45.0) when it is not valid JSON, or (since 0.89.0) when it is not a JSON object, naming the secret. The install hint is given only for an `ImportError`; a boto3 that is installed but broken raises its own error (since 0.89.0).
+
+**Notes.** Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `load_local`
 
 <!-- dict:eidr_core.secrets_loader.load_local -->
 ```python
-def load_local(path: str | os.PathLike) -> dict
+def load_local(path: str | os.PathLike[str]) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/secrets_loader/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `path` | `str \| os.PathLike` | required | Path to the JSON file; a relative path resolves against the current working directory. |
+| `path` | `str \| os.PathLike[str]` | required | Path to the JSON file; a relative path resolves against the current working directory. |
 
-**Returns** `dict` -- The parsed JSON (normally a dict; not checked).
+**Returns** `dict[str, Any]` -- The parsed JSON, always a JSON object (since 0.89.0).
 <!-- /dict -->
 
 **Does.** Reads a local secrets JSON file, tolerating trailing commas before `}` or `]`. Raises `SecretsError` if the file does not exist, or is still not valid JSON after the trailing commas are removed; an unreadable file raises the underlying `OSError`. The file is read as UTF-8 with an optional byte-order mark (since 0.45.0), and bytes that are not UTF-8 raise `UnicodeDecodeError`. The comma repair runs only when the first parse fails, and it never touches string values (since 0.45.0; before, a password containing `,}` was altered). A file whose top level is not a JSON object (`[]`, `""`) raises `SecretsError` naming the file (since 0.89.0).
+
+**Notes.** Since 0.90.0 `path` is typed `str | os.PathLike[str]` and the return `dict[str, Any]` (bare `os.PathLike` and `dict` before); annotation only, no runtime change.
 
 ### `load_secrets`
 
 <!-- dict:eidr_core.secrets_loader.load_secrets -->
 ```python
-def load_secrets(path: str | os.PathLike | None = None, *, default_secret_name: str, secret_name_envs: Sequence[str] = ("AWS_SECRET_ID",), region_envs: Sequence[str] = ("AWS_REGION",), default_region: str = "us-west-2", profile_envs: Sequence[str] = ("AWS_PROFILE",), default_profile: str | None = None, local_flag_envs: Sequence[str] = ("USE_LOCAL_SECRETS",), local_path_envs: Sequence[str] = ("SECRETS_PATH",), default_local_path: str = ".secrets.json", aws_fallback_to_local: bool = True, validate: Callable[[dict], Any] | None = None) -> dict
+def load_secrets(path: str | os.PathLike[str] | None = None, *, default_secret_name: str, secret_name_envs: Sequence[str] = ("AWS_SECRET_ID",), region_envs: Sequence[str] = ("AWS_REGION",), default_region: str = "us-west-2", profile_envs: Sequence[str] = ("AWS_PROFILE",), default_profile: str | None = None, local_flag_envs: Sequence[str] = ("USE_LOCAL_SECRETS",), local_path_envs: Sequence[str] = ("SECRETS_PATH",), default_local_path: str = ".secrets.json", aws_fallback_to_local: bool = True, validate: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/secrets_loader/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `path` | `str \| os.PathLike \| None` | `None` | Explicit local file. When given it is loaded with `load_local` and nothing else is consulted (no flags, no AWS, no fallback). |
+| `path` | `str \| os.PathLike[str] \| None` | `None` | Explicit local file. When given it is loaded with `load_local` and nothing else is consulted (no flags, no AWS, no fallback). |
 | `default_secret_name` | `str` | required (keyword-only) | AWS secret name used when none of `secret_name_envs` is set. |
 | `secret_name_envs` | `Sequence[str]` | `("AWS_SECRET_ID",)` (keyword-only) | Environment variables checked in order for the AWS secret name; the first non-empty one wins. |
 | `region_envs` | `Sequence[str]` | `("AWS_REGION",)` (keyword-only) | Environment variables checked in order for the AWS region. |
@@ -5486,14 +5560,14 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 | `local_path_envs` | `Sequence[str]` | `("SECRETS_PATH",)` (keyword-only) | Environment variables checked in order for the local file path, used by local mode and by the AWS fallback. May be empty, likewise. |
 | `default_local_path` | `str` | `".secrets.json"` (keyword-only) | Local file path when none of `local_path_envs` is set; relative to the current working directory. |
 | `aws_fallback_to_local` | `bool` | `True` (keyword-only) | On ANY failure of the AWS path, load the local file instead if it exists, with a stderr warning. False: raise `SecretsError`. |
-| `validate` | `Callable[[dict], Any] \| None` | `None` (keyword-only) | Called as `validate(cfg)` before return; it may mutate the dict (to inject defaults, for example). Its return value is ignored; raise to reject, and the exception propagates unchanged. |
+| `validate` | `Callable[[dict[str, Any]], Any] \| None` | `None` (keyword-only) | Called as `validate(cfg)` before return; it may mutate the dict (to inject defaults, for example). Its return value is ignored; raise to reject, and the exception propagates unchanged. |
 
-**Returns** `dict` -- The loaded secrets (the parsed JSON, after `validate` has run).
+**Returns** `dict[str, Any]` -- The loaded secrets (the parsed JSON, after `validate` has run).
 <!-- /dict -->
 
 **Does.** Loads a program's secrets in the portfolio order: explicit path, local-mode flag, then AWS with local fallback. Local mode with a missing file raises `SecretsError` without trying AWS. On an AWS failure, with fallback on and the local file present, it logs a `[secrets WARNING]` line at WARNING on the `eidr_core.secrets_loader` logger and loads that file (since 0.89.0; it was a `print` to stderr. The text is the same, and with no logging configured it still reaches stderr) (a bad file then raises `load_local`'s error); otherwise it raises `SecretsError` chained to the AWS error. Either loader raises `SecretsError` for a payload that is not a JSON object, naming the file or the secret (since 0.89.0). Empty environment variables count as unset.
 
-**Notes.** Each consumer passes its own historical environment-variable names (eidr-dq reads `DQ_SECRETS_PATH`, for example), so operator environments keep working; keep your names when you adopt it rather than switching to the defaults.
+**Notes.** Each consumer passes its own historical environment-variable names (eidr-dq reads `DQ_SECRETS_PATH`, for example), so operator environments keep working; keep your names when you adopt it rather than switching to the defaults. Since 0.90.0 `path` is typed `os.PathLike[str]`, `validate` takes `dict[str, Any]`, and the return is `dict[str, Any]` (bare types before); annotation only, no runtime change.
 
 ### `SecretsError` (class)
 
@@ -5703,7 +5777,7 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.verify.compare_release_date -->
 ```python
-def compare_release_date(reg_date: date | None, reg_year: int | None, facts: dict, *, mode: str = "window", tolerance_days: int = 30) -> tuple[str, str]
+def compare_release_date(reg_date: date | None, reg_year: int | None, facts: Mapping[str, Any], *, mode: str = "window", tolerance_days: int = 30) -> tuple[str, str]
 ```
 
 Defined in `src/eidr_core/verify/__init__.py`.
@@ -5712,7 +5786,7 @@ Defined in `src/eidr_core/verify/__init__.py`.
 |---|---|---|---|
 | `reg_date` | `date \| None` | required | The registered full release date. None when the registry holds only a year, or nothing. |
 | `reg_year` | `int \| None` | required | The registered release year, or None. Used for year comparisons; when it is None (or 0) the year of `reg_date` is used. |
-| `facts` | `dict` | required | The inner `facts` dict of the `eidr_core.external` contract, not the outer `{status, facts}` wrapper. Reads `release_date`, which must be a full `YYYY-MM-DD` string even for month or year precision (first 10 characters parsed), and `release_date_precision` (`day`, `month` or `year`; absent means `day`). |
+| `facts` | `Mapping[str, Any]` | required | The inner `facts` dict of the `eidr_core.external` contract, not the outer `{status, facts}` wrapper. Reads `release_date`, which must be a full `YYYY-MM-DD` string even for month or year precision (first 10 characters parsed), and `release_date_precision` (`day`, `month` or `year`; absent means `day`). |
 | `mode` | `str` | `"window"` (keyword-only) | `exact_date`: the same day is required. `year`: years only. `window`: within `tolerance_days`, falling back to month or year as precision allows. Any other string raises ValueError (since 0.68.0; it silently behaved as `window`). |
 | `tolerance_days` | `int` | `30` (keyword-only) | Window mode only: the largest day difference that still matches a day-precision fact. At 28 or more, an adjacent month also matches a month-precision fact. |
 
@@ -5721,13 +5795,13 @@ Defined in `src/eidr_core/verify/__init__.py`.
 
 **Does.** Compares a registered release date or year with an external release-date fact, honouring the fact's precision. Returns `none` when the fact has no `release_date` or it does not parse, and `insufficient` when the registry lacks what the mode needs or (in `exact_date` mode) the fact is not day-precision. In window mode a day-precision fact is compared in days and a month-precision fact by month; anything else (year precision, an unrecognised precision, or no registered full date) is compared by year. Pure; `year` mode ignores precision.
 
-**Notes.** The mode is checked before anything else, so a mistyped mode fails even when the fact is empty.
+**Notes.** The mode is checked before anything else, so a mistyped mode fails even when the fact is empty. Since 0.90.0 `facts` is typed `Mapping[str, Any]` (bare `dict` before): it is only read; annotation only, no runtime change.
 
 ### `compare_runtime`
 
 <!-- dict:eidr_core.verify.compare_runtime -->
 ```python
-def compare_runtime(reg_minutes: float, facts: dict, *, tolerance_minutes: float = 5.0, tolerance_pct: float = 0.10) -> tuple[str, str]
+def compare_runtime(reg_minutes: float, facts: Mapping[str, Any], *, tolerance_minutes: float = 5.0, tolerance_pct: float = 0.10) -> tuple[str, str]
 ```
 
 Defined in `src/eidr_core/verify/__init__.py`.
@@ -5735,7 +5809,7 @@ Defined in `src/eidr_core/verify/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `reg_minutes` | `float` | required | The registered runtime in minutes. None raises TypeError once the facts hold a runtime; with no runtime the result is `none` before `reg_minutes` is read. |
-| `facts` | `dict` | required | The inner `facts` dict. Reads `runtime_minutes` and `episode_runtime_minutes` through `runtime_candidates`. |
+| `facts` | `Mapping[str, Any]` | required | The inner `facts` dict. Reads `runtime_minutes` and `episode_runtime_minutes` through `runtime_candidates`. |
 | `tolerance_minutes` | `float` | `5.0` (keyword-only) | Absolute tolerance, in minutes. |
 | `tolerance_pct` | `float` | `0.10` (keyword-only) | Relative tolerance as a fraction (0.10 is 10%) of the closest EXTERNAL runtime, not of `reg_minutes`. The larger of the two tolerances applies. |
 
@@ -5744,11 +5818,13 @@ Defined in `src/eidr_core/verify/__init__.py`.
 
 **Does.** Compares a registered runtime with the closest external runtime, within the larger of two tolerances. The closest candidate wins, so a work with several catalogued cuts is supported by the cut the registry describes. Series episode runtimes count as candidates, because a series' ApproximateLength is its typical episode duration. Pure.
 
+**Notes.** Since 0.90.0 `facts` is typed `Mapping[str, Any]` (bare `dict` before): it is only read; annotation only, no runtime change.
+
 ### `compare_year_arbitration`
 
 <!-- dict:eidr_core.verify.compare_year_arbitration -->
 ```python
-def compare_year_arbitration(reg_date: date | None, reg_year: int | None, facts: dict) -> tuple[str, str]
+def compare_year_arbitration(reg_date: date | None, reg_year: int | None, facts: Mapping[str, Any]) -> tuple[str, str]
 ```
 
 Defined in `src/eidr_core/verify/__init__.py`.
@@ -5757,14 +5833,14 @@ Defined in `src/eidr_core/verify/__init__.py`.
 |---|---|---|---|
 | `reg_date` | `date \| None` | required | The registered full release date. None gives `insufficient` when the fact has a parseable `release_date` (otherwise `none`). |
 | `reg_year` | `int \| None` | required | The registered release_year. None gives `insufficient` when the fact has a parseable `release_date` (otherwise `none`). |
-| `facts` | `dict` | required | The inner `facts` dict. Reads only `release_date`; precision is ignored and the year of the parsed date is used. |
+| `facts` | `Mapping[str, Any]` | required | The inner `facts` dict. Reads only `release_date`; precision is ignored and the year of the parsed date is used. |
 
 **Returns** `tuple[str, str]` -- `(comparison, note)`. `mismatch` whenever the external date parses and the two registry fields are present and disagree, with the note naming the field the external year agrees with, or saying it agrees with neither. `insufficient` when they agree (since 0.68.0). Otherwise `none` or `insufficient`. Never `match`.
 <!-- /dict -->
 
 **Does.** Reports which of a record's two disagreeing date fields an external release date supports. It returns `mismatch` whenever it can compare, because the record is inconsistent whatever the outside source says, and the note tells a curator which field to fix. `none` when the fact has no parseable `release_date` (checked first), then `insufficient` when either registry field is None.
 
-**Notes.** Meant for records whose release_date year and release_year differ. Since 0.68.0 it checks: when they agree it returns `("insufficient", "release_date and release_year agree; nothing to arbitrate")`; before, it returned `mismatch` with the false note "matches neither ...".
+**Notes.** Meant for records whose release_date year and release_year differ. Since 0.68.0 it checks: when they agree it returns `("insufficient", "release_date and release_year agree; nothing to arbitrate")`; before, it returned `mismatch` with the false note "matches neither ...". Since 0.90.0 `facts` is typed `Mapping[str, Any]` (bare `dict` before): it is only read; annotation only, no runtime change.
 
 ### `parse_iso_date`
 
@@ -5790,21 +5866,21 @@ Defined in `src/eidr_core/verify/__init__.py`.
 
 <!-- dict:eidr_core.verify.runtime_candidates -->
 ```python
-def runtime_candidates(facts: dict) -> list[float]
+def runtime_candidates(facts: Mapping[str, Any]) -> list[float]
 ```
 
 Defined in `src/eidr_core/verify/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `facts` | `dict` | required | The inner `facts` dict. `runtime_minutes` and `episode_runtime_minutes` must each be a LIST of numbers or numeric strings; missing, None or empty means no candidates from that key. |
+| `facts` | `Mapping[str, Any]` | required | The inner `facts` dict. `runtime_minutes` and `episode_runtime_minutes` must each be a LIST of numbers or numeric strings; missing, None or empty means no candidates from that key. |
 
 **Returns** `list[float]` -- Every runtime in minutes, `runtime_minutes` first and then `episode_runtime_minutes`. `[]` when there are none.
 <!-- /dict -->
 
 **Does.** Collects every comparable runtime in a fact set as floats in minutes, including series episode runtimes. Raises ValueError or TypeError when an item cannot be converted to float.
 
-**Notes.** A single value in place of a list is read as one runtime (since 0.68.0): `"90"` and `90` both give `[90.0]`. Before, a number raised TypeError and `"90"` gave `[9.0, 0.0]`.
+**Notes.** A single value in place of a list is read as one runtime (since 0.68.0): `"90"` and `90` both give `[90.0]`. Before, a number raised TypeError and `"90"` gave `[9.0, 0.0]`. Since 0.90.0 `facts` is typed `Mapping[str, Any]` (bare `dict` before): it is only read; annotation only, no runtime change.
 
 ## `eidr_core.bmr_map`
 
@@ -6052,7 +6128,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 ## `eidr_core.verdicts`
 
 <!-- dict-module:eidr_core.verdicts -->
-Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classes, 7 constants (declared by `__all__`).
+Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classes, 10 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The one shared reading of BMR-Review's verdicts off an assessed and reviewed BMR sheet: per row, whether BMR-Review and its reviewer resolved it to an EIDR ID, to NO MATCH, or to nothing usable, and on whose authority. Reconciliation plan component C4, extracted 2026-10-15 from BMRtoAltID `bmr_altid/verdicts.py` (its T5a) on the interfaces ruled in eidr-core-ops `PHASE2-3-INTERFACES-2026-10-15.md`; BMRtoAltID's 60 verdict tests and every assessed sheet on this machine give identical results through both. Shared because eidr-imdb and eidr-wikidata read the same sheets back (R6), and a private reading is where the documented traps live.
@@ -6127,6 +6203,8 @@ Defined in `src/eidr_core/verdicts/__init__.py`.
 <!-- /dict -->
 
 **Does.** Reads an `Assigned EIDR ID` or decided-ID cell: empty or a sentinel is absent; anything else must be a valid EIDR Content ID, or it is invalid (a typo never degrades to "unassigned").
+
+**Notes.** Sentinels are compared trimmed and case-insensitively on both sides since 0.90.0, so a set widened with a capitalised value (`NO_ID_SENTINELS | {"Pending"}`) matches `pending` in the cell. Before, only the cell was lower-cased, and such a cell went to `ids.fault` as an invalid ID. `resolve_row`'s `no_id_sentinels` check on `Assigned EIDR ID` uses the same comparison.
 
 ### `resolve_row`
 
@@ -6230,18 +6308,27 @@ Defined in `src/eidr_core/verdicts/__init__.py`.
 
 <!-- dict:eidr_core.verdicts.AssertedId -->
 ```python
+@dataclass(frozen=True, slots=True)
 class AssertedId
 ```
 
 Defined in `src/eidr_core/verdicts/__init__.py`.
 
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `raw` | `str` | required | The cell as read, trimmed (`trim`); kept for reports. |
+| `value` | `str` | `""` | The canonical (upper-cased) EIDR Content ID when the cell is valid; `""` otherwise. |
+| `invalid` | `bool` | `False` | True when the cell held something that is not a valid EIDR Content ID. |
+| `reason` | `str` | `""` | Why it is invalid, from `ids.fault` (malformed, failed check character); `""` when not invalid. |
+
 | Method | Signature | Purpose |
 |---|---|---|
-| `__init__` | `def __init__(raw: str, value: str = "", invalid: bool = False, reason: str = "")` | Builds the result; `value` is the canonical ID when valid. |
 | `absent` | `def absent() -> bool` (property) | True when the cell held no ID (neither valid nor invalid). |
 <!-- /dict -->
 
 **Does.** The three outcomes of reading an ID cell, kept distinct because they lead to different places.
+
+**Notes.** A frozen, slotted dataclass since 0.90.0 (same field order, so positional construction is unchanged): it is immutable (assignment raises `dataclasses.FrozenInstanceError`) and compares and hashes by value, so two reads of the same cell are equal and usable as set members or dict keys. Before 0.90.0 it was a hand-written slotted class that was mutable and compared by identity.
 
 ### `Resolution` (class)
 
@@ -6346,6 +6433,30 @@ Defined in `src/eidr_core/verdicts/__init__.py`.
 **Value** `TERMINAL_ASSESSMENTS = frozenset({ "Agree", "Agree: no match", "Disagree: all candidates rejected", })` -- clause one of the no-review rule; not the list of clearing verdicts.
 <!-- /dict -->
 
+### `DUPLICATE_IDS_COLUMN` (constant)
+
+<!-- dict:eidr_core.verdicts.DUPLICATE_IDS_COLUMN -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `DUPLICATE_IDS_COLUMN = "Duplicate EIDR IDs"` -- EIDR IDs the reviewer marked as duplicates of the match; read only for `DUPLICATES_MERGE` and carried as `merged_ids` on the `Resolution`.
+<!-- /dict -->
+
+### `HUMAN_MATCH_COLUMN` (constant)
+
+<!-- dict:eidr_core.verdicts.HUMAN_MATCH_COLUMN -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `HUMAN_MATCH_COLUMN = "Human Reviewed Match"` -- the reviewer's chosen EIDR ID; when `Human Review` names a pick it wins over the proposal, which is then never used.
+<!-- /dict -->
+
+### `PROPOSED_MATCH_COLUMN` (constant)
+
+<!-- dict:eidr_core.verdicts.PROPOSED_MATCH_COLUMN -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `PROPOSED_MATCH_COLUMN = "EIDR Proposed Match"` -- BMR-Review's proposed-match column, the EIDR ID the assessment proposes; read for the verdict only when the assessment clears without a human.
+<!-- /dict -->
+
 ## `eidr_core.altid_audit`
 
 <!-- dict-module:eidr_core.altid_audit -->
@@ -6376,7 +6487,7 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.altid_audit.audit -->
 ```python
-def audit(eidr_id: str, alt_ids: Sequence[AltId], *, client=None, conn=None, quarantine: str = "row", multi_form_domains: frozenset[str] | None = None, contributed: Contributed | None = None) -> RowAudit
+def audit(eidr_id: str, alt_ids: Sequence[AltId], *, client: _MirrorClientLike | None = None, conn: Any = None, quarantine: str = "row", multi_form_domains: frozenset[str] | None = None, contributed: Contributed | None = None) -> RowAudit
 ```
 
 Defined in `src/eidr_core/altid_audit/__init__.py`.
@@ -6385,8 +6496,8 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 |---|---|---|---|
 | `eidr_id` | `str` | required | The record to write to; `""` for none. Validated with `ids.fault` and upper-cased; an invalid ID is an `INVALID_ASSERTED_ID` finding. |
 | `alt_ids` | `Sequence[AltId]` | required | The Alt IDs the source asserts, any relation applied already. |
-| `client` | - | `None` (keyword-only) | A `MirrorClient`, or anything with its three batch methods. |
-| `conn` | - | `None` (keyword-only) | A psycopg (2 or 3) connection to the PostgreSQL mirror (see `MirrorClient`), used when no `client` is given to build a default `MirrorClient`. |
+| `client` | `_MirrorClientLike \| None` | `None` (keyword-only) | A `MirrorClient`, or anything with its three batch methods. |
+| `conn` | `Any` | `None` (keyword-only) | A psycopg (2 or 3) connection to the PostgreSQL mirror (see `MirrorClient`), used when no `client` is given to build a default `MirrorClient`. |
 | `quarantine` | `str` | `"row"` (keyword-only) | `"row"` or `"alt_id"`, as for `audit_rows`. |
 | `multi_form_domains` | `frozenset[str] \| None` | `None` (keyword-only) | As for `audit_rows`. |
 | `contributed` | `Contributed \| None` | `None` (keyword-only) | As for `audit_rows`. |
@@ -6396,11 +6507,13 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 
 **Does.** Audits one record's Alt IDs: `audit_rows` over a single `AuditRow`. Raises ValueError with neither `client` nor `conn`.
 
+**Notes.** `client` is typed against `_MirrorClientLike` (since 0.90.0, annotation only; no runtime change), a private structural Protocol of the three batch methods `resolve_aliases`, `lookup_alt_ids` and `existing_alt_ids` with `MirrorClient`'s return types. Its parameters are positional-only, so a test fake satisfies it without inheriting from anything and whatever its parameter names. `conn` stays `Any`: see `MirrorClient`.
+
 ### `audit_rows`
 
 <!-- dict:eidr_core.altid_audit.audit_rows -->
 ```python
-def audit_rows(rows: Iterable[AuditRow], client, *, batch_alt_ids: int = DEFAULT_BATCH_ALT_IDS, quarantine: str = "row", multi_form_domains: frozenset[str] | None = None, contributed: Contributed | None = None) -> Iterator[RowAudit]
+def audit_rows(rows: Iterable[AuditRow], client: _MirrorClientLike, *, batch_alt_ids: int = DEFAULT_BATCH_ALT_IDS, quarantine: str = "row", multi_form_domains: frozenset[str] | None = None, contributed: Contributed | None = None) -> Iterator[RowAudit]
 ```
 
 Defined in `src/eidr_core/altid_audit/__init__.py`.
@@ -6408,7 +6521,7 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `rows` | `Iterable[AuditRow]` | required | The rows to audit, consumed lazily; a caller can contain its own reading errors inside the iterable. |
-| `client` | - | required | A `MirrorClient` (or a stand-in with `resolve_aliases`, `lookup_alt_ids`, `existing_alt_ids`). |
+| `client` | `_MirrorClientLike` | required | A `MirrorClient` (or a stand-in with `resolve_aliases`, `lookup_alt_ids`, `existing_alt_ids`). |
 | `batch_alt_ids` | `int` | `DEFAULT_BATCH_ALT_IDS` (keyword-only) | Alt IDs accumulated before a batch goes to the mirror: three queries per batch whatever its size. |
 | `quarantine` | `str` | `"row"` (keyword-only) | `"row"` (BMRtoAltID's ruling): any identity finding withholds every Alt ID of the row, and the rest come back as `collateral`. `"alt_id"` (eidr-wikidata's writer): only the Alt ID in conflict is withheld. A finding with no Alt ID of its own (invalid asserted ID, unending alias chain, deleted record, reviewer relation naming another record) withholds the row in both. Anything else raises ValueError. |
 | `multi_form_domains` | `frozenset[str] \| None` | `None` (keyword-only) | The Proprietary domains (lower-case) exempt from rule 6: pass `altidtool_io.multi_form_domains()`. None means unknown, and then only named types are checked; note `merge` reads None as the declared list instead (left so on 2026-11-28 because BMRtoAltID's suite pins this default). |
@@ -6418,6 +6531,8 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 <!-- /dict -->
 
 **Does.** Audits rows in batches: aliases, identity lookups and the targets' existing Alt IDs are fetched once per batch, then each row is adjudicated. An unexpected error in one row comes back as that row's `error`; `MirrorError` propagates and ends the run. Each row is judged against the mirror only, never against other rows, so a batch boundary cannot change an answer; the price is that one identity value offered for two records in one run, both new to the registry, is not caught here (eidr-wikidata runs its `SAME_BATCH` guard over the finished file).
+
+**Notes.** `client` is typed against `_MirrorClientLike` (since 0.90.0, annotation only; no runtime change), a private structural Protocol of the three batch methods `resolve_aliases`, `lookup_alt_ids` and `existing_alt_ids` with `MirrorClient`'s return types. Its parameters are positional-only, so a test fake satisfies it without inheriting from anything and whatever its parameter names.
 
 ### `is_audited`
 
@@ -6592,7 +6707,7 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 
 | Method | Signature | Purpose |
 |---|---|---|
-| `__init__` | `def __init__(conn, *, alt_id_table: str = ALT_ID_TABLES[0], alias_status: str = "alias", max_alias_depth: int = 10)` | Wraps a psycopg (2 or 3) connection to the PostgreSQL mirror, not any DB-API one: the SQL uses `ANY(%s)` and `unnest(%s::text[])`, and the cursor is used as a context manager; `alt_id_table` one of `ALT_ID_TABLES` (ValueError otherwise); `alias_status` the `content_core.status` of an alias; `max_alias_depth` the hop cap. |
+| `__init__` | `def __init__(conn: Any, *, alt_id_table: str = ALT_ID_TABLES[0], alias_status: str = "alias", max_alias_depth: int = 10) -> None` | Wraps a psycopg (2 or 3) connection to the PostgreSQL mirror, not any DB-API one: the SQL uses `ANY(%s)` and `unnest(%s::text[])`, and the cursor is used as a context manager; `alt_id_table` one of `ALT_ID_TABLES` (ValueError otherwise); `alias_status` the `content_core.status` of an alias; `max_alias_depth` the hop cap. |
 | `assert_schema` | `def assert_schema() -> None` | Raises when the mirror's schema contract lacks a table or column this needs (`MIRROR_NEEDS`); call at startup. |
 | `known_id_types` | `def known_id_types() -> dict[str, str]` | `{UPPERCASED type: the registry's casing}`, for a caller to canonicalise Types before the audit. |
 | `resolve_aliases` | `def resolve_aliases(eidr_ids: list[str]) -> dict[str, AliasResolution]` | Follows each ID's alias chain, capped and cycle-guarded. |
@@ -6601,6 +6716,8 @@ Defined in `src/eidr_core/altid_audit/__init__.py`.
 <!-- /dict -->
 
 **Does.** Batched, read-only mirror queries, three per batch. eidr-core declares no driver: open the connection yourself. Every query failure is a `MirrorError`.
+
+**Notes.** `conn` is annotated `Any` (since 0.90.0, annotation only; no runtime change), on purpose: it is a PEP 249 connection (psycopg in production, sqlite3 in tests), and typing it would make every consumer install a driver's type stubs for an annotation.
 
 ### `MirrorError` (class)
 
@@ -7281,7 +7398,7 @@ Scan of 2026-12-02; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.external.wikimedia.action_api_json -->
 ```python
-def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: RequestPacer, timeout: float = 30.0, attempts: int = 5, backoff: float = 1.0, endpoint: str = ACTION_API, opener: Callable[..., Any] | None = None, op_label: str = "action-api") -> dict
+def action_api_json(params: Mapping[str, Any], *, user_agent: str, pacer: RequestPacer, timeout: float = 30.0, attempts: int = 5, backoff: float = 1.0, endpoint: str = ACTION_API, opener: Callable[..., Any] | None = None, op_label: str = "action-api") -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/external/wikimedia.py`.
@@ -7298,10 +7415,12 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 | `opener` | `Callable[..., Any] \| None` | `None` (keyword-only) | Injectable for tests; when None, `urllib.request.urlopen` looked up at call time (0.65.0), so patching it in a test works. |
 | `op_label` | `str` | `"action-api"` (keyword-only) | Label in the retry log lines. |
 
-**Returns** `dict` -- the decoded JSON answer.
+**Returns** `dict[str, Any]` -- the decoded JSON answer.
 <!-- /dict -->
 
 **Does.** Sends one request under the rules and retries what is transient (maxlag, 429, 5xx, network errors) through `call_with_failover`, which honours `Retry-After` and a maxlag interval; `pacer.back_off` makes the next request wait too, whichever program sends it. Raises the last error when every try fails. Identical to eidr-wikidata's `_get_retry` on gzip, maxlag, 429 with and without `Retry-After`, 503, 400 and repeated 500s. A JSON body that is not an object raises `ValueError` at the boundary (since 0.89.0; it surfaced as an `AttributeError` in the caller), which `classify_action_api` reads as FATAL: no retry.
+
+**Notes.** Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `action_api_pacer`
 
@@ -7496,7 +7615,7 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 
 <!-- dict:eidr_core.external.wikimedia.sparql_request -->
 ```python
-def sparql_request(endpoint: str, query: str, *, user_agent: str, timeout: float = 60.0, opener: Callable[..., Any] | None = None) -> dict
+def sparql_request(endpoint: str, query: str, *, user_agent: str, timeout: float = 60.0, opener: Callable[..., Any] | None = None) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/external/wikimedia.py`.
@@ -7509,16 +7628,18 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 | `timeout` | `float` | `60.0` (keyword-only) | Seconds. |
 | `opener` | `Callable[..., Any] \| None` | `None` (keyword-only) | Injectable for tests; `urllib.request.urlopen` at call time when None. |
 
-**Returns** `dict` -- the decoded JSON results document.
+**Returns** `dict[str, Any]` -- the decoded JSON results document.
 <!-- /dict -->
 
 **Does.** Sends one SPARQL request: GET or POST by host (`SPARQL_ENDPOINT_METHODS`), gzip asked for and decoded. Raises `ValueError` on a JSON body that is not an object: `null` because `call_with_failover` reserves None, anything else (since 0.89.0) because a SELECT result is always an object and the caller reads it as one.
+
+**Notes.** Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `sparql_select`
 
 <!-- dict:eidr_core.external.wikimedia.sparql_select -->
 ```python
-def sparql_select(query: str, *, user_agent: str, pacer: RequestPacer | None = None, chain: tuple[str, ...] | list[str] = SPARQL_CHAIN, timeout: float = 60.0, max_retries: int = 3, outage_endpoints: set[str] | None = None, cooldowns: dict[str, float] | None = None, op_label: str = "sparql", opener: Callable[..., Any] | None = None) -> tuple[list[dict], str | None]
+def sparql_select(query: str, *, user_agent: str, pacer: RequestPacer | None = None, chain: tuple[str, ...] | list[str] = SPARQL_CHAIN, timeout: float = 60.0, max_retries: int = 3, outage_endpoints: set[str] | None = None, cooldowns: dict[str, float] | None = None, op_label: str = "sparql", opener: Callable[..., Any] | None = None) -> tuple[list[dict[str, Any]], str | None]
 ```
 
 Defined in `src/eidr_core/external/wikimedia.py`.
@@ -7536,10 +7657,12 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 | `op_label` | `str` | `"sparql"` (keyword-only) | Label in the retry log lines. |
 | `opener` | `Callable[..., Any] \| None` | `None` (keyword-only) | Injectable for tests. |
 
-**Returns** `tuple[list[dict], str | None]` -- `(bindings, endpoint_used)`; `([], None)` when the whole chain failed.
+**Returns** `tuple[list[dict[str, Any]], str | None]` -- `(bindings, endpoint_used)`; `([], None)` when the whole chain failed.
 <!-- /dict -->
 
 **Does.** Runs one SELECT across the chain, every attempt under the pacer (QLever's one-at-a-time, 1-s rule for every caller), and says which endpoint answered, so a caller can record what QLever served (OD-49 design ask).
+
+**Notes.** Since 0.90.0 the bindings are typed `list[dict[str, Any]]` (bare `dict` before); annotation only, no runtime change.
 
 ### `SPARQL_ENDPOINT_METHODS` (constant)
 
@@ -7626,7 +7749,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 
 <!-- dict:eidr_core.external.wikidata.claims -->
 ```python
-def claims(entity: Mapping[str, Any], prop: str, *, include_deprecated: bool = False) -> list[dict]
+def claims(entity: Mapping[str, Any], prop: str, *, include_deprecated: bool = False) -> list[dict[str, Any]]
 ```
 
 Defined in `src/eidr_core/external/wikidata.py`.
@@ -7637,12 +7760,12 @@ Defined in `src/eidr_core/external/wikidata.py`.
 | `prop` | `str` | required | A property ID. |
 | `include_deprecated` | `bool` | `False` (keyword-only) | True keeps deprecated statements (never for a value). |
 
-**Returns** `list[dict]` -- the statements, deprecated dropped, preferred first.
+**Returns** `list[dict[str, Any]]` -- the statements, deprecated dropped, preferred first.
 <!-- /dict -->
 
 **Does.** Reads a property's statements under the package's rank rule; every other reader goes through it. Statements come back preferred first, then normal, then deprecated, in statement order within a rank; an unknown rank counts as normal.
 
-**Notes.** Deprecated statements sort last since 0.89.0. Before, only preferred moved forward, so a deprecated statement listed before a normal one stayed ahead of it (and `external_ids` could keep its relation).
+**Notes.** Deprecated statements sort last since 0.89.0. Before, only preferred moved forward, so a deprecated statement listed before a normal one stayed ahead of it (and `external_ids` could keep its relation). Since 0.90.0 the return is typed `list[dict[str, Any]]` (bare `dict` before); annotation only, no runtime change.
 
 ### `duration_minutes`
 
@@ -8553,15 +8676,15 @@ Defined in `src/eidr_core/external/tmdb.py`.
 | Method | Signature | Purpose |
 |---|---|---|
 | `__init__` | `def __init__(credentials: TmdbCredentials, *, user_agent: str, pacer: RequestPacer \| None = None, base_url: str = TMDB_API, timeout: float = 20.0, attempts: int = 2, backoff: float = 1.0, opener: Callable[..., Any] \| None = None) -> None` | `credentials` from `credentials_from_secrets` (ValueError when empty); `user_agent` required, the CALLING program and its contact (ValueError when blank); `pacer` defaults to `tmdb_pacer()`; `timeout` per request; `attempts` (2) and `backoff` (1.0) are eidr-dq's budget, two tries about 2 s apart; `opener` defaults to `urllib.request.urlopen` looked up at call time. |
-| `find_imdb` | `def find_imdb(imdb_id: str) -> dict` | `/find/{tt}?external_source=imdb_id`: `{"status", "resolved": [(kind, id)], "alt_ids": [(domain, value)]}` (+ `"error"`). `resolved` is eidr-dq's shape (`tmdb_movie`, `tmdb_tv`, `tmdb_episode` with id `"show:season:episode"`); `alt_ids` puts a movie or series id in its registry Kind (`ALT_ID_DOMAINS`). A malformed tt id is an error with no request. |
-| `facts` | `def facts(kind: str, tmdb_id: str) -> dict` | The fact dict (`{"status", "facts"}`) `eidr_core.verify` reads: `label`, `runtime_minutes` (movie, episode) or `episode_runtime_minutes` (series), `release_date` at day precision, a series' `last_air_date`, `external_ids` (`imdb`, `wikidata`). eidr-dq `fetch_one`. |
-| `credits` | `def credits(kind: str, tmdb_id: str) -> dict` | `{"status", "directors", "actors"}`, complete, billing order, repeats dropped. A series reads `aggregate_credits` (every season; directors by episodes directed, most first); an episode adds its guest stars after its cast. No other crew. |
-| `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
+| `find_imdb` | `def find_imdb(imdb_id: str) -> dict[str, Any]` | `/find/{tt}?external_source=imdb_id`: `{"status", "resolved": [(kind, id)], "alt_ids": [(domain, value)]}` (+ `"error"`). `resolved` is eidr-dq's shape (`tmdb_movie`, `tmdb_tv`, `tmdb_episode` with id `"show:season:episode"`); `alt_ids` puts a movie or series id in its registry Kind (`ALT_ID_DOMAINS`). A malformed tt id is an error with no request. |
+| `facts` | `def facts(kind: str, tmdb_id: str) -> dict[str, Any]` | The fact dict (`{"status", "facts"}`) `eidr_core.verify` reads: `label`, `runtime_minutes` (movie, episode) or `episode_runtime_minutes` (series), `release_date` at day precision, a series' `last_air_date`, `external_ids` (`imdb`, `wikidata`). eidr-dq `fetch_one`. |
+| `credits` | `def credits(kind: str, tmdb_id: str) -> dict[str, Any]` | `{"status", "directors", "actors"}`, complete, billing order, repeats dropped. A series reads `aggregate_credits` (every season; directors by episodes directed, most first); an episode adds its guest stars after its cast. No other crew. |
+| `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict[str, Any]` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
 <!-- /dict -->
 
 **Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. A 200 whose body is torn (bad gzip, truncated read) or is not a JSON object is retried like a transport failure, then returned as `error` (since 0.89.0; it came back as `found` with empty facts, which a `FactCache` then stored as found). 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
 
-**Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`).
+**Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`). Since 0.90.0 `find_imdb`, `facts`, `credits` and `bmr_facts` return `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `TmdbCredentials` (class)
 
@@ -8714,7 +8837,7 @@ Defined in `src/eidr_core/uri_mapping/__init__.py`.
 
 <!-- dict:eidr_core.uri_mapping.load_entries -->
 ```python
-def load_entries(path: str | os.PathLike[str]) -> list[dict] | dict
+def load_entries(path: str | os.PathLike[str]) -> list[dict[str, Any]] | dict[str, Any]
 ```
 
 Defined in `src/eidr_core/uri_mapping/__init__.py`.
@@ -8723,10 +8846,12 @@ Defined in `src/eidr_core/uri_mapping/__init__.py`.
 |---|---|---|---|
 | `path` | `str \| os.PathLike[str]` | required | A mapping file. |
 
-**Returns** `list[dict] | dict` -- the parsed JSON: the entry list, or the older `{domain: entry}` object form.
+**Returns** `list[dict[str, Any]] | dict[str, Any]` -- the parsed JSON: the entry list, or the older `{domain: entry}` object form.
 <!-- /dict -->
 
 **Does.** Reads and parses a mapping file (a UTF-8 byte-order mark is tolerated). Raises OSError on an unreadable file and ValueError on bad JSON or a body that is neither a list nor an object.
+
+**Notes.** Since 0.90.0 the return is typed `list[dict[str, Any]] | dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `Resolvability` (class)
 
@@ -8938,15 +9063,15 @@ Defined in `src/eidr_core/external/tmdb.py`.
 | Method | Signature | Purpose |
 |---|---|---|
 | `__init__` | `def __init__(credentials: TmdbCredentials, *, user_agent: str, pacer: RequestPacer \| None = None, base_url: str = TMDB_API, timeout: float = 20.0, attempts: int = 2, backoff: float = 1.0, opener: Callable[..., Any] \| None = None) -> None` | `credentials` from `credentials_from_secrets` (ValueError when empty); `user_agent` required, the CALLING program and its contact (ValueError when blank); `pacer` defaults to `tmdb_pacer()`; `timeout` per request; `attempts` (2) and `backoff` (1.0) are eidr-dq's budget, two tries about 2 s apart; `opener` defaults to `urllib.request.urlopen` looked up at call time. |
-| `find_imdb` | `def find_imdb(imdb_id: str) -> dict` | `/find/{tt}?external_source=imdb_id`: `{"status", "resolved": [(kind, id)], "alt_ids": [(domain, value)]}` (+ `"error"`). `resolved` is eidr-dq's shape (`tmdb_movie`, `tmdb_tv`, `tmdb_episode` with id `"show:season:episode"`); `alt_ids` puts a movie or series id in its registry Kind (`ALT_ID_DOMAINS`). A malformed tt id is an error with no request. |
-| `facts` | `def facts(kind: str, tmdb_id: str) -> dict` | The fact dict (`{"status", "facts"}`) `eidr_core.verify` reads: `label`, `runtime_minutes` (movie, episode) or `episode_runtime_minutes` (series), `release_date` at day precision, a series' `last_air_date`, `external_ids` (`imdb`, `wikidata`). eidr-dq `fetch_one`. |
-| `credits` | `def credits(kind: str, tmdb_id: str) -> dict` | `{"status", "directors", "actors"}`, complete, billing order, repeats dropped. A series reads `aggregate_credits` (every season; directors by episodes directed, most first); an episode adds its guest stars after its cast. No other crew. |
-| `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
+| `find_imdb` | `def find_imdb(imdb_id: str) -> dict[str, Any]` | `/find/{tt}?external_source=imdb_id`: `{"status", "resolved": [(kind, id)], "alt_ids": [(domain, value)]}` (+ `"error"`). `resolved` is eidr-dq's shape (`tmdb_movie`, `tmdb_tv`, `tmdb_episode` with id `"show:season:episode"`); `alt_ids` puts a movie or series id in its registry Kind (`ALT_ID_DOMAINS`). A malformed tt id is an error with no request. |
+| `facts` | `def facts(kind: str, tmdb_id: str) -> dict[str, Any]` | The fact dict (`{"status", "facts"}`) `eidr_core.verify` reads: `label`, `runtime_minutes` (movie, episode) or `episode_runtime_minutes` (series), `release_date` at day precision, a series' `last_air_date`, `external_ids` (`imdb`, `wikidata`). eidr-dq `fetch_one`. |
+| `credits` | `def credits(kind: str, tmdb_id: str) -> dict[str, Any]` | `{"status", "directors", "actors"}`, complete, billing order, repeats dropped. A series reads `aggregate_credits` (every season; directors by episodes directed, most first); an episode adds its guest stars after its cast. No other crew. |
+| `bmr_facts` | `def bmr_facts(kind: str, tmdb_id: str) -> dict[str, Any]` | `{"status", "facts"}`, the facts keyed by Template-22 header with `external.wikidata.bmr_facts`'s keys and shapes plus `End Date`; one request (credits appended, `language=en-US`). See Does. |
 <!-- /dict -->
 
 **Does.** A read-only TMDb client; `kind` is one of `KINDS`. Every method returns a status envelope (`found`, `not_found` on 404 or no result, `error` with `"error"`), never raises for one bad id, and raises `TmdbAuthError` on 401. A 200 whose body is torn (bad gzip, truncated read) or is not a JSON object is retried like a transport failure, then returned as `error` (since 0.89.0; it came back as `found` with empty facts, which a `FactCache` then stored as found). 429 and 5xx, and transport failures, are retried through `call_with_failover`; a 429's Retry-After also makes the next request wait (`pacer.back_off`); a transient status that outlasts the retries is the answer (`error`, `HTTP 429`). The api key, when no bearer token is set, is added to the URL inside each attempt so it never reaches the chassis' log lines; a bearer token goes in the Authorization header. `bmr_facts`: Title is the original-language title with `original_language` (TMDb's `xx` becomes `zxx`), the English title an Alternate Title only when it is a different string ignoring case and whitespace (eidr-imdb ruling D13: every distinct string once; punctuation counts); an episode's name is its Title with no language. Release Date from `release_date` / `first_air_date` / `air_date`; End Date (a series' `last_air_date`) only when TMDb's status is Ended or Canceled (operator ruling, confirmed 2026-11-28), never for any other status, a movie or an episode; Approx Length a movie's or episode's runtime, none for a series; Country of Origin `origin_country`, else the production countries, through `normalize_country_code` (SU becomes SUHH); Associated Org the production companies.
 
-**Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`).
+**Notes.** The lists are complete for matching and voting (OD-62); cut them with `bmr_rows.cap_credits` before writing a sheet. A request cap per run stays the caller's (eidr-dq keeps `max_requests_per_run`). Since 0.90.0 `find_imdb`, `facts`, `credits` and `bmr_facts` return `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `TmdbCredentials` (class)
 

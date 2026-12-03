@@ -196,7 +196,7 @@ class _Transient(Exception):
     and is returned. ``status`` and ``retry_after`` are the attributes the
     chassis reads (``http_status``, ``retry_after_seconds``)."""
 
-    def __init__(self, status: int, body: dict, retry_after: float | None) -> None:
+    def __init__(self, status: int, body: dict[str, Any], retry_after: float | None) -> None:
         super().__init__(f"HTTP {status}")
         self.status, self.body, self.retry_after = status, body, retry_after
 
@@ -217,7 +217,7 @@ def _read_body(resp: Any) -> bytes:
     return gzip.decompress(raw) if enc in ("gzip", "x-gzip") else raw
 
 
-def _json_or_empty(resp: Any) -> dict:
+def _json_or_empty(resp: Any) -> dict[str, Any]:
     """An HTTP ERROR's body, ``{}`` when it is not a JSON object. Only for
     HTTPError bodies, where the status already carries the answer and the
     body is a courtesy: an error page that is not JSON has no body."""
@@ -228,7 +228,7 @@ def _json_or_empty(resp: Any) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _json_object(resp: Any) -> dict:
+def _json_object(resp: Any) -> dict[str, Any]:
     """A 200's body as a JSON object, strictly. A torn read (OSError,
     EOFError or IncompleteRead, from the socket or from a truncated gzip
     stream) propagates, and so does a ValueError for a body that is not a
@@ -288,13 +288,13 @@ def _credits_from(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
             _dedupe(p.get("name") for p in cast))
 
 
-def _external_ids(body: Mapping[str, Any]) -> dict:
+def _external_ids(body: Mapping[str, Any]) -> dict[str, Any]:
     """Cross-references TMDb states about a work, under our source names
     (eidr-dq). They arrive free with ``append_to_response=external_ids``; a
     movie also carries ``imdb_id`` at the top level. TMDb began filling
     ``wikidata_id`` only in late 2022, so the IMDb id is the better bridge."""
     xi = body.get("external_ids") or {}
-    out: dict = {}
+    out: dict[str, Any] = {}
     imdb = str(xi.get("imdb_id") or body.get("imdb_id") or "").strip().lower()
     if imdb.startswith("tt") and imdb[2:].isdigit():
         out["imdb"] = imdb
@@ -304,11 +304,11 @@ def _external_ids(body: Mapping[str, Any]) -> dict:
     return out
 
 
-def _facts(kind: str, body: Mapping[str, Any]) -> dict:
+def _facts(kind: str, body: Mapping[str, Any]) -> dict[str, Any]:
     """The fact dict ``eidr_core.verify`` reads (eidr-dq's three readers,
     merged: they differed only in which field holds the label, the date and
     the runtime)."""
-    facts: dict = {}
+    facts: dict[str, Any] = {}
     label = body.get("title") if kind == "movie" else body.get("name")
     if label:
         facts["label"] = label
@@ -450,7 +450,7 @@ class TmdbClient:
     # -- transport -----------------------------------------------------------
 
     def _get(self, path: str, params: Mapping[str, str] | None = None
-             ) -> tuple[int, dict, str | None]:
+             ) -> tuple[int, dict[str, Any], str | None]:
         """``(status, body, error)``: one GET through ``call_with_failover``.
 
         ``error`` is set only when the transport failed on every try (a 200
@@ -469,7 +469,7 @@ class TmdbClient:
             headers["Authorization"] = f"Bearer {self._creds.bearer_token}"
         open_url = self._opener if self._opener is not None else urllib.request.urlopen
 
-        def attempt(url: str) -> tuple[int, dict]:
+        def attempt(url: str) -> tuple[int, dict[str, Any]]:
             if not self._creds.bearer_token and self._creds.api_key:
                 url += ("&" if "?" in url else "?") + urllib.parse.urlencode(
                     {"api_key": self._creds.api_key})
@@ -497,7 +497,7 @@ class TmdbClient:
         return 0, {}, f"{type(last).__name__}: {last}"
 
     def _answer(self, path: str, params: Mapping[str, str] | None = None
-                ) -> tuple[str, dict, str | None]:
+                ) -> tuple[str, dict[str, Any], str | None]:
         """``(status word, body, error)``; raises ``TmdbAuthError`` on 401."""
         status, body, err = self._get(path, params)
         if err is not None:
@@ -512,7 +512,7 @@ class TmdbClient:
 
     # -- the API -------------------------------------------------------------
 
-    def find_imdb(self, imdb_id: str) -> dict:
+    def find_imdb(self, imdb_id: str) -> dict[str, Any]:
         """TMDb's identities for an IMDb id, through ``/find``.
 
         The tt id is used only as a foreign key; everything returned is
@@ -529,7 +529,7 @@ class TmdbClient:
                     "error": f"bad IMDb id: {imdb_id!r}"}
         word, body, err = self._answer(f"find/{tt}", {"external_source": "imdb_id"})
         if word != "found":
-            out: dict = {"status": word, "resolved": [], "alt_ids": []}
+            out: dict[str, Any] = {"status": word, "resolved": [], "alt_ids": []}
             if err:
                 out["error"] = err
             return out
@@ -551,7 +551,7 @@ class TmdbClient:
             return {"status": "not_found", "resolved": [], "alt_ids": []}
         return {"status": "found", "resolved": resolved, "alt_ids": alt_ids}
 
-    def facts(self, kind: str, tmdb_id: str) -> dict:
+    def facts(self, kind: str, tmdb_id: str) -> dict[str, Any]:
         """One record as a fact dict (``eidr_core.external`` contract):
         ``label``, ``runtime_minutes`` or ``episode_runtime_minutes``,
         ``release_date`` (day precision), a series' ``last_air_date``, and
@@ -566,7 +566,7 @@ class TmdbClient:
             return {"status": word, "facts": {}, **({"error": err} if err else {})}
         return {"status": "found", "facts": _facts(kind, body)}
 
-    def credits(self, kind: str, tmdb_id: str) -> dict:
+    def credits(self, kind: str, tmdb_id: str) -> dict[str, Any]:
         """Every director and every actor, in billing order, for matching:
         ``{"status", "directors": [...], "actors": [...]}``. A series reads
         ``aggregate_credits`` (every season, not only the latest); an
@@ -583,7 +583,7 @@ class TmdbClient:
         directors, actors = _credits_from(body)
         return {"status": "found", "directors": directors, "actors": actors}
 
-    def bmr_facts(self, kind: str, tmdb_id: str) -> dict:
+    def bmr_facts(self, kind: str, tmdb_id: str) -> dict[str, Any]:
         """The record as BMR template fields, in one request:
         ``{"status", "facts": {Template-22 header: value}}`` with the keys
         of ``external.wikidata.bmr_facts`` plus ``End Date``. Lists are

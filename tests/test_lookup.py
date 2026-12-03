@@ -93,6 +93,36 @@ def test_the_depth_cap_is_exceeded_only_by_a_chain_still_moving():
     assert over.outcome == "exceeded" and len(over.chain) == 11
 
 
+def test_outcomes_is_exactly_what_resolve_aliases_can_produce():
+    """FCR core-AA-13: OUTCOMES is the documented vocabulary, and nothing else
+    checked it against the strings resolve_aliases writes. Two directions:
+    the assignments in the source (a new outcome added without updating
+    OUTCOMES fails here, even before a test reaches it) and a run that
+    produces every one of them (an OUTCOMES entry no code path yields)."""
+    import ast
+    import inspect
+    import textwrap
+
+    tree = ast.parse(textwrap.dedent(inspect.getsource(lookup.resolve_aliases)))
+    written: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "outcome" for t in node.targets):
+            written |= {c.value for c in ast.walk(node.value)
+                        if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+    assert written == set(lookup.OUTCOMES)
+
+    ids = [f"10.5240/7777-0000-0000-0000-{i:04d}-0" for i in range(5)]  # clear of A-D
+    core = {A: ("valid", None), D: ("alias", TOMBSTONE_ID), TOMBSTONE_ID: ("valid", None),
+            S1: ("alias", S2), S2: ("alias", S1)}
+    core.update({ids[i]: ("alias", ids[i + 1]) for i in range(4)})
+    core[ids[4]] = ("valid", None)
+    got = lookup.resolve_aliases([A, D, S1, "10.5240/NOPE", ids[0]],
+                                 conn=FakeMirror(core), max_depth=2)
+    assert {r.outcome for r in got.values()} == set(lookup.OUTCOMES)
+    assert len(lookup.OUTCOMES) == len(set(lookup.OUTCOMES))
+
+
 def test_one_query_per_level_not_per_id():
     core = {f"10.5240/{i:04d}-0000-0000-0000-0000-0": ("valid", None) for i in range(500)}
     db = FakeMirror(core)

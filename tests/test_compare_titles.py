@@ -120,3 +120,34 @@ def test_the_discriminating_case_scores_low_rather_than_vanishing():
                         _rec("Completely Different Show", False))
     assert result.quality is not None
     assert result.quality < 0.7
+
+
+# --- the parse_part cache (FCR core-AP-01, 2026-12-02) ----------------------
+def test_the_cached_parse_part_agrees_with_its_uncached_body():
+    """Two paths that must agree: memoised parse_part and the bare body,
+    each asked twice so the second answer is a cache hit."""
+    from eidr_core.compare.titles import _parse_part_cached, parse_part
+
+    body = _parse_part_cached.__wrapped__
+    cases = ["Rocky 2", "Rocky II", "Show, Part 1", "Show (Pt. II)", "Show 1 of 2",
+             "Ocean's Eight", "Blade Runner 2049", "Teil 3: Die Reise", "Plain Title"]
+    for raw in cases:
+        for bare in (True, False):
+            want = body(raw, bare)
+            assert parse_part(raw, bare=bare) == want == parse_part(raw, bare=bare), raw
+    assert parse_part("Rocky 2") == ("rocky", 2)
+
+
+def test_parse_part_keys_the_cache_on_the_stripped_string_only():
+    """The guard and str().strip() run before the cache: a falsy cell is None
+    without touching it, padding shares one entry, and a non-str or
+    unhashable cell (a list from a loose reader) is read as its str() rather
+    than raising lru_cache's TypeError."""
+    from eidr_core.compare.titles import _parse_part_cached, parse_part
+
+    _parse_part_cached.cache_clear()
+    assert parse_part("") is None and parse_part(None) is None and parse_part([]) is None
+    assert _parse_part_cached.cache_info().currsize == 0
+    assert parse_part("  Rocky 2 ") == parse_part("Rocky 2")
+    assert _parse_part_cached.cache_info().currsize == 1
+    parse_part(["Rocky 2"])          # must not raise TypeError: unhashable type

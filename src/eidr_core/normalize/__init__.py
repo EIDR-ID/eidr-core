@@ -12,6 +12,7 @@ the ruling it follows). ``title_numbers`` and ``romanization_key`` are
 separate opt-in steps, not part of ``norm_title``, so every existing key and
 golden pair stays byte-identical.
 """
+import functools
 import math
 import re
 import unicodedata
@@ -326,9 +327,42 @@ def norm_title(s: str, strip_articles: bool = True, *,
     sposi' but 'Robot, I' -> '1 robot' (the same as 'I, Robot'). The default
     ``False`` leaves the comma form alone: every key computed before this
     keyword existed, and every golden pair, stays byte-identical (proposal
-    1a from LanguageTool, accepted 2026-11-26)."""
+    1a from LanguageTool, accepted 2026-11-26).
+
+    Memoised (FCR core-AP-01, 2026-12-02): the work is done by a private
+    ``functools.lru_cache(maxsize=65536)`` function, because the comparators
+    re-normalise the same raw titles for every title pair and every
+    candidate. The result is a pure function of the arguments and of
+    module tables that never change at runtime (``_ARTICLES``, and the
+    alias table, which ``aliases._load`` already caches once). Code that
+    patches either -- a test, say -- must call this module's
+    ``_norm_title_cached.cache_clear()`` before and after, or it will read
+    results computed under the old tables. (The module path is not spelled
+    out here on purpose: normalize is vendored, and the vendoring tool
+    refuses a module whose text still names the package.)"""
+    # The falsy guard stays out here, so None and "" never become cache
+    # keys and the public signature keeps mypy --strict call-site checks
+    # (an lru_cache wrapper would accept any Hashable arguments).
     if not s:
         return ""
+    # Stringify BEFORE the cache: lru_cache keys compare by equality, so 1,
+    # 1.0 and True would share one entry and the answer would depend on
+    # which arrived first, and an unhashable cell (a list) would raise. The
+    # pre-cache contract was "a non-str value is stringified"; keep it.
+    if not isinstance(s, str):
+        s = str(s)
+    return _norm_title_cached(s, strip_articles, trailing_articles)
+
+
+# 65536 entries: a BMR-Review sheet's distinct titles, candidates included,
+# fit with room to spare, and at ~60-character keys the bound is a few MB.
+# Measured 2026-12-02 with parse_part's cache alongside (one record of five
+# titles against 20 candidates of five): norm_title bodies run 1,818 -> 77,
+# parse_part bodies 1,400 -> 75, and the 20 cmp_titles calls 30.2 -> 7.0 ms;
+# one cold 5x5 cmp_titles 1,346 -> 444 us.
+@functools.lru_cache(maxsize=65536)
+def _norm_title_cached(s: str, strip_articles: bool, trailing_articles: bool) -> str:
+    """norm_title's body, memoised; only norm_title calls it."""
     s = ascii_fold(nfkc(s)).casefold()
     s = _CURLY_QUOTES.sub("'", s)
     if trailing_articles:

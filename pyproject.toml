@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "eidr-core"
 # Release notes: DICTIONARY.md, section Changes (0.70.0 on); older ones,
 # including the notes that lived here until 2026-12-02: DICTIONARY-CHANGES-ARCHIVE.md.
-version = "0.89.0"
+version = "0.90.0"
 description = "Shared library, specifications, and reference data contracts for the EIDR tool portfolio"
 readme = "README.md"
 # Floor set by the oldest consumer (eidr-dq targets 3.10+); other consumers
@@ -134,14 +134,21 @@ files = ["src/eidr_core", "tools"]
 # consumer starts vendoring it under --strict. normalize and codes joined on
 # 2026-11-29 (python-tools' handoff 2026-11-28, ask 3b: 16 findings, which
 # also left merge's two parse_minutes calls untyped), once python-tools
-# vendored them as merge's closure.
+# vendored them as merge's closure. ids, altidtool_io and merge joined on
+# 2026-12-02 (FCR core-AA-11): python-sdk vendors ids under its --strict
+# `mypy src/eidr`, and python-tools vendors altidtool_io, ids and merge in
+# its closure; they passed --strict already, but only by the state of the
+# files, so an edit here could redden those gates with ours still green.
 [[tool.mypy.overrides]]
 module = ["eidr_core.bmr_map", "eidr_core.bmr_map.*", "eidr_core.bmr_io", "eidr_core.bmr_io.*",
           "eidr_core.inheritance", "eidr_core.inheritance.*",
           "eidr_core.ordering", "eidr_core.ordering.*",
           "eidr_core.mddf_json", "eidr_core.mddf_json.*",
           "eidr_core.normalize", "eidr_core.normalize.*",
-          "eidr_core.codes", "eidr_core.codes.*"]
+          "eidr_core.codes", "eidr_core.codes.*",
+          "eidr_core.ids", "eidr_core.ids.*",
+          "eidr_core.altidtool_io", "eidr_core.altidtool_io.*",
+          "eidr_core.merge", "eidr_core.merge.*"]
 disallow_any_generics = true
 disallow_subclassing_any = true
 disallow_untyped_calls = true

@@ -54,9 +54,10 @@ audit 2026-10-02; 0.68.0).
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date
 from numbers import Number
+from typing import Any
 
 __all__ = [
     "parse_iso_date",
@@ -75,7 +76,10 @@ def parse_iso_date(s: str) -> date | None:
         return None
 
 
-def runtime_candidates(facts: dict) -> list[float]:
+# Mapping[str, Any], written inline rather than as a public alias (FCR
+# core-BM-02, 2026-12-02): every function here only reads the fact set, so a
+# read-only mapping is accepted, and no new public name needs a ruling.
+def runtime_candidates(facts: Mapping[str, Any]) -> list[float]:
     """All comparable runtimes in a fact set, in minutes.
 
     Series ApproximateLength is the typical episode duration per the best
@@ -90,7 +94,8 @@ def runtime_candidates(facts: dict) -> list[float]:
     return [float(x) for x in out]
 
 
-def _as_list(value: object) -> list:
+# list[Any], not list[object]: runtime_candidates calls float() on each item.
+def _as_list(value: object) -> list[Any]:
     # list() of a bare value was wrong both ways: "90" became [9.0, 0.0]
     # (a plausible runtime, silently) and 90 raised TypeError (dictionary
     # audit 2026-10-02; 0.68.0). A str or a number is one runtime.
@@ -102,7 +107,7 @@ def _as_list(value: object) -> list:
     return list(value)
 
 
-def compare_runtime(reg_minutes: float, facts: dict,
+def compare_runtime(reg_minutes: float, facts: Mapping[str, Any],
                     *, tolerance_minutes: float = 5.0,
                     tolerance_pct: float = 0.10) -> tuple[str, str]:
     """Compare a registered runtime against external runtime facts.
@@ -125,7 +130,7 @@ _RELEASE_DATE_MODES = frozenset({"exact_date", "year", "window"})
 
 
 def compare_release_date(reg_date: date | None, reg_year: int | None,
-                         facts: dict, *, mode: str = "window",
+                         facts: Mapping[str, Any], *, mode: str = "window",
                          tolerance_days: int = 30) -> tuple[str, str]:
     """Compare a registered release date against an external date fact.
 
@@ -195,7 +200,7 @@ def compare_release_date(reg_date: date | None, reg_year: int | None,
 
 
 def compare_year_arbitration(reg_date: date | None, reg_year: int | None,
-                             facts: dict) -> tuple[str, str]:
+                             facts: Mapping[str, Any]) -> tuple[str, str]:
     """Arbitrate between a record's two self-contradicting date fields.
 
     For a record whose release_date's year and release_year disagree with

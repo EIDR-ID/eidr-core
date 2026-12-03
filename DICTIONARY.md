@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.90.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.90.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,19 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.90.1 (2026-12-02)
+
+* **failover decomposition (Full Code Review core-CM-05).**
+  `external.call_with_failover` is split into private helpers, with the walk
+  order kept in the public function (radon E (37) to B (9)); `http_status`
+  and `_parse_retry_after` drop from C to B. No behaviour change: same
+  signature and defaults, and the same verdicts, log messages, sleeps,
+  jitter draws and clock reads in the same order (checked against the
+  previous version over 20,000 randomised scenarios); the existing
+  failover, wikimedia and tmdb tests are unchanged. Only a log format that
+  prints `funcName` or `lineno` sees a difference: those now name the helper
+  that logged.
 
 ### 0.90.0 (2026-12-02)
 

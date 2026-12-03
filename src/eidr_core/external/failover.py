@@ -125,6 +125,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -308,18 +309,26 @@ def http_status(exc: BaseException) -> int | None:
     ``classify_sparql_error`` where the order of checks guards it.
     """
     for attr in ("code", "status", "status_code"):
-        val = getattr(exc, attr, None)
-        if isinstance(val, int) and not isinstance(val, bool):
+        val = _int_or_none(getattr(exc, attr, None))
+        if val is not None:
             return val
     resp = getattr(exc, "response", None)
-    if resp is not None:
-        val = getattr(resp, "status_code", None)
-        if isinstance(val, int) and not isinstance(val, bool):
-            return val
-        if isinstance(resp, dict):
-            val = (resp.get("ResponseMetadata") or {}).get("HTTPStatusCode")
-            if isinstance(val, int) and not isinstance(val, bool):
-                return val
+    if resp is None:
+        return None
+    val = _int_or_none(getattr(resp, "status_code", None))
+    if val is not None:
+        return val
+    if isinstance(resp, dict):
+        return _int_or_none((resp.get("ResponseMetadata") or {}).get("HTTPStatusCode"))
+    return None
+
+
+def _int_or_none(val: Any) -> int | None:
+    """``val`` if it is an int, else None. A bool is an int to Python but
+    never a status (``True`` would read as HTTP 1). One helper, so every read
+    in ``http_status`` applies the same test (core-CM-05)."""
+    if isinstance(val, int) and not isinstance(val, bool):
+        return val
     return None
 
 
@@ -336,6 +345,15 @@ def _parse_retry_after(raw: Any, now: datetime | None = None) -> float | None:
         return max(0.0, float(text))
     except ValueError:
         pass
+    return _http_date_seconds(text, now)
+
+
+def _http_date_seconds(text: str, now: datetime | None) -> float | None:
+    """Seconds until the HTTP-date ``text``, or None when it is not one.
+
+    The date form of Retry-After, split from ``_parse_retry_after`` to keep
+    each function at radon B or better (core-CM-05); unchanged otherwise.
+    """
     try:
         when = email.utils.parsedate_to_datetime(text)
     except (TypeError, ValueError, IndexError):
@@ -488,125 +506,265 @@ def call_with_failover(
     # (dictionary audit 2026-10-02; 0.68.0).
     if max_retries < 1:
         raise ValueError(f"max_retries must be at least 1, got {max_retries!r}")
+    walk = _Walk(
+        max_retries=max_retries, backoff=backoff, jitter=jitter,
+        delay_seconds=delay_seconds, rate_limit_floor=rate_limit_floor,
+        max_retry_after=max_retry_after, cooldowns=cooldowns,
+        op_label=op_label, chunk_label=chunk_label,
+    )
     endpoints = list(endpoints)
     skip_outage: set[str] = (
         outage_endpoints if outage_endpoints is not None else set()
     )
-
     last_exc: Exception | None = None
-    label_suffix = f" ({chunk_label})" if chunk_label else ""
 
+    # The walk ORDER is kept here, in one place, because it is the policy
+    # this module exists to share (core-CM-05): endpoints in chain order; one
+    # in the outage memo, or cooling while a later one can serve, is passed
+    # over; any other spends its whole retry budget (_run_endpoint). Then
+    # success returns at once, FATAL stops the walk, OUTAGE is memoised for
+    # later calls, and anything else moves on to the next endpoint.
     for idx, endpoint in enumerate(endpoints):
-        if endpoint in skip_outage:
+        if endpoint in skip_outage or _cooldown_gate(endpoints, idx, skip_outage, walk):
             continue
-
-        if cooldowns is not None:
-            left = cooldown_remaining(cooldowns, endpoint)
-            if left > 0:
-                # Another endpoint can take the request now: use it rather
-                # than wait. An endpoint with no usable endpoint AFTER it
-                # waits its window out (a window over max_retry_after is
-                # skipped instead), so when every endpoint is cooling, the
-                # first one waits. (Comment corrected by the dictionary
-                # audit 2026-10-02; 0.68.0: it said "the last".)
-                others = [e for e in endpoints[idx + 1:]
-                          if e not in skip_outage
-                          and cooldown_remaining(cooldowns, e) <= 0]
-                if others or left > max_retry_after:
-                    log.warning(
-                        "%s skipping %s%s: Retry-After window has %.1f s left",
-                        op_label or "call", endpoint, label_suffix, left,
-                    )
-                    continue
-                log.warning(
-                    "%s waiting %.1f s for the Retry-After window on %s%s",
-                    op_label or "call", left, endpoint, label_suffix,
-                )
-                time.sleep(left)
-
-        # The wait owed before the NEXT attempt on this endpoint, from the
-        # last Retry-After or rate-limit status; 0 when there was none.
-        owed = 0.0
-        for attempt_no in range(max_retries):
-            if delay_seconds and delay_seconds > 0:
-                time.sleep(delay_seconds)
-            if attempt_no > 0:
-                computed = backoff * (2 ** attempt_no) + random.uniform(0, jitter)
-                time.sleep(max(computed, owed))
-
-            try:
-                result = attempt(endpoint)
-            except Exception as exc:  # classified below; never re-raised here
-                last_exc = exc
-                first_line = str(exc).split("\n", 1)[0][:200]
-                verdict = classify(exc)
-
-                # Retry-After is recorded whatever the verdict: an outage 429
-                # still tells later calls how long to stay away.
-                ra = retry_after_seconds(exc)
-                status = http_status(exc)
-                if ra is not None:
-                    owed = ra
-                elif status in RATE_LIMIT_STATUSES:
-                    owed = rate_limit_floor
-                else:
-                    owed = 0.0
-                if owed > 0:
-                    _note_cooldown(cooldowns, endpoint, owed)
-
-                if verdict == FATAL:
-                    log.warning(
-                        "%s fatal error on %s%s: %s — aborting endpoint walk",
-                        op_label or "call", endpoint, label_suffix, first_line,
-                    )
-                    return None, None, exc
-                if verdict == OUTAGE:
-                    log.warning(
-                        "%s outage signature on %s%s: %s "
-                        "— failing fast, switching to next endpoint",
-                        op_label or "call", endpoint, label_suffix, first_line,
-                    )
-                    skip_outage.add(endpoint)
-                    break
-                if verdict == RETRY:
-                    if owed > max_retry_after:
-                        log.warning(
-                            "%s %s%s asked for a %.0f s wait (over %.0f s): "
-                            "leaving it for this call",
-                            op_label or "call", endpoint, label_suffix,
-                            owed, max_retry_after,
-                        )
-                        break
-                    if attempt_no + 1 < max_retries:
-                        log.warning(
-                            "%s transient error on %s%s (attempt %d/%d): %s "
-                            "— retrying",
-                            op_label or "call", endpoint, label_suffix,
-                            attempt_no + 1, max_retries, first_line,
-                        )
-                        continue
-                    log.warning(
-                        "%s transient error on %s%s exhausted %d attempts: %s",
-                        op_label or "call", endpoint, label_suffix,
-                        max_retries, first_line,
-                    )
-                    break
-                # NEXT_ENDPOINT, and the safe default for unknown verdicts.
-                log.warning(
-                    "%s non-retriable error on %s%s: %s "
-                    "— switching to next endpoint",
-                    op_label or "call", endpoint, label_suffix, first_line,
-                )
-                break
-            else:
-                if endpoint != endpoints[0]:
-                    log.info(
-                        "%s%s succeeded on fallback endpoint %s",
-                        op_label or "call", label_suffix, endpoint,
-                    )
-                return result, endpoint, None
+        outcome, value = _run_endpoint(endpoint, attempt, classify, walk,
+                                       fallback=endpoint != endpoints[0])
+        if outcome == _OK:
+            return value, endpoint, None
+        last_exc = value
+        if outcome == FATAL:
+            return None, None, last_exc
+        if outcome == OUTAGE:
+            skip_outage.add(endpoint)
 
     return None, None, last_exc
+
+
+# ---------------------------------------------------------------------------
+# The steps of the walk (core-CM-05, Full Code Review 2026-12). Until then
+# they were one 170-line body (radon E, CC 37), where a misplaced break or
+# continue could change which endpoint was retried. Each step is now a
+# helper with a narrow contract, and ``call_with_failover`` keeps only the
+# order. The split changed no behaviour: the same log messages, verdicts,
+# sleeps, random draws and clock reads, in the same order.
+# tests/test_external_failover.py is the oracle for that.
+# ---------------------------------------------------------------------------
+
+# The outcome _run_endpoint reports for a success. Its other outcomes reuse
+# the verdict strings FATAL, OUTAGE and NEXT_ENDPOINT because they mean the
+# same to the walk. This one cannot collide with a classify verdict: those
+# reach the walk only through _after_failure, which never returns it.
+_OK = "ok"
+
+
+@dataclass(frozen=True)
+class _Walk:
+    """One call's settings, shared by every step of the walk.
+
+    Built once per call, so each helper takes one argument instead of the
+    public function's ten keyword knobs. ``cooldowns`` is the caller's memo,
+    mutated in place: frozen stops the field being rebound, not the dict
+    being written.
+    """
+
+    max_retries: int
+    backoff: float
+    jitter: float
+    delay_seconds: float
+    rate_limit_floor: float
+    max_retry_after: float
+    cooldowns: dict[str, float] | None
+    op_label: str
+    chunk_label: str
+
+    @property
+    def op(self) -> str:
+        """The operation tag that opens every log line ("call" when unset)."""
+        return self.op_label or "call"
+
+    @property
+    def suffix(self) -> str:
+        """The `` (chunk)`` tag after the endpoint in log lines, or ""."""
+        return f" ({self.chunk_label})" if self.chunk_label else ""
+
+
+def _cooldown_gate(endpoints: list[str], idx: int, skip_outage: set[str],
+                   walk: _Walk) -> bool:
+    """Whether ``endpoints[idx]`` is passed over for its Retry-After window.
+
+    True means skip it. False means call it, first sleeping out the window
+    if it is still cooling and no later endpoint can take the request. No
+    ``cooldowns`` memo: always False, without reading the clock.
+    """
+    cooldowns = walk.cooldowns
+    if cooldowns is None:
+        return False
+    endpoint = endpoints[idx]
+    left = cooldown_remaining(cooldowns, endpoint)
+    if left <= 0:
+        return False
+    # Another endpoint can take the request now: use it rather than wait. An
+    # endpoint with no usable endpoint AFTER it waits its window out (a
+    # window over max_retry_after is skipped instead), so when every
+    # endpoint is cooling, the first one waits. (Comment corrected by the
+    # dictionary audit 2026-10-02; 0.68.0: it said "the last".) The whole
+    # tail is read, not just up to the first usable endpoint, because
+    # cooldown_remaining drops the expired entries it reads.
+    others = [e for e in endpoints[idx + 1:]
+              if e not in skip_outage
+              and cooldown_remaining(cooldowns, e) <= 0]
+    if others or left > walk.max_retry_after:
+        log.warning(
+            "%s skipping %s%s: Retry-After window has %.1f s left",
+            walk.op, endpoint, walk.suffix, left,
+        )
+        return True
+    log.warning(
+        "%s waiting %.1f s for the Retry-After window on %s%s",
+        walk.op, left, endpoint, walk.suffix,
+    )
+    time.sleep(left)
+    return False
+
+
+def _run_endpoint(endpoint: str, attempt: Callable[[str], Any],
+                  classify: Callable[[Exception], str], walk: _Walk, *,
+                  fallback: bool) -> tuple[str, Any]:
+    """Spend one endpoint's retry budget.
+
+    Returns ``(_OK, result)`` on success. Otherwise it returns ``(outcome,
+    exception)``, where the outcome is FATAL, OUTAGE or NEXT_ENDPOINT and
+    the exception is the last one the endpoint raised. ``fallback`` says
+    whether the endpoint is not the chain's first, which is when a success
+    gets logged.
+    """
+    # The wait owed before the NEXT attempt on this endpoint, from the
+    # last Retry-After or rate-limit status; 0 when there was none.
+    owed = 0.0
+    for attempt_no in range(walk.max_retries):
+        _pause_before(attempt_no, owed, walk)
+        try:
+            result = attempt(endpoint)
+        except Exception as exc:  # classified below; never re-raised here
+            # The order of these reads is kept from the single-body version:
+            # the message first, then classify, then the Retry-After fields.
+            first_line = str(exc).split("\n", 1)[0][:200]
+            verdict = classify(exc)
+            owed = _owed_after(exc, endpoint, walk)
+            outcome = _after_failure(verdict, attempt_no, owed, endpoint,
+                                     first_line, walk)
+            if outcome is not None:
+                return outcome, exc
+        else:
+            if fallback:
+                log.info(
+                    "%s%s succeeded on fallback endpoint %s",
+                    walk.op, walk.suffix, endpoint,
+                )
+            return _OK, result
+    # Not reachable. On the last attempt _after_failure returns an outcome
+    # for every verdict (a RETRY is "exhausted", NEXT_ENDPOINT), and
+    # call_with_failover rejects max_retries < 1, so the loop always runs.
+    # Raised rather than returning a made-up outcome, so a future change that
+    # breaks that contract fails loudly instead of losing a result.
+    raise AssertionError("retry loop ended without an outcome")
+
+
+def _pause_before(attempt_no: int, owed: float, walk: _Walk) -> None:
+    """Sleep before one attempt: the rate-limit leg, then any retry backoff.
+
+    A retry waits the larger of the computed backoff and what the last
+    failure owed (Retry-After or the rate-limit floor). The jitter is drawn
+    on every retry, even when ``jitter`` is 0, so the random sequence a
+    seeded caller sees has not changed.
+    """
+    if walk.delay_seconds and walk.delay_seconds > 0:
+        time.sleep(walk.delay_seconds)
+    if attempt_no > 0:
+        computed = walk.backoff * (2 ** attempt_no) + random.uniform(0, walk.jitter)
+        time.sleep(max(computed, owed))
+
+
+def _owed_after(exc: Exception, endpoint: str, walk: _Walk) -> float:
+    """The wait a failure owes before the next attempt on its endpoint.
+
+    The exception's Retry-After interval; else ``rate_limit_floor`` for a
+    429/503 status; else 0. A positive wait is also written to the
+    ``cooldowns`` memo.
+    """
+    # Recorded whatever the verdict: an outage 429 still tells later calls
+    # how long to stay away. Both fields are read every time, as before.
+    ra = retry_after_seconds(exc)
+    status = http_status(exc)
+    if ra is not None:
+        owed = ra
+    elif status in RATE_LIMIT_STATUSES:
+        owed = walk.rate_limit_floor
+    else:
+        owed = 0.0
+    if owed > 0:
+        _note_cooldown(walk.cooldowns, endpoint, owed)
+    return owed
+
+
+def _after_failure(verdict: str, attempt_no: int, owed: float, endpoint: str,
+                   first_line: str, walk: _Walk) -> str | None:
+    """Log what a verdict does, and return the endpoint's outcome.
+
+    Returns FATAL, OUTAGE or NEXT_ENDPOINT, or None for "retry this endpoint".
+    Any verdict this module does not define is NEXT_ENDPOINT: a misspelled
+    verdict should mean fewer attempts, not more (module docstring).
+    """
+    if verdict == FATAL:
+        log.warning(
+            "%s fatal error on %s%s: %s — aborting endpoint walk",
+            walk.op, endpoint, walk.suffix, first_line,
+        )
+        return FATAL
+    if verdict == OUTAGE:
+        log.warning(
+            "%s outage signature on %s%s: %s "
+            "— failing fast, switching to next endpoint",
+            walk.op, endpoint, walk.suffix, first_line,
+        )
+        return OUTAGE
+    if verdict == RETRY:
+        return _after_transient(attempt_no, owed, endpoint, first_line, walk)
+    log.warning(
+        "%s non-retriable error on %s%s: %s "
+        "— switching to next endpoint",
+        walk.op, endpoint, walk.suffix, first_line,
+    )
+    return NEXT_ENDPOINT
+
+
+def _after_transient(attempt_no: int, owed: float, endpoint: str,
+                     first_line: str, walk: _Walk) -> str | None:
+    """The RETRY branch of ``_after_failure``: None to retry, or NEXT_ENDPOINT.
+
+    The endpoint is left when it asked for a wait longer than
+    ``max_retry_after``, or when this was its last attempt.
+    """
+    if owed > walk.max_retry_after:
+        log.warning(
+            "%s %s%s asked for a %.0f s wait (over %.0f s): "
+            "leaving it for this call",
+            walk.op, endpoint, walk.suffix, owed, walk.max_retry_after,
+        )
+        return NEXT_ENDPOINT
+    if attempt_no + 1 < walk.max_retries:
+        log.warning(
+            "%s transient error on %s%s (attempt %d/%d): %s "
+            "— retrying",
+            walk.op, endpoint, walk.suffix,
+            attempt_no + 1, walk.max_retries, first_line,
+        )
+        return None
+    log.warning(
+        "%s transient error on %s%s exhausted %d attempts: %s",
+        walk.op, endpoint, walk.suffix, walk.max_retries, first_line,
+    )
+    return NEXT_ENDPOINT
 
 
 # ---------------------------------------------------------------------------

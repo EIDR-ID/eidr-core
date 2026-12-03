@@ -3137,7 +3137,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
 Scan of 2026-12-03; regenerated at each release from the consumer trees.
-* **BMR-Review**: `accumulate`, `aggregate`, `corroborate`, (the module)
+* **BMR-Review**: `accumulate`, (the module)
 * **De-Dupe UI**: `accumulate`
 <!-- /dict-usedby -->
 
@@ -3379,7 +3379,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
 Scan of 2026-12-03; regenerated at each release from the consumer trees.
-* **BMR-Review**: `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
+* **BMR-Review**: `date_tokens`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
 <!-- /dict-usedby -->
@@ -5073,8 +5073,7 @@ Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize.aliases -->
-Scan of 2026-12-03; regenerated at each release from the consumer trees.
-* **BMR-Review**: `alias_name`, `alias_title`, `ORDINALS`
+No consumer imports it directly (scan of 2026-12-03).
 <!-- /dict-usedby -->
 
 ### `alias_name`
@@ -5998,7 +5997,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 Scan of 2026-12-03; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
 * **python-tools**: (vendors the module, pin `b48ae9a`)
-* **XML_to_JSON**: `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
+* **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
 ### `administrators_of`
@@ -6567,7 +6566,7 @@ Source `src/eidr_core/altid_audit/__init__.py`. Public names: 6 functions, 8 cla
 **Used by.**
 <!-- dict-usedby:eidr_core.altid_audit -->
 Scan of 2026-12-03; regenerated at each release from the consumer trees.
-* **BMRtoAltID**: `AliasResolution`, `ALT_ID_TABLES`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
+* **BMRtoAltID**: `AliasResolution`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
 <!-- /dict-usedby -->
 
 ### `audit`
@@ -10340,7 +10339,9 @@ Source `src/eidr_core/mail.py`. Public names: 3 functions, 2 classes, 7 constant
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mail -->
-No consumer imports it directly (scan of 2026-12-03).
+Scan of 2026-12-03; regenerated at each release from the consumer trees.
+* **eidr-dq**: `MailConfig`, `MailError`, `send`, (the module)
+* **eidr-imdb**: `MailConfig`, `MailError`, `send`, (the module)
 <!-- /dict-usedby -->
 
 ### `build_message`

@@ -255,7 +255,6 @@ def test_find_content_ids_does_not_match_after_a_slash():
     assert find_content_ids(f"https://doi.org/ {VALID}") == [VALID]
 
 
-
 # ── 0.33.0: the suffix rules are exported on their own ─────────────────────
 
 def test_the_anchored_patterns_are_composed_from_the_exported_suffixes():

@@ -308,7 +308,6 @@ def test_formula_text_survives_but_its_cached_value_does_not(source, tmp_path):
     assert openpyxl.load_workbook(out, data_only=True)[SHEET].cell(DATA_START, col).value is None
 
 
-
 # ── FCR BP-01: one write pass, same bytes as clear-then-write ─────────────
 
 def _clear_then_write_reference(src, dst, sheet, keep):

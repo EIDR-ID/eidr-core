@@ -180,6 +180,7 @@ __all__ = [
     "is_absent",
     "has_user_supplied_title",
     "RECORD_ATTRS",
+    "BUILT_RECORD_ATTRS",
     "system_generated_title",
     "build_full_base",
     "build_full_record",
@@ -819,6 +820,24 @@ RECORD_ATTRS: dict[str, str] = {
 _CREDIT_ATTRS = ("directors", "actors")
 
 _PROVENANCE_ATTR = "eidr_provenance"
+
+# Every record attribute build_full_record may ASSIGN on the record it
+# returns, under the default mapping: the RECORD_ATTRS fields the policy lets
+# it inherit, the two credit lists, and ``titles`` (decided by the title
+# logic). A caller that materializes IN PLACE copies these back from the
+# result. Derived here rather than written out by each caller, so a field
+# added to RECORD_ATTRS or the policy reaches every copy-back with no
+# second edit (BMR-Review hard-coded the credits and titles beside
+# RECORD_ATTRS; FCR bmr-AA-19). Not listed: the provenance map, read with
+# provenance(); and ``alt_ids``, whose elements _stamp_self_defined flags in
+# place on the returned copy but which is never reassigned (AlternateID is
+# never inherited).
+BUILT_RECORD_ATTRS: tuple[str, ...] = tuple(sorted(
+    {attr for field, attr in RECORD_ATTRS.items()
+     if field in INHERITABLE_FIELDS and field not in NEVER_INHERITED
+     and field != "ResourceName"}
+    | set(_CREDIT_ATTRS)
+    | {"titles"}))
 
 
 def build_full_record(

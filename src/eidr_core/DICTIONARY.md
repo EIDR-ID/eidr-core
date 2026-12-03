@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.92.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.93.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,58 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.93.0 (2026-12-03)
+
+The sixteen Full Code Review items that BMR-Review's challenge log of
+2026-12-03 assigned to eidr-core. AM-04 and AM-05 (the `cmp_titles`
+decomposition) still wait for De-Dupe UI.
+
+* **Removed: `compare.nonlinear.aggregate` and `corroborate`**, with
+  `aggregate`'s ignored `denom_basis` parameter. Neither had a caller
+  anywhere; they were kept only while BMR-Review's `nonlinear` shim
+  re-exported them by name (ruling 2026-10-18). BMR-Review deleted that shim
+  (`d7c75a9`), which lapsed the condition; operator, 2026-12-02: "Remove
+  them". Use `accumulate`. The module now exports only `accumulate`.
+* **Added: `inheritance.BUILT_RECORD_ATTRS`**, the sorted tuple of record
+  attributes `build_full_record` may assign on the record it returns
+  (derived at import from `RECORD_ATTRS` plus `directors`, `actors` and
+  `titles`), for BMR-Review's in-place copy-back (bmr-AA-19), which
+  hard-codes `{"directors", "actors", "titles"}` beside `RECORD_ATTRS`. It
+  equals that set today, so adopting it changes nothing. Worth knowing
+  before adopting: neither it nor BMR-Review's copy-back includes
+  `alt_ids`, so the self_defined stamps `build_full_record` puts on the
+  built copy's Alt IDs never reach BMR-Review's object. That is existing
+  behaviour, not a change.
+* **`compare.validate_date_profile` reports more.** Year-table keys that are
+  not contiguous (a gap between keys falls back to the legacy curve, so the
+  table looks configured for it and is not). Keys are read as the engine
+  reads them, so `"01"` is gap 1 and such a table is checked instead of
+  raising KeyError or TypeError. A non-numeric credit is reported instead
+  of raising. Scoring is unchanged.
+* **`eidr_core.compare` no longer re-imports `norm_code` and `norm_title`.**
+  They were kept importable from `compare` for old callers and were never in
+  `__all__`; nothing reads them there. Import them from `eidr_core.normalize`.
+* **Annotations only:** `compare.spec.load_spec`, `FieldResult.meta`, and
+  `compare.states.band`, `field_states`, `field_not_counted` and
+  `field_item_states`.
+* **Refactors with no behaviour change:** organisation names normalised once
+  per comparison instead of once per pair (`cmp_assoc_orgs` and the per-item
+  organisation states, core-AP-04); title dates tokenised once per title
+  instead of once per pair (core-AP-07); `_PART_WORD` lists `episode` once;
+  the 0.85 same-title gate is the private `_SAME_TITLE_MIN`
+  (`TITLE_BONUS_MIN_BEST`, also 0.85, stays a registered parameter);
+  function-level imports hoisted to the top of `compare`; the date-token
+  tuples annotated. Gate: BMR-Review's golden check 77/77 identical, De-Dupe
+  UI's vectors byte-identical. De-Dupe UI's `check_engine_sync` re-pins
+  `compare/__init__.py`, `titles.py` and `states.py` once.
+* **Docs:** the authoring direction is recorded as ratified (operator,
+  2026-12-02): BMR-Review's `config.py` is the authoring surface and its
+  `regen_compare_spec.py` generates `compare-spec.json`, so `set_params`
+  registration is the standing mechanism. `specs/compare-spec.md` 2.29.1
+  (wording only; the `$spec` pin stays 2.29.0): its authoring rule notes the
+  new contiguity check. `fuzzy`'s private names are described as internal
+  spellings, not an import surface.
 
 ### 0.92.0 (2026-12-03)
 
@@ -1105,8 +1157,6 @@ edition's Changes entry.
 | [`eidr_core.compare.COMPARATORS`](#comparators-constant) | constant | Maps each engine field name to its comparator for the 14 weighted fields; every function takes `(submitted, candidate)` and returns a `FieldResult`. |
 | [`eidr_core.compare.DATE_PROFILE_DEFAULT`](#date_profile_default-constant) | constant | The `DATE_PROFILES` key `date_profile` uses when the two creation types differ, a type is missing, or a type has no profile of its own. |
 | [`eidr_core.compare.nonlinear.accumulate`](#accumulate) | function | Returns the best quality plus a capped, diminishing bonus q_k * r^(k-1) for each further match k. |
-| [`eidr_core.compare.nonlinear.aggregate`](#aggregate) | function | Returns the opportunity-normalised series score: matched qualities weighted r^(i-1), divided by the weight sum of all opportunities. |
-| [`eidr_core.compare.nonlinear.corroborate`](#corroborate) | function | Returns `accumulate(qualities, r)`, ignoring the opportunity count; deprecated. |
 | [`eidr_core.compare.spec.load_spec`](#load_spec) | function | Loads compare-spec.json and returns its constants as a `{NAME: value}` dict with Python container semantics restored. |
 | [`eidr_core.compare.spec.spec_path`](#spec_path) | function | Returns the path of the packaged compare-spec.json, located through importlib.resources rather than a source-tree path. |
 | [`eidr_core.compare.states.band`](#band) | function | Bands one quality into a UI state: identical from `identical_at`, similar from `similar_at`, else mismatch or neutral. |
@@ -1282,6 +1332,7 @@ edition's Changes entry.
 | [`eidr_core.inheritance.provenance`](#provenance) | function | Returns the per-field provenance map `build_full_record` attached to a record. |
 | [`eidr_core.inheritance.system_generated_title`](#system_generated_title) | function | Builds the registry's system-generated title for a Season or Episode from the parent's title plus a number or a date. |
 | [`eidr_core.inheritance.TitleConstructionError`](#titleconstructionerror-class) | class | Signals that a Season or Episode needed a generated title and the data could not build one. |
+| [`eidr_core.inheritance.BUILT_RECORD_ATTRS`](#built_record_attrs-constant) | constant | The record attributes `build_full_record` may assign on the record it returns. |
 | [`eidr_core.inheritance.CHILD_TYPES`](#child_types-constant) | constant | The only creation types that inherit at all. |
 | [`eidr_core.inheritance.INHERITABLE_FIELDS`](#inheritable_fields-constant) | constant | The 12 canonical `BaseObjectData` fields a child may inherit from its parent's full record. |
 | [`eidr_core.inheritance.NEVER_INHERITED`](#never_inherited-constant) | constant | Fields a child never inherits, listed explicitly so none is re-added by mistake. |
@@ -2613,7 +2664,7 @@ Source `src/eidr_core/compare/__init__.py`. Public names: 20 functions, 1 class,
 **Do not use it when.**
 * Comparing an EIDR record with an external fact (Wikidata, IMDb, TMDb). Use `eidr_core.verify`: release-date precision makes that a different engine, and eidr-wikidata's tests assert its primitives never leak in here.
 * You want the record-level score, band or verdict. That is BMR-Review's scorer (L3); this module returns field qualities only.
-* You only need normalisation (`norm_title`, `parse_date`, ...). Import it from `eidr_core.normalize`; the same functions are reachable here only because this module imports them. The source keeps `norm_code` and `norm_title` for BMR-Review's star-import shim, but nothing reads them through `compare` today (grep, 2026-10-02).
+* You only need normalisation (`norm_title`, `parse_date`, ...). Import it from `eidr_core.normalize`; the same functions are reachable here only because this module imports them. `norm_code` and `norm_title` are not among them since 0.93.0 (the re-imports kept for old callers were dropped).
 * Do not reimplement the title or Alt-ID rules (part numbers, segments, the system-generated drop, the Alt-ID namespace, relation and ShortDOI rules). Call `cmp_titles`, `titles.title_similarity` or `cmp_alt_ids`; to change a rule, propose it here.
 
 **Used by.**
@@ -3004,9 +3055,9 @@ Defined in `src/eidr_core/compare/__init__.py`.
 **Returns** not annotated -- `list[str]` of problems; empty means the profile is sound.
 <!-- /dict -->
 
-**Does.** Checks a date profile for authoring defects and returns them as messages rather than raising them. It reports a year table that rises with distance, a floor above the last credit, and a last full-date band below the gap-1 credit (the band-to-year boundary would step up). Non-integer year keys return a single problem immediately. Since 0.87.0 it also reports a `year_vs_full_date_credit` that is not a number or lies outside `(year_gap_credit[1], year_gap_credit[0]]` (or outside `(0, 1]` when the table lacks those keys): the mixed-precision credit must beat a year apart and never beat an exact year. Call it from tests or when loading a spec; scoring never calls it, and the clamp in `cmp_release_date` covers only the band-to-year step, so a non-monotonic year table scores exactly as authored.
+**Does.** Checks a date profile for authoring defects and returns them as messages rather than raising them. It reports a year table that rises with distance, a floor above the last credit, and a last full-date band below the gap-1 credit (the band-to-year boundary would step up). Since 0.93.0 it also reports year keys that are not contiguous: a gap strictly between two keys has no answer in the table, so the engine falls back to the legacy curve for it, which looks configured and is not. Keys are read as the engine reads them (any key `int()` accepts, so `"01"` and `" 1"` are gap 1). A key `int()` rejects returns a single problem immediately, and so (since 0.93.0) does a credit `float()` rejects. Since 0.87.0 it also reports a `year_vs_full_date_credit` that is not a number or lies outside `(year_gap_credit[1], year_gap_credit[0]]` (or outside `(0, 1]` when the table lacks those keys): the mixed-precision credit must beat a year apart and never beat an exact year. Call it from tests or when loading a spec; scoring never calls it, and the clamp in `cmp_release_date` covers only the band-to-year step, so a non-monotonic year table scores exactly as authored.
 
-**Notes.** Needs no registered parameters. The profiles shipped in compare-spec 2.20.0 validated clean, and the single Basic profile since 2.29.0 does; the docstring's remark that `Basic` fails by 0.01 describes 2.8.0. A year key that parses as an integer but is not written canonically (`"01"`, `" 1"`) raises KeyError instead of being reported.
+**Notes.** Needs no registered parameters. The profiles shipped in compare-spec 2.20.0 validated clean, and the single Basic profile since 2.29.0 does; the docstring's remark that `Basic` fails by 0.01 describes 2.8.0. Before 0.93.0 a year key that parses as an integer but is not written canonically (`"01"`, `" 1"`) raised KeyError or TypeError instead of being checked, and a non-numeric credit raised. The 0.93.0 checks change no score.
 
 ### `FieldResult` (class)
 
@@ -3024,7 +3075,7 @@ Defined in `src/eidr_core/compare/__init__.py`.
 | `quality` | `float \| None` | required | Continuous quality from 0 upward. `None` means not comparable (absent on a side, or titles dropped) and the scorer removes the field from the denominator. Accumulated fields (title, country, languages, alt_id) can exceed 1.0, up to 1 + `FIELD_BONUS_CAP`. |
 | `detail` | `str` | `""` | Short readable explanation, e.g. `exact`, `4d apart`, `matches=1/2`, `absent`. Some strings are contract: BMR-Review's scorer tests for `exact` in the release-date detail, and De-Dupe UI's audit pins several. |
 | `conflict` | `int` | `0` | Number of conflicting Alt-ID namespaces; only `cmp_alt_ids` sets it above 0. |
-| `meta` | `dict \| None` | `None` | Extra structured output: `cmp_titles` fills `best_sim`, `part_conflict`, `part_base_match`, `part_ambiguous` (and `internal_title_used` with the knob), or `{}` when it drops the field; `cmp_alt_ids` fills `{"matches": n}`; the other comparators leave `None`. |
+| `meta` | `dict[str, Any] \| None` | `None` | Extra structured output: `cmp_titles` fills `best_sim`, `part_conflict`, `part_base_match`, `part_ambiguous` (and `internal_title_used` with the knob), or `{}` when it drops the field; `cmp_alt_ids` fills `{"matches": n}`; the other comparators leave `None`. |
 <!-- /dict -->
 
 **Does.** Holds one comparator's result for one field: quality, readable detail, Alt-ID conflict count and optional metadata. A plain mutable dataclass with no methods and no validation. Read `quality is None` as "not comparable", never as 0.
@@ -3062,17 +3113,17 @@ Defined in `src/eidr_core/compare/titles.py`.
 **Returns** not annotated -- `float` in [0, 1]: 1.0 when the strings are equal ignoring spaces, else `max(token_set_ratio, WRatio) / 100`.
 <!-- /dict -->
 
-**Does.** Returns the composed similarity of two normalised strings, the raw value the person, organisation and title comparators build on. It does not normalise its inputs and applies no part or segment rules (`titles.title_similarity` does). Public since 0.47.0 (De-Dupe UI S-35); the private names `compare._fuzzy`, `compare._title_base_ratio` and `titles._fuzzy` are aliases of it.
+**Does.** Returns the composed similarity of two normalised strings, the raw value the person, organisation and title comparators build on. It does not normalise its inputs and applies no part or segment rules (`titles.title_similarity` does). Public since 0.47.0 (De-Dupe UI S-35); the private names `compare._fuzzy`, `compare._title_base_ratio` and `titles._fuzzy` are internal spellings of it, not an import surface.
 
 **Notes.** Needs the `compare` extra (rapidfuzz). Normalise first: on raw text, case and punctuation count as differences.
 
 ## `eidr_core.compare.nonlinear`
 
 <!-- dict-module:eidr_core.compare.nonlinear -->
-Source `src/eidr_core/compare/nonlinear.py`. Public names: 3 functions (declared by `__all__`).
+Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** Within-field aggregation of per-element match qualities, extracted from BMR-Review together with `compare`. `accumulate` is the live path: the best match earns full credit whatever the list lengths, and each further match adds a diminishing, capped bonus (`NL_MODIFIER`, 0.75 in the Rovi lineage; `FIELD_BONUS_CAP`). `aggregate` and `corroborate` are older opportunity-count variants with no caller in any repository; `opportunities()` was removed on 2026-09-10.
+**Purpose.** Within-field aggregation of per-element match qualities, extracted from BMR-Review together with `compare`. `accumulate` is the live path: the best match earns full credit whatever the list lengths, and each further match adds a diminishing, capped bonus (`NL_MODIFIER`, 0.75 in the Rovi lineage; `FIELD_BONUS_CAP`). Its opportunity-count variants are gone: `opportunities()` was removed on 2026-09-10, and `aggregate` and `corroborate` (with `aggregate`'s ignored `denom_basis`) in 0.93.0 (2026-12-03), once BMR-Review's `nonlinear` shim no longer re-exported them.
 
 **Use it when.**
 * You write a comparator for a list-valued field and need the engine's within-field credit (titles, country and language codes, and Alt IDs all go through `accumulate`).
@@ -3081,7 +3132,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 3 functions (declared
 **Do not use it when.**
 * You want a proportional "shared fraction" in [0, 1]. People and organisations use a private proportional rule inside `compare`, not this module.
 * Do not reimplement the r^k series in a consumer; call `accumulate`, passing `r` and `bonus_cap` explicitly if you have no registered parameters.
-* Do not use `corroborate` (deprecated, ignores its opportunity count) or `aggregate` (undocumented, no caller) in new code.
+* You want an opportunity-normalised score (matches over a count of slots). The module no longer has one: `aggregate` and `corroborate` were removed in 0.93.0; the engine has used `accumulate` instead.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
@@ -3111,47 +3162,6 @@ Defined in `src/eidr_core/compare/nonlinear.py`.
 <!-- /dict -->
 
 **Does.** Returns the best quality plus a capped, diminishing bonus q_k * r^(k-1) for each further match k. Qualities are sorted descending, so k = 2 is the second-best match; one match out of a hundred scores the same as one out of one. At compare-spec values (r 0.75, cap 1.0) `[1.0, 1.0]` gives 1.75 and `[0.9, 0.8]` gives 1.5. Raises RuntimeError when a defaulted `r` or `bonus_cap` is needed and no parameters are registered, even for an empty list.
-
-### `aggregate`
-
-<!-- dict:eidr_core.compare.nonlinear.aggregate -->
-```python
-def aggregate(qualities, n_opportunities, r=None, denom_basis=None)
-```
-
-Defined in `src/eidr_core/compare/nonlinear.py`.
-
-| Parameter | Type | Default | Purpose |
-|---|---|---|---|
-| `qualities` | - | required | Iterable of match qualities; values of 0 or less are discarded. |
-| `n_opportunities` | - | required | Number of elements that could have matched; raised to the count of positive qualities when smaller. 0 or less returns 0.0. |
-| `r` | - | `None` | Decay ratio; `None` reads `NL_MODIFIER` from the registered parameters. |
-| `denom_basis` | - | `None` | Ignored: the body never reads it. |
-
-**Returns** not annotated -- `float`, in [0, 1] for inputs in [0, 1]: sum of q_i * r^(i-1) over the sum of r^(j-1) for j = 1..n; 0.0 when no quality is positive.
-<!-- /dict -->
-
-**Does.** Returns the opportunity-normalised series score: matched qualities weighted r^(i-1), divided by the weight sum of all opportunities. Every opportunity matched perfectly gives 1.0, and unmatched opportunities dilute the score (2 exact of 4 at r 0.75 gives 0.64). It has no docstring and no caller in any repository; the live engine uses `accumulate`. Raises RuntimeError when `r` is None and no parameters are registered.
-
-### `corroborate`
-
-<!-- dict:eidr_core.compare.nonlinear.corroborate -->
-```python
-def corroborate(qualities, n_opportunities, r=None)
-```
-
-Defined in `src/eidr_core/compare/nonlinear.py`.
-
-| Parameter | Type | Default | Purpose |
-|---|---|---|---|
-| `qualities` | - | required | Iterable of match qualities, passed to `accumulate`. |
-| `n_opportunities` | - | required | Ignored; kept for old call sites. |
-| `r` | - | `None` | Decay ratio passed to `accumulate`; `None` reads `NL_MODIFIER`. |
-
-**Returns** not annotated -- `float` exactly as `accumulate(qualities, r)`: in [0, 1 + `FIELD_BONUS_CAP`], not a [0, 1] ratio.
-<!-- /dict -->
-
-**Does.** Returns `accumulate(qualities, r)`, ignoring the opportunity count; deprecated. The bonus cap always comes from the registered `FIELD_BONUS_CAP`, so registered parameters are required. A caller expecting `aggregate`'s normalised [0, 1] score gets a different scale. No caller exists in any repository.
 
 ## `eidr_core.compare.spec`
 
@@ -3183,16 +3193,16 @@ Scan of 2026-12-03; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.compare.spec.load_spec -->
 ```python
-def load_spec(path: str | os.PathLike | None = None) -> dict
+def load_spec(path: str | os.PathLike[str] | None = None) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/compare/spec.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `path` | `str \| os.PathLike \| None` | `None` | Spec file to read. `None` or empty: the `EIDR_COMPARE_SPEC` environment variable when set and non-empty, else the packaged file (`spec_path()`). |
+| `path` | `str \| os.PathLike[str] \| None` | `None` | Spec file to read. `None` or empty: the `EIDR_COMPARE_SPEC` environment variable when set and non-empty, else the packaged file (`spec_path()`). |
 
-**Returns** `dict` -- `{NAME: value}`: every `values` entry (containers rebuilt per `types`), plus `WEIGHTS`, `COMPARE_SPEC_VERSION` (str) and `STATE_BANDS` (the `states` section, `{}` if absent).
+**Returns** `dict[str, Any]` -- `{NAME: value}`: every `values` entry (containers rebuilt per `types`), plus `WEIGHTS`, `COMPARE_SPEC_VERSION` (str) and `STATE_BANDS` (the `states` section, `{}` if absent).
 <!-- /dict -->
 
 **Does.** Loads compare-spec.json and returns its constants as a `{NAME: value}` dict with Python container semantics restored. `WEIGHTS` maps creation type to `{"thresholds": tuple, "weights": dict}`, and an `$alias` entry is the same dict object as its target. Raises ValueError for an unknown container type or an alias whose target is not defined, KeyError for a missing `$spec.version` or a weights entry without `thresholds` / `weights`, and OSError or JSONDecodeError for an unreadable file. It reads the file on every call, caches nothing and does not check values (it does not run `validate_date_profile`).
@@ -3246,16 +3256,16 @@ Scan of 2026-12-03; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.compare.states.band -->
 ```python
-def band(quality, field: str, state_bands: dict) -> str
+def band(quality: float | None, field: str, state_bands: Mapping[str, Any]) -> str
 ```
 
 Defined in `src/eidr_core/compare/states.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `quality` | - | required | Per-field quality (float, may exceed 1.0), or `None` for a field absent on a side. |
+| `quality` | `float \| None` | required | Per-field quality (float, may exceed 1.0), or `None` for a field absent on a side. |
 | `field` | `str` | required | ENGINE field name (`title`, `alt_id`, ...), not the UI key: per-field overrides and `discriminative_fields` are keyed by engine names. |
-| `state_bands` | `dict` | required | The spec's `states` section (`load_spec()["STATE_BANDS"]` or BMR-Review `config.STATE_BANDS`): `default`, `per_field`, `discriminative_fields`. Missing parts fall back to 0.985 / 0.75 and no discriminative fields. |
+| `state_bands` | `Mapping[str, Any]` | required | The spec's `states` section (`load_spec()["STATE_BANDS"]` or BMR-Review `config.STATE_BANDS`): `default`, `per_field`, `discriminative_fields`. Missing parts fall back to 0.985 / 0.75 and no discriminative fields. |
 
 **Returns** `str` -- `"identical"`, `"similar"`, `"mismatch"` or `"neutral"`.
 <!-- /dict -->
@@ -3266,17 +3276,17 @@ Defined in `src/eidr_core/compare/states.py`.
 
 <!-- dict:eidr_core.compare.states.field_not_counted -->
 ```python
-def field_not_counted(rationale: list, creation_type: str | None = None) -> dict
+def field_not_counted(rationale: Sequence[Mapping[str, Any]], creation_type: str | None = None) -> dict[str, str]
 ```
 
 Defined in `src/eidr_core/compare/states.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `rationale` | `list` | required | Engine rationale rows (dicts with `field`, `quality`, `applicable`, `detail`); None or empty gives `{}`. |
+| `rationale` | `Sequence[Mapping[str, Any]]` | required | Engine rationale rows (dicts with `field`, `quality`, `applicable`, `detail`); None or empty gives `{}`. |
 | `creation_type` | `str \| None` | `None` | The pair's creation type; it only changes the key for `end_date` (Season gives `season_end_date`, anything else `series_end_date`). |
 
-**Returns** `dict` -- UI manifest key to `"submitted"`, `"candidate"` or `"both"`; empty when every row with a quality was counted.
+**Returns** `dict[str, str]` -- UI manifest key to `"submitted"`, `"candidate"` or `"both"`; empty when every row with a quality was counted.
 <!-- /dict -->
 
 **Does.** Lists fields that have a real quality but were not counted in the score, naming the affected side. That row shape comes from compare-spec 2.13.0 Guard 1b: an inherited or system-generated value that mismatched. The side is parsed from the `detail` suffix "not the record's own value on the <side> side", defaulting to `both`. Emit the map as `scoring.field_not_counted` only when non-empty, so payload `format_version` 2.0 stays valid.
@@ -3287,18 +3297,18 @@ Defined in `src/eidr_core/compare/states.py`.
 
 <!-- dict:eidr_core.compare.states.field_states -->
 ```python
-def field_states(rationale: list, state_bands: dict, creation_type: str | None = None) -> tuple[dict, dict]
+def field_states(rationale: Sequence[Mapping[str, Any]], state_bands: Mapping[str, Any], creation_type: str | None = None) -> tuple[dict[str, str], dict[str, float | None]]
 ```
 
 Defined in `src/eidr_core/compare/states.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `rationale` | `list` | required | Engine rationale rows (dicts with `field`, `quality`, ...); rows without a `field` are skipped, None gives empty maps. |
-| `state_bands` | `dict` | required | The spec's `states` section, as for `band`; None is treated as `{}`. |
+| `rationale` | `Sequence[Mapping[str, Any]]` | required | Engine rationale rows (dicts with `field`, `quality`, ...); rows without a `field` are skipped, None gives empty maps. |
+| `state_bands` | `Mapping[str, Any]` | required | The spec's `states` section, as for `band`; None is treated as `{}`. |
 | `creation_type` | `str \| None` | `None` | The pair's creation type; it only changes the `end_date` key. |
 
-**Returns** `tuple[dict, dict]` -- `(states, qualities)`, both keyed by UI manifest key: states are `band` results, qualities the raw values (None kept).
+**Returns** `tuple[dict[str, str], dict[str, float | None]]` -- `(states, qualities)`, both keyed by UI manifest key: states are `band` results, qualities the raw values (None kept).
 <!-- /dict -->
 
 **Does.** Builds the payload's `field_states` and `field_qualities` maps from an engine rationale, keyed by UI field-manifest keys. Banding uses the engine field name and the row's `quality` whatever `applicable` says, so a disagreement Guard 1b removed from the score still shows its glyph (operator ruling S-29 Option B, 2026-09-23). Pair it with `field_not_counted` to mark those rows. When two rows map to one key, the later row wins.
@@ -3326,7 +3336,7 @@ Defined in `src/eidr_core/compare/states.py`.
 
 <!-- dict:eidr_core.compare.states.field_item_states -->
 ```python
-def field_item_states(rationale, submitted, candidate, cand_view, state_bands, creation_type: str | None = None) -> dict
+def field_item_states(rationale, submitted, candidate, cand_view, state_bands, creation_type: str | None = None) -> dict[str, list[str]]
 ```
 
 Defined in `src/eidr_core/compare/states.py`.
@@ -3340,7 +3350,7 @@ Defined in `src/eidr_core/compare/states.py`.
 | `state_bands` | - | required | The spec's `states` section, as for `band`; None is treated as `{}`. |
 | `creation_type` | `str \| None` | `None` | The pair's creation type, passed to `ui_field_key`. |
 
-**Returns** `dict` -- `{manifest key: [state, ...]}`, each list as long as the view list and in its order; fields not compared or with an empty view list are absent.
+**Returns** `dict[str, list[str]]` -- `{manifest key: [state, ...]}`, each list as long as the view list and in its order; fields not compared or with an empty view list are absent.
 <!-- /dict -->
 
 **Does.** Builds the payload's per-item states (S-41): one comparison state per list item, aligned with the candidate's record view, keyed by UI field-manifest keys. The matching is the comparators' own, item by item. Titles: each candidate title's best match against every submitted title, through the same `select_titles` sets, Internal-title discount and pairwise similarity `cmp_titles` uses (so every title knob reaches the items), banded with the title bands and never `mismatch`; a title outside the compared set is `neutral`. Directors and actors: best `fuzzy` over normalised display names, zero below `NAME_MATCH_MIN`, never `mismatch`; a sort name carries its person's state. Organizations: equal party id, else name `fuzzy`; alternate names carry the organization's state. Countries and languages: `identical` when the normalised code is in the submission, else `neutral`. Alt IDs: `cmp_alt_ids`'s rule -- equal value under the same Kind (identity relation only) is `identical`; the submission naming the Kind with no equal value anywhere is `mismatch`; everything else, including an extra value under a Kind that already matched and any non-identity relation, is `neutral`. Where one view entry stands for several items, the strongest state wins (mismatch over identical over similar). Emit it as `scoring.field_item_states` only when non-empty (compare-spec 2.25.0, porting requirement 8).
@@ -3364,7 +3374,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 * You want the field-level quality for two records: call `compare.cmp_titles`, which adds alignment, accumulation, the both-fallback drop and the Internal discount.
 * You need display or canonical title order: use `eidr_core.ordering`.
 * You only need a normalised title: use `eidr_core.normalize.norm_title`.
-* Do not write your own part-number regexes or segment splitting; call `parse_part` / `segments`. Do not copy the private `_fuzzy` composite either (De-Dupe UI's vector generator carries a copy).
+* Do not write your own part-number regexes or segment splitting; call `parse_part` / `segments`. Do not copy the private `_fuzzy` composite either: import the public `compare.fuzzy`, as De-Dupe UI's vector generator has since 0.47.0.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
@@ -4485,7 +4495,7 @@ Defined in `src/eidr_core/ids/__init__.py`.
 ## `eidr_core.inheritance`
 
 <!-- dict-module:eidr_core.inheritance -->
-Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 class, 6 constants (declared by `__all__`).
+Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 class, 7 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** Builds the FULL record of a child record (Season, Episode, Edit, Clip, Manifestation) from its self-defined record plus its parent's full record: which fields inherit, the four system-generated Season and Episode title patterns, and a per-field provenance map (`self`, `inherited`, `system`). The rules are the operator's (2026-08-30), taken from the schema's `inheritedBaseObjectInfoGroup`, and the module states that nothing in the portfolio may reimplement, reinterpret or extend them, because inheritance must give the same full record through every code path. It was seeded from XML_to_JSON's exporter and shared with BMR-Review (register R13, accepted 2026-08-29). One policy sits behind two adapters: `build_full_base` for registry-JSON `BaseObjectData` dicts and `build_full_record` for record objects addressed by attribute; eidr-core imports neither consumer's model.
@@ -4705,6 +4715,20 @@ Defined in `src/eidr_core/inheritance/__init__.py`.
 
 **Value** `TITLE_INHERITING_TYPES: frozenset[str] = frozenset({"Edit", "Clip", "Manifestation"})` -- The child types that inherit the parent's ResourceName verbatim. Documentation only: it equals `CHILD_TYPES - TITLE_EXEMPT_TYPES`, and the code branches on `TITLE_EXEMPT_TYPES`, never on this set.
 <!-- /dict -->
+
+### `BUILT_RECORD_ATTRS` (constant)
+
+<!-- dict:eidr_core.inheritance.BUILT_RECORD_ATTRS -->
+Defined in `src/eidr_core/inheritance/__init__.py`.
+
+**Value** `BUILT_RECORD_ATTRS: tuple[str, ...] = tuple(sorted( {attr for field, attr in RECORD_ATTRS.items() if field in INHERITABLE_FIE...` -- At this release: `('actors', 'assoc_orgs', 'countries', 'directors', 'length_minutes', 'mode', 'original_languages', 'referent_type', 'release_date', 'status', 'structural_type', 'titles', 'version_languages')`.
+<!-- /dict -->
+
+**Purpose.** Lets a caller that builds records in place copy back exactly what `build_full_record` may assign, without keeping its own list beside `RECORD_ATTRS`.
+
+**Does.** The record attributes `build_full_record` may assign on the record it returns. A sorted tuple derived at import from `RECORD_ATTRS` (the fields the policy may inherit) plus the two credit lists (`directors`, `actors`) and `titles`, so a field added to `RECORD_ATTRS` reaches it with no second edit. It excludes `eidr_provenance` (read it with `provenance()`) and `alt_ids`, whose elements are stamped self_defined on the returned copy although the attribute is never reassigned. It describes the default mapping only: the deprecated `attrs=` override may assign others.
+
+**Notes.** Added in 0.93.0 for BMR-Review (Full Code Review bmr-AA-19), whose `inherit.py` hard-codes `{"directors", "actors", "titles"}` beside `RECORD_ATTRS`. At this release the tuple equals that copy-back (the `RECORD_ATTRS` attributes plus those three), so adopting it changes nothing. Neither includes `alt_ids`, so the self_defined stamps on the built copy's Alt IDs never reach an in-place caller's object (existing behaviour).
 
 ## `eidr_core.normalize`
 

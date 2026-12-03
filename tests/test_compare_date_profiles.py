@@ -291,6 +291,52 @@ def test_the_validator_catches_a_non_monotonic_year_table():
     assert any("not monotonic" in p for p in validate_date_profile(bad))
 
 
+def test_the_validator_catches_a_sparse_year_table():
+    """A hole in the year table is reported, not left to fall back silently.
+
+    Gap 1 here has no key, so the engine scores it on the legacy exponential
+    (``_profile_year_quality`` returns None between keys). The table looks
+    configured and is not used for that gap; only the validator can say so.
+    Interpolating across the hole was declined (FCR core-AR-02): it would be a
+    scoring-rule change the JS engine must mirror.
+    """
+    from eidr_core.compare import validate_date_profile
+    sparse = {"year_gap_credit": {0: 1.0, 2: 0.5}, "year_gap_floor": 0.1,
+              "full_date_bands": [(0, 1.0)]}
+    problems = validate_date_profile(sparse, "Basic")
+    assert problems == ["Basic: year_gap_credit keys are not contiguous "
+                        "([0, 2]); gaps between keys fall back to the legacy "
+                        "curve"]
+
+
+def test_the_validator_reads_keys_as_the_engine_does():
+    """Any key int() reads is the gap it names, here as at scoring time.
+
+    ``_profile_year_quality`` reads "01" as gap 1; the validator used to look
+    up only 1 and "1" and raised KeyError on such a table instead of
+    returning its problems (FCR core-AM-14). Integer and string spellings of
+    the same table must also validate identically (JSON keys are strings).
+    """
+    from eidr_core.compare import validate_date_profile
+    odd = {"year_gap_credit": {"01": 0.9, "02": 0.5},
+           "full_date_bands": [(30, 0.8)]}
+    problems = validate_date_profile(odd, "Odd")
+    assert isinstance(problems, list)
+    # The band check reached gap 1 through the normalised key.
+    assert any("below the gap-1 credit 0.9" in p for p in problems)
+    as_int = {"year_gap_credit": {0: 1.0, 1: 0.7}, "full_date_bands": [(0, 1.0)]}
+    as_str = {"year_gap_credit": {"0": 1.0, "1": 0.7},
+              "full_date_bands": [(0, 1.0)]}
+    assert validate_date_profile(as_int) == validate_date_profile(as_str) == []
+
+
+def test_the_validator_reports_a_non_numeric_credit():
+    """A credit float() cannot read is a problem string, not a ValueError."""
+    from eidr_core.compare import validate_date_profile
+    assert validate_date_profile({"year_gap_credit": {0: "high"}}, "X") == [
+        "X: year_gap_credit values must be numbers"]
+
+
 def test_beyond_the_bands_a_full_date_matches_its_year_only_equivalent(profiled):
     """The invariant, in the form that actually holds.
 

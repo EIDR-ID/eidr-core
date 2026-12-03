@@ -32,6 +32,7 @@ episodes.
 """
 import functools
 import re
+from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
@@ -70,7 +71,7 @@ _NUM_TOKEN = (r"(?:[0-9]{1,2}(?:st|nd|rd|th)?|[ivx]{1,4}|"
 
 # "part" in several languages (Teil = German, partie = French, etc.)
 _PART_WORD = (r"(?:part|pt|teil|partie|parte|deel|del|dele|chapter|ch|chapitre"
-              r"|kapitel|capitulo|episode|episodio|episode|folge|avsnitt|osa"
+              r"|kapitel|capitulo|episode|episodio|folge|avsnitt|osa"
               r"|book|vol|volume)")
 _PART = re.compile(
     r"^(.*?)[\s,:;.\-]+" + _PART_WORD + r"\.?\s*(" + _NUM_TOKEN + r")\s*$", re.I)
@@ -169,6 +170,12 @@ def _parse_part_cached(s: str, bare: bool) -> tuple[str, int] | None:
 # Compound-title and part-number semantics (operator rulings, 2026-09-01).
 COMBINATION_DIFFERS_QUALITY = 0.20   # a different set of segments is a different program
 PART_AMBIGUOUS_QUALITY = 0.70        # numbered vs un-numbered: cannot reach Accept on title
+# The similarity this module treats as "the same title" throughout: the
+# segment, part-base, date-ambiguity and part-conflict gates all read it.
+# Private and not in compare-spec.json on purpose: it is a structural gate of
+# these rules, not a tuning knob, and TITLE_BONUS_MIN_BEST (also 0.85 today)
+# is a different knob that stays a registered parameter.
+_SAME_TITLE_MIN = 0.85
 
 
 # --- date tokens in Episode titles (0.77.0) ---------------------------------
@@ -199,6 +206,14 @@ _EMPTY_BRACKETS = re.compile(r"[(\[]\s*[)\]]")
 _EDGE = re.compile(r"^[\s\-\u2013\u2014:|,./]+|[\s\-\u2013\u2014:|,./]+$")
 
 
+# One recognised date, compared literally: ("dmy", first, second, yy, yyyy or
+# None) or ("md", month, day). Two shapes in one list, so the list needs the
+# union spelled out (an unannotated list makes mypy infer the first shape and
+# reject the rest).
+_DateKey = (tuple[Literal["dmy"], int, int, int, int | None]
+            | tuple[Literal["md"], int, int])
+
+
 def _plausible(a, b):
     # Day and month in either order (d/m or m/d): both at most 31, one at
     # most 12. A pair that cannot be a date is left in the title untouched.
@@ -219,7 +234,7 @@ def date_tokens(raw):
     trimmed. A title with no date returns ``([], raw)``.
     """
     s = "" if raw is None else str(raw)
-    found = []                    # (start, end, key)
+    found: list[tuple[int, int, _DateKey]] = []    # (start, end, key)
 
     def _free(a, b):
         return all(b <= x or a >= y for x, y, _ in found)
@@ -229,10 +244,10 @@ def date_tokens(raw):
         if 1 <= mo <= 12 and 1 <= d <= 31 and _free(m.start(), m.end()):
             found.append((m.start(), m.end(), ("dmy", d, mo, y % 100, y)))
     for m in _DMY.finditer(s):
-        a, b, y = int(m.group(1)), int(m.group(3)), m.group(4)
+        a, b, ytxt = int(m.group(1)), int(m.group(3)), m.group(4)
         if _plausible(a, b) and _free(m.start(), m.end()):
             found.append((m.start(), m.end(),
-                          ("dmy", a, b, int(y) % 100, int(y) if len(y) == 4 else None)))
+                          ("dmy", a, b, int(ytxt) % 100, int(ytxt) if len(ytxt) == 4 else None)))
     for m in _WD_MD.finditer(s):
         mo, d = int(m.group(1)), int(m.group(2))
         if _plausible(mo, d) and _free(m.start(), m.end()):
@@ -249,11 +264,14 @@ def date_tokens(raw):
     return [k for _, _, k in found], _EDGE.sub("", " ".join(joined.split()))
 
 
-def _same_date(x, y):
+def _same_date(x: tuple[Any, ...], y: tuple[Any, ...]) -> bool:
     """Literal equality of two date keys. A two-digit year equals a
     four-digit one with the same last two digits (the century is not
     guessed); a month/day equals only another month/day, since d/m against
     m/d cannot be told apart."""
+    # Typed loosely on purpose: the keys are _DateKey, but mypy narrows y's
+    # shape only through its own tag, not through ``x[0] != y[0]``, so the
+    # union would reject ``y[4]`` below on a path that cannot reach it.
     if x[0] != y[0]:
         return False
     if x[0] == "md":
@@ -278,7 +296,7 @@ def _same_dates(da, db):
 # cmp_titles passes them when the registered parameters carry
 # TITLE_DATE_VS_RELEASE_DATE true beside TITLE_DATE_TOKENS true.
 
-def _date_fits(key, ymd):
+def _date_fits(key: _DateKey, ymd: tuple[int, int, int]) -> bool:
     """Can the date-token ``key`` name the calendar day ``ymd`` = (y, m, d)?
 
     Read in BOTH orders, d/m and m/d: date_tokens keeps a written date
@@ -315,6 +333,19 @@ def _one_sided_date_differs(da, db, release_dates):
     return other is not None and not any(_date_fits(k, other) for k in dates)
 
 
+def _any_one_sided_date_differs(a_titles, b_titles, release_dates):
+    """True when ANY pair of raw titles is :func:`_one_sided_date_differs`.
+
+    Each title's dates are read once, not once per pair (FCR core-AP-07):
+    ``date_tokens`` is pure, so reading every title first changes no answer.
+    Kept out of ``cmp_titles`` so that function grows no branches.
+    """
+    a_d = [date_tokens(x)[0] for x in a_titles]
+    b_d = [date_tokens(y)[0] for y in b_titles]
+    return any(_one_sided_date_differs(da, db, release_dates)
+               for da in a_d for db in b_d)
+
+
 def dates_ambiguous(a_titles, b_titles, *, release_dates=None):
     """True when ANY pair of raw titles has a date on exactly ONE side and the
     rest agrees (similarity >= 0.85, Episode rules) -- the undated title may
@@ -325,14 +356,15 @@ def dates_ambiguous(a_titles, b_titles, *, release_dates=None):
     whose title date cannot be the undated record's release day is not
     ambiguous: it is two different days, which ``title_similarity`` scores as
     a different programme. Absent, nothing changes."""
+    # The b side is tokenised once, not once per a title (FCR core-AP-07).
+    b_dt = [(b, *date_tokens(b)) for b in b_titles]
     for a in a_titles:
         da, ra = date_tokens(a)
-        for b in b_titles:
-            db, rb = date_tokens(b)
+        for b, db, rb in b_dt:
             if (bool(da) != bool(db)
                     and not _one_sided_date_differs(da, db, release_dates)
                     and title_similarity(
-                        ra if da else a, rb if db else b, episodic=True) >= 0.85):
+                        ra if da else a, rb if db else b, episodic=True) >= _SAME_TITLE_MIN):
                 return True
     return False
 
@@ -367,7 +399,8 @@ def fuzzy(a, b):
     return max(fuzz.token_set_ratio(a, b), fuzz.WRatio(a, b)) / 100.0
 
 
-# The private name stays, so nothing that imported it moves.
+# An internal spelling of ``fuzzy`` used throughout this module; not a
+# compatibility surface (no program imports it, grep 2026-12-03).
 _fuzzy = fuzzy
 
 
@@ -479,7 +512,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
     pa, pb = parse_part(a_raw), parse_part(b_raw)
     if pa and pb:
         base = fz(pa[0], pb[0])
-        if base >= 0.85:                       # same show, explicit part numbers
+        if base >= _SAME_TITLE_MIN:  # same show, explicit part numbers
             return 1.0 if pa[1] == pb[1] else 0.05
         # different bases -> fall through to ordinary comparison
     elif episodic and (pa or pb):
@@ -488,7 +521,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
         # any one part, or all parts combined. It must not reach Accept on the
         # title alone, and it is not a conflict either (operator, 2026-09-01).
         numbered, plain = (pa, b_raw) if pa else (pb, a_raw)
-        if fz(numbered[0], norm_title(plain)) >= 0.85:
+        if fz(numbered[0], norm_title(plain)) >= _SAME_TITLE_MIN:
             return PART_AMBIGUOUS_QUALITY
     sa, sb = segments(a_raw), segments(b_raw)
     if sa or sb:                               # at least one side is multi-segment
@@ -502,7 +535,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
                 q = fz(x, y)
                 if q > best:
                     best, bi = q, i
-            if bi is not None and best >= 0.85:
+            if bi is not None and best >= _SAME_TITLE_MIN:
                 matched += 1
                 pool.pop(bi)
         # A compound title is a COMBINATION of segments (several shorts in one
@@ -535,7 +568,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
             # unconditional max() would let a partial flat resemblance drag a
             # subset upward (0.667 -> 0.788), which is not what the floor is
             # for and is not a film match.
-            return max(proportional, flat) if flat >= 0.85 else proportional
+            return max(proportional, flat) if flat >= _SAME_TITLE_MIN else proportional
         if segments(a_raw) and segments(b_raw):
             return COMBINATION_DIFFERS_QUALITY
         # Only one side is delimited. The other side is the same combination
@@ -547,7 +580,7 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
         # single cartoon against the slot that contained it.
         fa, fb = norm_title(a_raw), norm_title(b_raw)
         strict = fuzz.token_sort_ratio(fa, fb) / 100.0
-        return 1.0 if strict >= 0.85 else COMBINATION_DIFFERS_QUALITY
+        return 1.0 if strict >= _SAME_TITLE_MIN else COMBINATION_DIFFERS_QUALITY
     return fz(norm_title(a_raw), norm_title(b_raw))
 
 
@@ -610,7 +643,7 @@ def parts_ambiguous(a_titles, b_titles):
             pa, pb = parse_part(a), parse_part(b)
             if bool(pa) != bool(pb):
                 numbered, plain = (pa, b) if pa else (pb, a)
-                if _fuzzy(numbered[0], norm_title(plain)) >= 0.85:
+                if _fuzzy(numbered[0], norm_title(plain)) >= _SAME_TITLE_MIN:
                     return True
     return False
 
@@ -625,7 +658,7 @@ def _numbered_parts_conflict(a_raws, b_raws):
     """
     pa = [parse_part(x) for x in a_raws]
     pb = [parse_part(x) for x in b_raws]
-    return any(x and y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= 0.85
+    return any(x and y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN
                for x in pa for y in pb)
 
 
@@ -658,18 +691,18 @@ def parts_conflict(a_raws, b_raws):
         if not x:
             continue
         for y in pb:
-            if y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= 0.85:
+            if y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN:
                 return True
         # numbered on side A vs bare base on side B. Strict comparator
         # (plain edit distance, not token-set) so that a short base cannot
         # "subset-match" inside an unrelated longer title.
         if any(fuzz.ratio(x[0], t) / 100.0 >= 0.92 for t in nb) \
-                and not any(y and _fuzzy(x[0], y[0]) >= 0.85 for y in pb):
+                and not any(y and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN for y in pb):
             return True
     for y in pb:
         if not y:
             continue
         if any(fuzz.ratio(y[0], t) / 100.0 >= 0.92 for t in na) \
-                and not any(x and _fuzzy(y[0], x[0]) >= 0.85 for x in pa):
+                and not any(x and _fuzzy(y[0], x[0]) >= _SAME_TITLE_MIN for x in pa):
             return True
     return False

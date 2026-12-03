@@ -388,6 +388,16 @@ BMR-Review.
       for landing it. Until then such a pair scores the gap-0 credit, 1.00
       under Basic, and only its `similar` state tells it apart.
 
+12. **Wording only (document 2.29.1, 2026-12-03; Full Code Review, BMR-Review's
+    challenge log of 2026-12-03).** The `$spec` version in compare-spec.json
+    stays 2.29.0: no value, rule or format moved, the corpus and the discard
+    vectors are unchanged, and there is nothing new to port (a wording-only
+    change bumps this document's patch level only, operator ruling
+    2026-11-29). The authoring rule (Date profiles) notes that
+    `validate_date_profile` now also reports year-table keys that are not
+    contiguous (eidr-core 0.93.0), since a gap between keys falls back to the
+    legacy curve.
+
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
 same day. Each is read from an OPTIONAL parameter, as
@@ -619,6 +629,11 @@ letting the clamp hide it. `Basic` failed this by 0.01 at 2.8.0 (last band
 0.70 against a gap-1 credit of 0.71); BMR-Review raised the band to 0.71 at
 2.10.0, so the shipped profiles validated clean from then on (both until
 2.28.0, `Basic` alone since 2.29.0) and the clamp no longer binds.
+Since eidr-core 0.93.0 the validator also reports year-table keys that are
+not contiguous. A gap strictly between two keys has no answer in the table, so
+the engine falls back to the legacy curve for it: the table looks configured
+for that gap and is not. An author must fill every gap between the first key
+and the last.
 
 ## Naming the upstream matching system
 

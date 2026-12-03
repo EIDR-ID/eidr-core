@@ -18,37 +18,46 @@ comparator library (L2): per-field continuous qualities consumed by the
 scoring engine and, as banded states, by the De-Dupe UI payloads. Tuning
 constants are read through ``_params`` — a reader registers its parameter
 object via ``set_params``. BMR-Review registers its ``config.py``, the
-authoring surface from which ``compare-spec.json`` is generated (see
+authoring surface from which its ``regen_compare_spec.py`` generates
+``compare-spec.json`` (direction ratified by the operator 2026-12-02; see
 ``spec``); De-Dupe UI's vector generator inherits that registration through
 BMR-Review's shim; eidr-core's own tests register
 ``SimpleNamespace(**load_spec())``. BMR-Review keeps thin re-export shims so
 its internal imports and the engine-tuning workflow are unchanged.
 """
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
+from typing import Any
 
+# The shared Alt-ID predicates (0.47.0), not private copies: these two tests
+# were written out across the portfolio and had already diverged once.
+# Imported at the top since FCR core-AA-14: altidtool_io, inheritance and
+# ordering import only the standard library, so no cycle is involved.
+from eidr_core.altidtool_io import is_identity_relation as rel_ok
+from eidr_core.inheritance import provenance
 from eidr_core.normalize import (
     days_between,
-    norm_code,  # noqa: F401 — kept importable from here for old callers; not in __all__
     norm_country,
     norm_lang,
     norm_name,
-    norm_title,  # noqa: F401 — kept importable from here for old callers; not in __all__
     parse_date,
     parse_minutes,
 )
+from eidr_core.ordering import is_shortdoi as _is_shortdoi
 
 from . import _params as config
 from . import nonlinear
 from ._params import set_source as set_params  # the public registration API, re-exported
 from .titles import (
+    _any_one_sided_date_differs,
     _numbered_parts_conflict,
-    _one_sided_date_differs,
     date_tokens,
     dates_ambiguous,
     fuzzy,
     is_internal,
+    parse_part,
     parts_ambiguous,
     parts_conflict,
     select_titles,
@@ -93,12 +102,13 @@ class FieldResult:
     quality: float | None
     detail: str = ""
     conflict: int = 0
-    meta: dict | None = None
+    meta: dict[str, Any] | None = None
 
 
 # The composed similarity had three identical bodies here and in titles
-# (_fuzzy twice, _title_base_ratio); one public function now, the private
-# names kept as aliases so nothing that imported them moves (0.47.0, S-35).
+# (_fuzzy twice, _title_base_ratio); one public function, ``fuzzy``, since
+# 0.47.0 (S-35). ``_fuzzy`` is only this module's internal spelling of it, not
+# a compatibility surface: no program imports it (grep 2026-12-03).
 _fuzzy = fuzzy
 
 
@@ -133,6 +143,8 @@ def _greedy_align_pairs(n_a, n_b, simf):
 
 # -------- titles (episode-aware: part/segment rules, system-gen filtering) --------
 # Similarity of two already-normalised part BASE titles: the same body.
+# An internal spelling of ``fuzzy`` that names its role at the call site;
+# nothing outside this module uses it.
 _title_base_ratio = fuzzy
 
 def _internal_title_discount():
@@ -242,8 +254,6 @@ def _release_day(rec):
     counts as the record's own, as everywhere else in the engine. Each guard
     makes the rule fire less, never more.
     """
-    from eidr_core.inheritance import provenance
-
     y, ymd = parse_date(getattr(rec, "release_date", None))
     if ymd is None or getattr(rec, "date_estimated", False) or _epoch_suspect(y, ymd):
         return None
@@ -442,7 +452,6 @@ def cmp_titles(a, b):
     # from two unrelated films that merely share a numbered-title shape.
     base_match = 0.0
     if pconf:
-        from .titles import parse_part
         pa = [parse_part(x) for x in a_pt]
         pb = [parse_part(x) for x in b_pt]
         for x in pa:
@@ -457,9 +466,8 @@ def cmp_titles(a, b):
     # Did a one-sided title date meet a release day it cannot be, on ANY title
     # pair (not only the best)? Reported so a reviewer can see why an
     # otherwise close title scored 0.20, and so BMR-Review can count firings.
-    rdiff = release_dates is not None and any(
-        _one_sided_date_differs(date_tokens(x)[0], date_tokens(y)[0], release_dates)
-        for x in a_raw for y in b_raw)
+    rdiff = release_dates is not None and _any_one_sided_date_differs(
+        a_raw, b_raw, release_dates)
     quality = nonlinear.accumulate(qs)
     cut = _title_bonus_min_best()
     weak = cut is not None and 0.0 < best < cut and quality > best
@@ -562,14 +570,18 @@ def cmp_version_language(a, b):
 def cmp_assoc_orgs(a, b):
     if not a.assoc_orgs or not b.assoc_orgs:
         return FieldResult("assoc_org", None, "absent")
-    qs = []; bpool = list(b.assoc_orgs)
+    # Each name is normalised once, not once per pair (FCR core-AP-04):
+    # norm_name is pure, and the pool keeps each org beside its normalised
+    # name, so the greedy order, the first-wins ties and the pop are as before.
+    qs = []; bpool = [(ob, norm_name(ob.name or "")) for ob in b.assoc_orgs]
     for oa in a.assoc_orgs:
         best, bi = 0.0, None
-        for i, ob in enumerate(bpool):
+        na = norm_name(oa.name or "")
+        for i, (ob, nb) in enumerate(bpool):
             if oa.party_id and ob.party_id and oa.party_id == ob.party_id:
                 q = 1.0
             else:
-                q = _fuzzy(norm_name(oa.name or ""), norm_name(ob.name or ""))
+                q = _fuzzy(na, nb)
             if q > best:
                 best, bi = q, i
         if bi is not None and best >= config.NAME_MATCH_MIN:
@@ -816,30 +828,48 @@ def validate_date_profile(profile, name="profile"):
     And, when the optional ``year_vs_full_date_credit`` is present (2.29.0),
     that it is a number in ``(year_gap_credit[1], year_gap_credit[0]]`` --
     ``(0, 1]`` if the table lacks either gap.
+
+    Also that the year-table keys are contiguous. A gap strictly between two
+    keys has no answer in the table, so the engine falls back to the legacy
+    exponential for it (:func:`_profile_year_quality` returns ``None``) --
+    configured-looking, and silently not used for that gap.
     """
     problems = []
     credits = profile.get("year_gap_credit") or {}
+    # Normalise exactly as the engine does (_profile_year_quality): any key
+    # int() reads, so "01" and " 1" mean gap 1 here as they do at scoring
+    # time. Looking up only the spellings 1 and "1" made such a table raise
+    # KeyError/TypeError instead of being reported.
     try:
-        gaps = sorted(int(k) for k in credits)
+        keyed = {int(k): v for k, v in credits.items()}
     except (TypeError, ValueError):
         return [f"{name}: year_gap_credit keys must be integers"]
+    try:
+        norm = {g: float(v) for g, v in keyed.items()}
+    except (TypeError, ValueError):
+        return [f"{name}: year_gap_credit values must be numbers"]
+    gaps = sorted(norm)
+    if gaps and gaps != list(range(gaps[0], gaps[-1] + 1)):
+        problems.append(
+            f"{name}: year_gap_credit keys are not contiguous ({gaps}); gaps "
+            f"between keys fall back to the legacy curve")
     prev = None
     for g in gaps:
-        v = float(credits[g] if g in credits else credits[str(g)])
+        v = norm[g]
         if prev is not None and v > prev + 1e-9:
             problems.append(
                 f"{name}: year_gap_credit is not monotonic -- gap {g} scores "
                 f"{v} against {prev} for the closer gap")
         prev = v
-    problems.extend(_check_year_vs_full_date_credit(profile, credits, name))
+    problems.extend(_check_year_vs_full_date_credit(profile, norm, name))
     floor = profile.get("year_gap_floor")
     if floor is not None and prev is not None and float(floor) > prev + 1e-9:
         problems.append(
             f"{name}: year_gap_floor {floor} exceeds the last credit {prev}")
     bands = profile.get("full_date_bands") or []
-    if bands and 1 in {int(k) for k in credits}:
+    if bands and 1 in norm:
         last = float(bands[-1][1])
-        g1 = float(credits.get(1, credits.get("1")))
+        g1 = norm[1]
         if last < g1 - 1e-9:
             problems.append(
                 f"{name}: last full_date_band {last} is below the gap-1 credit "
@@ -1135,7 +1165,6 @@ def alt_source(a):
     return d or t or None
 
 
-
 def cmp_alt_ids(a, b):
     """Compare third-party identifiers; a shared one is identity evidence.
 
@@ -1164,14 +1193,9 @@ def cmp_alt_ids(a, b):
     ShortDOIs are skipped: a ShortDOI is an alias of the EIDR ID itself, not
     a third-party identifier, so matching on one is circular.
     """
-    # The shared predicates (0.47.0), not private copies: these two tests
-    # were written out across the portfolio and had already diverged once.
-    from eidr_core.altidtool_io import is_identity_relation as rel_ok
-    from eidr_core.ordering import is_shortdoi as _is_shortdoi
-
+    # rel_ok and _is_shortdoi are the shared predicates imported at the top.
     def is_shortdoi(x):
         return _is_shortdoi(getattr(x, "id_type", None), getattr(x, "domain", None))
-    from collections import defaultdict
     av = defaultdict(set); bv = defaultdict(set)
 
     def collect(rec, into):

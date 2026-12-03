@@ -20,9 +20,11 @@ Who registers what, today:
 * eidr-core's own tests register ``SimpleNamespace(**load_spec())``, the
   packaged spec.
 
-Whether this process-global registration stays, or gives way to the spec
-being loaded directly, waits on the authoring-direction ruling (Full Code
-Review 2026-12-02, conflict 20).
+The authoring direction is RATIFIED (operator 2026-12-02, Full Code Review
+conflict 20): BMR-Review's ``config.py`` stays the authoring surface and its
+``regen_compare_spec.py`` generates ``compare-spec.json`` from it. This
+process-global registration is therefore the standing mechanism, not an
+interim one.
 
 All comparator reads are lazy (inside function bodies — verified at
 extraction time), so registration only needs to happen before the first

@@ -476,4 +476,3 @@ def test_duplicate_headers_last_non_empty_cell_wins(tmp_path):
     # read_sheet is a list() over open_sheet: same answer.
     _h, materialized = read_sheet(path, SHEET)
     assert [r.get("Title") for r in materialized] == [t for _id, t in got]
-

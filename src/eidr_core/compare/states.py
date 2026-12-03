@@ -39,13 +39,16 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from eidr_core.altidtool_io import is_identity_relation
 from eidr_core.normalize import norm_country, norm_lang, norm_name
 from eidr_core.ordering import is_shortdoi
 
-from . import _internal_title_discount, _title_simf, alt_source, fuzzy, is_internal, select_titles
+from . import _internal_title_discount, _title_simf, alt_source, fuzzy
 from . import _params as config
+from .titles import is_internal, select_titles
 
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
@@ -85,7 +88,7 @@ def ui_field_key(field: str, creation_type: str | None = None) -> str:
     return _ENGINE_TO_UI.get(field, field)
 
 
-def band(quality, field: str, state_bands: dict) -> str:
+def band(quality: float | None, field: str, state_bands: Mapping[str, Any]) -> str:
     """Band one per-field quality into identical|similar|mismatch|neutral."""
     if quality is None:
         return "neutral"
@@ -98,13 +101,15 @@ def band(quality, field: str, state_bands: dict) -> str:
         return "identical"
     if quality >= similar_at:
         return "similar"
-    if field in set(state_bands.get("discriminative_fields", ())):
+    if field in state_bands.get("discriminative_fields", ()):
         return "mismatch"
     return "neutral"
 
 
-def field_states(rationale: list, state_bands: dict,
-                 creation_type: str | None = None) -> tuple[dict, dict]:
+def field_states(rationale: Sequence[Mapping[str, Any]],
+                 state_bands: Mapping[str, Any],
+                 creation_type: str | None = None,
+                 ) -> tuple[dict[str, str], dict[str, float | None]]:
     """Build (field_states, field_qualities) for a scoring payload from an
     engine rationale (list of {field, weight, quality, contribution,
     applicable}). Keys are UI field-manifest keys; banding happens on the
@@ -118,8 +123,8 @@ def field_states(rationale: list, state_bands: dict,
     preserved (S-29 Option B). ``field_not_counted`` says which those are.
     Until 2026-09-23 this function replaced such a quality with None, which
     hid the disagreement in every consumer at once."""
-    states: dict = {}
-    qualities: dict = {}
+    states: dict[str, str] = {}
+    qualities: dict[str, float | None] = {}
     for row in rationale or []:
         f = row.get("field")
         if not f:
@@ -135,8 +140,8 @@ _NOT_COUNTED_SIDE = re.compile(
     r"not the record's own value on the (submitted|candidate|both) side")
 
 
-def field_not_counted(rationale: list,
-                      creation_type: str | None = None) -> dict:
+def field_not_counted(rationale: Sequence[Mapping[str, Any]],
+                      creation_type: str | None = None) -> dict[str, str]:
     """``{manifest key: "submitted" | "candidate" | "both"}`` for every
     rationale row that carries a real quality and ``applicable`` false.
 
@@ -150,7 +155,7 @@ def field_not_counted(rationale: list,
     ``format_version`` 2.0 stands (ruling 2026-09-24). Kept separate from
     ``field_states`` so its 2-tuple signature and callers are untouched.
     """
-    out: dict = {}
+    out: dict[str, str] = {}
     for row in rationale or []:
         f = row.get("field")
         if not f or row.get("quality") is None or row.get("applicable"):
@@ -263,13 +268,17 @@ def _item_orgs(sub, cand, bands):
     over normalised names, below ``NAME_MATCH_MIN`` no match. An
     organization's alternate names carry the organization's state."""
     view = {}
+    # Each name is normalised once, not once per pair (FCR core-AP-04);
+    # norm_name is pure, so the qualities are as before.
+    subs = [(os_, norm_name(os_.name or "")) for os_ in sub.assoc_orgs or []]
     for oc in cand.assoc_orgs or []:
         best = 0.0
-        for os_ in sub.assoc_orgs or []:
+        nc = norm_name(oc.name or "")
+        for os_, ns in subs:
             if oc.party_id and os_.party_id and oc.party_id == os_.party_id:
                 q = 1.0
             else:
-                q = fuzzy(norm_name(os_.name or ""), norm_name(oc.name or ""))
+                q = fuzzy(ns, nc)
             best = max(best, q)
         if best < config.NAME_MATCH_MIN:
             best = 0.0
@@ -340,7 +349,7 @@ def _item_alt_ids(sub, cand):
 
 
 def field_item_states(rationale, submitted, candidate, cand_view, state_bands,
-                      creation_type: str | None = None) -> dict:
+                      creation_type: str | None = None) -> dict[str, list[str]]:
     """``{manifest key: [state, ...]}``: one state per list item, aligned
     index for index with the candidate's record-view lists.
 
@@ -368,7 +377,7 @@ def field_item_states(rationale, submitted, candidate, cand_view, state_bands,
         return {}
     bands = state_bands or {}
     rows = {r.get("field"): r for r in rationale or [] if r.get("field")}
-    out: dict = {}
+    out: dict[str, list[str]] = {}
     for field, vkey in _VIEW_KEY.items():
         if field not in rows:
             continue

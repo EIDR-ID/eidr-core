@@ -14,8 +14,9 @@ loads it and restores exact Python semantics:
   ``WEIGHTS["Clip"] is WEIGHTS["Edit"]`` identity (tune Edit, Clip follows);
 * the spec version is exposed as ``COMPARE_SPEC_VERSION``.
 
-Direction of authority (INVERTED 2026-08-05): BMR-Review's
-``eidr_dedup_score/config.py`` is the AUTHORING surface — its
+Direction of authority (INVERTED 2026-08-05, RATIFIED by the operator
+2026-12-02): BMR-Review's ``eidr_dedup_score/config.py`` is the AUTHORING
+surface — its
 ``regen_compare_spec.py`` GENERATES this spec from config and round-trips
 through ``load_spec`` before writing. This loader remains the consumer-side
 contract for every OTHER reader (golden-pair regen, the future Shim-mode
@@ -30,6 +31,7 @@ import json
 import os
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
@@ -53,7 +55,7 @@ def spec_path() -> Path:
     return Path(str(files("eidr_core") / "specs" / "compare-spec.json"))
 
 
-def load_spec(path: str | os.PathLike | None = None) -> dict:
+def load_spec(path: str | os.PathLike[str] | None = None) -> dict[str, Any]:
     """Load the spec and return ``{NAME: value}`` with Python semantics
     restored. Raises on an alias to an unknown profile or an unknown
     container type — a malformed tuning file must fail loudly, never score
@@ -62,7 +64,7 @@ def load_spec(path: str | os.PathLike | None = None) -> dict:
     p = Path(path) if path else Path(os.environ.get(_ENV_VAR) or spec_path())
     data = json.loads(p.read_text(encoding="utf-8"))
 
-    out: dict = {}
+    out: dict[str, Any] = {}
     types = data.get("types", {})
     for name, val in data.get("values", {}).items():
         t = types.get(name)
@@ -75,7 +77,7 @@ def load_spec(path: str | os.PathLike | None = None) -> dict:
         out[name] = val
 
     # WEIGHTS: two passes so an alias can reference any concrete profile.
-    weights: dict = {}
+    weights: dict[str, dict[str, Any]] = {}
     raw = data.get("weights", {})
     for ct, entry in raw.items():
         if "$alias" in entry:

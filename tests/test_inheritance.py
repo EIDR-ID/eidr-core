@@ -13,6 +13,7 @@ from datetime import date
 import pytest
 
 from eidr_core.inheritance import (
+    BUILT_RECORD_ATTRS,
     INHERITABLE_FIELDS,
     NEVER_INHERITED,
     TitleConstructionError,
@@ -353,6 +354,34 @@ def _parent_rec():
                 length_minutes=45.0, countries=["US"],
                 directors=[_Title(text="A Director")],
                 titles=[_Title(text="The Series", is_resource=True)])
+
+
+def test_built_record_attrs_names_every_attribute_the_builder_assigns():
+    """A caller copying the build back in place must miss nothing.
+
+    Compared, not listed: an empty child under a parent populated in every
+    inheritable attribute, plus a Season so the title logic writes
+    ``titles``; every attribute whose value object changed must be in the
+    export. Also the converse: every exported name is one the builder can
+    assign on the default mapping (FCR bmr-AA-19).
+    """
+    parent = _Rec(creation_type="Series", structural_type="Abstraction",
+                  mode="AudioVisual", referent_type="Series",
+                  release_date="2001", length_minutes=45.0,
+                  titles=[_Title(text="The Series", is_resource=True)],
+                  countries=["US"], original_languages=["en"],
+                  version_languages=["en"], assoc_orgs=["Org"],
+                  directors=[_Title(text="A Director")],
+                  actors=[_Title(text="An Actor")], alt_ids=["x"])
+    parent.status = "valid"
+    child = _Rec(creation_type="Season", sequence_number="6")
+    child.status = None
+    full = build_full_record(child, parent, "Season")
+    changed = {a for a in vars(child) if getattr(full, a) != getattr(child, a)}
+    assert changed <= set(BUILT_RECORD_ATTRS), changed - set(BUILT_RECORD_ATTRS)
+    assert changed == set(BUILT_RECORD_ATTRS)
+    assert tuple(sorted(BUILT_RECORD_ATTRS)) == BUILT_RECORD_ATTRS
+    assert "alt_ids" not in BUILT_RECORD_ATTRS
 
 
 def test_record_inherits_scalars_the_old_paths_disagreed_about():

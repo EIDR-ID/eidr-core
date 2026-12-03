@@ -489,7 +489,6 @@ class MirrorClient:
 Contributed = Callable[[str, AltId], bool]
 
 
-
 class _MirrorClientLike(Protocol):
     """The three batch methods ``_flush`` calls: what ``audit_rows`` and
     ``audit`` need from ``client``. Private and structural (FCR core-BM-02,

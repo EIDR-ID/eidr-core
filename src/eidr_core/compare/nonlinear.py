@@ -9,9 +9,18 @@ controlled-vocabulary / Alt-ID match, the fuzzy score for text) and n
 
 The first match is worth the most; each additional match contributes r x the
 previous one. When every opportunity is matched perfectly the score is 1.0.
-With all-exact matches this reduces to (1 - r^k)/(1 - r^n).
+With all-exact matches this reduces to (1 - r^k)/(1 - r^n). That
+opportunity-normalised form is history: the live path is accumulate() below,
+which gives the best match full credit whatever the list lengths.
 
 r is config.NL_MODIFIER (Rovi: 0.75).
+
+aggregate() (the formula above) and corroborate() (a deprecated alias of
+accumulate() that ignored its opportunity count) were removed 2026-12-03 with
+aggregate's ignored ``denom_basis`` parameter. Neither had a caller anywhere;
+they were kept only while BMR-Review's ``nonlinear`` shim re-exported them by
+name (ruling 2026-10-18). BMR-Review deleted that shim (d7c75a9, operator
+2026-12-02 "Remove them"), which lapsed the condition.
 
 opportunities() was removed 2026-09-10. It read config.LIST_DENOMINATOR,
 which no registered parameter source has ever defined -- so with params
@@ -26,37 +35,11 @@ dead code: it is a loaded trap for whoever reads the signature years later.
 """
 from . import _params as config
 
-# The public surface, as DICTIONARY.md documents it (2026-10-02).
-# Star-imports (BMR-Review's shims use them) now take only these names,
-# not the stdlib and third-party modules this file imports.
+# The public surface, as DICTIONARY.md documents it. A star-import takes
+# only these names, not the modules this file imports.
 __all__ = [
     "accumulate",
-    "aggregate",
-    "corroborate",
 ]
-
-
-def aggregate(qualities, n_opportunities, r=None, denom_basis=None):
-    """Opportunity-normalised aggregation: the geometric-weighted sum of the
-    positive qualities over the weights of ``max(n_opportunities, matches)``
-    slots. ``denom_basis`` is accepted and ignored. Nothing in eidr-core calls
-    this; it stays public because BMR-Review's ``nonlinear`` shim imports it
-    by name (dictionary audit 2026-10-02: removal is an open ruling)."""
-    if r is None:
-        r = config.NL_MODIFIER
-    qs = sorted((q for q in qualities if q > 0), reverse=True)
-    if not qs or n_opportunities <= 0:
-        return 0.0
-    n = max(n_opportunities, len(qs))
-    numer = sum(q * (r ** i) for i, q in enumerate(qs))
-    denom = sum(r ** j for j in range(n))
-    return numer / denom if denom else 0.0
-
-
-def corroborate(qualities, n_opportunities, r=None):
-    """Deprecated in favour of accumulate(); kept for callers that still pass an
-    opportunity count. Delegates to accumulate (opportunity count ignored)."""
-    return accumulate(qualities, r)
 
 
 def accumulate(qualities, r=None, bonus_cap=None):

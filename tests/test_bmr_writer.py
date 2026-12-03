@@ -345,7 +345,6 @@ def test_alternate_no_is_an_episodic_family_capped_at_32():
     assert "Alternate No." not in {f.primary for f in families_for("non_episodic")}
 
 
-
 def test_a_failed_write_leaves_no_template_copy_behind(template, tmp_path):
     # A plain template copy at out_path reads as a finished, empty sheet.
     out = tmp_path / "out.xlsx"

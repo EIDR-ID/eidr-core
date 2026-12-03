@@ -108,10 +108,36 @@ _WINDOWS_LEDGER = Path(r"D:\Software\shared\validation_errors.jsonl")
 # Locations
 # --------------------------------------------------------------------------
 
+
+def _secret(secrets: Mapping[str, Any], key: str) -> Any:
+    """Read a HELPDESK_* key from a secrets mapping whatever its case.
+
+    The secrets files in this portfolio spell section and key names in lower
+    case (``smtp``, ``mirror_db``); LanguageTool's sample.secrets.json wrote
+    the recipient as ``helpdesk_to`` and the operator followed it (2026-12-03).
+    The key may sit at the top level or inside the ``smtp`` section, in any
+    case. The environment variable stays upper case: Windows ignores case
+    there anyway, and the documented name is the upper-case one.
+    """
+    lowered = key.lower()
+    # Top level first, then inside the ``smtp`` section: the operator put
+    # ``helpdesk_to`` beside the SMTP keys on 2026-12-03, which is a natural
+    # place for "where the mail goes", so both placements are read.
+    for section in (secrets, secrets.get("smtp")):
+        if not isinstance(section, Mapping):
+            continue
+        if key in section:
+            return section[key]
+        for name, value in section.items():
+            if isinstance(name, str) and name.lower() == lowered:
+                return value
+    return None
+
+
 def default_ledger(secrets: Mapping[str, Any] | None = None) -> Path:
     """The shared ledger's path: secrets key, environment, platform default."""
-    if secrets is not None and secrets.get(LEDGER_KEY):
-        return Path(str(secrets[LEDGER_KEY])).expanduser()
+    if secrets is not None and _secret(secrets, LEDGER_KEY):
+        return Path(str(_secret(secrets, LEDGER_KEY))).expanduser()
     env = os.environ.get(LEDGER_KEY)
     if env:
         return Path(env).expanduser()
@@ -133,7 +159,7 @@ def default_recipients(secrets: Mapping[str, Any] | None = None) -> list[str]:
     """
     value: Any = None
     if secrets is not None:
-        value = secrets.get(TO_KEY)
+        value = _secret(secrets, TO_KEY)
     if not value:
         value = os.environ.get(TO_KEY)
     if not value:

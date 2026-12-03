@@ -30,7 +30,7 @@ type + nullability, date version, provenance), `schema.sql` (normalized
   dumps live DB → manifest + DDL, bumps the date version, prepends the
   CHANGES entry with the computed table/column diff. Commit + push eidr-core.
 * **Drift check**: same tool with `--check` — compares the live DB to the
-  committed contract; exit 1 = "the published contract is stale."
+  committed contract; exit 1 = DRIFT ("the published contract is stale"); since 2026-12-03 the tool also tells the causes apart: exit 2 = bad configuration or `--dsn`, exit 3 = the live database could not be reached or queried, exit 4 = no contract yet (regenerate without `--check`).
 * **Consumer assertion**: `eidr_core.db_schemas.assert_tables(db, needs)` —
   a reader declares only the tables/columns it actually uses and gets a
   startup-time failure naming the contract version instead of a mid-run SQL

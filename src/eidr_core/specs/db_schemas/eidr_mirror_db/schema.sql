@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ND6TMzV8NxXxtxrFjEGDgHbQdtqZh8i5jfiIVxCcWPNmIvvJB98suTklwOvwqbP
+\restrict ib6NvrwbJ9DXSXvRer3vvd12lfg1I1WnpMMYwXhE3vgGMkVdNEvL4koKNnGbcfT
 
 
 SET statement_timeout = 0;
@@ -29,6 +29,20 @@ CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 --
 
 COMMENT ON EXTENSION pg_stat_statements IS 'track planning and execution statistics of all SQL statements executed';
+
+
+--
+-- Name: pg_trgm; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION pg_trgm; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION pg_trgm IS 'text similarity measurement and index searching based on trigrams';
 
 
 --
@@ -1320,6 +1334,20 @@ CREATE INDEX clips_parent_id_idx ON public.clips USING btree (parent_id);
 
 
 --
+-- Name: content_core_title_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX content_core_title_trgm ON public.content_core USING gin (lower(title) public.gin_trgm_ops);
+
+
+--
+-- Name: content_titles_title_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX content_titles_title_trgm ON public.content_titles USING gin (lower(title) public.gin_trgm_ops);
+
+
+--
 -- Name: diagnostics_log_content_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1955,4 +1983,4 @@ ALTER TABLE ONLY public.party_names
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ND6TMzV8NxXxtxrFjEGDgHbQdtqZh8i5jfiIVxCcWPNmIvvJB98suTklwOvwqbP
+\unrestrict ib6NvrwbJ9DXSXvRer3vvd12lfg1I1WnpMMYwXhE3vgGMkVdNEvL4koKNnGbcfT

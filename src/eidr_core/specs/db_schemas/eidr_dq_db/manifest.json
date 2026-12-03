@@ -1,8 +1,8 @@
 {
   "database": "eidr_dq_db",
   "owner": "eidr-dq",
-  "version": "2026.08.03",
-  "generated_at": "2026-08-03T16:30:17+00:00",
+  "version": "2026.12.03",
+  "generated_at": "2026-12-03T16:31:25+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
   "tables": {
     "dq_articles": {
@@ -289,6 +289,15 @@
           "name": "content_id",
           "type": "text",
           "nullable": false
+        }
+      ]
+    },
+    "dq_inclusion_list_backup_20261124": {
+      "columns": [
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": true
         }
       ]
     },

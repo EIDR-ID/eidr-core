@@ -1,8 +1,8 @@
 {
   "database": "language_registry",
   "owner": "LanguageCode",
-  "version": "2026.08.03",
-  "generated_at": "2026-08-03T16:30:18+00:00",
+  "version": "2026.12.03",
+  "generated_at": "2026-12-03T16:31:34+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
   "tables": {
     "code_mapping": {
@@ -210,31 +210,6 @@
           "name": "language_code",
           "type": "text",
           "nullable": false
-        },
-        {
-          "name": "language_name",
-          "type": "text",
-          "nullable": false
-        },
-        {
-          "name": "group_code",
-          "type": "text",
-          "nullable": false
-        },
-        {
-          "name": "group_name",
-          "type": "text",
-          "nullable": false
-        },
-        {
-          "name": "rule_no",
-          "type": "text",
-          "nullable": false
-        },
-        {
-          "name": "ISO Language Code\tLanguage Name",
-          "type": "character varying",
-          "nullable": true
         }
       ]
     }

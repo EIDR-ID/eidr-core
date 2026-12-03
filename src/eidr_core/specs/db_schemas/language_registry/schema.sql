@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict cZDMHicf7Porr87u3X92eAXldX4bAcZ26Zs41QXsJLa9FcLFOUnn1Eg7dwAHPam
+\restrict j7Enu0BccPKE8ggnKHqh5AzL2A4O9GdapXOAfEA4dGhauCaDMr6aDULLzsDmCB3
 
 
 SET statement_timeout = 0;
@@ -79,7 +79,7 @@ CREATE TABLE public.language (
 -- Name: COLUMN language.preferred_value; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.language.preferred_value IS 'Replacement code for deprecated language tags (BCP-47/registry "preferred-value"). NULL if none.';
+COMMENT ON COLUMN public.language.preferred_value IS 'Successor code(s) for a deprecated language (BCP-47/registry "preferred-value"). NULL or empty when the code was withdrawn with no successor. When a retirement SPLIT a language, the successors are pipe-joined with no spaces (sh -> bs|hr|sr); /resolve emits a single successor as Preferred_Value and several as the list Preferred_Values. Every successor must be a live, non-deprecated row of this table (verified by tests/test_deprecated_visibility.py::TestRegistryIntegrity).';
 
 
 --
@@ -187,12 +187,7 @@ COMMENT ON COLUMN public.scheme_info.notes IS 'Provenance and usage notes (e.g.,
 --
 
 CREATE TABLE public.temp (
-    language_code text NOT NULL,
-    language_name text NOT NULL,
-    group_code text NOT NULL,
-    group_name text NOT NULL,
-    rule_no text NOT NULL,
-    "ISO Language Code	Language Name" character varying(75)
+    language_code text NOT NULL
 );
 
 
@@ -386,4 +381,4 @@ ALTER TABLE ONLY public.language_name
 -- PostgreSQL database dump complete
 --
 
-\unrestrict cZDMHicf7Porr87u3X92eAXldX4bAcZ26Zs41QXsJLa9FcLFOUnn1Eg7dwAHPam
+\unrestrict j7Enu0BccPKE8ggnKHqh5AzL2A4O9GdapXOAfEA4dGhauCaDMr6aDULLzsDmCB3

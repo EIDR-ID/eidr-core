@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict HJg8J4IkDPEVPvZ4zb6vDJgV4Yapmh3kUv3A9pQszBex5oHfICO3pn3fIVjeqmj
+\restrict ZnfZDaFfiqi6tdvo8nkX8bkIWRkhSgPLY0vw4yhKCT0oja1XdXDKhtHbS8rOy61
 
 
 SET statement_timeout = 0;
@@ -238,6 +238,15 @@ CREATE TABLE public.dq_finding (
 
 CREATE TABLE public.dq_inclusion_list (
     content_id text NOT NULL
+);
+
+
+--
+-- Name: dq_inclusion_list_backup_20261124; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dq_inclusion_list_backup_20261124 (
+    content_id text
 );
 
 
@@ -832,4 +841,4 @@ ALTER TABLE ONLY public.dq_verification
 -- PostgreSQL database dump complete
 --
 
-\unrestrict HJg8J4IkDPEVPvZ4zb6vDJgV4Yapmh3kUv3A9pQszBex5oHfICO3pn3fIVjeqmj
+\unrestrict ZnfZDaFfiqi6tdvo8nkX8bkIWRkhSgPLY0vw4yhKCT0oja1XdXDKhtHbS8rOy61

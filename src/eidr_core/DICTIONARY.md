@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.91.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.92.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,15 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.92.0 (2026-12-03)
+
+* **Added: `external.failover.TRANSIENT_HTTP_STATUSES`** (frozenset of ints:
+  429, 500, 502, 503, 504), the set the TMDb and Wikimedia clients already
+  classify against, published because LanguageTool asked to replace its two
+  local sets with it (Full Code Review core-CA-08; a second consumer).
+  `TRANSIENT_HTTP_MARKERS` (the same values as strings) is unchanged. Not
+  re-exported at the package level (the eight re-exports stay, CA-09).
 
 ### 0.91.1 (2026-12-03)
 
@@ -1165,6 +1174,7 @@ edition's Changes entry.
 | [`eidr_core.external.failover.OUTAGE_SIGNATURES`](#outage_signatures-constant) | constant | Message fragments, matched case-insensitively by `is_outage_error`, meaning a WDQS endpoint is rate-limiting the whole workload (observed verbatim in the 2026-05-09/10 WDQS outages). |
 | [`eidr_core.external.failover.RATE_LIMIT_STATUSES`](#rate_limit_statuses-constant) | constant | HTTP statuses (429 Too Many Requests, 503 Service Unavailable) for which `call_with_failover` waits `rate_limit_floor` and records a cooldown when the exception carries no Retry-After value. |
 | [`eidr_core.external.failover.TRANSIENT_HTTP_MARKERS`](#transient_http_markers-constant) | constant | Status-code substrings that make `classify_sparql_error` return `RETRY` when found anywhere in an exception's text (tested after the outage and bad-query checks). |
+| [`eidr_core.external.failover.TRANSIENT_HTTP_STATUSES`](#transient_http_statuses-constant) | constant | The one status set the TMDb and Wikimedia clients classify against (public since 0.92.0, FCR core-CA-08); `TRANSIENT_HTTP_MARKERS` is the same set as strings for message matching. |
 | [`eidr_core.external.failover.WIKIMEDIA_MIN_INTERVAL`](#wikimedia_min_interval-constant) | constant | Seconds between request starts under Wikimedia's 200-requests-a-minute limit; `RequestPacer`'s default `min_interval`. |
 | [`eidr_core.external.failover.WIKIMEDIA_SLOW_PAUSE`](#wikimedia_slow_pause-constant) | constant | Seconds to wait after a request that took longer than `WIKIMEDIA_SLOW_REQUEST` (Wikimedia: "please wait 5 seconds"); `RequestPacer`'s default `slow_pause`. |
 | [`eidr_core.external.failover.WIKIMEDIA_SLOW_REQUEST`](#wikimedia_slow_request-constant) | constant | A request slower than this many seconds counts as slow and triggers the pause; `RequestPacer`'s default `slow_threshold`. |
@@ -4010,7 +4020,7 @@ Defined in `src/eidr_core/external/failover.py`.
 ## `eidr_core.external.failover`
 
 <!-- dict-module:eidr_core.external.failover -->
-Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 8 constants (declared by `__all__`).
+Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 9 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The retry, backoff, Retry-After and endpoint-failover loop shared by every outside-service client in the portfolio, plus the SPARQL error classifiers. It was extracted from eidr-wikidata's `_query_endpoints` (register R13, 2026-08-09) to replace three diverging retry loops. The chassis owns the loop; the caller owns the transport (`attempt`) and the meaning of errors (`classify`). Stdlib only. Import from `eidr_core.external.failover`: that is the canonical path and the only one that carries every name. The package `eidr_core.external` re-exports only the verdicts (`RETRY`, `NEXT_ENDPOINT`, `OUTAGE`, `FATAL`), `call_with_failover`, `classify_sparql_error`, `endpoint_chain` and `RequestPacer`, for compatibility with existing imports.
@@ -4163,7 +4173,7 @@ Defined in `src/eidr_core/external/failover.py`.
 <!-- dict:eidr_core.external.failover.TRANSIENT_HTTP_MARKERS -->
 Defined in `src/eidr_core/external/failover.py`.
 
-**Value** `TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(_TRANSIENT_HTTP_STATUSES))` -- Status-code substrings that make `classify_sparql_error` return `RETRY` when found anywhere in an exception's text (tested after the outage and bad-query checks). The value is `("429", "500", "502", "503", "504")`, derived since 0.89.0 from one private status set that the TMDb and Wikimedia clients read too, so the providers cannot drift.
+**Value** `TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(TRANSIENT_HTTP_STATUSES))` -- Status-code substrings that make `classify_sparql_error` return `RETRY` when found anywhere in an exception's text (tested after the outage and bad-query checks). The value is `("429", "500", "502", "503", "504")`, derived since 0.89.0 from one private status set that the TMDb and Wikimedia clients read too, so the providers cannot drift.
 <!-- /dict -->
 
 ### `WIKIMEDIA_MIN_INTERVAL` (constant)
@@ -4188,6 +4198,14 @@ Defined in `src/eidr_core/external/failover.py`.
 Defined in `src/eidr_core/external/failover.py`.
 
 **Value** `WIKIMEDIA_SLOW_REQUEST = 1.0` -- A request slower than this many seconds counts as slow and triggers the pause; `RequestPacer`'s default `slow_threshold`.
+<!-- /dict -->
+
+### `TRANSIENT_HTTP_STATUSES` (constant)
+
+<!-- dict:eidr_core.external.failover.TRANSIENT_HTTP_STATUSES -->
+Defined in `src/eidr_core/external/failover.py`.
+
+**Value** `TRANSIENT_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})` -- The one status set the TMDb and Wikimedia clients classify against (public since 0.92.0, FCR core-CA-08); `TRANSIENT_HTTP_MARKERS` is the same set as strings for message matching. A program with its own transient set (LanguageTool had two) compares `http_status(exc) in TRANSIENT_HTTP_STATUSES` instead.
 <!-- /dict -->
 
 ## `eidr_core.ids`

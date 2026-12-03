@@ -136,6 +136,7 @@ __all__ = [
     "FATAL",
     "OUTAGE_SIGNATURES",
     "TRANSIENT_HTTP_MARKERS",
+    "TRANSIENT_HTTP_STATUSES",
     "is_outage_error",
     "is_bad_query_error",
     "classify_sparql_error",
@@ -193,14 +194,17 @@ OUTAGE_SIGNATURES = (
 # NEXT_ENDPOINT is losing a healthy endpoint. Private on purpose: the public
 # name is the text form below, and a second public spelling would be one
 # more surface to keep.
-_TRANSIENT_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+# Public since 0.92.0 (FCR core-CA-08): the TMDb and Wikimedia clients read it
+# here, and LanguageTool asked to replace its two local sets with it, which
+# makes the second consumer the organizing rule needs.
+TRANSIENT_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 # The same codes as strings, for matching exception text. Substring matching
 # is inherited from the seed (SPARQLWrapper offers nothing more structured);
 # the false-positive hazard (a code digit appearing in echoed query text) is
 # mitigated by classification order — outage and bad-query signatures are
 # checked first. Derived, so it cannot disagree with the set above.
-TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(_TRANSIENT_HTTP_STATUSES))
+TRANSIENT_HTTP_MARKERS = tuple(str(s) for s in sorted(TRANSIENT_HTTP_STATUSES))
 
 
 def is_outage_error(exc: Exception) -> bool:

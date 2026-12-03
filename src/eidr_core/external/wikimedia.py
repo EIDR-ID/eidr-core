@@ -50,11 +50,11 @@ from collections.abc import Callable, Mapping
 from typing import Any, cast
 
 from eidr_core.external.failover import (
-    _TRANSIENT_HTTP_STATUSES,
     FATAL,
     NEXT_ENDPOINT,
     OUTAGE,
     RETRY,
+    TRANSIENT_HTTP_STATUSES,
     RequestPacer,
     call_with_failover,
     classify_sparql_error,
@@ -187,7 +187,7 @@ def classify_action_api(exc: Exception) -> str:
     if isinstance(exc, MaxLag):
         return RETRY
     if isinstance(exc, urllib.error.HTTPError):
-        return RETRY if http_status(exc) in _TRANSIENT_HTTP_STATUSES else FATAL
+        return RETRY if http_status(exc) in TRANSIENT_HTTP_STATUSES else FATAL
     if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
         return RETRY
     return FATAL
@@ -275,7 +275,7 @@ def classify_sparql_http(exc: Exception) -> str:
     if classify_sparql_error(exc) == OUTAGE:
         return OUTAGE
     if isinstance(exc, urllib.error.HTTPError):
-        if exc.code in _TRANSIENT_HTTP_STATUSES:
+        if exc.code in TRANSIENT_HTTP_STATUSES:
             return RETRY
         if exc.code in _FATAL_HTTP:
             return FATAL

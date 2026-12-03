@@ -68,8 +68,8 @@ from typing import Any
 
 from eidr_core.codes import normalize_country_code
 from eidr_core.external.failover import (
-    _TRANSIENT_HTTP_STATUSES,
     RETRY,
+    TRANSIENT_HTTP_STATUSES,
     RequestPacer,
     call_with_failover,
     retry_after_seconds,
@@ -479,7 +479,7 @@ class TmdbClient:
                     return int(getattr(resp, "status", 200) or 200), _json_object(resp)
             except urllib.error.HTTPError as e:
                 body = _json_or_empty(e)
-                if e.code in _TRANSIENT_HTTP_STATUSES:
+                if e.code in TRANSIENT_HTTP_STATUSES:
                     wait = retry_after_seconds(e)
                     if wait:
                         # The NEXT request waits too, whichever program sends it.

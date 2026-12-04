@@ -139,7 +139,8 @@ def _view(rec):
         return sorted(items, key=lambda p: _ck(p[0]))
 
     titles = sorted([t for t in rec.titles if t.text],
-                    key=lambda t: title_sort_key(t.text, t.title_class, t.is_resource))
+                    key=lambda t: title_sort_key(t.text, t.title_class,
+                                                   is_resource=t.is_resource))
     alts = sorted([a for a in rec.alt_ids if not is_shortdoi(a.id_type, a.domain)],
                   key=lambda a: altid_display_key(a.id_type, a.domain, a.value))
     return {

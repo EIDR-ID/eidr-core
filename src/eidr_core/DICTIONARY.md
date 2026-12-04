@@ -4919,7 +4919,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 
 <!-- dict:eidr_core.normalize.norm_title -->
 ```python
-def norm_title(s: str, strip_articles: bool = True, *, trailing_articles: bool = False) -> str
+def norm_title(s: str, *, strip_articles: bool = True, trailing_articles: bool = False) -> str
 ```
 
 Defined in `src/eidr_core/normalize/__init__.py`.
@@ -4927,7 +4927,7 @@ Defined in `src/eidr_core/normalize/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `s` | `str` | required | A title. A falsy value (`0` included) returns `''`; another non-`str` value is stringified. |
-| `strip_articles` | `bool` | `True` | `True` drops one leading article (from a fixed English, French, Spanish, German and Italian list), but only when the title has more than one token, so a title that is only an article (`'The'`) is kept, and never when the first token is an initial beside an ampersand. `False` keeps it. |
+| `strip_articles` | `bool` | `True` (keyword-only) | `True` drops one leading article (from a fixed English, French, Spanish, German and Italian list), but only when the title has more than one token, so a title that is only an article (`'The'`) is kept, and never when the first token is an initial beside an ampersand. `False` keeps it. |
 | `trailing_articles` | `bool` | `False` (keyword-only) | `True` first moves an article written after a final comma back to the front (`Matrix, The` -> `The Matrix`), from the list the, a, an, le, la, les, l', el, los, las, lo, il, gli, i, der, die, das, den, de, het, een, ein, eine, o, os, as, um, uma; `strip_articles` then decides as usual. `False` leaves the comma form as it is (`'matrix the'`), so existing keys and golden pairs do not move. |
 
 **Returns** `str` -- Lower-case, ASCII-folded tokens joined by single spaces (`'The Matrix'` -> `'matrix'`).
@@ -5296,7 +5296,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 
 <!-- dict:eidr_core.ordering.title_bucket -->
 ```python
-def title_bucket(title_class: object, is_resource: bool = False) -> int
+def title_bucket(title_class: object, *, is_resource: bool = False) -> int
 ```
 
 Defined in `src/eidr_core/ordering/__init__.py`.
@@ -5304,7 +5304,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `title_class` | `object` | required | The title's Title Class. None allowed. |
-| `is_resource` | `bool` | `False` | True when the title is structurally the ResourceName (`md:ResourceName`). It outranks every class, `Internal` included. |
+| `is_resource` | `bool` | `False` (keyword-only) | True when the title is structurally the ResourceName (`md:ResourceName`). It outranks every class, `Internal` included. |
 
 **Returns** `int` -- 0 for the ResourceName, 1 for a non-Internal alternate, 2 for an Internal alternate.
 <!-- /dict -->
@@ -5315,7 +5315,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 
 <!-- dict:eidr_core.ordering.title_sort_key -->
 ```python
-def title_sort_key(text: object, title_class: object = None, is_resource: bool = False) -> tuple[int, str]
+def title_sort_key(text: object, title_class: object = None, *, is_resource: bool = False) -> tuple[int, str]
 ```
 
 Defined in `src/eidr_core/ordering/__init__.py`.
@@ -5324,9 +5324,9 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 |---|---|---|---|
 | `text` | `object` | required | The title text. None counts as `""`. |
 | `title_class` | `object` | `None` | The title's Title Class, or None for no class. |
-| `is_resource` | `bool` | `False` | True when the title is structurally the ResourceName. Puts it first whatever its class. |
+| `is_resource` | `bool` | `False` (keyword-only) | True when the title is structurally the ResourceName. Puts it first whatever its class. |
 
-**Returns** `tuple[int, str]` -- `(bucket, casefold(text))`, where bucket is `title_bucket(title_class, is_resource)`.
+**Returns** `tuple[int, str]` -- `(bucket, casefold(text))`, where bucket is `title_bucket(title_class, is_resource=is_resource)`.
 <!-- /dict -->
 
 **Does.** Returns the full title sort key: the three-bucket rank, then the casefolded text. Use it with a stable sort (`sorted`, `list.sort`) so that equal keys keep their input order. The same key serves display and canonical serialization of titles.

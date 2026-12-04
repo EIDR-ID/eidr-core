@@ -60,7 +60,7 @@ def is_internal_class(title_class: object) -> bool:
 # of a ResourceName-first list), not guess from the class.
 
 
-def title_bucket(title_class: object, is_resource: bool = False) -> int:
+def title_bucket(title_class: object, *, is_resource: bool = False) -> int:
     """The ratified three buckets: 0 = ResourceName (ALWAYS first — even when
     its class is Internal), 1 = non-Internal alternates, 2 = Internal
     alternates.
@@ -78,6 +78,11 @@ def title_bucket(title_class: object, is_resource: bool = False) -> int:
     A caller that passes only a class gets bucket 1 or 2, never 0: such a
     caller must pin its ResourceName itself, as XML_to_JSON's star mode does
     by position.
+
+    ``is_resource`` is keyword-only since 0.94.0 (FCR core-AM-18): a bare
+    ``True`` at a call site cannot be told from a class flag. Every consumer
+    tree was surveyed first; none passed it positionally (BMR-Review's
+    ``report.py`` and XML_to_JSON's exporter already name it).
     """
     if is_resource:
         return 0
@@ -86,14 +91,15 @@ def title_bucket(title_class: object, is_resource: bool = False) -> int:
     return 1
 
 
-def title_sort_key(text: object, title_class: object = None,
+def title_sort_key(text: object, title_class: object = None, *,
                    is_resource: bool = False) -> tuple[int, str]:
     """Full display/canonical sort key: (bucket, casefold(text)).
 
     ``is_resource`` must come from the record's structure (see
     :func:`title_bucket`); the class alone never identifies the ResourceName
-    (operator ruling 2026-10-19; 0.69.0)."""
-    return (title_bucket(title_class, is_resource), ck(text))
+    (operator ruling 2026-10-19; 0.69.0). It is keyword-only since 0.94.0
+    (FCR core-AM-18); ``title_class`` stays positional."""
+    return (title_bucket(title_class, is_resource=is_resource), ck(text))
 
 
 # ── alt IDs (§4.2 / altid-display-order.md) ────────────────────────────────

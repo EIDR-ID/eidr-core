@@ -54,7 +54,7 @@ def test_a_release_alternate_no_longer_sorts_above_the_resource_name():
     titles = [("Working Cut 7", None, True),
               ("Aardvark Festival Title", "Release", False),
               ("Midway Title", None, False)]
-    ordered = sorted(titles, key=lambda t: title_sort_key(*t))
+    ordered = sorted(titles, key=lambda t: title_sort_key(*t[:2], is_resource=t[2]))
     assert [t[0] for t in ordered] == [
         "Working Cut 7", "Aardvark Festival Title", "Midway Title"]
 
@@ -84,7 +84,7 @@ def test_the_spec_worked_example_holds_when_executed():
     expected = [row[0] for row in _table_after(text, "Output (display order)")]
     assert any(row[1] == "Release" for row in given), "example lost its Release row"
     titles = [(row[3], row[1] or None, row[0] == "ResourceName") for row in given]
-    ordered = sorted(titles, key=lambda t: title_sort_key(*t))
+    ordered = sorted(titles, key=lambda t: title_sort_key(*t[:2], is_resource=t[2]))
     assert [t[0] for t in ordered] == expected
 
 
@@ -126,3 +126,13 @@ def test_the_canonical_keys_still_have_no_imdb_preference():
     assert ordered[0][1] == "Amazon"
     assert ordering.is_imdb("imdb") and not ordering.is_imdb("Proprietary")
     assert not ordering.is_imdb(" IMDB")  # not stripped: documented
+
+
+def test_the_boolean_flags_are_keyword_only():
+    # FCR core-AM-18 (0.94.0): `title_sort_key(t, c, True)` hid which flag
+    # the True was. title_class stays positional (XML_to_JSON passes it so).
+    with pytest.raises(TypeError):
+        title_bucket("Release", True)  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        title_sort_key("Title", "Release", True)  # type: ignore[misc]
+    assert title_sort_key("Title", "Release", is_resource=True) == (0, "title")

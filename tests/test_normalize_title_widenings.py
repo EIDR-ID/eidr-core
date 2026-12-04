@@ -142,8 +142,8 @@ def test_italian_rule_still_decides_i_after_un_inverting():
 
 
 def test_trailing_articles_with_strip_articles_false():
-    kept = norm_title("Matrix, The", False, trailing_articles=True)
-    assert kept == "the matrix" == norm_title("The Matrix", False)
+    kept = norm_title("Matrix, The", strip_articles=False, trailing_articles=True)
+    assert kept == "the matrix" == norm_title("The Matrix", strip_articles=False)
 
 
 @pytest.mark.parametrize("raw,expected", [
@@ -158,7 +158,13 @@ def test_trailing_article_edges(raw, expected):
 
 def test_trailing_articles_is_keyword_only():
     with pytest.raises(TypeError):
-        norm_title("Matrix, The", True, True)
+        norm_title("Matrix, The", True, True)  # type: ignore[misc]
+
+
+def test_strip_articles_is_keyword_only():
+    # FCR core-AM-18 (0.94.0): a bare boolean at a call site says nothing.
+    with pytest.raises(TypeError):
+        norm_title("The Matrix", False)  # type: ignore[misc]
 
 
 # --- title_numbers ------------------------------------------------------------
@@ -215,7 +221,8 @@ def test_the_cached_norm_title_agrees_with_its_uncached_body(strip_articles, tra
     for t in _CACHE_TITLES:
         want = body(t, strip_articles, trailing)
         for _ in range(2):
-            assert norm_title(t, strip_articles, trailing_articles=trailing) == want, t
+            assert norm_title(t, strip_articles=strip_articles,
+                              trailing_articles=trailing) == want, t
 
 
 def test_falsy_titles_never_reach_the_cache():

@@ -306,7 +306,7 @@ def _is_leading_article(raw: list[str], s: str) -> bool:
 _CURLY_QUOTES = re.compile(r"[\u2018\u2019\u201c\u201d]")
 
 
-def norm_title(s: str, strip_articles: bool = True, *,
+def norm_title(s: str, *, strip_articles: bool = True,
                trailing_articles: bool = False) -> str:
     """Normalise a title for comparison: NFKC, ASCII fold, casefold, ``&``/``+``
     read as "and", Roman and spelled numerals folded to digits, word aliases
@@ -328,6 +328,11 @@ def norm_title(s: str, strip_articles: bool = True, *,
     ``False`` leaves the comma form alone: every key computed before this
     keyword existed, and every golden pair, stays byte-identical (proposal
     1a from LanguageTool, accepted 2026-11-26).
+
+    ``strip_articles`` is keyword-only since 0.94.0 (FCR core-AM-18), like
+    ``trailing_articles`` beside it: a bare ``True`` or ``False`` at a call
+    site says nothing about what it switches. Every consumer tree was
+    surveyed first and none passed it positionally.
 
     Memoised (FCR core-AP-01, 2026-12-02): the work is done by a private
     ``functools.lru_cache(maxsize=65536)`` function, because the comparators

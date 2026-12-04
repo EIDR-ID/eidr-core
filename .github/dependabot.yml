@@ -1,0 +1,12 @@
+# Proposes updates to the SHA-pinned GitHub Actions in .github/workflows
+# (operator decision D4 (a), 2026-12-04): a SHA pin is safe but never moves
+# on its own, so without this the actions would quietly fall behind their
+# security fixes. github-actions only: the Python tools are pinned exactly by
+# hand (pyproject.toml dev extra), a deliberate portfolio-wide choice, so
+# there is no pip entry.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

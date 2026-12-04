@@ -348,7 +348,8 @@ def _item_alt_ids(sub, cand):
     return view
 
 
-def field_item_states(rationale, submitted, candidate, cand_view, state_bands,
+def field_item_states(rationale: Sequence[Mapping[str, Any]], submitted: Any, candidate: Any,
+                      cand_view: Mapping[str, Any], state_bands: Mapping[str, Any],
                       creation_type: str | None = None) -> dict[str, list[str]]:
     """``{manifest key: [state, ...]}``: one state per list item, aligned
     index for index with the candidate's record-view lists.

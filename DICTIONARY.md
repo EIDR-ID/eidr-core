@@ -2684,16 +2684,16 @@ Scan of 2026-12-03; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.compare.alt_source -->
 ```python
-def alt_source(a)
+def alt_source(a: Any) -> str | None
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | An Alt-ID object with `id_type` and `domain` attributes; either may be None or empty. |
+| `a` | `Any` | required | An Alt-ID object with `id_type` and `domain` attributes; either may be None or empty. |
 
-**Returns** not annotated -- `str` namespace key (stripped, casefolded), or `None` for an opaque registry ID with no domain.
+**Returns** `str | None` -- `str` namespace key (stripped, casefolded), or `None` for an opaque registry ID with no domain.
 <!-- /dict -->
 
 **Does.** Returns the namespace key under which an Alt ID's value is compared: its casefolded domain, else its casefolded type. Opaque types (Proprietary, Baseline, Other, EIDR, empty) without a domain give `None`: they are not cross-source identifiers. Beyond trimming and casefolding nothing is canonicalised, so `themoviedb.org/movie` and `themoviedb.org/tv` are different keys and a bare `themoviedb.org` matches neither. When a domain is present the type is ignored, so `IMDB` + `imdb.com` and `Proprietary` + `imdb.com` share one key.
@@ -2704,17 +2704,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_actors -->
 ```python
-def cmp_actors(a, b)
+def cmp_actors(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with a `actors` list of objects carrying `.display` (the BMR-Review `CanonicalRecord` / `Name` shape). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with a `actors` list of objects carrying `.display` (the BMR-Review `CanonicalRecord` / `Name` shape). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"actor"`: quality in [0, 1], or `None` (detail `absent`) when either side has no named entry.
+**Returns** `FieldResult` -- `FieldResult` with field `"actor"`: quality in [0, 1], or `None` (detail `absent`) when either side has no named entry.
 <!-- /dict -->
 
 **Does.** Compares actors lists by greedy one-to-one name alignment; quality is matched strength over the smaller list's size. Names go through `norm_name` ("Last, First" becomes "first last"), then fuzzy similarity: space-insensitive equality is 1.0, otherwise the larger of rapidfuzz `token_set_ratio` and `WRatio`. A pair below `NAME_MATCH_MIN` (0.80 at compare-spec 2.20.0) scores 0, so different people earn no partial credit. The result is capped at 1.0: people use proportional credit, not `accumulate`, so two 4-name lists sharing one name score 0.25, while a 1-name list matched inside a 4-name list scores 1.0.
@@ -2725,17 +2725,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_alt_ids -->
 ```python
-def cmp_alt_ids(a, b)
+def cmp_alt_ids(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with an `alt_ids` list of objects carrying `id_type`, `domain`, `value`, `relation`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with an `alt_ids` list of objects carrying `id_type`, `domain`, `value`, `relation`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"alt_id"`: quality from `accumulate` over matched namespaces (1.0 each), `conflict` = number of shared namespaces whose values do not overlap, `meta={"matches": n}`. Quality is `None` when no namespace is shared or every shared one conflicts.
+**Returns** `FieldResult` -- `FieldResult` with field `"alt_id"`: quality from `accumulate` over matched namespaces (1.0 each), `conflict` = number of shared namespaces whose values do not overlap, `meta={"matches": n}`. Quality is `None` when no namespace is shared or every shared one conflicts.
 <!-- /dict -->
 
 **Does.** Compares third-party identifiers per namespace: a shared value is identity evidence; disagreeing values in a shared namespace are a conflict. Entries are dropped first when they are ShortDOIs (an alias of the EIDR ID), opaque registry IDs (`alt_source` gives None), or carry a non-identity relation (anything but missing, empty or `IsSameAs`, tested per entry). Values compare stripped and casefolded; a namespace counts as matched when any value overlaps, so a shared IMDb ID is not cancelled by a second, unshared one. This is the only comparator that produces a negative signal.
@@ -2746,17 +2746,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_assoc_orgs -->
 ```python
-def cmp_assoc_orgs(a, b)
+def cmp_assoc_orgs(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with an `assoc_orgs` list of objects carrying `name` and `party_id` (either may be None). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with an `assoc_orgs` list of objects carrying `name` and `party_id` (either may be None). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"assoc_org"`: quality in [0, 1], or `None` (detail `absent`) when either list is empty.
+**Returns** `FieldResult` -- `FieldResult` with field `"assoc_org"`: quality in [0, 1], or `None` (detail `absent`) when either list is empty.
 <!-- /dict -->
 
 **Does.** Matches associated organisations one-to-one, by equal party ID (1.0) or fuzzy normalised name, then scores proportionally. For each submitted org, in list order, the best remaining candidate org is taken if it reaches `NAME_MATCH_MIN`; quality is matched strength over the smaller list's length, capped at 1.0. The denominator counts every listed org, including ones with neither a name nor a party ID. Matching is greedy in submitted-list order, unlike people and titles, which take the best-scoring pair first across both lists.
@@ -2765,17 +2765,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_countries -->
 ```python
-def cmp_countries(a, b)
+def cmp_countries(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object whose `countries` is a list of objects carrying `.code`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object whose `countries` is a list of objects carrying `.code`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"country"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
+**Returns** `FieldResult` -- `FieldResult` with field `"country"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
 <!-- /dict -->
 
 **Does.** Compares country-of-origin codes as exact matches after `norm_country`, so SU and SUHH count as one country. `norm_country` casefolds, drops wildcards such as XX, and applies the obsolete alpha-2 to alpha-4 crosswalk. Each submitted code consumes at most one equal candidate code; the matches feed `accumulate`, so one match scores 1.0 and each further match adds a diminishing bonus. Do not swap in `norm_code`: that would break SU/SUHH equivalence, which BMR-Review's `tests/test_country_normalization.py` pins.
@@ -2784,17 +2784,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_directors -->
 ```python
-def cmp_directors(a, b)
+def cmp_directors(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with a `directors` list of objects carrying `.display` (the BMR-Review `CanonicalRecord` / `Name` shape). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with a `directors` list of objects carrying `.display` (the BMR-Review `CanonicalRecord` / `Name` shape). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"director"`: quality in [0, 1], or `None` (detail `absent`) when either side has no named entry.
+**Returns** `FieldResult` -- `FieldResult` with field `"director"`: quality in [0, 1], or `None` (detail `absent`) when either side has no named entry.
 <!-- /dict -->
 
 **Does.** Compares directors lists by greedy one-to-one name alignment; quality is matched strength over the smaller list's size. Names go through `norm_name` ("Last, First" becomes "first last"), then fuzzy similarity: space-insensitive equality is 1.0, otherwise the larger of rapidfuzz `token_set_ratio` and `WRatio`. A pair below `NAME_MATCH_MIN` (0.80 at compare-spec 2.20.0) scores 0, so different people earn no partial credit. The result is capped at 1.0: people use proportional credit, not `accumulate`, so two 4-name lists sharing one name score 0.25, while a 1-name list matched inside a 4-name list scores 1.0.
@@ -2805,17 +2805,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_distribution_number -->
 ```python
-def cmp_distribution_number(a, b)
+def cmp_distribution_number(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `distribution_number`, `house_sequence`, `alt_numbers` (list of tuples whose first item is a number) and `release_date`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `distribution_number`, `house_sequence`, `alt_numbers` (list of tuples whose first item is a number) and `release_date`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"distribution_number"`: 1.0, 0.5 or 0.0, or `None` (detail `absent`) when either side has no distribution number.
+**Returns** `FieldResult` -- `FieldResult` with field `"distribution_number"`: 1.0, 0.5 or 0.0, or `None` (detail `absent`) when either side has no distribution number.
 <!-- /dict -->
 
 **Does.** Compares episode distribution numbers as tokens after stripping whitespace and leading zeros, with half credit for a likely renumbering. Equal numbers score 1.0. Unequal numbers score 0.5 when any number from {distribution number, house sequence, alternate numbers} is shared across the records, or when both carry identical full (day-level) release dates; otherwise 0.0. A mismatch is a real 0, not absence, so it stays in the scorer's denominator.
@@ -2826,17 +2826,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_end_date -->
 ```python
-def cmp_end_date(a, b)
+def cmp_end_date(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `end_date` (raw string in any `normalize.parse_date` form). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `end_date` (raw string in any `normalize.parse_date` form). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"end_date"`: 1.0 for the same year, else 0.5 ** (year gap / `DATE_YEAR_HALFLIFE_YEARS`); `None` (detail `absent`) when either year is unparseable.
+**Returns** `FieldResult` -- `FieldResult` with field `"end_date"`: 1.0 for the same year, else 0.5 ** (year gap / `DATE_YEAR_HALFLIFE_YEARS`); `None` (detail `absent`) when either year is unparseable.
 <!-- /dict -->
 
 **Does.** Compares series or season end dates at year precision with an exponential half-life decay. Month and day are ignored, and the quality never goes negative. It reads `DATE_YEAR_HALFLIFE_YEARS` (4.0 at compare-spec 2.20.0), so a 4-year gap scores 0.5; `DATE_PROFILES` do not apply here.
@@ -2845,17 +2845,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_house_sequence -->
 ```python
-def cmp_house_sequence(a, b)
+def cmp_house_sequence(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `house_sequence` (string or number). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `house_sequence` (string or number). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"house_sequence"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is missing.
+**Returns** `FieldResult` -- `FieldResult` with field `"house_sequence"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is missing.
 <!-- /dict -->
 
 **Does.** Compares house sequence numbers as exact tokens after stripping whitespace and leading zeros, so `0415` equals `415`. Boolean: 1.0 or 0.0, no partial credit. Needs no registered parameters.
@@ -2864,17 +2864,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_length -->
 ```python
-def cmp_length(a, b)
+def cmp_length(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `length_minutes` (number or string such as `78`, `PT1H18M`, `01:18:00`) and `length_estimated` (bool, the AL:Pro flag). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `length_minutes` (number or string such as `78`, `PT1H18M`, `01:18:00`) and `length_estimated` (bool, the AL:Pro flag). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"length"`: quality in (0, 1], or `None` (detail `absent`) when either duration is missing, unparseable or zero.
+**Returns** `FieldResult` -- `FieldResult` with field `"length"`: quality in (0, 1], or `None` (detail `absent`) when either duration is missing, unparseable or zero.
 <!-- /dict -->
 
 **Does.** Compares durations leniently, taking the better of an absolute and a relative credit. Absolute credit is 0.5 ** (minute difference / `DUR_ABS_HALFLIFE_MIN`), with the half-life multiplied by `DUR_ESTIMATED_LENIENCY` when either side is estimated; relative credit is shorter / longer. It never goes negative: 90 against 100 minutes scores 0.9 (the relative credit).
@@ -2883,17 +2883,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_original_language -->
 ```python
-def cmp_original_language(a, b)
+def cmp_original_language(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object whose `original_languages` is a list of objects carrying `.code`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object whose `original_languages` is a list of objects carrying `.code`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"original_language"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
+**Returns** `FieldResult` -- `FieldResult` with field `"original_language"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
 <!-- /dict -->
 
 **Does.** Compares original-language codes as exact matches on the primary subtag after `norm_lang`, so `en-US` equals `en`. Wildcards (`und`, `xx`, `zz`) count as absent. Matches feed `accumulate`: one match scores 1.0, further matches add a diminishing bonus.
@@ -2902,17 +2902,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_release_date -->
 ```python
-def cmp_release_date(a, b)
+def cmp_release_date(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `release_date` (raw string: `YYYY`, `YYYY-MM`, `YYYY-MM-DD...`, `M/D/YYYY`), `date_estimated` (bool, the RD:Pro flag) and `creation_type`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `release_date` (raw string: `YYYY`, `YYYY-MM`, `YYYY-MM-DD...`, `M/D/YYYY`), `date_estimated` (bool, the RD:Pro flag) and `creation_type`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"release_date"`: quality in [0, 1], never negative, or `None` (detail `absent`) when either year is unparseable. `detail` is `exact` for identical full dates (except 1970-01-01, which is an epoch suspect).
+**Returns** `FieldResult` -- `FieldResult` with field `"release_date"`: quality in [0, 1], never negative, or `None` (detail `absent`) when either year is unparseable. `detail` is `exact` for identical full dates (except 1970-01-01, which is an epoch suspect).
 <!-- /dict -->
 
 **Does.** Scores two release dates by precision, comparing full dates by day distance and anything coarser by year gap. With `DATE_PROFILES` registered, full dates use the profile's `full_date_bands` and, beyond the last band, its year table keyed on the larger of the calendar year gap and the distance-equivalent gap (at least 1), clamped to the last band; year-level pairs use `year_gap_credit` and `year_gap_floor`. Without profiles, or when a table cannot answer, the legacy half-life curves (`DATE_FULL_HALFLIFE_DAYS`, `DATE_YEAR_HALFLIFE_YEARS*`) apply. Epoch suspects (year-only 1970, or 1970-01-01) get the `DATE_EPOCH_*` credits instead of a full match and a floor on a mismatch.
@@ -2923,17 +2923,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_sequence_number -->
 ```python
-def cmp_sequence_number(a, b)
+def cmp_sequence_number(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `sequence_number` (string or number). |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `sequence_number` (string or number). |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"sequence_number"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is missing.
+**Returns** `FieldResult` -- `FieldResult` with field `"sequence_number"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is missing.
 <!-- /dict -->
 
 **Does.** Compares season sequence numbers as exact tokens after stripping whitespace and leading zeros, so `05` equals `5`. Boolean, no partial credit, no registered parameters needed.
@@ -2942,17 +2942,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_time_slot -->
 ```python
-def cmp_time_slot(a, b)
+def cmp_time_slot(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with `time_slot`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with `time_slot`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"time_slot"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is None or empty.
+**Returns** `FieldResult` -- `FieldResult` with field `"time_slot"`: 1.0 or 0.0, or `None` (detail `absent`) when either side is None or empty.
 <!-- /dict -->
 
 **Does.** Compares episode time slots as exact strings after stripping surrounding whitespace. It is case-sensitive and keeps leading zeros, unlike the number comparators: `A` and `a` differ. A whitespace-only value is not absent: it is compared, and scores 0.0 against a real slot. Needs no registered parameters.
@@ -2961,17 +2961,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_titles -->
 ```python
-def cmp_titles(a, b)
+def cmp_titles(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object with a `titles` list (objects with `text`, optional `system_generated`, `title_class`) and optional `creation_type`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object with a `titles` list (objects with `text`, optional `system_generated`, `title_class`) and optional `creation_type`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"title"`: quality from `accumulate` over the aligned pairs (above 1.0 when several titles match), or `None` with `meta={}` when a side has no title text or both sides hold only fallback titles. Otherwise `meta` has `best_sim`, `part_conflict`, `part_base_match`, `part_ambiguous`, plus `internal_title_used` when the Internal knob is registered, `date_ambiguous` when `TITLE_DATE_TOKENS` is registered (0.77.0), and `date_differs_from_release_date` when `TITLE_DATE_VS_RELEASE_DATE` is registered.
+**Returns** `FieldResult` -- `FieldResult` with field `"title"`: quality from `accumulate` over the aligned pairs (above 1.0 when several titles match), or `None` with `meta={}` when a side has no title text or both sides hold only fallback titles. Otherwise `meta` has `best_sim`, `part_conflict`, `part_base_match`, `part_ambiguous`, plus `internal_title_used` when the Internal knob is registered, `date_ambiguous` when `TITLE_DATE_TOKENS` is registered (0.77.0), and `date_differs_from_release_date` when `TITLE_DATE_VS_RELEASE_DATE` is registered.
 <!-- /dict -->
 
 **Does.** Compares two records' title lists with part and segment rules, greedy one-to-one alignment, and diminishing credit for extra matches. Real titles are preferred (`select_titles`): system-generated and, by default, Internal titles are fallback only, and the field is dropped when both sides fall back. Pair similarity is `titles.title_similarity`, with the episode rules on only when both records are Episode or Season. With `INTERNAL_TITLE_DISCOUNT` registered (a number in (0, 1]; compare-spec 2.20.0 sets 0.8), Internal titles are included, every pair touching one is multiplied by it, and an Internal pair counts only as the best aligned pair, never as an accumulation bonus; any other non-None value raises ValueError. Two more optional knobs (0.77.0; inert until registered, reserved for compare-spec 2.22.0 and 2.23.0): `TITLE_BONUS_MIN_BEST`, a number in (0, 1], makes the title quality the best pair alone when that pair is below it (detail `no bonus, weak best`); `TITLE_DATE_TOKENS`, a bool, turns on `title_similarity(dates=True)` for Episode/Season pairs, reads the part checks on the titles with their dates removed, and adds `date_ambiguous` to the meta (detail `date-ambiguous`). A fourth, `TITLE_DATE_VS_RELEASE_DATE` (a bool; shipped inert after compare-spec 2.25.0, operator approved 2026-11-26), acts with `TITLE_DATE_TOKENS` on an Episode/Season pair: each record's release date, when it is a full date the record asserts (not estimated, not a 1970-01-01 epoch default, not inherited or system by `inheritance.provenance`), is passed as `title_similarity(release_dates=...)` and `dates_ambiguous(release_dates=...)`, so a one-sided title date that cannot be the other record's day scores 0.20 and is not ambiguous; meta `date_differs_from_release_date`, detail `title date differs from release date`. A malformed value raises ValueError on the first comparison.
@@ -2982,17 +2982,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.cmp_version_language -->
 ```python
-def cmp_version_language(a, b)
+def cmp_version_language(a: Any, b: Any) -> FieldResult
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | Submitted record: any object whose `version_languages` is a list of objects carrying `.code`. |
-| `b` | - | required | Candidate record, same shape as `a`. |
+| `a` | `Any` | required | Submitted record: any object whose `version_languages` is a list of objects carrying `.code`. |
+| `b` | `Any` | required | Candidate record, same shape as `a`. |
 
-**Returns** not annotated -- `FieldResult` with field `"version_language"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
+**Returns** `FieldResult` -- `FieldResult` with field `"version_language"`: quality from `accumulate` (1.0 per matched code, so two matches give 1.75 at compare-spec values, up to 1 + `FIELD_BONUS_CAP`), or `None` (detail `absent`) when either side has no usable code.
 <!-- /dict -->
 
 **Does.** Compares version-language codes as exact matches on the primary subtag after `norm_lang`, so `fr-CA` equals `fr`. Wildcards (`und`, `xx`, `zz`) count as absent. Matches feed `accumulate`: one match scores 1.0, further matches add a diminishing bonus.
@@ -3001,17 +3001,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.date_profile -->
 ```python
-def date_profile(a_ct, b_ct)
+def date_profile(a_ct: object, b_ct: object) -> Mapping[str, Any] | None
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_ct` | - | required | Submitted record's creation type (`"Basic"`, `"Episode"`, ...); None or empty is allowed. |
-| `b_ct` | - | required | Candidate record's creation type. |
+| `a_ct` | `object` | required | Submitted record's creation type (`"Basic"`, `"Episode"`, ...); None or empty is allowed. |
+| `b_ct` | `object` | required | Candidate record's creation type. |
 
-**Returns** not annotated -- `dict` profile with `year_gap_credit`, `year_gap_floor`, `full_date_bands`; or `None` when `DATE_PROFILES` is absent or empty, or holds neither the type nor `Basic`.
+**Returns** `Mapping[str, Any] | None` -- `dict` profile with `year_gap_credit`, `year_gap_floor`, `full_date_bands`; or `None` when `DATE_PROFILES` is absent or empty, or holds neither the type nor `Basic`.
 <!-- /dict -->
 
 **Does.** Returns the date-comparison profile for a pair: the shared creation type's `DATE_PROFILES` entry, else the `Basic` entry. Cross-type pairs, a missing type and a type without its own profile all get `Basic` (`DATE_PROFILE_DEFAULT`). `None` signals a legacy configuration, and `cmp_release_date` then uses the flat half-life constants. Raises RuntimeError when no parameter source is registered at all.
@@ -3022,14 +3022,14 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.set_params -->
 ```python
-def set_params(obj) -> None
+def set_params(obj: Any) -> None
 ```
 
 Defined in `src/eidr_core/compare/_params.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `obj` | - | required | Any object whose attributes are the tuning constants: a config module, a class instance, or `types.SimpleNamespace(**load_spec())`. A plain dict does not work (attribute access only). `None` unregisters. |
+| `obj` | `Any` | required | Any object whose attributes are the tuning constants: a config module, a class instance, or `types.SimpleNamespace(**load_spec())`. A plain dict does not work (attribute access only). `None` unregisters. |
 
 **Returns** `None` -- registration only.
 <!-- /dict -->
@@ -3042,17 +3042,17 @@ Defined in `src/eidr_core/compare/_params.py`.
 
 <!-- dict:eidr_core.compare.validate_date_profile -->
 ```python
-def validate_date_profile(profile, name="profile")
+def validate_date_profile(profile: Mapping[str, Any], name: str = "profile") -> list[str]
 ```
 
 Defined in `src/eidr_core/compare/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `profile` | - | required | One `DATE_PROFILES` entry: a dict with `year_gap_credit` ({gap: quality}, int or str keys), optional `year_gap_floor`, optional `full_date_bands` ([(max_days, quality), ...]). |
-| `name` | - | `"profile"` | Label used as the prefix of every problem message, e.g. the creation type. |
+| `profile` | `Mapping[str, Any]` | required | One `DATE_PROFILES` entry: a dict with `year_gap_credit` ({gap: quality}, int or str keys), optional `year_gap_floor`, optional `full_date_bands` ([(max_days, quality), ...]). |
+| `name` | `str` | `"profile"` | Label used as the prefix of every problem message, e.g. the creation type. |
 
-**Returns** not annotated -- `list[str]` of problems; empty means the profile is sound.
+**Returns** `list[str]` -- `list[str]` of problems; empty means the profile is sound.
 <!-- /dict -->
 
 **Does.** Checks a date profile for authoring defects and returns them as messages rather than raising them. It reports a year table that rises with distance, a floor above the last credit, and a last full-date band below the gap-1 credit (the band-to-year boundary would step up). Since 0.93.0 it also reports year keys that are not contiguous: a gap strictly between two keys has no answer in the table, so the engine falls back to the legacy curve for it, which looks configured and is not. Keys are read as the engine reads them (any key `int()` accepts, so `"01"` and `" 1"` are gap 1). A key `int()` rejects returns a single problem immediately, and so (since 0.93.0) does a credit `float()` rejects. Since 0.87.0 it also reports a `year_vs_full_date_credit` that is not a number or lies outside `(year_gap_credit[1], year_gap_credit[0]]` (or outside `(0, 1]` when the table lacks those keys): the mixed-precision credit must beat a year apart and never beat an exact year. Call it from tests or when loading a spec; scoring never calls it, and the clamp in `cmp_release_date` covers only the band-to-year step, so a non-monotonic year table scores exactly as authored.
@@ -3100,17 +3100,17 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.fuzzy -->
 ```python
-def fuzzy(a, b)
+def fuzzy(a: str | None, b: str | None) -> float
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | - | required | An already-normalised string (for example the output of `normalize.norm_title` or `norm_name`); empty or `None` scores 0.0. |
-| `b` | - | required | The other normalised string, the same way. |
+| `a` | `str \| None` | required | An already-normalised string (for example the output of `normalize.norm_title` or `norm_name`); empty or `None` scores 0.0. |
+| `b` | `str \| None` | required | The other normalised string, the same way. |
 
-**Returns** not annotated -- `float` in [0, 1]: 1.0 when the strings are equal ignoring spaces, else `max(token_set_ratio, WRatio) / 100`.
+**Returns** `float` -- `float` in [0, 1]: 1.0 when the strings are equal ignoring spaces, else `max(token_set_ratio, WRatio) / 100`.
 <!-- /dict -->
 
 **Does.** Returns the composed similarity of two normalised strings, the raw value the person, organisation and title comparators build on. It does not normalise its inputs and applies no part or segment rules (`titles.title_similarity` does). Public since 0.47.0 (De-Dupe UI S-35); the private names `compare._fuzzy`, `compare._title_base_ratio` and `titles._fuzzy` are internal spellings of it, not an import surface.
@@ -3147,18 +3147,18 @@ Scan of 2026-12-03; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.compare.nonlinear.accumulate -->
 ```python
-def accumulate(qualities, r=None, bonus_cap=None)
+def accumulate(qualities: Iterable[float], r: float | None = None, bonus_cap: float | None = None) -> float
 ```
 
 Defined in `src/eidr_core/compare/nonlinear.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `qualities` | - | required | Iterable of per-element match qualities (floats, normally 0 to 1); values of 0 or less are discarded. |
-| `r` | - | `None` | Decay ratio applied to each further match; `None` reads `NL_MODIFIER` from the registered parameters. |
-| `bonus_cap` | - | `None` | Maximum total bonus above the best match; `None` reads `FIELD_BONUS_CAP` from the registered parameters. |
+| `qualities` | `Iterable[float]` | required | Iterable of per-element match qualities (floats, normally 0 to 1); values of 0 or less are discarded. |
+| `r` | `float \| None` | `None` | Decay ratio applied to each further match; `None` reads `NL_MODIFIER` from the registered parameters. |
+| `bonus_cap` | `float \| None` | `None` | Maximum total bonus above the best match; `None` reads `FIELD_BONUS_CAP` from the registered parameters. |
 
-**Returns** not annotated -- `float` in [0, 1 + bonus_cap] for inputs in [0, 1]; 0.0 when no quality is positive.
+**Returns** `float` -- `float` in [0, 1 + bonus_cap] for inputs in [0, 1]; 0.0 when no quality is positive.
 <!-- /dict -->
 
 **Does.** Returns the best quality plus a capped, diminishing bonus q_k * r^(k-1) for each further match k. Qualities are sorted descending, so k = 2 is the second-best match; one match out of a hundred scores the same as one out of one. At compare-spec values (r 0.75, cap 1.0) `[1.0, 1.0]` gives 1.75 and `[0.9, 0.8]` gives 1.5. Raises RuntimeError when a defaulted `r` or `bonus_cap` is needed and no parameters are registered, even for an empty list.
@@ -3336,18 +3336,18 @@ Defined in `src/eidr_core/compare/states.py`.
 
 <!-- dict:eidr_core.compare.states.field_item_states -->
 ```python
-def field_item_states(rationale, submitted, candidate, cand_view, state_bands, creation_type: str | None = None) -> dict[str, list[str]]
+def field_item_states(rationale: Sequence[Mapping[str, Any]], submitted: Any, candidate: Any, cand_view: Mapping[str, Any], state_bands: Mapping[str, Any], creation_type: str | None = None) -> dict[str, list[str]]
 ```
 
 Defined in `src/eidr_core/compare/states.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `rationale` | - | required | Engine rationale rows (dicts with `field`, `quality`); a list field is emitted only when it has a row, and a `title` row with quality None (both sides system-generated only) makes every title neutral. |
-| `submitted` | - | required | The submitted record, as the comparators read it (`titles`, `directors`, `actors`, `countries`, `original_languages`, `version_languages`, `assoc_orgs`, `alt_ids`, `creation_type`); None gives `{}`. |
-| `candidate` | - | required | The candidate record, same shape; the states are for its items. None gives `{}`. |
-| `cand_view` | - | required | The candidate's record view (BMR-Review `render_record`): lists `titles`, `directors`, `actors`, `countries`, `languages`, `version_languages`, `assoc_orgs`, `alt_ids` in display order, each entry a list whose first element is the displayed text (a sort name and an organization's alternate names are their own entries), an `alt_ids` entry beginning `[value, id_type, domain, relation]`. Empty or None gives `{}`. |
-| `state_bands` | - | required | The spec's `states` section, as for `band`; None is treated as `{}`. |
+| `rationale` | `Sequence[Mapping[str, Any]]` | required | Engine rationale rows (dicts with `field`, `quality`); a list field is emitted only when it has a row, and a `title` row with quality None (both sides system-generated only) makes every title neutral. |
+| `submitted` | `Any` | required | The submitted record, as the comparators read it (`titles`, `directors`, `actors`, `countries`, `original_languages`, `version_languages`, `assoc_orgs`, `alt_ids`, `creation_type`); None gives `{}`. |
+| `candidate` | `Any` | required | The candidate record, same shape; the states are for its items. None gives `{}`. |
+| `cand_view` | `Mapping[str, Any]` | required | The candidate's record view (BMR-Review `render_record`): lists `titles`, `directors`, `actors`, `countries`, `languages`, `version_languages`, `assoc_orgs`, `alt_ids` in display order, each entry a list whose first element is the displayed text (a sort name and an organization's alternate names are their own entries), an `alt_ids` entry beginning `[value, id_type, domain, relation]`. Empty or None gives `{}`. |
+| `state_bands` | `Mapping[str, Any]` | required | The spec's `states` section, as for `band`; None is treated as `{}`. |
 | `creation_type` | `str \| None` | `None` | The pair's creation type, passed to `ui_field_key`. |
 
 **Returns** `dict[str, list[str]]` -- `{manifest key: [state, ...]}`, each list as long as the view list and in its order; fields not compared or with an empty view list are absent.
@@ -3390,16 +3390,16 @@ Scan of 2026-12-03; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.compare.titles.is_internal -->
 ```python
-def is_internal(t)
+def is_internal(t: Any) -> bool
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `t` | - | required | Title object with `text`, optional `system_generated` (bool) and optional `title_class` (str). |
+| `t` | `Any` | required | Title object with `text`, optional `system_generated` (bool) and optional `title_class` (str). |
 
-**Returns** not annotated -- `bool`.
+**Returns** `bool` -- `bool`.
 <!-- /dict -->
 
 **Does.** Returns True for a title with text whose class is `Internal` (case-insensitive, stripped) and that is not also system-generated. Internal titles are machine translations (operator, 2026-09-30). A title flagged both ways counts as system-generated, which keeps the both-sides drop in `cmp_titles` intact.
@@ -3431,17 +3431,17 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.parts_ambiguous -->
 ```python
-def parts_ambiguous(a_titles, b_titles)
+def parts_ambiguous(a_titles: Iterable[Any], b_titles: Collection[Any]) -> bool
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_titles` | - | required | Submitted side's raw title STRINGS (not Title objects), as a list. |
-| `b_titles` | - | required | Candidate side's raw title strings, as a list: it is iterated once per submitted title, so a generator is exhausted after the first. |
+| `a_titles` | `Iterable[Any]` | required | Submitted side's raw title STRINGS (not Title objects), as a list. |
+| `b_titles` | `Collection[Any]` | required | Candidate side's raw title strings, as a list: it is iterated once per submitted title, so a generator is exhausted after the first. |
 
-**Returns** not annotated -- `bool`.
+**Returns** `bool` -- `bool`.
 <!-- /dict -->
 
 **Does.** Returns True when any title pair has a part number on exactly one side and the bases agree. Bases agree at fuzzy similarity >= 0.85; the un-numbered title may be one part or all parts combined, so the pair should not reach Accept on the title. It checks every pair, not only the best-matching pair its docstring mentions. `cmp_titles` uses it only for episodic pairs with no part conflict.
@@ -3450,17 +3450,17 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.parts_conflict -->
 ```python
-def parts_conflict(a_raws, b_raws)
+def parts_conflict(a_raws: Collection[Any], b_raws: Collection[Any]) -> bool
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_raws` | - | required | Submitted side's raw title strings, as a list (iterated more than once; a generator gives wrong answers); empty entries are ignored. |
-| `b_raws` | - | required | Candidate side's raw title strings, as a list. |
+| `a_raws` | `Collection[Any]` | required | Submitted side's raw title strings, as a list (iterated more than once; a generator gives wrong answers); empty entries are ignored. |
+| `b_raws` | `Collection[Any]` | required | Candidate side's raw title strings, as a list. |
 
-**Returns** not annotated -- `bool`.
+**Returns** `bool` -- `bool`.
 <!-- /dict -->
 
 **Does.** Returns True when titles carry a distinguishing part signal: one base, different part numbers, or numbered against bare. Same base means fuzzy similarity >= 0.85; the bare-base test uses plain edit-distance ratio >= 0.92, so a short base cannot subset-match a longer unrelated title, and it applies only when the other side has no same-base numbered title. A bare title starting with a numeral token is also tried without it (`I miserabili` normalises to `1 miserabili`). `Rocky 2` vs `Rocky 3` and `Rocky 2` vs `Rocky` are conflicts; `Rocky 2` vs `Rocky 2` is not.
@@ -3469,16 +3469,16 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.segments -->
 ```python
-def segments(raw)
+def segments(raw: object) -> list[str] | None
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | Raw title; None or empty gives None. |
+| `raw` | `object` | required | Raw title; None or empty gives None. |
 
-**Returns** not annotated -- `list[str]` of normalised segments in original order, or `None` when there is no `/` or `;` or fewer than two non-empty segments.
+**Returns** `list[str] | None` -- `list[str]` of normalised segments in original order, or `None` when there is no `/` or `;` or fewer than two non-empty segments.
 <!-- /dict -->
 
 **Does.** Splits a compound title on `/` or `;` into normalised segments; returns None for a single-segment title. Every `/` splits, so `AC/DC: Live` gives `['ac', 'dc live']`; `title_similarity` treats compound titles as combinations only when `episodic` is set. The result is a list and keeps duplicates (the docstring said "set" until 0.68.0).
@@ -3487,17 +3487,17 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.select_titles -->
 ```python
-def select_titles(titles, *, include_internal=False)
+def select_titles(titles: Collection[Any], *, include_internal: bool = False) -> tuple[list[Any], bool]
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `titles` | - | required | List (or other re-iterable collection) of title objects with `text`, optional `system_generated` and optional `title_class`. It is iterated twice, so a one-shot generator returns an empty fallback. |
-| `include_internal` | - | `False` (keyword-only) | When True, Internal-class titles count as real and the caller must discount them (`cmp_titles` does, with `INTERNAL_TITLE_DISCOUNT`); when False (default) they are fallback-only. |
+| `titles` | `Collection[Any]` | required | List (or other re-iterable collection) of title objects with `text`, optional `system_generated` and optional `title_class`. It is iterated twice, so a one-shot generator returns an empty fallback. |
+| `include_internal` | `bool` | `False` (keyword-only) | When True, Internal-class titles count as real and the caller must discount them (`cmp_titles` does, with `INTERNAL_TITLE_DISCOUNT`); when False (default) they are fallback-only. |
 
-**Returns** not annotated -- `(titles, used_fallback)`: the real titles and False, or, when there are none, every title with text and True (possibly an empty list).
+**Returns** `tuple[list[Any], bool]` -- `(titles, used_fallback)`: the real titles and False, or, when there are none, every title with text and True (possibly an empty list).
 <!-- /dict -->
 
 **Does.** Chooses which titles to compare: the real ones if any exist, otherwise every title with text, flagged as fallback. Real means non-empty text, not system-generated, and (unless `include_internal`) not class Internal. The default keeps the pre-0.40.0 behaviour byte for byte; the switch exists because normalized-record.md section 4.1 says Internal titles are diminished, never ignored.
@@ -3506,21 +3506,21 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.title_similarity -->
 ```python
-def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates=None, stopword_overlap_no_partial=False)
+def title_similarity(a_raw: Any, b_raw: Any, *, episodic: bool = False, dates: bool = False, release_dates: tuple[tuple[int, int, int] | None, tuple[int, int, int] | None] | None = None, stopword_overlap_no_partial: bool = False) -> float
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_raw` | - | required | First raw title string. |
-| `b_raw` | - | required | Second raw title string. |
-| `episodic` | - | `False` (keyword-only) | Turns on the episode-only rules: compound titles are combinations (a different set gives 0.20) and a part number on one side only is ambiguous (0.70). Off by default because both rules are wrong for films. |
-| `dates` | - | `False` (keyword-only) | Reads a date in a title as a date before any other rule (0.77.0; see `date_tokens`). Acts only with `episodic=True`. Equal dates: the rest is compared. Different dates: `COMBINATION_DIFFERS_QUALITY`. One side dated: the rest is compared. Off by default; `cmp_titles` passes it when `TITLE_DATE_TOKENS` is registered true. |
-| `release_dates` | - | `None` (keyword-only) | `(a_date, b_date)`: the full release date, `(y, m, d)` or None, of the record each title belongs to. Acts only with `dates` and `episodic`, and only when exactly one title is dated: if none of its dates can be the OTHER record's day (d/m or m/d reading; a two-digit year on its last two digits; a weekday `m/d` on month and day), the result is `COMBINATION_DIFFERS_QUALITY`. None is the 0.77.0 behaviour. `cmp_titles` passes it when `TITLE_DATE_VS_RELEASE_DATE` is registered true beside `TITLE_DATE_TOKENS`. |
-| `stopword_overlap_no_partial` | - | `False` (keyword-only) | RESERVED, NOT LANDED (no compare-spec version). True: a pair of normalised titles whose only shared tokens are stopwords (normalize's leading articles plus a short connector list) scores `token_set_ratio` alone, without WRatio's partial credit, in every fuzzy comparison here (flat, part bases, segments). False is the behaviour before it existed. `cmp_titles` passes it only when `TITLE_STOPWORD_OVERLAP_NO_PARTIAL` is registered true. |
+| `a_raw` | `Any` | required | First raw title string. |
+| `b_raw` | `Any` | required | Second raw title string. |
+| `episodic` | `bool` | `False` (keyword-only) | Turns on the episode-only rules: compound titles are combinations (a different set gives 0.20) and a part number on one side only is ambiguous (0.70). Off by default because both rules are wrong for films. |
+| `dates` | `bool` | `False` (keyword-only) | Reads a date in a title as a date before any other rule (0.77.0; see `date_tokens`). Acts only with `episodic=True`. Equal dates: the rest is compared. Different dates: `COMBINATION_DIFFERS_QUALITY`. One side dated: the rest is compared. Off by default; `cmp_titles` passes it when `TITLE_DATE_TOKENS` is registered true. |
+| `release_dates` | `tuple[tuple[int, int, int] \| None, tuple[int, int, int] \| None] \| None` | `None` (keyword-only) | `(a_date, b_date)`: the full release date, `(y, m, d)` or None, of the record each title belongs to. Acts only with `dates` and `episodic`, and only when exactly one title is dated: if none of its dates can be the OTHER record's day (d/m or m/d reading; a two-digit year on its last two digits; a weekday `m/d` on month and day), the result is `COMBINATION_DIFFERS_QUALITY`. None is the 0.77.0 behaviour. `cmp_titles` passes it when `TITLE_DATE_VS_RELEASE_DATE` is registered true beside `TITLE_DATE_TOKENS`. |
+| `stopword_overlap_no_partial` | `bool` | `False` (keyword-only) | RESERVED, NOT LANDED (no compare-spec version). True: a pair of normalised titles whose only shared tokens are stopwords (normalize's leading articles plus a short connector list) scores `token_set_ratio` alone, without WRatio's partial credit, in every fuzzy comparison here (flat, part bases, segments). False is the behaviour before it existed. `cmp_titles` passes it only when `TITLE_STOPWORD_OVERLAP_NO_PARTIAL` is registered true. |
 
-**Returns** not annotated -- `float` in [0, 1].
+**Returns** `float` -- `float` in [0, 1].
 <!-- /dict -->
 
 **Does.** Returns the similarity of two raw titles in [0, 1], applying part-number and segment rules before plain fuzzy matching. Same base (>= 0.85) with part numbers on both sides (bare trailing numbers count) gives 1.0 for the same part and 0.05 for different parts. Compound titles score 1.0 for the same segment set in any order; otherwise films get proportional credit (lifted to the flat full-token score when that reaches 0.85) and episodes get `COMBINATION_DIFFERS_QUALITY`, or 1.0 when an undelimited side holds every segment. Plain titles compare by `norm_title` and then max(token_set_ratio, WRatio), with space-insensitive equality scoring 1.0.
@@ -3547,16 +3547,16 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.date_tokens -->
 ```python
-def date_tokens(raw)
+def date_tokens(raw: object) -> tuple[list[_DateKey], str]
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `raw` | - | required | A raw title. `None` reads as `''`. |
+| `raw` | `object` | required | A raw title. `None` reads as `''`. |
 
-**Returns** not annotated -- `(dates, rest)`: a list of date keys in title order, and the title with them removed, separators trimmed from its edges and empty brackets dropped. `([], raw)` when there is no date.
+**Returns** `tuple[list[_DateKey], str]` -- `(dates, rest)`: a list of date keys in title order, and the title with them removed, separators trimmed from its edges and empty brackets dropped. `([], raw)` when there is no date.
 <!-- /dict -->
 
 **Does.** Finds the dates in a title (0.77.0, BMR-Review's handoff of 2026-11-23): `d/m/y`, `d.m.y` and `d-m-y` with the same separator twice and a two- or four-digit year, `y-m-d`, and `m/d` after an English weekday (`Mon, 6/16`, removed with its weekday). Day and month must be plausible in either order (both at most 31, one at most 12), and no digit, slash, dot or hyphen may touch the token, so `9/11` and `6/16` alone are not dates. A key is `('dmy', first, second, yy, yyyy)` (`yyyy` None for a two-digit year; `y-m-d` reordered, so `2026-08-13` and `13/08/2026` give the same key) or `('md', month, day)`. Nothing is interpreted: d/m and m/d are not told apart.
@@ -3567,18 +3567,18 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.titles.dates_ambiguous -->
 ```python
-def dates_ambiguous(a_titles, b_titles, *, release_dates=None)
+def dates_ambiguous(a_titles: Iterable[Any], b_titles: Iterable[Any], *, release_dates: tuple[tuple[int, int, int] | None, tuple[int, int, int] | None] | None = None) -> bool
 ```
 
 Defined in `src/eidr_core/compare/titles.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a_titles` | - | required | Raw title strings of one record. |
-| `b_titles` | - | required | Raw title strings of the other. |
-| `release_dates` | - | `None` (keyword-only) | As for `title_similarity`: a one-sided pair whose title date cannot be the undated record's day is two different days, not ambiguous, and does not count. None changes nothing. |
+| `a_titles` | `Iterable[Any]` | required | Raw title strings of one record. |
+| `b_titles` | `Iterable[Any]` | required | Raw title strings of the other. |
+| `release_dates` | `tuple[tuple[int, int, int] \| None, tuple[int, int, int] \| None] \| None` | `None` (keyword-only) | As for `title_similarity`: a one-sided pair whose title date cannot be the undated record's day is two different days, not ambiguous, and does not count. None changes nothing. |
 
-**Returns** not annotated -- `bool`.
+**Returns** `bool` -- `bool`.
 <!-- /dict -->
 
 **Does.** True when any pair of titles (not only the best pair) has a date on exactly one side and the rest agrees (`title_similarity` with the Episode rules at least 0.85): the undated title may be any day's broadcast, so, like a one-sided part number, the pair should not reach Accept on the title. `cmp_titles` reports it as `meta["date_ambiguous"]` when `TITLE_DATE_TOKENS` is on (0.77.0). Pure.

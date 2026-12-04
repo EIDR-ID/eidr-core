@@ -32,16 +32,18 @@ scoring call, not before import.
 """
 from __future__ import annotations
 
+from typing import Any
+
 _source = None
 
 
-def set_source(obj) -> None:
+def set_source(obj: Any) -> None:
     """Register the object whose attributes supply the tuning constants."""
     global _source
     _source = obj
 
 
-def get_source():
+def get_source() -> Any:
     return _source
 
 

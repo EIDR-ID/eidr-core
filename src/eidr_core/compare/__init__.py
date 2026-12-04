@@ -27,6 +27,7 @@ its internal imports and the engine-tuning workflow are unchanged.
 """
 import math
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
@@ -96,6 +97,13 @@ __all__ = [
 ]
 
 
+# Typing of the public comparators (0.94.0; De-Dupe UI runs `mypy --strict`
+# over code that calls them, which flagged every call as untyped). A record
+# argument is `Any` on purpose: the comparators are duck-typed over whatever
+# record object the caller has -- BMR-Review's CanonicalRecord, the golden
+# fixtures' built records, a SimpleNamespace in a test -- and read some
+# attributes with getattr and a default, so no Protocol would be truthful
+# for every caller. Annotations only: no runtime change.
 @dataclass
 class FieldResult:
     field: str
@@ -526,7 +534,7 @@ def _title_detail(best, qs, pamb, damb, rdiff, weak):
             + (" no bonus, weak best" if weak else ""))
 
 
-def cmp_titles(a, b):
+def cmp_titles(a: Any, b: Any) -> FieldResult:
     # Internal-class titles (LanguageTool, 2026-09-30: Internal = system-
     # generated, a machine translation; ~450,000 registry-wide, 11% of a 2%
     # mirror sample) are the cross-language bridge -- often the only English on
@@ -618,11 +626,11 @@ def _cmp_people(a_names, b_names, field):
                        f"matches={sum(1 for x in qs if x>0)}/{min(len(a_norm),len(b_norm))}")
 
 
-def cmp_directors(a, b):
+def cmp_directors(a: Any, b: Any) -> FieldResult:
     return _cmp_people(a.directors, b.directors, "director")
 
 
-def cmp_actors(a, b):
+def cmp_actors(a: Any, b: Any) -> FieldResult:
     return _cmp_people(a.actors, b.actors, "actor")
 
 
@@ -640,7 +648,7 @@ def _cmp_codes(a_codes, b_codes, field, normf):
                        f"matches={len(qs)}/{min(len(A),len(B))}")
 
 
-def cmp_countries(a, b):
+def cmp_countries(a: Any, b: Any) -> FieldResult:
     # norm_country (NOT norm_code) so a "SU" record matches a "SUHH" candidate:
     # same country, different EIDR code set. Register Phase 1.1; crosswalk is
     # single-homed in eidr_core.codes. Re-applied 2026-07-27 after a parallel
@@ -649,18 +657,18 @@ def cmp_countries(a, b):
     return _cmp_codes(a.countries, b.countries, "country", norm_country)
 
 
-def cmp_original_language(a, b):
+def cmp_original_language(a: Any, b: Any) -> FieldResult:
     return _cmp_codes(a.original_languages, b.original_languages,
                       "original_language", norm_lang)
 
 
-def cmp_version_language(a, b):
+def cmp_version_language(a: Any, b: Any) -> FieldResult:
     return _cmp_codes(a.version_languages, b.version_languages,
                       "version_language", norm_lang)
 
 
 # -------- associated orgs --------
-def cmp_assoc_orgs(a, b):
+def cmp_assoc_orgs(a: Any, b: Any) -> FieldResult:
     if not a.assoc_orgs or not b.assoc_orgs:
         return FieldResult("assoc_org", None, "absent")
     # Each name is normalised once, not once per pair (FCR core-AP-04):
@@ -696,7 +704,7 @@ def _epoch_suspect(y, ymd):
 DATE_PROFILE_DEFAULT = "Basic"
 
 
-def date_profile(a_ct, b_ct):
+def date_profile(a_ct: object, b_ct: object) -> Mapping[str, Any] | None:
     """The date-comparison profile for a pair, or ``None`` for legacy config.
 
     THE SHAPE eidr-core reads, authored in the consumer's config as
@@ -900,7 +908,7 @@ def _check_year_vs_full_date_credit(profile, credits, name):
     return []
 
 
-def validate_date_profile(profile, name="profile"):
+def validate_date_profile(profile: Mapping[str, Any], name: str = "profile") -> list[str]:
     """Authoring problems in a date profile, as a list of strings.
 
     Empty means the profile is sound. Not raised at runtime: a consumer
@@ -1039,7 +1047,7 @@ def _year_gap_quality(profile, gap, episode, leniency):
     return 0.5 ** (gap / (hl_years * leniency))
 
 
-def cmp_release_date(a, b):
+def cmp_release_date(a: Any, b: Any) -> FieldResult:
     """Release-date quality: exact and same-year matches, then a distance
     that decays through the pair's date profile (``date_profile``).
 
@@ -1127,7 +1135,7 @@ def cmp_release_date(a, b):
 
 
 # -------- duration (absolute AND relative; lenient) --------
-def cmp_length(a, b):
+def cmp_length(a: Any, b: Any) -> FieldResult:
     am = parse_minutes(a.length_minutes); bm = parse_minutes(b.length_minutes)
     if not am or not bm:
         return FieldResult("length", None, "absent")
@@ -1158,7 +1166,7 @@ def _strip_num(v):
     return (s.lstrip("0") or "0") if s else None
 
 
-def cmp_sequence_number(a, b):
+def cmp_sequence_number(a: Any, b: Any) -> FieldResult:
     """Season sequence number: Boolean comparison after stripping leading zeros."""
     av, bv = _strip_num(a.sequence_number), _strip_num(b.sequence_number)
     if av is None or bv is None:
@@ -1182,7 +1190,7 @@ def _epnums(rec):
     return out
 
 
-def cmp_distribution_number(a, b):
+def cmp_distribution_number(a: Any, b: Any) -> FieldResult:
     """Episode distribution number: Boolean (after stripping leading zeros).
     When both records carry a distribution number it is always applicable, so a
     mismatch stays in the denominator with 0 credit (it degrades the score).
@@ -1212,7 +1220,7 @@ def cmp_distribution_number(a, b):
                        f"({a.distribution_number} != {b.distribution_number})")
 
 
-def cmp_house_sequence(a, b):
+def cmp_house_sequence(a: Any, b: Any) -> FieldResult:
     """House number: Boolean after stripping leading zeros ('0415' == '415')."""
     av, bv = _strip_num(a.house_sequence), _strip_num(b.house_sequence)
     if av is None or bv is None:
@@ -1221,11 +1229,11 @@ def cmp_house_sequence(a, b):
                        f"{a.house_sequence}|{b.house_sequence}")
 
 
-def cmp_time_slot(a, b):
+def cmp_time_slot(a: Any, b: Any) -> FieldResult:
     return _cmp_token(a.time_slot, b.time_slot, "time_slot")
 
 
-def cmp_end_date(a, b):
+def cmp_end_date(a: Any, b: Any) -> FieldResult:
     ay, _ = parse_date(a.end_date); by, _ = parse_date(b.end_date)
     if ay is None or by is None:
         return FieldResult("end_date", None, "absent")
@@ -1242,7 +1250,7 @@ def cmp_end_date(a, b):
 _ALT_OPAQUE = {"proprietary", "baseline", "other", "eidr", ""}
 
 
-def alt_source(a):
+def alt_source(a: Any) -> str | None:
     """Namespace key for an Alt-ID: the domain exactly as presented, or the
     id_type when the type itself names the source. Nothing is stripped or
     canonicalised -- the FULL domain identifies the namespace, so
@@ -1258,7 +1266,7 @@ def alt_source(a):
     return d or t or None
 
 
-def cmp_alt_ids(a, b):
+def cmp_alt_ids(a: Any, b: Any) -> FieldResult:
     """Compare third-party identifiers; a shared one is identity evidence.
 
     A **common Alt ID** requires all three of these (operator ruling,
@@ -1289,7 +1297,9 @@ def cmp_alt_ids(a, b):
     # rel_ok and _is_shortdoi are the shared predicates imported at the top.
     def is_shortdoi(x):
         return _is_shortdoi(getattr(x, "id_type", None), getattr(x, "domain", None))
-    av = defaultdict(set); bv = defaultdict(set)
+    # {Kind: {(Kind, casefolded value)}} per side.
+    av: defaultdict[str, set[tuple[str, str]]] = defaultdict(set)
+    bv: defaultdict[str, set[tuple[str, str]]] = defaultdict(set)
 
     def collect(rec, into):
         for x in rec.alt_ids:

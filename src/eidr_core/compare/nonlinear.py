@@ -33,6 +33,8 @@ the repo that supplies it, so nothing flags an unmet contract until the line
 executes -- which is why a function that raises on its default is worse than
 dead code: it is a loaded trap for whoever reads the signature years later.
 """
+from collections.abc import Iterable
+
 from . import _params as config
 
 # The public surface, as DICTIONARY.md documents it. A star-import takes
@@ -42,7 +44,8 @@ __all__ = [
 ]
 
 
-def accumulate(qualities, r=None, bonus_cap=None):
+def accumulate(qualities: Iterable[float], r: float | None = None,
+               bonus_cap: float | None = None) -> float:
     """Within-field accumulation (no opportunity denominator).
 
     A single matched element earns FULL first-match credit (its quality),

@@ -32,11 +32,19 @@ episodes.
 """
 import functools
 import re
+from collections.abc import Collection, Iterable
 from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
 from eidr_core.normalize import _ARTICLES, norm_title
+
+# Typing (0.94.0, annotations only): a raw title is `Any` where it is passed
+# on to norm_title, which stringifies a non-str value and reads None as "";
+# a title object is `Any` because it is duck-typed (text, title_class,
+# system_generated, read with getattr). A list read more than once is a
+# Collection, since a one-shot iterator would silently read empty the
+# second time; one read once is an Iterable.
 
 # The public surface, as DICTIONARY.md documents it (2026-10-02).
 # Star-imports (BMR-Review's shims use them) now take only these names,
@@ -223,7 +231,7 @@ def _plausible(a, b):
     return 1 <= a <= 31 and 1 <= b <= 31 and min(a, b) <= 12
 
 
-def date_tokens(raw):
+def date_tokens(raw: object) -> tuple[list[_DateKey], str]:
     """``(dates, rest)``: the date tokens in a title, in order, and the title
     with them removed.
 
@@ -349,7 +357,9 @@ def _any_one_sided_date_differs(a_titles, b_titles, release_dates):
                for da in a_d for db in b_d)
 
 
-def dates_ambiguous(a_titles, b_titles, *, release_dates=None):
+def dates_ambiguous(a_titles: Iterable[Any], b_titles: Iterable[Any], *,
+                    release_dates: tuple[tuple[int, int, int] | None,
+                                         tuple[int, int, int] | None] | None = None) -> bool:
     """True when ANY pair of raw titles has a date on exactly ONE side and the
     rest agrees (similarity >= 0.85, Episode rules) -- the undated title may
     be any one day's broadcast, so, like a one-sided part number, the pair may
@@ -372,7 +382,7 @@ def dates_ambiguous(a_titles, b_titles, *, release_dates=None):
     return False
 
 
-def segments(raw):
+def segments(raw: object) -> list[str] | None:
     """Split a slash- or semicolon-delimited segment title into an ordered
     list of normalised segments (duplicates kept, empties dropped), or None
     when there are fewer than two."""
@@ -383,7 +393,7 @@ def segments(raw):
     return parts if len(parts) > 1 else None
 
 
-def fuzzy(a, b):
+def fuzzy(a: str | None, b: str | None) -> float:
     """Composed similarity of two already-normalised strings, in [0, 1].
 
     1.0 when the strings are equal ignoring spaces; otherwise the larger of
@@ -453,8 +463,10 @@ def _title_fuzzy(a, b, stopword_overlap_no_partial=False):
     return _fuzzy(a, b)
 
 
-def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates=None,
-                     stopword_overlap_no_partial=False):
+def title_similarity(a_raw: Any, b_raw: Any, *, episodic: bool = False, dates: bool = False,
+                     release_dates: tuple[tuple[int, int, int] | None,
+                                          tuple[int, int, int] | None] | None = None,
+                     stopword_overlap_no_partial: bool = False) -> float:
     """Pairwise title similarity in [0,1] honouring part/segment rules.
 
     `stopword_overlap_no_partial=True` (reserved, unlanded; compare-spec.md
@@ -641,7 +653,7 @@ def _film_segment_credit(a_raw, b_raw, proportional):
     return max(proportional, flat) if flat >= _SAME_TITLE_MIN else proportional
 
 
-def is_internal(t):
+def is_internal(t: Any) -> bool:
     """True for an Internal-class title that is not also system-generated.
 
     Internal = system-generated, a machine translation (operator, 2026-09-30,
@@ -654,7 +666,8 @@ def is_internal(t):
     return (getattr(t, "title_class", "") or "").strip().lower() == "internal"
 
 
-def select_titles(titles, *, include_internal=False):
+def select_titles(titles: Collection[Any], *,
+                  include_internal: bool = False) -> tuple[list[Any], bool]:
     """Return (titles_to_use, used_fallback). Prefer 'real' titles; fall back to
     system-generated or internal-class (auto-translated) titles only if there is
     nothing else. Internal titles are auto-generated translations for reviewer
@@ -690,7 +703,7 @@ def select_titles(titles, *, include_internal=False):
     return fallback, True
 
 
-def parts_ambiguous(a_titles, b_titles):
+def parts_ambiguous(a_titles: Iterable[Any], b_titles: Collection[Any]) -> bool:
     """True when ANY pair of raw title strings (not only the best-matching
     pair) has a part number on exactly ONE side with agreeing bases (fuzzy
     >= 0.85) -- the un-numbered title may be any one part or all parts
@@ -700,7 +713,9 @@ def parts_ambiguous(a_titles, b_titles):
             pa, pb = parse_part(a), parse_part(b)
             if bool(pa) != bool(pb):
                 numbered, plain = (pa, b) if pa else (pb, a)
-                if _fuzzy(numbered[0], norm_title(plain)) >= _SAME_TITLE_MIN:
+                # Exactly one side parsed (the test above), so `numbered` is
+                # never None; mypy cannot follow bool(pa) != bool(pb).
+                if _fuzzy(numbered[0], norm_title(plain)) >= _SAME_TITLE_MIN:  # type: ignore[index]
                     return True
     return False
 
@@ -751,7 +766,7 @@ def _numbered_against_bare(x, bare, others):
             and not any(y and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN for y in others))
 
 
-def parts_conflict(a_raws, b_raws):
+def parts_conflict(a_raws: Collection[Any], b_raws: Collection[Any]) -> bool:
     """True when the titles carry a distinguishing part signal: a same-base
     pair with DIFFERENT part numbers ('Show Teil 1' vs 'Show Teil 2', 'Rocky'
     2 vs 3), or one title numbered while the other side carries the bare base

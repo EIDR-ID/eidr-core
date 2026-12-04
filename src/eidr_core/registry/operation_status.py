@@ -227,8 +227,22 @@ def token_operation_status(token: Any) -> OperationStatus | None:
     reached one or the poll failed. Callers deciding whether to retry
     should treat it as "ask again later", not as either outcome.
     """
-    with contextlib.suppress(Exception):  # see docstring: never fail the caller
+    return _read_token_status(token, raise_poll_errors=False)
+
+
+def _read_token_status(token: Any, *, raise_poll_errors: bool) -> OperationStatus | None:
+    """Poll ``token`` once and read the verdict from its last response.
+
+    The one reading behind ``token_operation_status`` (which hides a failed
+    poll, see there) and ``waiting.await_operation_statuses`` (which must
+    see it, to count failures and stop on a refused login). Keeping both on
+    this body means the two can never read a token differently.
+    """
+    if raise_poll_errors:
         token.poll()
+    else:
+        with contextlib.suppress(Exception):  # never fail the caller
+            token.poll()
     resp = getattr(token, "last_response", None)
     return parse_operation_status(getattr(resp, "raw_body", None),
                                   getattr(token, "value", "") or "")

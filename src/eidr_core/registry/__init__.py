@@ -49,6 +49,16 @@ Usage (Phase 4+ pattern)
         elif status.is_failure:
             log.error("registry rejected %s: %s", token.value, status)
 
+Many writes, waited for together (0.94.0): ``await_operation_statuses``
+polls them until each has a verdict or a deadline passes, and ``Stopper``
+lets Ctrl-C end the wait cleanly::
+
+    with Stopper() as stopper:
+        got = await_operation_statuses(tokens, timeout=600,
+                                       stopped=stopper.stopped)
+    for token, status in zip(tokens, got.statuses):
+        ...   # None: no verdict by got.ended ("timeout", "stopped", ...)
+
 Or with explicit credentials lifted from the project's secrets:
 
 ::
@@ -90,11 +100,18 @@ from .operation_status import (
     token_operation_status,
 )
 
+# The verdict poller and Ctrl-C handling (0.94.0; FCR sdoiA-03, sdoiA-02(b)).
+# Stdlib-only like operation_status, for the same reason.
+from .waiting import AwaitedStatuses, Stopper, await_operation_statuses
+
 __all__ = [
     "CODE_PENDING",
     "CODE_SUCCESS",
     "DEFAULT_REGISTRY",
+    "AwaitedStatuses",
     "OperationStatus",
+    "Stopper",
+    "await_operation_statuses",
     "build_registry_credentials",
     "get_registry_client",
     "parse_operation_status",

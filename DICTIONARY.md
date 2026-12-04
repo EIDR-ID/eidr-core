@@ -960,6 +960,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Tell a content, party, user or service DOI apart | `ids.category`, `ids.is_valid_party_id` and its siblings | |
 | Make any live registry call, read or write | `registry.get_registry_client` | never construct `eidr.Client` yourself |
 | Learn whether a registry write succeeded | `registry.token_operation_status`, `registry.parse_operation_status(es)` | `None` means no verdict yet, not failure |
+| Wait for the verdicts on many submitted writes, with a deadline and Ctrl-C | `registry.await_operation_statuses`, `registry.Stopper` | stdlib only; a poll that raises is counted, not hidden |
 | Load a program's secrets (`.secrets.json` or AWS) | `secrets_loader.load_secrets` (`load_local`, `load_aws`) | |
 | Read one section of the secrets with required keys and defaults | `secrets_loader.get_section` | keys are read exactly as written; one `SecretsError` names every missing key |
 | Send an email | `mail.send`, `mail.build_message`; settings from the `smtp` secrets section | every failure is one `mail.MailError` |
@@ -1414,12 +1415,15 @@ edition's Changes entry.
 | [`eidr_core.ordering.is_shortdoi`](#is_shortdoi) | function | Tests whether an Alt ID is a ShortDOI, by its Type, or by its Domain when it has no Type (stripped and casefolded since 0.47.0, exact match). |
 | [`eidr_core.ordering.title_bucket`](#title_bucket) | function | Returns the three-bucket rank of a title: ResourceName, then non-Internal alternates, then Internal alternates. |
 | [`eidr_core.ordering.title_sort_key`](#title_sort_key) | function | Returns the full title sort key: the three-bucket rank, then the casefolded text. |
+| [`eidr_core.registry.await_operation_statuses`](#await_operation_statuses) | function | Polls every token still without a verdict, in order, pass after pass, until each has one, the deadline passes, `stopped()` is true, the breaker trips, or a fatal error is raised. |
 | [`eidr_core.registry.build_registry_credentials`](#build_registry_credentials) | function | Builds SDK `Credentials` from a project secrets dict, falling back to the SDK's own credential discovery. |
 | [`eidr_core.registry.get_registry_client`](#get_registry_client) | function | Builds the configured SDK `Client` that every portfolio program must use for live registry calls. |
 | [`eidr_core.registry.parse_operation_status`](#parse_operation_status) | function | Extracts the registry's verdict on one write from a status-lookup body; None means no verdict yet. |
 | [`eidr_core.registry.parse_operation_statuses`](#parse_operation_statuses) | function | Extracts every operation verdict from a paged status-lookup body, skipping blocks that still say pending. |
 | [`eidr_core.registry.token_operation_status`](#token_operation_status) | function | Polls a live SDK write token and returns the registry's real verdict, or None when there is none yet. |
+| [`eidr_core.registry.AwaitedStatuses`](#awaitedstatuses-class) | class | The result of `await_operation_statuses`: a NamedTuple, so it unpacks as `statuses, ended, error`. |
 | [`eidr_core.registry.OperationStatus`](#operationstatus-class) | class | Holds the registry's reached verdict on one submitted write: code, type, details and token. |
+| [`eidr_core.registry.Stopper`](#stopper-class) | class | Ctrl-C for a long run: `with Stopper() as stopper:` installs a SIGINT handler and puts the previous one back on exit. |
 | [`eidr_core.registry.CODE_PENDING`](#code_pending-constant) | constant | The registry's in-block "still processing" code (observed 2026-10-01 on sandbox1 as Code 2 / Type pending). |
 | [`eidr_core.registry.CODE_SUCCESS`](#code_success-constant) | constant | The registry's only success code. |
 | [`eidr_core.registry.DEFAULT_REGISTRY`](#default_registry-constant) | constant | Default `registry` for `get_registry_client`: Sandbox 2, which mirrors the production schema and is safe to write to. |
@@ -5375,21 +5379,25 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 ## `eidr_core.registry`
 
 <!-- dict-module:eidr_core.registry -->
-Source `src/eidr_core/registry/__init__.py`. Public names: 5 functions, 1 class, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`.
+Source `src/eidr_core/registry/__init__.py`. Public names: 6 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`.
 <!-- /dict-module -->
 
-**Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice), the superparty gate and the TLS trust default all live here, so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only.
+**Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice), the superparty gate and the TLS trust default all live here, so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only. Since 0.94.0 it also holds the verdict poller `await_operation_statuses` and the Ctrl-C handler `Stopper` (FCR sdoiA-03, sdoiA-02(b); ruled into this module, not `eidr_core.scripts`, which is the writing-systems detector), both stdlib only.
 
 **Use it when.**
 * A program reads from or writes to the live EIDR registry: `with get_registry_client(...) as client:`.
 * You hold a `.secrets.json`-shaped dict and need SDK `Credentials`: `build_registry_credentials`.
 * After a write you need the registry's actual verdict: `token_operation_status(token)` for a live SDK token, or `parse_operation_status` / `parse_operation_statuses` over a raw status-lookup body.
+* You submitted many writes and wait for their verdicts until a deadline: `await_operation_statuses(tokens, timeout=..., stopped=stopper.stopped)`.
+* A long run should stop cleanly on Ctrl-C (first press) and abort on the second: `with Stopper() as stopper:`. Stopper and the poller need no SDK.
 
 **Do not use it when.**
 * You read EIDR records in bulk: the local PostgreSQL mirror is the read path, not the live registry.
 * Do not construct `eidr.Client(...)` or `eidr.Credentials(...)` yourself; call `get_registry_client` and `build_registry_credentials`, or you lose the sandbox2 default, the system-trust TLS default, case-insensitive keys and whitespace stripping.
 * Do not judge a write by `token.operation_result()` or `last_response.status_code` alone: as of SDK v1.1.1 a rejected write still reports as pending there. Use `token_operation_status`.
 * Do not read `None` from the verdict functions as failure or as success: it means no verdict yet.
+* Do not write your own loop that polls tokens until a deadline: `await_operation_statuses` is that loop, with the portfolio's schedule, a breaker and a stop. ShortDOI and LanguageTool may adopt it (optional, 0.94.0).
+* Do not install your own SIGINT handler for "stop after this record": use `Stopper`, which also restores the previous handler.
 * EIDR MCP is exempt until the SDK grows mirror-ingest surfaces.
 
 **Used by.**
@@ -5554,6 +5562,75 @@ Defined in `src/eidr_core/registry/__init__.py`.
 
 **Value** `DEFAULT_REGISTRY = "sandbox2"` -- Default `registry` for `get_registry_client`: Sandbox 2, which mirrors the production schema and is safe to write to. Production is never a default; pass `registry="production"` explicitly.
 <!-- /dict -->
+
+### `await_operation_statuses`
+
+<!-- dict:eidr_core.registry.await_operation_statuses -->
+```python
+def await_operation_statuses(tokens: Sequence[Any], *, timeout: float, interval: float = 2.0, backoff: float = 1.5, max_interval: float = 30.0, max_failures_in_a_row: int = 10, stopped: Callable[[], bool] | None = None, on_poll: Callable[[int, OperationStatus | None], None] | None = None, fatal: Callable[[Exception], bool] | None = None, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep) -> AwaitedStatuses
+```
+
+Defined in `src/eidr_core/registry/waiting.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `tokens` | `Sequence[Any]` | required | The submitted writes' tokens: live SDK `Token`s, or anything with `poll()`, `last_response.raw_body` and `value`. Read by position; a token need not be hashable (the SDK's is not). |
+| `timeout` | `float` | required (keyword-only) | Seconds from the call to the deadline. Nothing is polled at or after it; `0` polls nothing. |
+| `interval` | `float` | `2.0` (keyword-only) | Seconds to wait after the first pass. |
+| `backoff` | `float` | `1.5` (keyword-only) | Each later wait is this many times the one before. |
+| `max_interval` | `float` | `30.0` (keyword-only) | The longest wait between passes. A wait never runs past the deadline. |
+| `max_failures_in_a_row` | `int` | `10` (keyword-only) | Polls that raise, in a row across all tokens, that end the wait (`ended="failures"`). A poll that returns resets the count. ShortDOI's breaker value. |
+| `stopped` | `Callable[[], bool] \| None` | `None` (keyword-only) | Asked before every poll and during every wait; true ends the wait (`ended="stopped"`). `Stopper().stopped` is the usual one. None: never stops early. |
+| `on_poll` | `Callable[[int, OperationStatus \| None], None] \| None` | `None` (keyword-only) | Called after every poll that returned, with the token's index and its status (None while it has no verdict). Not called for a poll that raised. |
+| `fatal` | `Callable[[Exception], bool] \| None` | `None` (keyword-only) | Which poll exceptions end the wait at once (`ended="fatal"`). None: the SDK's `EIDRAuthenticationError` (recognised by class name, so no SDK import); every other exception counts toward `max_failures_in_a_row`. |
+| `clock` | `Callable[[], float]` | `time.monotonic` (keyword-only) | The clock the deadline is kept on; for tests. |
+| `sleep` | `Callable[[float], None]` | `time.sleep` (keyword-only) | How the wait sleeps (in half-second slices, so `stopped` is heard); for tests. |
+
+**Returns** `AwaitedStatuses` -- the statuses, index-aligned with `tokens`, and why the wait ended.
+<!-- /dict -->
+
+**Does.** Polls every token still without a verdict, in order, pass after pass, until each has one, the deadline passes, `stopped()` is true, the breaker trips, or a fatal error is raised. A token is read exactly as `token_operation_status` reads it (one shared body): `None` is no verdict yet, including the registry's in-band pending block (code 2). The deadline and `stopped()` are checked before every poll, not once per pass, since a pass over hundreds of tokens is hundreds of registry calls. Unlike `token_operation_status`, a poll that raises is not hidden: it is counted, and classified by `fatal`. `KeyboardInterrupt` is never caught, so a Stopper's second Ctrl-C aborts. New in 0.94.0 (FCR sdoiA-03, ruled 2026-12-04).
+
+**Notes.** Extracted from the loop ShortDOI (`shortdoi.verify_tokens`) and LanguageTool (`Runner._verify`) each wrote, with their schedule (2 s, x1.5, at most 30 s) and ShortDOI's breaker (10). Both may adopt it, optionally and in their own cycle: map `ended` to their texts (`"stopped"`: "the wait for verdicts was stopped (Ctrl-C)"; `"timeout"`: "no registry verdict before the verify timeout") and each status to their outcomes. A transport error is not fatal by default: it counts toward the breaker, as ShortDOI's record loop does (operator, 2026-12-03, so one dropped connection does not end a long wait); pass `fatal` to stop on it. ShortDOI's rule that a Ctrl-C pressed before the wait does not skip the verdicts is the caller's: pass a `stopped` that ignores a press made earlier. Tokens that were never polled because the wait ended early stay `None`.
+
+### `AwaitedStatuses` (class)
+
+<!-- dict:eidr_core.registry.AwaitedStatuses -->
+```python
+class AwaitedStatuses(NamedTuple)
+```
+
+Defined in `src/eidr_core/registry/waiting.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `statuses` | `list[OperationStatus \| None]` | required | One entry per token, in the order given: its verdict, or None when it had none when the wait ended. |
+| `ended` | `str` | required | `"verdicts"` (every token has one), `"timeout"`, `"stopped"`, `"failures"` (the breaker) or `"fatal"`. |
+| `error` | `Exception \| None` | required | The exception that ended the wait for `"failures"` (the last one) and `"fatal"`; None otherwise. |
+<!-- /dict -->
+
+**Does.** The result of `await_operation_statuses`: a NamedTuple, so it unpacks as `statuses, ended, error`. New in 0.94.0.
+
+### `Stopper` (class)
+
+<!-- dict:eidr_core.registry.Stopper -->
+```python
+class Stopper
+```
+
+Defined in `src/eidr_core/registry/waiting.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str \| None = None) -> None` | `message` is the warning the first Ctrl-C logs; None gives the text both earlier copies logged, `Stopping after the current record (Ctrl-C again to abort now)`. Installs nothing yet. |
+| `install` | `def install() -> Stopper` | Installs the handler now and returns the Stopper, for a program that calls `restore()` in a `finally` instead of using `with`. A second call does nothing more. |
+| `restore` | `def restore() -> None` | Puts back the SIGINT handler that was there before `with`. A second call, or a call before `with`, does nothing. |
+| `stopped` | `def stopped() -> bool` | True once Ctrl-C has been pressed: pass `stopped=stopper.stopped` to `await_operation_statuses`. |
+<!-- /dict -->
+
+**Does.** Ctrl-C for a long run: `with Stopper() as stopper:` installs a SIGINT handler and puts the previous one back on exit. The first press logs `message` as a warning (logger `eidr_core.registry`) and sets the attribute `stop`; the second raises `KeyboardInterrupt` from the handler. `message` may be changed during the run (ShortDOI logs one text while records are processed and another while it waits for verdicts). Must be entered in the main thread, as `signal.signal` requires (`ValueError` otherwise). New in 0.94.0 (FCR sdoiA-02(b), ruled 2026-12-04).
+
+**Notes.** It replaces the class ShortDOI (`shortdoi.Stopper`) and LanguageTool (`runner.Stopper`) each carried. Neither copy restored the previous handler when installed by the constructor (ShortDOI added `restore()` since), so after one run inside pytest a Ctrl-C logged a message instead of stopping the session. A program that installs it in one place and calls `restore()` in a `finally` (ShortDOI's shape) uses `stopper = Stopper().install()`.
 
 ## `eidr_core.secrets_loader`
 

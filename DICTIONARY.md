@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.94.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.95.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,38 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.95.0 (2026-12-04)
+
+DB-schema contracts: db-schema-contracts.md v1.1 and three regenerated
+contracts. No code or signature changed; `eidr_core.db_schemas` reads the new
+manifests unchanged.
+
+* **db-schema-contracts.md v1.1: operator scratch tables** (operator ruling
+  2026-12-04). The operator's bulk-update table `public.temp`, never used by
+  any program, is left out of the contracts (`manifest.json` `tables` and
+  `schema.sql`) and out of the dump tool's `--check`, whether it is present in
+  the live database or not. Each manifest now carries `excluded_tables`, a
+  sorted list (`["temp"]` for the three databases below), returned by
+  `load_manifest` like any other key. A program that named `temp` in
+  `assert_tables` would now fail at startup; none does (scan of 2026-12-04).
+* **`eidr_dq_db` 2026.12.03 -> 2026.12.04** (16 tables, was 18):
+  `dq_inclusion_list_backup_20261124` removed (the operator dropped it),
+  `temp` excluded, `dq_finding` gains `monthly_seen_count` (bigint, NOT NULL,
+  default 0), `monthly_seen_month` (date) and `monthly_seen_run` (bigint),
+  which eidr-dq added. `contract_version("eidr_dq_db")` returns `2026.12.04`.
+* **`language_registry` 2026.12.03 -> 2026.12.04** (6 tables, was 7): `temp`
+  excluded; nothing else changed.
+* **`eidr_mirror_db` 2026.08.03-1 -> 2026.12.04** (48 tables, was 49): `temp`
+  excluded; no column changed. `schema.sql` also loses the duplicate indexes
+  `idx_content_provenance_content_id` and `idx_countries_self_cid` (dropped
+  by the operator) and shows the lookup indexes
+  `idx_content_alt_ids_lower_alt_id`, `idx_content_credits_lower_name` and
+  `idx_content_credits_self_lower_name` (btree on `lower(...)`). The manifest
+  carries no indexes, so `assert_tables` sees none of these; `CHANGES.md`
+  names them.
+* **`imdb_snapshot_db`** unchanged at 2026.11.24 (no `temp` table; its
+  manifest has no `excluded_tables` key, which means nothing is excluded).
 
 ### 0.94.1 (2026-12-04)
 
@@ -3822,6 +3854,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 4 functions, 1 cons
 * Column types or nullability. `assert_tables` checks names only; read `load_manifest` for types.
 * Do not write your own `information_schema` probe to guard a reader. Declare what you read with `assert_tables`. An owner validating its own live database (MCP's code-owned `EXPECTED_SCHEMA`) is a different job.
 * A database not in `DATABASES`. Adding one is a change to eidr-core (manifest plus tuple entry), requested here.
+* The operator's scratch table `temp` (in the mirror, DQ and language databases). It is outside every contract by ruling (db-schema-contracts.md v1.1, 2026-12-04) and named in the manifest's `excluded_tables`; no program may depend on it.
 * Vendoring: the module reads package data by the name `eidr_core`, so `eidr_core.vendor.sync` refuses it.
 
 **Used by.**
@@ -3835,7 +3868,7 @@ Scan of 2026-12-04; regenerated at each release from the consumer trees.
 * **XML_to_JSON**: `assert_tables`, `load_manifest`
 <!-- /dict-usedby -->
 
-**Specs.** `specs/db-schema-contracts.md` (the approved pattern, the owners, the change workflow). The contracts themselves are in `src/eidr_core/specs/db_schemas/<database>/`: `manifest.json` (the machine contract), `schema.sql`, `CHANGES.md`.
+**Specs.** `specs/db-schema-contracts.md` (the approved pattern, the owners, the change workflow; v1.1 adds operator scratch tables). The contracts themselves are in `src/eidr_core/specs/db_schemas/<database>/`: `manifest.json` (the machine contract), `schema.sql`, `CHANGES.md`.
 
 ### `assert_tables`
 
@@ -3889,7 +3922,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 |---|---|---|---|
 | `database` | `str` | required | One of `DATABASES`. Any other name raises KeyError. |
 
-**Returns** `dict[str, Any]` -- The parsed `manifest.json`, with keys `database`, `version`, `generated_at`, `owner`, `source` and `tables`. `tables` maps each table name (no schema prefix) to `{"columns": [{"name", "type", "nullable"}, ...]}`.
+**Returns** `dict[str, Any]` -- The parsed `manifest.json`, with keys `database`, `version`, `generated_at`, `owner`, `source`, `excluded_tables` (since 0.95.0; absent in a manifest not regenerated since, meaning none) and `tables`. `tables` maps each table name (no schema prefix) to `{"columns": [{"name", "type", "nullable"}, ...]}`; `excluded_tables` is a sorted list of operator scratch tables the contract does not cover.
 <!-- /dict -->
 
 **Does.** Loads and returns a database's packaged schema manifest as a dict. Raises KeyError for a name not in `DATABASES`. The file is read once per process, and since 0.68.0 every call returns a fresh deep copy. A manifest that is not a JSON object raises `ValueError` naming the file, a packaging error (since 0.89.0).

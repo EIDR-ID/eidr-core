@@ -428,11 +428,32 @@ BMR-Review.
     Discard vectors 57 -> 58: `release-date-title-after-the-series-title-discarded`
     (a date title may follow the Series title: '23/11/2026 - Melhor da Tarde'
     under the Series 'Melhor da Tarde' is a date title, so rule 4 decides by
-    the dates). Nothing new to port: a port that passes the 2.29.0 rules
-    passes these. The `year_vs_full_date_credit` reservation moves from 2.30.0
+    the dates). Nothing new to port FROM THIS ENTRY: a port that passes the
+    2.29.0 rules passes these; but see entry 14, because the same eidr-core
+    release changed a predicate the engine calls. The
+    `year_vs_full_date_credit` reservation moves from 2.30.0
     to **2.31.0** (entry 11, Date profiles). BMR-Review had provisionally noted
     2.30.0 for its own T61 value change, which is that value; T61 now takes
     2.31.0.
+
+14. **Wording only (document 2.30.1, 2026-12-04; De-Dupe UI's acceptance of
+    eidr-core 0.94.0).** The `$spec` version stays 2.30.0: no value, rule,
+    format, fixture or vector moved. Entry 13 said "nothing new to port";
+    that is true of the corpus addition and false of the release that carried
+    it. eidr-core 0.94.0 also shipped normalized-record v1.4, which changed
+    `ordering.is_shortdoi` (a ShortDOI is decided by the Type; a Proprietary
+    ID with Domain `ShortDOI` is compared and shown like any Proprietary ID;
+    a Type-less Domain `ShortDOI`, the BMR sheet shape, still counts). The
+    engine calls that predicate in `cmp_alt_ids`, the strong anchor, the
+    auto-match blockers, the gate's identity route and the presentation
+    skip, so **a port must follow it** even though this specification's
+    number did not move. De-Dupe UI ported it the same day (its `05 §10`,
+    `08 §5`) and added two comparator vectors
+    (`shortdoi-domain-without-type-skipped`,
+    `proprietary-domain-shortdoi-is-compared`). Rule from here on: when a
+    release outside this specification changes a predicate the engine calls,
+    this history names it as "no value moves; a port must follow", in the
+    entry of the version current at that release.
 
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the

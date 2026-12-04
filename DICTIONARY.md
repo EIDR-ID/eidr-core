@@ -961,6 +961,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Make any live registry call, read or write | `registry.get_registry_client` | never construct `eidr.Client` yourself |
 | Learn whether a registry write succeeded | `registry.token_operation_status`, `registry.parse_operation_status(es)` | `None` means no verdict yet, not failure |
 | Load a program's secrets (`.secrets.json` or AWS) | `secrets_loader.load_secrets` (`load_local`, `load_aws`) | |
+| Read one section of the secrets with required keys and defaults | `secrets_loader.get_section` | keys are read exactly as written; one `SecretsError` names every missing key |
 | Send an email | `mail.send`, `mail.build_message`; settings from the `smtp` secrets section | every failure is one `mail.MailError` |
 | Report a record the registry refused for a validation error to the Help Desk | `helpdesk.record_validation_error` | the daily digest (`python -m eidr_core.helpdesk send`) sends the mail, never your program |
 | Call an external HTTP or SPARQL service with retries, Retry-After and failover | `external.call_with_failover`, `external.endpoint_chain`, `external.classify_sparql_error` | pass your own `cooldowns` and `outage_endpoints` across calls |
@@ -1426,6 +1427,7 @@ edition's Changes entry.
 | [`eidr_core.scripts.profile`](#profile) | function | Profiles the scripts of a string after NFKC normalisation, counting each letter by `char_script` and merging Hiragana and Katakana as `'Kana'`. |
 | [`eidr_core.scripts.ScriptProfile`](#scriptprofile-class) | class | Holds what `profile` found in one string. |
 | [`eidr_core.scripts.UNSPACED`](#unspaced-constant) | constant | Scripts written without spaces between words, so a length in words means nothing: `profile` counts their letters as tokens (and Kana's too). |
+| [`eidr_core.secrets_loader.get_section`](#get_section) | function | Reads one section of a loaded secrets dict, applies defaults and checks the required keys, raising one `SecretsError` that names the section. |
 | [`eidr_core.secrets_loader.load_aws`](#load_aws) | function | Fetches one secret from AWS Secrets Manager and parses it as JSON. |
 | [`eidr_core.secrets_loader.load_local`](#load_local) | function | Reads a local secrets JSON file, tolerating trailing commas before `}` or `]`. |
 | [`eidr_core.secrets_loader.load_secrets`](#load_secrets) | function | Loads a program's secrets in the portfolio order: explicit path, local-mode flag, then AWS with local fallback. |
@@ -5555,7 +5557,7 @@ Defined in `src/eidr_core/registry/__init__.py`.
 ## `eidr_core.secrets_loader`
 
 <!-- dict-module:eidr_core.secrets_loader -->
-Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 3 functions, 1 class (declared by `__all__`).
+Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 4 functions, 1 class (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The portfolio's single secrets loader: a local `.secrets.json` file or an AWS Secrets Manager secret, in one fixed resolution order with an AWS-to-local fallback. It replaced the variants eidr-dq, XML_to_JSON and eidr-wikidata each carried (register Phase 3 item 7, OVERLAPS row 12), keeping the best behaviour of each: a visible stderr warning on fallback, trailing-comma tolerance for the hand-edited file, and broad truthiness for the local-mode flag. boto3 is imported lazily (extra `eidr-core[aws]`), so local-only consumers do not need it.
@@ -5564,9 +5566,12 @@ Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 3 functions, 1 
 * A program needs its secrets dict: write a thin wrapper that calls `load_secrets` with your historical environment-variable names, your default AWS secret name and a `validate` callable.
 * You have an explicit file path (a `--secrets` option, for example): `load_local(path)`, or `load_secrets(path, ...)` to also run `validate`.
 * You need registry credentials from the result: pass the dict to `eidr_core.registry.build_registry_credentials`.
+* You read one section and need its keys present (a database, SMTP or API section): `get_section(secrets, "mirror_db", required=(...), defaults={...})` instead of checking keys by hand. eidr-imdb and XML_to_JSON are the intended adopters (0.94.0).
 
 **Do not use it when.**
-* You want schema checks or section normalisation: those stay per program; pass them in as `validate`.
+* You want schema checks or section normalisation: those stay per program; pass them in as `validate`. (One section's required keys and defaults are `get_section`.)
+* You want a connection dict for a driver: which keys to keep and which driver stay per program (core-CA-04). Filter the dict `get_section` returns yourself.
+* A key or section might be spelled differently in some files: `get_section` will not look for it. Fix the file.
 * Do not parse `.secrets.json` with `json.load` yourself, and do not call boto3 `get_secret_value` yourself; call `load_local` or `load_secrets`.
 * You must not fall back from AWS to a local file: pass `aws_fallback_to_local=False`, or call `load_aws` directly.
 * You expect a search for the file: there is none. A relative path resolves against the current working directory only.
@@ -5668,6 +5673,29 @@ Defined in `src/eidr_core/secrets_loader/__init__.py`.
 <!-- /dict -->
 
 **Does.** Signals that secrets could not be loaded: missing or invalid local file, missing boto3, or an AWS failure. It is a plain `RuntimeError` subclass with no extra fields; the message says what failed, and the original exception is chained as `__cause__` where there is one. Through `load_secrets` every AWS problem arrives as `SecretsError` (or as a fallback to the file), but a direct `load_aws` call raises `json.JSONDecodeError` for a non-JSON payload, and `validate` rejections propagate unchanged.
+
+### `get_section`
+
+<!-- dict:eidr_core.secrets_loader.get_section -->
+```python
+def get_section(secrets: Mapping[str, Any], name: str, *, required: Sequence[str] = (), defaults: Mapping[str, Any] | None = None) -> dict[str, Any]
+```
+
+Defined in `src/eidr_core/secrets_loader/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `secrets` | `Mapping[str, Any]` | required | The loaded secrets dict (what `load_secrets` or `load_local` returned). |
+| `name` | `str` | required | The section's key, exactly as written in the file (`"mirror_db"`). |
+| `required` | `Sequence[str]` | `()` (keyword-only) | Keys that must hold a value after `defaults` are applied. A key that is absent, None or `""` is missing; `0` and `False` are values. |
+| `defaults` | `Mapping[str, Any] \| None` | `None` (keyword-only) | Values for keys that are absent, None or `""` in the section (`{"port": 5432}`). A value written in the file is never replaced. |
+
+**Returns** `dict[str, Any]` -- a new dict: the section's keys with the defaults filled in. Changing it does not change `secrets`.
+<!-- /dict -->
+
+**Does.** Reads one section of a loaded secrets dict, applies defaults and checks the required keys, raising one `SecretsError` that names the section. The messages: `secrets['imdb'] is required but not present. Sections found: mirror_db, smtp` (the section is absent or None); `secrets['mirror_db'] must be an object, got list`; `secrets['mirror_db'] is missing: port, dbname` (every missing key at once, in `required` order). Keys and section names are read exactly as written: no case folding, no stripping, no search in another section (operator 2026-12-03, "fix the cause, not the code", as `helpdesk` reads `HELPDESK_TO` since 0.91.1), so a misspelled key is reported missing. It keeps every key of the section; choosing which keys reach a driver stays the caller's (core-CA-04). New in 0.94.0 (FCR imdbA-14, ruled 2026-12-04).
+
+**Notes.** Written for two programs that validated a database section by hand and disagreed on `port`: eidr-imdb's `secrets.get_db_config` (port optional) and XML_to_JSON's `secrets_loader._validate` (port required). Both are intended adopters; each keeps its own key list. eidr-imdb's equivalent is `get_section(s, "mirror_db", required=("host", "dbname", "user", "password"))` followed by its own key filter. XML_to_JSON's is `get_section(s, "mirror_db", required=("host", "port", "dbname", "user", "password"))`. Raising `SecretsError` instead of RuntimeError is the one difference XML_to_JSON's callers could see.
 
 ## `eidr_core.vendor`
 

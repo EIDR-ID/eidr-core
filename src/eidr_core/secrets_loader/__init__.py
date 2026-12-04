@@ -21,7 +21,11 @@ Extraction unified the BEST behavior from each variant:
 * broad truthiness for the local-mode flag (1/true/yes/on).
 
 What deliberately stays OUT (per-program decisions, LOCAL tier):
-* schema validation of the loaded dict — pass a ``validate`` callable;
+* schema validation of the loaded dict — pass a ``validate`` callable
+  (reading ONE section with its required keys and defaults is shared:
+  ``get_section``, 0.94.0);
+* the connection dict built from a section (which keys to keep, which
+  driver): per-program (FCR core-CA-04, declined 2026-12-02);
 * section normalization (e.g. eidr-wikidata's legacy-registry flattening);
 * the env-var names themselves — each consumer passes its historical names
   so operator environments keep working unchanged.
@@ -49,7 +53,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, overload
 
@@ -57,6 +61,7 @@ from typing import Any, overload
 # Star-imports (BMR-Review's shims use them) now take only these names,
 # not the stdlib and third-party modules this file imports.
 __all__ = [
+    "get_section",
     "load_aws",
     "load_local",
     "load_secrets",
@@ -269,3 +274,56 @@ def load_secrets(
     if validate is not None:
         validate(cfg)
     return cfg
+
+
+def _is_missing(value: Any) -> bool:
+    # Absent, None or "": what a hand-edited .secrets.json leaves behind for
+    # a key nobody filled in. 0 and False are values, not gaps.
+    return value is None or value == ""
+
+
+def get_section(
+    secrets: Mapping[str, Any],
+    name: str,
+    *,
+    required: Sequence[str] = (),
+    defaults: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The section ``name`` of a loaded secrets dict, with ``defaults``
+    applied and ``required`` checked, as a new dict.
+
+    A default fills a key that is absent, None or ``""``; then every key in
+    ``required`` must hold a value by the same test. Every problem is
+    reported at once, in one SecretsError that names the section: a missing
+    section (with the sections that are there), a section that is not an
+    object, or each required key still missing.
+
+    Why shared (FCR imdbA-14, ruled 2026-12-04): eidr-imdb
+    (``secrets.get_db_config``) and XML_to_JSON (``secrets_loader._validate``)
+    each validated a database section by hand and disagreed on ``port``, so
+    one ``.secrets.json`` could pass one program and fail the other. Each
+    program still states its own key list and defaults; this is only the
+    reading.
+
+    Keys are read exactly as written: no case folding, no search in another
+    section, no stripping (operator 2026-12-03, "fix the cause, not the
+    code"; as ``helpdesk`` reads ``HELPDESK_TO`` since 0.91.1). A misspelled
+    key is reported missing, which is the fix the file needs. The result is
+    a shallow copy, so a caller may add to it without changing ``secrets``.
+    """
+    sect = secrets.get(name)
+    if sect is None:
+        found = ", ".join(sorted(str(k) for k in secrets)) or "(none)"
+        raise SecretsError(
+            f"secrets[{name!r}] is required but not present. Sections found: {found}")
+    if not isinstance(sect, Mapping):
+        raise SecretsError(
+            f"secrets[{name!r}] must be an object, got {type(sect).__name__}")
+    out = dict(sect)
+    for key, value in (defaults or {}).items():
+        if _is_missing(out.get(key)):
+            out[key] = value
+    missing = [k for k in required if _is_missing(out.get(k))]
+    if missing:
+        raise SecretsError(f"secrets[{name!r}] is missing: {', '.join(missing)}")
+    return out

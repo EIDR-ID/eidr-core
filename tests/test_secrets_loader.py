@@ -240,3 +240,61 @@ def test_boto3_not_installed_gives_the_install_hint(monkeypatch):
     monkeypatch.setitem(sys.modules, "boto3", None)
     with pytest.raises(SecretsError, match="pip install eidr-core"):
         sl.load_aws("svc/secret", "us-west-2")
+
+
+# -- get_section (0.94.0, FCR imdbA-14) ---------------------------------------
+# A wrong answer here is quiet: a default that overwrote a real value, or a
+# key found under another spelling, would connect somewhere with credentials
+# nobody wrote. So the reading rules are pinned one by one.
+
+_DB = ("host", "port", "dbname", "user", "password")
+
+
+def test_get_section_applies_defaults_and_returns_a_copy():
+    secrets = {"mirror_db": {"host": "h", "dbname": "d", "user": "u", "password": "p"}}
+    got = sl.get_section(secrets, "mirror_db", required=_DB, defaults={"port": 5432})
+    assert got == {"host": "h", "dbname": "d", "user": "u", "password": "p", "port": 5432}
+    got["extra"] = 1
+    assert "extra" not in secrets["mirror_db"] and "port" not in secrets["mirror_db"]
+
+
+def test_a_default_fills_none_and_empty_but_never_a_written_value():
+    secrets = {"s": {"a": None, "b": "", "c": 0, "d": "kept"}}
+    got = sl.get_section(secrets, "s", defaults={"a": 1, "b": 2, "c": 3, "d": 4, "e": 5})
+    assert got == {"a": 1, "b": 2, "c": 0, "d": "kept", "e": 5}
+
+
+def test_every_missing_required_key_is_named_at_once():
+    secrets = {"mirror_db": {"host": "h", "user": "", "password": None}}
+    with pytest.raises(SecretsError) as exc:
+        sl.get_section(secrets, "mirror_db", required=_DB)
+    assert str(exc.value) == "secrets['mirror_db'] is missing: port, dbname, user, password"
+
+
+def test_a_missing_section_names_the_sections_that_are_there():
+    with pytest.raises(SecretsError, match=r"secrets\['imdb'\] is required but not present\. "
+                                           r"Sections found: mirror_db, smtp"):
+        sl.get_section({"smtp": {}, "mirror_db": {}}, "imdb")
+    with pytest.raises(SecretsError, match=r"Sections found: \(none\)"):
+        sl.get_section({}, "imdb")
+
+
+def test_a_section_that_is_not_an_object_is_refused():
+    with pytest.raises(SecretsError, match=r"secrets\['mirror_db'\] must be an object, got list"):
+        sl.get_section({"mirror_db": ["h"]}, "mirror_db")
+
+
+def test_keys_and_sections_are_read_exactly_as_written():
+    # Operator 2026-12-03, "fix the cause, not the code": no case folding,
+    # no stripping, no search elsewhere. A misspelling is reported missing.
+    secrets = {"Mirror_DB": {"host": "h"}, "mirror_db": {"Host": "h", " port": 1}}
+    with pytest.raises(SecretsError, match=r"is missing: host, port"):
+        sl.get_section(secrets, "mirror_db", required=("host", "port"))
+    with pytest.raises(SecretsError, match="required but not present"):
+        sl.get_section({"Mirror_DB": {"host": "h"}}, "mirror_db")
+
+
+def test_a_required_key_with_a_default_is_satisfied_by_the_default():
+    got = sl.get_section({"smtp": {"host": "h"}}, "smtp", required=("host", "port"),
+                         defaults={"port": 465})
+    assert got["port"] == 465

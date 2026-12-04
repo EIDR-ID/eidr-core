@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict j7Enu0BccPKE8ggnKHqh5AzL2A4O9GdapXOAfEA4dGhauCaDMr6aDULLzsDmCB3
+\restrict UayEOr217XKUci7qtoE6MvwG10Bl94hmU6NELjqaEX3lgElqdwiariVF73fz2En
 
 
 SET statement_timeout = 0;
@@ -180,15 +180,6 @@ COMMENT ON COLUMN public.scheme_info.license_file IS 'Relative path to the licen
 --
 
 COMMENT ON COLUMN public.scheme_info.notes IS 'Provenance and usage notes (e.g., scope limits, governance status).';
-
-
---
--- Name: temp; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.temp (
-    language_code text NOT NULL
-);
 
 
 --
@@ -381,4 +372,4 @@ ALTER TABLE ONLY public.language_name
 -- PostgreSQL database dump complete
 --
 
-\unrestrict j7Enu0BccPKE8ggnKHqh5AzL2A4O9GdapXOAfEA4dGhauCaDMr6aDULLzsDmCB3
+\unrestrict UayEOr217XKUci7qtoE6MvwG10Bl94hmU6NELjqaEX3lgElqdwiariVF73fz2En

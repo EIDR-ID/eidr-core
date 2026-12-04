@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ZnfZDaFfiqi6tdvo8nkX8bkIWRkhSgPLY0vw4yhKCT0oja1XdXDKhtHbS8rOy61
+\restrict rdMWZuq0oCOwdei0Kvjfmz6glD6ywTeMhlOf7NQJiAekUJSGMmcZ2u0Vv0joMPA
 
 
 SET statement_timeout = 0;
@@ -228,6 +228,9 @@ CREATE TABLE public.dq_finding (
     disposition_by text,
     disposition_at timestamp with time zone,
     disposition_note text,
+    monthly_seen_count bigint DEFAULT 0 NOT NULL,
+    monthly_seen_month date,
+    monthly_seen_run bigint,
     CONSTRAINT dq_finding_status_chk CHECK ((status = ANY (ARRAY['open'::text, 'resolved'::text])))
 );
 
@@ -238,15 +241,6 @@ CREATE TABLE public.dq_finding (
 
 CREATE TABLE public.dq_inclusion_list (
     content_id text NOT NULL
-);
-
-
---
--- Name: dq_inclusion_list_backup_20261124; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.dq_inclusion_list_backup_20261124 (
-    content_id text
 );
 
 
@@ -457,15 +451,6 @@ ALTER SEQUENCE public.dq_whitelist_id_seq OWNED BY public.dq_whitelist.id;
 
 
 --
--- Name: temp; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.temp (
-    content_id text NOT NULL
-);
-
-
---
 -- Name: dq_country_validity id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -612,14 +597,6 @@ ALTER TABLE ONLY public.dq_verification
 
 ALTER TABLE ONLY public.dq_whitelist
     ADD CONSTRAINT dq_whitelist_pkey PRIMARY KEY (id);
-
-
---
--- Name: temp temp_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.temp
-    ADD CONSTRAINT temp_pkey PRIMARY KEY (content_id);
 
 
 --
@@ -841,4 +818,4 @@ ALTER TABLE ONLY public.dq_verification
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ZnfZDaFfiqi6tdvo8nkX8bkIWRkhSgPLY0vw4yhKCT0oja1XdXDKhtHbS8rOy61
+\unrestrict rdMWZuq0oCOwdei0Kvjfmz6glD6ywTeMhlOf7NQJiAekUJSGMmcZ2u0Vv0joMPA

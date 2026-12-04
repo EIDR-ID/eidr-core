@@ -1,9 +1,12 @@
 {
   "database": "language_registry",
   "owner": "LanguageCode",
-  "version": "2026.12.03",
-  "generated_at": "2026-12-03T16:31:34+00:00",
+  "version": "2026.12.04",
+  "generated_at": "2026-12-04T23:23:28+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
+  "excluded_tables": [
+    "temp"
+  ],
   "tables": {
     "code_mapping": {
       "columns": [
@@ -201,15 +204,6 @@
           "name": "notes",
           "type": "text",
           "nullable": true
-        }
-      ]
-    },
-    "temp": {
-      "columns": [
-        {
-          "name": "language_code",
-          "type": "text",
-          "nullable": false
         }
       ]
     }

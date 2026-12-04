@@ -1,5 +1,16 @@
 # eidr_mirror_db schema changes
 
+## 2026.12.04 — 2026-12-04T23:23:28+00:00
+(from 2026.08.03-1)
+* EXCLUDED table temp (operator scratch table; no longer in the contract)
+* excluded_tables: [] -> ['temp']
+* schema.sql only (the manifest carries no indexes, so the tool's diff cannot
+  see these; added by hand 2026-12-04): duplicate indexes
+  idx_content_provenance_content_id and idx_countries_self_cid dropped by the
+  operator (2026-12-04); lookup indexes idx_content_alt_ids_lower_alt_id,
+  idx_content_credits_lower_name and idx_content_credits_self_lower_name
+  (btree on lower(...)) present since the 2026-12-03 dump.
+
 ## 2026.08.03-1 — alias tracking
 (from 2026.08.03)
 * ADDED table alias_log (id serial PK, content_id UNIQUE, creation_type,

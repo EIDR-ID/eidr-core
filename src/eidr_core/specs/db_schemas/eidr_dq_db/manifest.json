@@ -1,9 +1,12 @@
 {
   "database": "eidr_dq_db",
   "owner": "eidr-dq",
-  "version": "2026.12.03",
-  "generated_at": "2026-12-03T16:31:25+00:00",
+  "version": "2026.12.04",
+  "generated_at": "2026-12-04T23:23:27+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
+  "excluded_tables": [
+    "temp"
+  ],
   "tables": {
     "dq_articles": {
       "columns": [
@@ -280,6 +283,21 @@
           "name": "disposition_note",
           "type": "text",
           "nullable": true
+        },
+        {
+          "name": "monthly_seen_count",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "monthly_seen_month",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "monthly_seen_run",
+          "type": "bigint",
+          "nullable": true
         }
       ]
     },
@@ -289,15 +307,6 @@
           "name": "content_id",
           "type": "text",
           "nullable": false
-        }
-      ]
-    },
-    "dq_inclusion_list_backup_20261124": {
-      "columns": [
-        {
-          "name": "content_id",
-          "type": "text",
-          "nullable": true
         }
       ]
     },
@@ -569,15 +578,6 @@
         {
           "name": "whitelisted_at",
           "type": "timestamp with time zone",
-          "nullable": false
-        }
-      ]
-    },
-    "temp": {
-      "columns": [
-        {
-          "name": "content_id",
-          "type": "text",
           "nullable": false
         }
       ]

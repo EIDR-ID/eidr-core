@@ -69,3 +69,21 @@ def test_databases_lists_exactly_the_packaged_contracts():
     root = files("eidr_core") / "specs" / "db_schemas"
     packaged = {d.name for d in root.iterdir() if (d / "manifest.json").is_file()}
     assert set(DATABASES) == packaged
+
+
+def test_excluded_tables_are_listed_and_never_contracted():
+    # db-schema-contracts.md v1.1 (operator ruling 2026-12-04): the operator's
+    # scratch table temp is left out of the dq, language and mirror contracts
+    # and named in the manifest's excluded_tables. A table both excluded and
+    # in "tables" would let assert_tables pass on a table that the drift check
+    # no longer watches, a wrong answer that raises nothing. A manifest without
+    # the key (imdb, not regenerated since) means nothing is excluded.
+    for db in DATABASES:
+        m = load_manifest(db)
+        excluded = m.get("excluded_tables", [])
+        assert excluded == sorted(excluded), db
+        assert not set(excluded) & set(m["tables"]), db
+    for db in ("eidr_dq_db", "eidr_mirror_db", "language_registry"):
+        assert load_manifest(db)["excluded_tables"] == ["temp"], db
+        with pytest.raises(RuntimeError, match="table 'temp' missing"):
+            assert_tables(db, {"temp": []})

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ib6NvrwbJ9DXSXvRer3vvd12lfg1I1WnpMMYwXhE3vgGMkVdNEvL4koKNnGbcfT
+\restrict ednxEbvgJXzhK3vyHw9X2KiblcEtCtvMlUf2b0cwHMaAnqKZApZ89CG5f6fvApr
 
 
 SET statement_timeout = 0;
@@ -891,15 +891,6 @@ CREATE TABLE public.service_names (
 
 
 --
--- Name: temp; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.temp (
-    content_id text NOT NULL
-);
-
-
---
 -- Name: alias_log id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1467,6 +1458,13 @@ CREATE INDEX idx_content_alt_ids_alt_id ON public.content_alternate_ids USING bt
 
 
 --
+-- Name: idx_content_alt_ids_lower_alt_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_content_alt_ids_lower_alt_id ON public.content_alternate_ids USING btree (lower(alt_id));
+
+
+--
 -- Name: idx_content_alt_ids_self_alt_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1621,6 +1619,13 @@ CREATE INDEX idx_content_credits_content_id_ord ON public.content_credits USING 
 
 
 --
+-- Name: idx_content_credits_lower_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_content_credits_lower_name ON public.content_credits USING btree (lower(name));
+
+
+--
 -- Name: idx_content_credits_role; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1632,6 +1637,13 @@ CREATE INDEX idx_content_credits_role ON public.content_credits USING btree (rol
 --
 
 CREATE INDEX idx_content_credits_self_content_id_ord ON public.content_credits_self USING btree (content_id, order_index);
+
+
+--
+-- Name: idx_content_credits_self_lower_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_content_credits_self_lower_name ON public.content_credits_self USING btree (lower(name));
 
 
 --
@@ -1691,13 +1703,6 @@ CREATE INDEX idx_content_prov_registrant ON public.content_provenance USING btre
 
 
 --
--- Name: idx_content_provenance_content_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_content_provenance_content_id ON public.content_provenance USING btree (content_id);
-
-
---
 -- Name: idx_content_provenance_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1716,13 +1721,6 @@ CREATE INDEX idx_content_provenance_txn_id ON public.content_provenance USING bt
 --
 
 CREATE INDEX idx_content_titles_self_title_lang_nonsystem ON public.content_titles_self USING btree (title_lang) WHERE ((system_generated IS FALSE) AND (title_lang IS NOT NULL));
-
-
---
--- Name: idx_countries_self_cid; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_countries_self_cid ON public.content_countries_self USING btree (content_id, order_index);
 
 
 --
@@ -1983,4 +1981,4 @@ ALTER TABLE ONLY public.party_names
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ib6NvrwbJ9DXSXvRer3vvd12lfg1I1WnpMMYwXhE3vgGMkVdNEvL4koKNnGbcfT
+\unrestrict ednxEbvgJXzhK3vyHw9X2KiblcEtCtvMlUf2b0cwHMaAnqKZApZ89CG5f6fvApr

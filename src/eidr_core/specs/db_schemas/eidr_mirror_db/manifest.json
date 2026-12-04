@@ -1,9 +1,12 @@
 {
   "database": "eidr_mirror_db",
   "owner": "EIDR MCP",
-  "version": "2026.08.03-1",
-  "generated_at": "2026-12-03T16:14:35+00:00",
+  "version": "2026.12.04",
+  "generated_at": "2026-12-04T23:23:28+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
+  "excluded_tables": [
+    "temp"
+  ],
   "tables": {
     "alias_log": {
       "columns": [
@@ -1573,15 +1576,6 @@
         {
           "name": "order_index",
           "type": "integer",
-          "nullable": false
-        }
-      ]
-    },
-    "temp": {
-      "columns": [
-        {
-          "name": "content_id",
-          "type": "text",
           "nullable": false
         }
       ]

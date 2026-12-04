@@ -1,0 +1,69 @@
+{
+  "id": "episode-one-sided-date-title-stays-in-the-score",
+  "added": "2026-12-03",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, De-Dupe UI S-52 (2026-12-03), compare-spec 2.29.0 rule pinned: the scoring half drops date titles only when BOTH Episodes are titled by their own release date (rule 4). Here only the submission is date-titled ('Episódio 20/11/2026'); the same-parent sibling's '23/11/2026 - Melhor da Tarde' is a real title, so the submission's date title stays in the score and the different date keeps the title low. Dropping it from one side leaves the sibling nothing to be told apart by: it is then proposed at 92.1 ('Disagree: other match'), the round-12 shape measured 2026-11-30.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-20",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "pt"
+    ],
+    "countries": [
+      "BR"
+    ],
+    "titles": [
+      {
+        "text": "Episódio 20/11/2026",
+        "lang": "pt",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "101"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-23",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "pt"
+      ],
+      "countries": [
+        "BR"
+      ],
+      "titles": [
+        {
+          "text": "23/11/2026 - Melhor da Tarde",
+          "lang": "pt",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Disagree: other match",
+      "Accept: sole match"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.30.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 25.5,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

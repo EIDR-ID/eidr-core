@@ -1,0 +1,82 @@
+{
+  "id": "episode-generic-title-not-scored-across-parents",
+  "added": "2026-12-03",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, De-Dupe UI S-52 (2026-12-03), compare-spec 2.29.0 rule pinned: a generic title ('Episode 5') is not scored for ANY Episode pair, not only a same-parent numbered pair (rule 2, as at 2.28.0). Here two Episodes of one family under different Seasons share only Distribution Number 5 and the generic title; their real titles, dates and lengths differ. Without the generic title the candidate is rejected; scored, the matching generic titles lift it to Review 58.4.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-03-02",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "pt"
+    ],
+    "countries": [
+      "BR"
+    ],
+    "titles": [
+      {
+        "text": "The Long Night",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      },
+      {
+        "text": "Episode 5",
+        "lang": "en",
+        "is_resource": false,
+        "system_generated": false
+      }
+    ],
+    "distribution_number": "5"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2024-06-01",
+      "length_minutes": "30",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0003-M",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "pt"
+      ],
+      "countries": [
+        "BR"
+      ],
+      "titles": [
+        {
+          "text": "Sunrise",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        },
+        {
+          "text": "Episode 5",
+          "lang": "en",
+          "is_resource": false,
+          "system_generated": false
+        }
+      ],
+      "distribution_number": "5",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.30.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 20.2,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

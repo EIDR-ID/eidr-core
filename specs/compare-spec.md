@@ -270,8 +270,8 @@ BMR-Review.
 
    The discard rules have language-neutral vectors in
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
-   Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 since 2.29.0, which
-   added rules 3 and 4 (entry 11). Each case gives the submitted record, the
+   Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 at 2.29.0, which
+   added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13). Each case gives the submitted record, the
    context resolved from its parent (Season number, Series titles), the
    candidates, and the expected kept and discarded candidates and answer.
    Since 2.29.0 a candidate under another parent may carry its own `context`
@@ -384,8 +384,9 @@ BMR-Review.
       year earns `year_vs_full_date_credit` (almost full); only an exact
       year-only pair or an exact full date earns 1.00. Absent, the engine
       scores exactly as before (Date profiles, below). The value is
-      BMR-Review's to set in its own measured cycle: **2.30.0 is reserved**
-      for landing it. Until then such a pair scores the gap-0 credit, 1.00
+      BMR-Review's to set in its own measured cycle: **2.31.0 is reserved**
+      for landing it (2.30.0 was, until the S-52 corpus addition took that
+      number; entry 13). Until then such a pair scores the gap-0 credit, 1.00
       under Basic, and only its `similar` state tells it apart.
 
 12. **Wording only (document 2.29.1, 2026-12-03; Full Code Review, BMR-Review's
@@ -397,6 +398,41 @@ BMR-Review.
     `validate_date_profile` now also reports year-table keys that are not
     contiguous (eidr-core 0.93.0), since a gap between keys falls back to the
     legacy curve.
+
+13. **Three case fixtures and one discard vector (2.30.0, 2026-12-04; De-Dupe
+    UI S-52, ruled by eidr-core 2026-12-04; number and execution by eidr-core,
+    0.94.0).** No rule or value moves (digest as 2.29.0); every existing
+    fixture's snapshot is unchanged apart from its `spec_version` stamp. The
+    additions pin rules that already shipped at 2.29.0 and that no fixture
+    exercised. Corpus 77 -> 80, three `case` fixtures (BMR-Review
+    `fixtures-pending`, `c4a5596`):
+    * `basic-sole-accept-years-apart-auto-matches`: release years far apart
+      only diminish the score; they no longer block a sole Accept (the
+      year-gap auto-match blocker removed at 2.29.0, entry 11). Same title,
+      director, cast, country, length and IMDb ID, years 2001 and 2005:
+      `Accept: sole match` at 96.5, below the 99 bypass, so only the removed
+      blocker could have held it.
+    * `episode-generic-title-not-scored-across-parents`: a generic title
+      ('Episode 5') is left out of the score for ANY Episode pair, not only a
+      same-parent numbered pair. Two Episodes of one family under different
+      Seasons share only Distribution Number 5 and the generic title; without
+      it the candidate is rejected (`Disagree: all candidates rejected`, 20.2),
+      where scoring it would lift the pair to Review.
+    * `episode-one-sided-date-title-stays-in-the-score`: the scoring half drops
+      date titles only when BOTH Episodes are titled by their own release date
+      (rule 4). Only the submission is date-titled here, so its title stays in
+      the score and the different date keeps the title low (Review, 25.5);
+      dropping it from one side left the sibling nothing to be told apart by
+      and proposed it at 92.1 (`Disagree: other match`), the round-12 shape.
+
+    Discard vectors 57 -> 58: `release-date-title-after-the-series-title-discarded`
+    (a date title may follow the Series title: '23/11/2026 - Melhor da Tarde'
+    under the Series 'Melhor da Tarde' is a date title, so rule 4 decides by
+    the dates). Nothing new to port: a port that passes the 2.29.0 rules
+    passes these. The `year_vs_full_date_credit` reservation moves from 2.30.0
+    to **2.31.0** (entry 11, Date profiles). BMR-Review had provisionally noted
+    2.30.0 for its own T61 value change, which is that value; T61 now takes
+    2.31.0.
 
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
@@ -520,7 +556,7 @@ side year only)`). A year against a full date of that year earns
 `year_vs_full_date_credit` (almost full); only an exact year-only pair or an
 exact full date earns 1.00. Absent, that pair scores the gap-0 credit as two
 year-only dates do, exactly as before 2.29.0; it is absent from the shipped
-profile until BMR-Review lands its value (2.30.0 reserved). Leniency, the
+profile until BMR-Review lands its value (2.31.0 reserved). Leniency, the
 1970 handling and the no-profile legacy path are unchanged by it.
 `validate_date_profile` reports a value outside
 `(year_gap_credit["1"], year_gap_credit["0"]]` (`(0, 1]` when either is
@@ -632,8 +668,11 @@ letting the clamp hide it. `Basic` failed this by 0.01 at 2.8.0 (last band
 Since eidr-core 0.93.0 the validator also reports year-table keys that are
 not contiguous. A gap strictly between two keys has no answer in the table, so
 the engine falls back to the legacy curve for it: the table looks configured
-for that gap and is not. An author must fill every gap between the first key
-and the last.
+for that gap and is not. Nothing is interpolated across the gap: the only
+interpolation in the year table is the estimated-date one above, and it reads
+between two keys that both exist, so it falls back to the legacy curve too
+when either neighbour is missing. An author must fill every gap between the
+first key and the last.
 
 ## Naming the upstream matching system
 

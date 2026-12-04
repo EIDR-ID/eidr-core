@@ -1,0 +1,96 @@
+{
+  "id": "basic-sole-accept-years-apart-auto-matches",
+  "added": "2026-12-03",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, De-Dupe UI S-52 (2026-12-03), compare-spec 2.29.0 rule pinned: release years far apart only diminish the score; they no longer block a sole Accept (operator 2026-11-30, FOX example; the year-gap auto-match blocker is withdrawn). Same title, director, cast, country, length and IMDb ID, years 2001 and 2005: Accept: sole match at 96.5, below the 99 bypass, so only the withdrawn blocker could hold it.",
+  "submitted": {
+    "creation_type": "Basic",
+    "release_date": "2001",
+    "length_minutes": "100",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Harbor Lights",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "directors": [
+      "Maria Okafor"
+    ],
+    "actors": [
+      "Ana Lima",
+      "Rui Costa"
+    ],
+    "alt_ids": [
+      {
+        "value": "tt0459813",
+        "id_type": "IMDB"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "release_date": "2005",
+      "length_minutes": "100",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Harbor Lights",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "directors": [
+        "Maria Okafor"
+      ],
+      "actors": [
+        "Ana Lima",
+        "Rui Costa"
+      ],
+      "alt_ids": [
+        {
+          "value": "tt0459813",
+          "id_type": "IMDB"
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "clears_without_review": true,
+    "notes_not_match": [
+      "release years"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.30.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 96.5,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

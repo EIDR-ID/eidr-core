@@ -1,7 +1,7 @@
 {
   "about": "Test vectors for tickets 2, 3, 5 and 6. Each case: the submitted record, the context the Shim resolves from its parent, the candidates (a candidate under another parent may carry its own context), and the expected kept / discarded candidates and the answer.",
   "generated_by": "the EIDR de-duplication audit engine (BMR-Review), which applies the same rules",
-  "version": "2.29.0",
+  "version": "2.30.0",
   "cases": [
     {
       "id": "family-different-family-no-alt-id",
@@ -4259,6 +4259,55 @@
         "season_number": "5",
         "series_titles": [
           "Fox & Friends"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "discarded": {
+          "10.5240/D15C-0000-0000-0000-00E1-3": "release date"
+        },
+        "answer": "No Match"
+      }
+    },
+    {
+      "id": "release-date-title-after-the-series-title-discarded",
+      "why": "A date title may follow the Series title: '23/11/2026 - Melhor da Tarde' under the Series 'Melhor da Tarde' is a date title, so rule 4 decides by the dates.",
+      "submitted": {
+        "id": "10.5240/D15C-0000-0000-0000-0002-O",
+        "creation_type": "Episode",
+        "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+        "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+        "distribution_number": null,
+        "titles": [
+          {
+            "text": "23/11/2026 - Melhor da Tarde",
+            "system_generated": false
+          }
+        ],
+        "alt_ids": [],
+        "release_date": "2026-11-23"
+      },
+      "candidates": [
+        {
+          "id": "10.5240/D15C-0000-0000-0000-00E1-3",
+          "creation_type": "Episode",
+          "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+          "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+          "distribution_number": null,
+          "titles": [
+            {
+              "text": "24/11/2026 - Melhor da Tarde",
+              "system_generated": false
+            }
+          ],
+          "alt_ids": [],
+          "release_date": "2026-11-24"
+        }
+      ],
+      "context": {
+        "season_number": "5",
+        "series_titles": [
+          "Melhor da Tarde"
         ]
       },
       "expected": {

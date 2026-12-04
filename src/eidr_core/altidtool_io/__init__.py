@@ -54,13 +54,19 @@ The module holds three groups, not only the line format described above:
   ``apply_altid_corrections``): its validator's rules, which the merge
   engine also calls, so python-tools' MergeTool depends on them through its
   vendored merge.
+* **The actions dialect** (``ACTION_COLUMNS``, ``AltIdAction``,
+  ``parse_actions``, ``format_action``, ``write_actions``,
+  ``action_problem``; altidtool-format v1.7, 2026-12-04): the header-led TSV
+  of edits (add, remove one value, remove a type or a domain, retype, set a
+  relation) that python-tools' AltIDTool reads beside the v1.6 lines, and
+  in which eidr-wikidata's remediation files are already written.
 """
 from __future__ import annotations
 
 import functools
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Sequence
 from typing import NamedTuple
 
 __all__ = ["AltIdRow", "AltIdRemoval", "format_line", "write_lines", "parse_line",
@@ -70,7 +76,9 @@ __all__ = ["AltIdRow", "AltIdRemoval", "format_line", "write_lines", "parse_line
            "emission_problem", "ALT_ID_RELATIONS",
            "IS_SAME_AS", "AltId", "kind_key", "is_audited", "is_single_form",
            "same_relation", "offered_once",
-           "value_uri_problem", "apply_altid_corrections"]
+           "value_uri_problem", "apply_altid_corrections",
+           "ACTION_COLUMNS", "AltIdAction", "parse_actions", "format_action",
+           "write_actions", "action_problem"]
 
 
 class AltIdRow(NamedTuple):
@@ -718,3 +726,357 @@ def apply_altid_corrections(alt_type: str, value: str,
             return "Proprietary", value, "isan.org/serial"
 
     return alt_type, value, domain
+
+
+# -- The actions dialect (altidtool-format v1.7, 2026-12-04) ------------------
+# A second AltIDTool input: a TSV WITH a header, one edit per row, the
+# columns mapped by header NAME. Ruled by eidr-core on 2026-12-04 after
+# python-tools' design (docs/design/altid-library.md section 3.2) and
+# eidr-wikidata's comments. The canonical names are eidr-wikidata's, whose
+# remediation applier wrote about 450,000 such rows; its files, and its ten
+# action names, read here unconverted. The header is how a reader tells the
+# dialects apart: a v1.6 line has none.
+
+ACTION_COLUMNS: tuple[str, ...] = (
+    "Action", "Content_ID", "Id_Type", "Value", "Current_Domain",
+    "New_Domain", "New_Value", "New_Relation", "Note",
+)
+
+# Header name -> AltIdAction field. `Relation` (the target's current
+# relation; blank matches any) is recognised but not in ACTION_COLUMNS:
+# write_actions adds it only when an action carries one, so a file that
+# needs none has exactly the canonical header.
+_ACTION_FIELD = {
+    "Action": "action", "Content_ID": "eidr_id", "Id_Type": "alt_type",
+    "Value": "value", "Current_Domain": "domain", "Relation": "relation",
+    "New_Domain": "new_domain", "New_Value": "new_value",
+    "New_Relation": "new_relation", "Note": "note",
+}
+_COLUMN_FOR = {v: k for k, v in _ACTION_FIELD.items()}
+# Header aliases (the ruling): other programs' names for the same columns.
+_COLUMN_ALIASES = {"EIDR_ID": "Content_ID", "Type": "Id_Type",
+                   "Domain": "Current_Domain", "Reason": "Note"}
+
+_CANONICAL_ACTIONS = ("ADD", "REMOVE", "REMOVE_TYPE", "REMOVE_DOMAIN", "RETYPE",
+                      "SET_RELATION")
+# eidr-wikidata's names (scripts/apply_registry_domain_remediation.py) that
+# are not canonical. Its RETYPE and SET_RELATION already are. The original
+# name survives in Note (see _note_with), so nothing its files said is lost.
+_ACTION_ALIASES = {
+    "REMOVE_EXCLUDED": "REMOVE", "REMOVE_BAD_VALUE": "REMOVE",
+    "REMOVE_BARE_DUP": "REMOVE", "REMOVE_QUALIFIED_DUP": "REMOVE",
+    "CASE_FIX": "RETYPE", "RETYPE_VALUE": "RETYPE",
+    "SET_RELATION_DEPRECATED": "SET_RELATION", "ADD_ALTID": "ADD",
+}
+
+
+class AltIdAction(NamedTuple):
+    """One row of an actions file (altidtool-format v1.7): an edit of one
+    record's Alt IDs. ``action`` is always canonical (``ADD``, ``REMOVE``,
+    ``REMOVE_TYPE``, ``REMOVE_DOMAIN``, ``RETYPE``, ``SET_RELATION``).
+
+    The TARGET of REMOVE, RETYPE and SET_RELATION is ``(alt_type, domain,
+    value)``, compared case-insensitively, narrowed to ``relation`` when that
+    is not blank (blank matches any relation). ADD adds ``(alt_type, value,
+    domain)`` with relation ``new_relation`` (blank is IsSameAs). Field order
+    follows ``AltIdRow``: the record, the Alt ID, then what changes.
+    """
+    action: str
+    eidr_id: str
+    alt_type: str = ""
+    value: str = ""
+    domain: str = ""
+    relation: str = ""
+    new_domain: str = ""
+    new_value: str = ""
+    new_relation: str = ""
+    note: str = ""
+
+
+def _note_with(note: str, original: str) -> str:
+    # An aliased action keeps its original name, appended to Note in square
+    # brackets: "AlloCine (P1265) [CASE_FIX]", or "[CASE_FIX]" alone. A tag at
+    # the end reads after the prose it qualifies, cannot be mistaken for part
+    # of a URL or a QID in it, and a file written back has a canonical
+    # action, so reading it again adds nothing (the round trip is stable).
+    tag = f"[{original}]"
+    return f"{note} {tag}" if note else tag
+
+
+def _action_refusal(a: AltIdAction, present: frozenset[str] | None = None) -> str | None:
+    """Why ``a`` is not an edit the dialect accepts, or None.
+
+    ``present`` is the set of fields the file's header has; when given, a
+    needed field whose column is missing says so, since that is a fault of
+    the file rather than of the row."""
+    def need(field: str, why: str) -> str | None:
+        if getattr(a, field):
+            return None
+        col = _COLUMN_FOR[field]
+        if present is not None and field not in present:
+            return f"{why} (the header has no {col} column)"
+        return f"{why} ({col} is empty)"
+
+    def refuse(*fields: str) -> str | None:
+        for f in fields:
+            if getattr(a, f):
+                return f"{a.action} takes no {_COLUMN_FOR[f]} (it is {getattr(a, f)!r})"
+        return None
+
+    if a.action not in _CANONICAL_ACTIONS:
+        return f"unknown action {a.action!r}"
+    problem = need("eidr_id", "every action needs the record's EIDR ID")
+    if problem:
+        return problem
+    prop = a.alt_type.casefold() == "proprietary"
+    if a.action == "REMOVE_TYPE":
+        # v1.6's refusals: a removal with no Type removes every Alt ID on the
+        # record, and a Proprietary one with no Domain every domain's.
+        return (need("alt_type", "refused: REMOVE_TYPE with no Id_Type would remove "
+                                 "every Alt ID on the record")
+                or ("refused: REMOVE_TYPE takes a named type; remove one Proprietary "
+                    "domain with REMOVE_DOMAIN" if prop else None)
+                or refuse("value", "domain", "relation", "new_domain", "new_value",
+                          "new_relation"))
+    if a.action == "REMOVE_DOMAIN":
+        return (need("domain", "refused: REMOVE_DOMAIN with no Current_Domain would remove "
+                               "every Proprietary Alt ID on the record")
+                or (None if prop else "REMOVE_DOMAIN removes Proprietary Alt IDs; its "
+                                      f"Id_Type must be Proprietary (it is {a.alt_type!r})")
+                or refuse("value", "relation", "new_domain", "new_value", "new_relation"))
+    problem = (need("alt_type", f"{a.action} needs the Alt ID's type")
+               or need("value", f"{a.action} needs the Alt ID's value"))
+    if problem:
+        return problem
+    if prop and not a.domain:
+        return need("domain", f"a Proprietary {a.action} needs its domain")
+    if a.action == "ADD":
+        if a.domain and not prop:
+            return f"a domain belongs to Proprietary only; ADD of a {a.alt_type} takes none"
+        return refuse("relation", "new_domain", "new_value")
+    if a.action == "REMOVE":
+        return refuse("new_domain", "new_value", "new_relation")
+    if a.action == "RETYPE":
+        if not (a.new_domain or a.new_value):
+            col = ("New_Domain or New_Value" if present is None
+                   or {"new_domain", "new_value"} & present else
+                   "New_Domain or New_Value (the header has neither column)")
+            return f"RETYPE needs {col}"
+        if a.new_domain and not prop:
+            return f"RETYPE cannot give a {a.alt_type} a domain; only Proprietary has one"
+        return refuse("new_relation")
+    # SET_RELATION
+    return (need("new_relation", "SET_RELATION needs the relation to set")
+            or refuse("new_domain", "new_value"))
+
+
+def _read_action_header(body: str, lineno: int) -> list[str]:
+    names = [_COLUMN_ALIASES.get(c.strip(), c.strip()) for c in body.split("\t")]
+    # Asked first: a file with no Action column is most likely a v1.6 line
+    # file handed to the wrong reader, and that is the useful thing to say.
+    if "Action" not in names:
+        raise ValueError(f"line {lineno}: no Action column: an actions file starts with a "
+                         f"header naming its columns (a v1.6 AltIDTool line has no header "
+                         f"and is read with parse_edit_line): {body!r}")
+    fields: list[str] = []
+    for raw in body.split("\t"):
+        name = raw.strip()
+        name = _COLUMN_ALIASES.get(name, name)
+        if name not in _ACTION_FIELD:
+            raise ValueError(f"line {lineno}: unknown column {raw.strip()!r} in an actions "
+                             f"header (known: {', '.join(_ACTION_FIELD)}, and the aliases "
+                             f"{', '.join(_COLUMN_ALIASES)})")
+        field = _ACTION_FIELD[name]
+        if field in fields:
+            raise ValueError(f"line {lineno}: column {name!r} appears twice in the header "
+                             f"(an alias counts as its column)")
+        fields.append(field)
+    if "eidr_id" not in fields:
+        raise ValueError(f"line {lineno}: no Content_ID (or EIDR_ID) column in the header")
+    return fields
+
+
+def _action_from_cells(row: dict[str, str], lineno: int, raw: str) -> AltIdAction:
+    name = row.get("action", "")
+    canonical = name if name in _CANONICAL_ACTIONS else _ACTION_ALIASES.get(name)
+    if canonical is None:
+        raise ValueError(f"line {lineno}: unknown action {name!r} (canonical: "
+                         f"{', '.join(_CANONICAL_ACTIONS)}; aliases: "
+                         f"{', '.join(_ACTION_ALIASES)}): {raw!r}")
+    vals = {f: row.get(f, "") for f in AltIdAction._fields}
+    vals["action"] = canonical
+    if name != canonical:
+        vals["note"] = _note_with(vals["note"], name)
+    if name == "ADD_ALTID":
+        # eidr-wikidata writes the added Alt ID in New_Value / New_Domain
+        # with Value and Current_Domain empty (its applier takes "New_X or
+        # X"). The canonical ADD carries it in Value / Current_Domain, so the
+        # alias moves it there; two different values are a contradiction.
+        for cur, new in (("value", "new_value"), ("domain", "new_domain")):
+            if vals[new]:
+                if vals[cur] and vals[cur] != vals[new]:
+                    raise ValueError(f"line {lineno}: ADD_ALTID gives two different "
+                                     f"{_COLUMN_FOR[cur]}s ({vals[cur]!r} and "
+                                     f"{vals[new]!r}): {raw!r}")
+                vals[cur], vals[new] = vals[new], ""
+    if name == "SET_RELATION_DEPRECATED":
+        # The name says what to set; eidr-wikidata's rows also carry it in
+        # New_Relation. A different relation there contradicts the name.
+        if not vals["new_relation"]:
+            vals["new_relation"] = "Deprecated"
+        elif vals["new_relation"] != "Deprecated":
+            raise ValueError(f"line {lineno}: SET_RELATION_DEPRECATED with New_Relation "
+                             f"{vals['new_relation']!r}: {raw!r}")
+    return AltIdAction(**vals)
+
+
+def parse_actions(lines: Iterable[str]) -> Iterator[AltIdAction]:
+    """Read an actions file (altidtool-format v1.7): a header, then one edit
+    per row. Yields one ``AltIdAction`` per non-blank row, in file order.
+
+    The first non-blank line is the header; columns are mapped by NAME, in
+    any order (``ACTION_COLUMNS``, plus the optional ``Relation``; the
+    aliases ``EIDR_ID``, ``Type``, ``Domain`` and ``Reason`` stand for
+    ``Content_ID``, ``Id_Type``, ``Current_Domain`` and ``Note``). Only
+    ``Action`` and ``Content_ID`` must be in the header; a row whose action
+    needs a column the header lacks is refused. Each line's terminator
+    (LF or CRLF) and each cell's surrounding whitespace are removed; a UTF-8
+    byte-order mark before the header is ignored; blank lines are skipped. A
+    row shorter than the header reads its missing cells as empty.
+
+    eidr-wikidata's action names are aliases: the action comes back
+    canonical and the original name is appended to ``note`` in square
+    brackets (``"... [CASE_FIX]"``). ``ADD_ALTID``'s New_Value and New_Domain
+    become ``value`` and ``domain``; ``SET_RELATION_DEPRECATED`` sets
+    ``Deprecated``.
+
+    Raises ``ValueError``, naming the line, for a header with no ``Action``
+    or ``Content_ID`` column, an unknown or repeated column, a row with more
+    cells than the header, an unknown action, and a row its action cannot
+    use (a needed field empty or its column missing, a field the action does
+    not take, and v1.6's refusals: no removal of every Alt ID, no
+    Proprietary removal without a domain). Values are not checked for
+    emission here; ask ``action_problem``.
+    """
+    fields: list[str] | None = None
+    present: frozenset[str] = frozenset()
+    for lineno, raw in enumerate(lines, start=1):
+        body = raw.rstrip("\r\n")
+        if fields is None:
+            body = body.removeprefix("﻿")
+            if not body.strip():
+                continue
+            fields = _read_action_header(body, lineno)
+            present = frozenset(fields)
+            continue
+        if not body.strip():
+            continue
+        cells = [c.strip() for c in body.split("\t")]
+        if len(cells) > len(fields):
+            raise ValueError(f"line {lineno}: {len(cells)} cells under a header of "
+                             f"{len(fields)} columns: {raw!r}")
+        row = dict(zip(fields, cells, strict=False))
+        action = _action_from_cells(row, lineno, raw)
+        problem = _action_refusal(action, present)
+        if problem is not None:
+            raise ValueError(f"line {lineno}: {problem}: {raw!r}")
+        yield action
+
+
+def _action_columns_for(actions: Iterable[AltIdAction]) -> tuple[str, ...]:
+    if any(a.relation for a in actions):
+        i = ACTION_COLUMNS.index("Current_Domain") + 1
+        return (*ACTION_COLUMNS[:i], "Relation", *ACTION_COLUMNS[i:])
+    return ACTION_COLUMNS
+
+
+def format_action(action: AltIdAction, columns: Sequence[str] = ACTION_COLUMNS) -> str:
+    """One actions-file row for ``action``, its cells in ``columns`` order,
+    without a newline.
+
+    ``columns`` are canonical names (``ACTION_COLUMNS``, which leaves out
+    ``Relation``, or that plus ``Relation``); write the header as
+    ``"\\t".join(columns)``. Raises ``ValueError`` for an action the reader
+    would refuse or read differently: an alias or unknown action (aliases
+    are read, never written), any refusal ``parse_actions`` makes, a field
+    ``columns`` has no column for, a tab or line break inside a field,
+    surrounding whitespace (the reader trims it), and an Alt ID that
+    ``action_problem`` refuses to emit. So ``parse_actions([header, line])``
+    yields exactly ``action`` whenever this returns.
+    """
+    unknown = [c for c in columns if c not in _ACTION_FIELD]
+    if unknown or len(set(columns)) != len(columns):
+        raise ValueError(f"not canonical actions columns: {list(columns)!r}")
+    if "Action" not in columns or "Content_ID" not in columns:
+        raise ValueError("actions columns must include Action and Content_ID")
+    problem = _action_refusal(action)
+    if problem is not None:
+        raise ValueError(f"refused: {problem}: {action!r}")
+    fields = [_ACTION_FIELD[c] for c in columns]
+    for f in AltIdAction._fields:
+        v = getattr(action, f)
+        if v and f not in fields:
+            raise ValueError(f"refused: {f} {v!r} has no column among {list(columns)!r}")
+        if any(c in v for c in "\t\r\n"):
+            raise ValueError(f"refused: {f} contains a tab or line break: {v!r}")
+        if v != v.strip():
+            raise ValueError(f"refused: {f} has surrounding whitespace the reader would "
+                             f"trim: {v!r}")
+    emission = action_problem(action)
+    if emission is not None:
+        raise ValueError(f"refused: {emission[0]}: {emission[1]}")
+    return "\t".join(getattr(action, f) for f in fields)
+
+
+def write_actions(path: str | os.PathLike[str], actions: Iterable[AltIdAction]) -> int:
+    """Write an actions file (UTF-8, LF): the header, then one row per
+    action through ``format_action``. The columns are ``ACTION_COLUMNS``,
+    with ``Relation`` after ``Current_Domain`` only when some action carries
+    a target relation. Returns the number of actions written; raises
+    ``ValueError`` (before anything is written) for any action
+    ``format_action`` refuses."""
+    items = list(actions)
+    columns = _action_columns_for(items)
+    rows = [format_action(a, columns) for a in items]
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\t".join(columns) + "\n")
+        for r in rows:
+            fh.write(r + "\n")
+    return len(rows)
+
+
+def action_problem(action: AltIdAction) -> tuple[str, str] | None:
+    """Why the Alt ID ``action`` would write cannot be emitted, or None.
+
+    The emission checks applied to what the action WRITES: ADD the new Alt
+    ID, RETYPE the Alt ID after the move (new domain and value, the target's
+    type), SET_RELATION the target with its new relation. A removal writes
+    nothing and is never refused here. ``emission_problem`` runs first (its
+    error classes: a missing type, a system-assigned type such as ShortDOI,
+    an invalid relation, non-ASCII), then, on a Proprietary value,
+    ``value_uri_problem`` as ``ALT_ID_INVALID_VALUE`` (merge's class for it).
+    A target relation that is blank is not checked: RETYPE keeps whatever
+    relation is there.
+    """
+    if action.action == "ADD":
+        row = AltIdRow(action.eidr_id, action.alt_type, action.value, action.domain,
+                       action.new_relation)
+        new_value = action.value
+    elif action.action == "RETYPE":
+        row = AltIdRow(action.eidr_id, action.alt_type, action.new_value or action.value,
+                       action.new_domain or action.domain, action.relation)
+        new_value = action.new_value
+    elif action.action == "SET_RELATION":
+        row = AltIdRow(action.eidr_id, action.alt_type, action.value, action.domain,
+                       action.new_relation)
+        new_value = ""
+    else:
+        return None
+    problem = emission_problem(row)
+    if problem is not None:
+        return problem
+    if new_value and action.alt_type.casefold() == "proprietary":
+        unsafe = value_uri_problem(new_value)
+        if unsafe is not None:
+            return ("ALT_ID_INVALID_VALUE", unsafe)
+    return None

@@ -985,6 +985,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Resolve a BMR row's parent | `bmr_io.index_rows`, then `bmr_io.resolve_parent` or `bmr_io.parent_chain` | |
 | Route a creation type to its Template-22 template | `bmr_io.template_for_creation_type` | |
 | Write or read an AltIDTool line | `altidtool_io.format_line`, `altidtool_io.write_lines`, `altidtool_io.parse_line`, `altidtool_io.parse_edit_line` | `specs/altidtool-format.md` |
+| Write or read an Alt ID actions file (remove one value, retype, set a relation, ...) | `altidtool_io.parse_actions`, `altidtool_io.write_actions`, `altidtool_io.action_problem` | `specs/altidtool-format.md`, actions dialect (v1.7) |
 | Know which Alt ID Kinds are exempt from rule 6 | `altidtool_io.multi_form_domains` | never keep your own copy of the list |
 | Get a clickable URL for an Alt ID, or say why it has none | `uri_mapping.load`, then `UriMapping.resolvable` | for people only: never compare URLs to find duplicates (R8) |
 | Find which script a title or name is written in | `scripts.profile`, `scripts.char_script`, `scripts.is_non_latin` | needs the `scripts` extra; which LANGUAGE a script implies is not here |
@@ -1047,20 +1048,26 @@ edition's Changes entry.
 | [`eidr_core.altid_audit.INFO_CLASSES`](#info_classes-constant) | constant | the two informational classes: something learned, not something wrong. |
 | [`eidr_core.altid_audit.IS_SAME_AS`](#is_same_as-constant) | constant | the identity relation's name; blank means the same. |
 | [`eidr_core.altid_audit.MIRROR_NEEDS`](#mirror_needs-constant) | constant | the mirror tables and columns the client reads, for `db_schemas.assert_tables`. |
+| [`eidr_core.altidtool_io.action_problem`](#action_problem) | function | Applies the emission checks to what the action WRITES: ADD the new Alt ID, RETYPE the Alt ID after the move (its type, `new_value` or `value`, `new_domain` or `domain`, its target relation), SET_RELATION the target with `new_relation`. |
 | [`eidr_core.altidtool_io.apply_altid_corrections`](#apply_altid_corrections) | function | Applies eidr-wikidata's corrections, verbatim (extracted 2026-11-28 from its `bmr/validator.py`): `AMG` gets its first character upper-cased (`v123` -> `V123`; the schema pattern `[VE]\d{1,9}` is case-sensitive), and an `ISAN` that is twelve characters once dashes and spaces are removed (a serial, which the ISAN type cannot hold) becomes `Proprietary` in domain `isan.org/serial`. |
 | [`eidr_core.altidtool_io.emission_problem`](#emission_problem) | function | Checks a line against what the registry will take, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type), `ALT_ID_SYSTEM_ASSIGNED` (a `ShortDOI`, in any case: the registry assigns it and it must never be supplied; operator, 2026-11-28), `ALT_ID_INVALID_RELATION` (a non-blank relation, trimmed, that is not exactly one of `ALT_ID_RELATIONS`: `isSameAs` and a stray QID are both refused; 2026-11-28), then `NON_ASCII_VALUE` (its input is ASCII), naming the first offending field. |
+| [`eidr_core.altidtool_io.format_action`](#format_action) | function | Composes one actions-file row and refuses (`ValueError`) anything the reader would refuse or read differently: an alias or unknown action, every refusal `parse_actions` makes, a non-blank field with no column in `columns` (a target `relation` needs `Relation`), a tab or line break inside a field, surrounding whitespace (the reader trims it), non-canonical or repeated column names, and an Alt ID `action_problem` rejects. |
 | [`eidr_core.altidtool_io.format_line`](#format_line) | function | Composes one AltIDTool input line from its fields under the canonical variable-width rules. |
 | [`eidr_core.altidtool_io.format_removal`](#format_removal) | function | Composes one removal line for an AltIDTool edit file, in one of the two forms spec v1.6 accepts, and raises ValueError for every other. |
 | [`eidr_core.altidtool_io.identity_relation_sql`](#identity_relation_sql) | function | Returns the identity-relation test as a SQL condition for mirror queries. |
 | [`eidr_core.altidtool_io.is_identity_relation`](#is_identity_relation) | function | Tests whether an Alt ID with this relation is an identity link (altidtool-format rule 1: a blank relation means `IsSameAs`). |
 | [`eidr_core.altidtool_io.multi_form_domains`](#multi_form_domains) | function | Returns the Proprietary domains exempt from altidtool-format rule 6, read from the packaged `multi_form_kinds.json`. |
 | [`eidr_core.altidtool_io.offered_once`](#offered_once) | function | The operator's rule of 2026-11-24 in one place: one Kind+value never sits on a record twice. |
+| [`eidr_core.altidtool_io.parse_actions`](#parse_actions) | function | Reads the actions dialect (altidtool-format v1.7): the first non-blank line is the header, and columns are mapped by NAME in any order (`ACTION_COLUMNS` plus the optional `Relation`; the aliases `EIDR_ID`, `Type`, `Domain` and `Reason` stand for `Content_ID`, `Id_Type`, `Current_Domain` and `Note`). |
 | [`eidr_core.altidtool_io.parse_edit_line`](#parse_edit_line) | function | Parses one AltIDTool edit-file line into an addition, a removal, or None for a blank or comment line. |
 | [`eidr_core.altidtool_io.parse_line`](#parse_line) | function | Parses one 3-, 4- or 5-column AltIDTool addition line back into an AltIdRow. |
 | [`eidr_core.altidtool_io.value_uri_problem`](#value_uri_problem) | function | The value checks of eidr-wikidata's `validate_alt_id`, extracted 2026-11-28 and verbatim in its order: empty, internal whitespace, a character not allowed unescaped in a URI (braces, square brackets, pipe, backslash, caret, backtick, angle brackets), entity-reference syntax (`Entity[`). |
+| [`eidr_core.altidtool_io.write_actions`](#write_actions) | function | Writes the header and one row per action through `format_action`. |
 | [`eidr_core.altidtool_io.write_lines`](#write_lines) | function | Writes rows to `path` as an AltIDTool input file (UTF-8, LF line endings, no header) and returns the count. |
+| [`eidr_core.altidtool_io.AltIdAction`](#altidaction-class) | class | One edit of one record's Alt IDs, as a row of the actions dialect (altidtool-format v1.7). |
 | [`eidr_core.altidtool_io.AltIdRemoval`](#altidremoval-class) | class | Represents one AltIDTool removal line, as returned by `parse_edit_line`. |
 | [`eidr_core.altidtool_io.AltIdRow`](#altidrow-class) | class | Holds one AltIDTool addition line as a NamedTuple in column order. |
+| [`eidr_core.altidtool_io.ACTION_COLUMNS`](#action_columns-constant) | constant | the canonical header of the actions dialect, in order: `Action`, `Content_ID`, `Id_Type`, `Value`, `Current_Domain`, `New_Domain`, `New_Value`, `New_Relation`, `Note` (ruled 2026-12-04; eidr-wikidata's names). |
 | [`eidr_core.altidtool_io.ALT_ID_RELATIONS`](#alt_id_relations-constant) | constant | the relations `alternateIDRelationType` allows in the bundled EIDR 2.7.0 `common.xsd`, case-sensitive as the XSD is. |
 | [`eidr_core.bmr_io.check_sheet`](#check_sheet) | function | Checks, without writing, whether `subset_rows` or `fill_column` would accept a sheet, and reports its columns. |
 | [`eidr_core.bmr_io.count_family`](#count_family) | function | Returns how many numbered groups of a column family a header map carries, as the highest group number. |
@@ -1495,10 +1502,10 @@ edition's Changes entry.
 ## `eidr_core.altidtool_io`
 
 <!-- dict-module:eidr_core.altidtool_io -->
-Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 12 functions, 2 classes, 1 constant (declared by `__all__`).
+Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 classes, 2 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The one implementation of the EIDR AltIDTool input-file line format: tab-separated `EIDR_ID, Type, Value[, Domain][, Relation]`, UTF-8, no header, 3 to 5 columns wide. It was extracted on 2026-08-04 from eidr-wikidata `bmr/altidtool.py` (the production feed generator) so that every producer composes lines the same way and every reader parses them the same way. Since spec v1.1 it also reads AltIDTool edit files (removal lines and `//` comments). Since v1.4 it also hosts the declared list of Proprietary domains exempt from rule 6 (`multi_form_domains`).
+**Purpose.** The one implementation of the EIDR AltIDTool input-file line format: tab-separated `EIDR_ID, Type, Value[, Domain][, Relation]`, UTF-8, no header, 3 to 5 columns wide. It was extracted on 2026-08-04 from eidr-wikidata `bmr/altidtool.py` (the production feed generator) so that every producer composes lines the same way and every reader parses them the same way. Since spec v1.1 it also reads AltIDTool edit files (removal lines and `//` comments). Since v1.4 it also hosts the declared list of Proprietary domains exempt from rule 6 (`multi_form_domains`). Since v1.7 (0.94.0) it also reads and writes the actions dialect, a header-led TSV of edits (`AltIdAction`, `parse_actions`, `format_action`, `write_actions`, `action_problem`, `ACTION_COLUMNS`).
 
 **Use it when.** You are in one of these situations:
 * You write a file for the AltIDTool. Compose each line with `format_line`, or write the whole file with `write_lines`.
@@ -1509,11 +1516,13 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 12 functions, 2 c
 * You need C5's per-Alt-ID identity vocabulary in vendorable code: `AltId`, `kind_key`, `is_audited`, `is_single_form`, `same_relation`, `IS_SAME_AS` are defined here since 2026-11-26 (moved from `altid_audit`, which re-exports them, so they are documented under `eidr_core.altid_audit`). The merge engine needed them and must vendor; `altid_audit` cannot.
 * You decide whether a line can be written (`emission_problem`), or drop a source's exact repeats and find its values offered under two relations (`offered_once`): both are the one implementation C5 and merge share.
 * You validate or correct Alt ID values the way eidr-wikidata does: `value_uri_problem` and `apply_altid_corrections`, extracted from its `bmr/validator.py` on 2026-11-28.
+* You read or write an actions file (a TSV with a header: ADD, REMOVE one value, REMOVE_TYPE, REMOVE_DOMAIN, RETYPE, SET_RELATION): `parse_actions`, `write_actions` / `format_action`, and `action_problem` for the emission verdict per row. eidr-wikidata's remediation files (`registry_remediation_actions.tsv`, `altid_ruling_actions*.tsv`) read unconverted; python-tools' AltIDTool reads the dialect beside v1.6 lines.
 
 **Do not use it when.** The job is one of these:
 * Do not reimplement the line format (an f-string with `\t`, a fixed-5 writer, trailing tabs). Call `format_line` or `write_lines`, and `format_removal` for a removal line. The empty-Domain placeholder and "Relation only when non-empty" rules are easy to get wrong.
 * Do not keep a local copy of the multi-form domain list. Call `multi_form_domains()`.
-* Other formats: MCP's `eidrtoaltid.py` extract report (it has a header and its own columns), remediation action TSVs, and BMR-Review's de-dupe outputs are not this format.
+* Other formats: MCP's `eidrtoaltid.py` extract report (it has a header and its own columns) and BMR-Review's de-dupe outputs are not this format. (Remediation action TSVs are, since v1.7: the actions dialect.)
+* Do not tell the two dialects apart by anything but the header: a file whose first line is a header naming an `Action` column is the actions dialect, any other is v1.6 lines.
 * Do not read an edit file with `parse_line`. It refuses removals (1 or 2 columns, or an empty Value) and `//` comments with a `ValueError` (since 0.68.0 for the empty-Value and comment cases). Use `parse_edit_line`.
 * Content validation beyond the above: nothing here checks EIDR ID syntax (use `eidr_core.ids`), whether a domain belongs on a named type, or a value against its type's schema pattern (merge rule 18.7 reads the schema for that). `value_uri_problem` checks URI safety only.
 * Vendoring: the module vendors on its own again since 0.45.1 (`multi_form_domains` reads its data through the parent package, not a literal `files("eidr_core")`), and `tests/test_vendor.py` guards it.
@@ -1807,6 +1816,113 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 Defined in `src/eidr_core/altidtool_io/__init__.py`.
 
 **Value** `ALT_ID_RELATIONS: frozenset[str] = frozenset({ "ContainsAllOf", "ContainsPartOf", "DepictsEvent", "Deprecated", "Duplicate...` -- the relations `alternateIDRelationType` allows in the bundled EIDR 2.7.0 `common.xsd`, case-sensitive as the XSD is. A literal so the module vendors; `tests/test_altidtool_io.py` asserts it equals the enumeration merge reads. A blank relation is not in it and means `IsSameAs`.
+<!-- /dict -->
+
+### `action_problem`
+
+<!-- dict:eidr_core.altidtool_io.action_problem -->
+```python
+def action_problem(action: AltIdAction) -> tuple[str, str] | None
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `action` | `AltIdAction` | required | An action, as `parse_actions` returns it. |
+
+**Returns** `tuple[str, str] | None` -- `(error_class, detail)` for the first check the written Alt ID fails, or None (always None for a removal).
+<!-- /dict -->
+
+**Does.** Applies the emission checks to what the action WRITES: ADD the new Alt ID, RETYPE the Alt ID after the move (its type, `new_value` or `value`, `new_domain` or `domain`, its target relation), SET_RELATION the target with `new_relation`. `emission_problem` first (`MISSING_ALT_ID_TYPE`, `ALT_ID_SYSTEM_ASSIGNED` for ShortDOI, `ALT_ID_INVALID_RELATION`, `NON_ASCII_VALUE`), then `value_uri_problem` on a new Proprietary value, as `ALT_ID_INVALID_VALUE` (merge's class for it). `parse_actions` does not run it, so a tool can withhold one record and go on; `format_action` refuses what it rejects. New in 0.94.0 (altidtool-format v1.7).
+
+### `format_action`
+
+<!-- dict:eidr_core.altidtool_io.format_action -->
+```python
+def format_action(action: AltIdAction, columns: Sequence[str] = ACTION_COLUMNS) -> str
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `action` | `AltIdAction` | required | The edit to write. Its `action` must be canonical (aliases are read, never written). |
+| `columns` | `Sequence[str]` | `ACTION_COLUMNS` | Canonical column names, in the order to write: `ACTION_COLUMNS`, or that plus `Relation`. Write the header as `"\t".join(columns)`. |
+
+**Returns** `str` -- the row's cells joined by tabs, without a newline.
+<!-- /dict -->
+
+**Does.** Composes one actions-file row and refuses (`ValueError`) anything the reader would refuse or read differently: an alias or unknown action, every refusal `parse_actions` makes, a non-blank field with no column in `columns` (a target `relation` needs `Relation`), a tab or line break inside a field, surrounding whitespace (the reader trims it), non-canonical or repeated column names, and an Alt ID `action_problem` rejects. So `parse_actions([header, line])` yields exactly `action` whenever this returns. New in 0.94.0 (altidtool-format v1.7).
+
+### `parse_actions`
+
+<!-- dict:eidr_core.altidtool_io.parse_actions -->
+```python
+def parse_actions(lines: Iterable[str]) -> Iterator[AltIdAction]
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `lines` | `Iterable[str]` | required | The file's lines, header first, with or without their terminators (an open text file works; LF and CRLF are both read). |
+
+**Returns** `Iterator[AltIdAction]` -- the actions in file order, one per non-blank row; a generator, so a refusal raises when its row is reached.
+<!-- /dict -->
+
+**Does.** Reads the actions dialect (altidtool-format v1.7): the first non-blank line is the header, and columns are mapped by NAME in any order (`ACTION_COLUMNS` plus the optional `Relation`; the aliases `EIDR_ID`, `Type`, `Domain` and `Reason` stand for `Content_ID`, `Id_Type`, `Current_Domain` and `Note`). Cells are trimmed; a UTF-8 BOM before the header and blank lines are ignored; a short row reads its missing cells as empty. eidr-wikidata's ten action names are aliases: the action comes back canonical and the original name is appended to `note` in square brackets after a space (`AlloCiné (P1265) [CASE_FIX]`); `ADD_ALTID`'s `New_Value`/`New_Domain` become `value`/`domain`, and `SET_RELATION_DEPRECATED` sets `Deprecated`. Raises `ValueError` naming the line for: no `Action` column (the message says a v1.6 line file goes to `parse_edit_line`), no `Content_ID`, an unknown or repeated column, more cells than the header, an unknown action, a field the action needs that is empty or has no column, a field it does not take, and v1.6's refusals (no remove-all, no Proprietary removal without a domain). Emission is not checked here: ask `action_problem`. New in 0.94.0.
+
+### `write_actions`
+
+<!-- dict:eidr_core.altidtool_io.write_actions -->
+```python
+def write_actions(path: str | os.PathLike[str], actions: Iterable[AltIdAction]) -> int
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str]` | required | The file to write (UTF-8, LF; replaced if it exists). |
+| `actions` | `Iterable[AltIdAction]` | required | The actions to write, in order. |
+
+**Returns** `int` -- the number of actions written.
+<!-- /dict -->
+
+**Does.** Writes the header and one row per action through `format_action`. The columns are `ACTION_COLUMNS`, with `Relation` after `Current_Domain` only when some action carries a target relation, so a file that needs none has exactly the canonical header. Every row is composed before the file is opened, so a refused action raises `ValueError` and nothing is written. `parse_actions` reads the file back to the same actions. New in 0.94.0.
+
+### `AltIdAction` (class)
+
+<!-- dict:eidr_core.altidtool_io.AltIdAction -->
+```python
+class AltIdAction(NamedTuple)
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `action` | `str` | required | Canonical: `ADD`, `REMOVE`, `REMOVE_TYPE`, `REMOVE_DOMAIN`, `RETYPE` or `SET_RELATION`. |
+| `eidr_id` | `str` | required | `Content_ID`: the record edited. |
+| `alt_type` | `str` | `""` | `Id_Type`: the Alt ID type. |
+| `value` | `str` | `""` | `Value`: the target's value, or the value ADD adds. |
+| `domain` | `str` | `""` | `Current_Domain`: the target's domain, or the domain ADD adds (Proprietary only). |
+| `relation` | `str` | `""` | `Relation`: narrows a target to that relation; blank matches any. Never set on ADD. |
+| `new_domain` | `str` | `""` | `New_Domain`: RETYPE's new domain (Proprietary only). |
+| `new_value` | `str` | `""` | `New_Value`: RETYPE's new value; blank keeps the value. |
+| `new_relation` | `str` | `""` | `New_Relation`: ADD's relation (blank is IsSameAs), or the relation SET_RELATION sets. |
+| `note` | `str` | `""` | `Note`: free text, never sent to the registry; an aliased action's original name is appended as ` [NAME]`. |
+<!-- /dict -->
+
+**Does.** One edit of one record's Alt IDs, as a row of the actions dialect (altidtool-format v1.7). A NamedTuple in the style of `AltIdRow`: the record, the Alt ID, then what changes. The TARGET of REMOVE, RETYPE and SET_RELATION is `(alt_type, domain, value)`, compared case-insensitively, narrowed to `relation` when that is not blank. What each action requires and refuses is in the spec's table; `parse_actions` and `format_action` enforce it. New in 0.94.0.
+
+### `ACTION_COLUMNS` (constant)
+
+<!-- dict:eidr_core.altidtool_io.ACTION_COLUMNS -->
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+**Value** `ACTION_COLUMNS: tuple[str, ...] = ( "Action", "Content_ID", "Id_Type", "Value", "Current_Domain", "New_Domain", "New_Valu...` -- the canonical header of the actions dialect, in order: `Action`, `Content_ID`, `Id_Type`, `Value`, `Current_Domain`, `New_Domain`, `New_Value`, `New_Relation`, `Note` (ruled 2026-12-04; eidr-wikidata's names). The optional `Relation` column is not in it; `write_actions` adds it after `Current_Domain` when needed.
 <!-- /dict -->
 
 ## `eidr_core.bmr_io`
@@ -10643,7 +10759,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.30.0 on 2026-12-04 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
 | `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 80 fixtures at compare-spec 2.30.0 (45 `pair`, 34 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases at 2.30.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
-| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.6.1 (2026-11-29) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
+| `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.7 (2026-12-04) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |

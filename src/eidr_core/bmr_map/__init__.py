@@ -1256,11 +1256,12 @@ class RecordXmlError(ValueError):
 # importing bmr_map does not parse an XSD.
 @lru_cache(maxsize=1)
 def _alt_id_types() -> frozenset[str]:
-    hit = eidr_schema().types.get(f"{{{_XMLNS['_xmlns']}}}alternateIDTypeType")
-    if hit is None:
-        raise RuntimeError("alternateIDTypeType is not in the bundled EIDR schema")
-    xs = "{http://www.w3.org/2001/XMLSchema}"
-    names = {e.get("value") for e in hit[0].iter(f"{xs}enumeration")}
+    # Through the schema set's own reader (0.94.0, FCR x2jA-02), the one
+    # XML_to_JSON is pointed at too.
+    try:
+        names = eidr_schema().enumeration(f"{{{_XMLNS['_xmlns']}}}alternateIDTypeType")
+    except KeyError:
+        raise RuntimeError("alternateIDTypeType is not in the bundled EIDR schema") from None
     return frozenset(n for n in names if n and n != "Proprietary")
 
 

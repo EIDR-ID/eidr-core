@@ -297,3 +297,79 @@ def test_bundled_xsds_match_the_python_sdk_manifest():
         assert name in sdk, f"{name} is not in python-sdk's bundle"
         assert digest == sdk[name]["sha256"], f"{name} differs from python-sdk's copy"
         assert digest == ours[name]["sha256"], f"{name} differs from eidr-core's MANIFEST"
+
+
+# -- SchemaSet.enumeration (0.94.0, FCR x2jA-02) ------------------------------
+# A wrong answer is quiet: a missing value reads as "not a type" (the
+# hand-typed list that left out Ad-ID, 2026-11-13), so the bundled set and
+# each derivation rule are pinned.
+
+_EIDR = "{http://www.eidr.org/schema}"
+
+
+def test_enumeration_reads_the_bundled_alt_id_types_in_schema_order():
+    got = m.eidr_schema().enumeration(_EIDR + "alternateIDTypeType")
+    assert got[0] == "Ad-ID" and got[-1] == "Proprietary"
+    assert {"IMDB", "ISAN", "ShortDOI", "DOI"} <= set(got) and len(got) == 27
+
+
+def test_enumeration_of_a_type_without_one_is_empty_and_an_unknown_name_raises():
+    s = m.eidr_schema()
+    assert s.enumeration(_EIDR + "string1024Type") == ()
+    with pytest.raises(KeyError):
+        s.enumeration(_EIDR + "noSuchType")
+    with pytest.raises(KeyError):                 # a local name is not a key
+        s.enumeration("alternateIDTypeType")
+
+
+_ENUM_XSD = """<?xml version="1.0"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:t="urn:t" targetNamespace="urn:t">
+  <xs:simpleType name="Base">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="b"/><xs:enumeration value="a"/><xs:enumeration value="c"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Narrowed">
+    <xs:restriction base="t:Base"><xs:enumeration value="a"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Inherits">
+    <xs:restriction base="t:Base"><xs:maxLength value="1"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Twice"><xs:restriction base="t:Inherits"/></xs:simpleType>
+  <xs:simpleType name="Inline">
+    <xs:restriction>
+      <xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="x"/></xs:restriction></xs:simpleType>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Union"><xs:union memberTypes="t:Base t:Narrowed"/></xs:simpleType>
+  <xs:simpleType name="Loop"><xs:restriction base="t:Loop"/></xs:simpleType>
+  <xs:complexType name="WithAttr">
+    <xs:simpleContent><xs:extension base="t:Base">
+      <xs:attribute name="k"><xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="attr-only"/></xs:restriction></xs:simpleType></xs:attribute>
+    </xs:extension></xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="Elements">
+    <xs:sequence><xs:element name="E" type="t:Base"/></xs:sequence>
+  </xs:complexType>
+</xs:schema>
+"""
+
+
+def test_enumeration_follows_the_derivation_as_xml_schema_does(tmp_path):
+    p = tmp_path / "e.xsd"
+    p.write_text(_ENUM_XSD, encoding="utf-8")
+    s = m.SchemaSet([p], label="enum")
+    assert s.enumeration("{urn:t}Base") == ("b", "a", "c")      # schema order, not sorted
+    assert s.enumeration("{urn:t}Narrowed") == ("a",)           # own facets win
+    assert s.enumeration("{urn:t}Inherits") == ("b", "a", "c")  # no facet: the base's
+    assert s.enumeration("{urn:t}Twice") == ("b", "a", "c")     # through two named bases
+    assert s.enumeration("{urn:t}Inline") == ("x",)             # inline anonymous base
+    assert s.enumeration("{urn:t}Union") == ()                  # no single facet
+    assert s.enumeration("{urn:t}Loop") == ()                   # a cycle ends, not recurses
+    # A simpleContent extension takes its base's values; an attribute's own
+    # enumeration is not the type's.
+    assert s.enumeration("{urn:t}WithAttr") == ("b", "a", "c")
+    assert s.enumeration("{urn:t}Elements") == ()               # element content has none

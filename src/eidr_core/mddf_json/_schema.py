@@ -10,7 +10,8 @@ where it is single. This model answers per type instead.
 
 Deliberately small. It reads complexType / sequence / choice / all / group /
 element / any, complexContent extension and restriction, and simpleContent; it
-ignores attributes (the instance supplies them), facets, identity constraints
+ignores attributes (the instance supplies them), facets other than
+xs:enumeration (``SchemaSet.enumeration``, 0.94.0), identity constraints
 and xs:redefine (the EIDR set ships md-v28-eidr.xsd, in which EIDR's
 redefinitions are already applied, so nothing here needs redefine). Stdlib
 ElementTree only, so the module stays vendorable.
@@ -167,6 +168,60 @@ class SchemaSet:
 
     def has_type(self, qname: str) -> bool:
         return qname in self.types
+
+    def enumeration(self, type_qname: str) -> tuple[str, ...]:
+        """The enumeration values of a named type, in schema order.
+
+        ``type_qname`` is a Clark-notation name, as ``types`` keys it
+        (``"{http://www.eidr.org/schema}alternateIDTypeType"``). A restriction
+        that lists ``xs:enumeration`` facets answers with them; one that lists
+        none inherits its base's, so the ``base`` is followed through named
+        types of this set (and through an inline anonymous simpleType), as XML
+        Schema derives the value space. A simpleContent restriction or
+        extension of a complexType is read the same way. A list or union
+        type, a built-in base and a type with no facet give ``()``.
+
+        Raises ``KeyError`` for a name that is not a type of this set: a
+        mistyped name must not read as "no enumeration".
+
+        Why here (FCR x2jA-02, 0.94.0): XML_to_JSON parsed common.xsd itself,
+        through a path built from this package's directory, to get
+        ``alternateIDTypeType``'s values, and eidr-core's own bmr_map and
+        merge each walked ``types`` for the same facet. The facets are the
+        one schema fact this module otherwise ignores; reading them in one
+        place keeps the type list out of hand-typed copies (a hand-typed list
+        once left out Ad-ID, 2026-11-13).
+        """
+        if type_qname not in self.types:
+            raise KeyError(f"{type_qname!r} is not a type of schema set {self.label!r}")
+        return self._named_enumeration(type_qname, set())
+
+    def _named_enumeration(self, qname: str, seen: set[str]) -> tuple[str, ...]:
+        # `seen` guards a derivation cycle in a malformed set: a type that
+        # restricts itself answers () instead of recursing forever.
+        if qname in seen or qname not in self.types:
+            return ()
+        seen.add(qname)
+        node, doc = self.types[qname]
+        return self._node_enumeration(node, doc, seen)
+
+    def _node_enumeration(self, node: ET.Element, doc: _Doc, seen: set[str]) -> tuple[str, ...]:
+        holder = node.find(_XS + "simpleContent") if node.tag == _XS + "complexType" else node
+        if holder is None:
+            return ()
+        deriv = holder.find(_XS + "restriction")
+        if deriv is None:
+            deriv = holder.find(_XS + "extension")
+        if deriv is None:
+            return ()                      # xs:list or xs:union: no single facet
+        own = tuple(e.get("value", "") for e in deriv.findall(_XS + "enumeration"))
+        if own:
+            return own
+        base = deriv.get("base")
+        if base:
+            return self._named_enumeration(self._resolve(base, doc), seen)
+        inline = deriv.find(_XS + "simpleType")
+        return self._node_enumeration(inline, doc, seen) if inline is not None else ()
 
     def _decl_type(self, node: ET.Element, doc: _Doc) -> TypeRef:
         t = node.get("type")

@@ -452,10 +452,12 @@ def _restriction(type_name: str) -> tuple[list[str], int | None]:
 
 
 def _enumeration(type_name: str) -> frozenset[str]:
-    hit = eidr_schema().types.get(_EIDR + type_name)
-    if hit is None:
-        raise RuntimeError(f"{type_name} is not in the bundled EIDR schema")
-    return frozenset(e.get("value", "") for e in hit[0].iter(_XS + "enumeration"))
+    # The schema set's own reader (0.94.0), not a walk of the type node: one
+    # reading of the facet for every program (FCR x2jA-02).
+    try:
+        return frozenset(eidr_schema().enumeration(_EIDR + type_name))
+    except KeyError:
+        raise RuntimeError(f"{type_name} is not in the bundled EIDR schema") from None
 
 
 @lru_cache(maxsize=1)

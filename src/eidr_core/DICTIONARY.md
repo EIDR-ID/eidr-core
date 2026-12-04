@@ -990,6 +990,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Call TMDb: find by IMDb id, facts, full credits, BMR fields | `external.tmdb.TmdbClient` with `external.tmdb.credentials_from_secrets` | your own User-Agent; cut credits with `bmr_rows.cap_credits` for a sheet |
 | Check that a database has the tables and columns you read | `db_schemas.assert_tables` | |
 | Keep confirmed and rejected source-ID / EIDR-ID pairs as history, and ask what held when | `confirmed_pairs.record`, `confirmed_pairs.in_force`, `confirmed_pairs.is_confirmed`, `confirmed_pairs.is_rejected` | append-only: end a verdict with `end_pairs`, never edit a row |
+| List the values of an XSD enumeration (the Alt ID types, a relation type) | `mddf_json.eidr_schema().enumeration("{namespace}name")` (`SchemaSet.enumeration`) | never parse the bundled XSD files by path |
 | Carry eidr-core code into a package that cannot depend on it | `python -m eidr_core.vendor` (`sync`, `check`) | `specs/vendoring.md` |
 
 Names are relative to `eidr_core`. The **Used by.** line in each module
@@ -8359,10 +8360,13 @@ Defined in `src/eidr_core/mddf_json/_schema.py`.
 | `element_type` | `def element_type(qname: str) -> TypeRef` | The type of a global element: a type QName, an anonymous type node, or None. |
 | `has_element` | `def has_element(qname: str) -> bool` | Whether a global element of that QName is declared. |
 | `has_type` | `def has_type(qname: str) -> bool` | Whether a named type of that QName is declared. |
+| `enumeration` | `def enumeration(type_qname: str) -> tuple[str, ...]` | The `xs:enumeration` values of a named type (Clark name), in schema order; a restriction without facets takes its base's. `()` for a type with none; `KeyError` for a name not in the set. |
 | `content` | `def content(ref: TypeRef) -> ContentModel` | The content model (children with effective maxOccurs, type and order; wildcards) of a type, cached. |
 <!-- /dict -->
 
-**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Ignores attributes, facets and xs:redefine. Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`. A file whose root is not `xs:schema` raises `ValueError` naming it (since 0.89.0; it was an `AssertionError`, and under `python -O` nothing, so a non-schema file loaded as an empty or wrong schema set).
+**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Ignores attributes, xs:redefine and every facet except `xs:enumeration`, which `enumeration` reads (since 0.94.0). Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`. A file whose root is not `xs:schema` raises `ValueError` naming it (since 0.89.0; it was an `AssertionError`, and under `python -O` nothing, so a non-schema file loaded as an empty or wrong schema set).
+
+**Notes.** The attribute `types` is public: a dict of every top-level named `xs:complexType` and `xs:simpleType`, keyed by Clark name (`"{http://www.eidr.org/schema}alternateIDTypeType"`, the declaring file's `targetNamespace` and the `name`), each value a tuple whose first item is the type's ElementTree node (the second is internal). When one name is declared in two files, the first file given wins. `elements` and `groups` have the same shape for global elements and groups. `enumeration` (0.94.0, FCR x2jA-02) answers the common question without walking nodes: `eidr_schema().enumeration("{http://www.eidr.org/schema}alternateIDTypeType")` gives the 27 Alt ID types, `Ad-ID` first and `Proprietary` last. It follows `restriction base` through named types of the set (a restriction that lists no values takes its base's), reads an inline anonymous base and a simpleContent restriction or extension, and gives `()` for a list, a union, a built-in base, or element content; an attribute's own enumeration is not the type's. Use it instead of parsing an XSD from this package's directory, whose layout and file names are not part of the public surface: XML_to_JSON's `standard_render._alt_id_types` is the intended adopter. eidr-core's `bmr_map` and `merge` read their Alt ID type and relation lists through it.
 
 ### `SignedXmlError` (class)
 

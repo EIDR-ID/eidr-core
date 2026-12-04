@@ -134,36 +134,39 @@ def parse_part(raw: object, *, bare: bool = True) -> tuple[str, int] | None:
     return _parse_part_cached(str(raw).strip(), bool(bare))
 
 
+# The part-word forms parse_part tries, in this order: the first that
+# yields a number and a non-empty base wins, so the order is part of the
+# rule ("Show 1 of 2" must be read by _PART_OF before _PART sees it). Each
+# has the base in group 1 and the number in group 2.
+_PART_FORMS = (_PART_OF, _PART, _PART_POST, _PART_MID)
+
+
 @functools.lru_cache(maxsize=65536)
 def _parse_part_cached(s: str, bare: bool) -> tuple[str, int] | None:
-    """parse_part's body, memoised; ``s`` is already stripped."""
-    m = _PART_OF.match(s)
-    if m:
-        idx = _to_int(m.group(2))
-        if idx is not None and m.group(1).strip():
-            return norm_title(m.group(1)), idx
-    m = _PART.match(s)
-    if m:
-        idx = _to_int(m.group(2))
-        if idx is not None and m.group(1).strip():
-            return norm_title(m.group(1)), idx
-    m = _PART_POST.match(s)
-    if m:
-        idx = _to_int(m.group(2))
-        if idx is not None and m.group(1).strip():
-            return norm_title(m.group(1)), idx
-    m = _PART_MID.match(s)
-    if m:
-        idx = _to_int(m.group(2))
-        if idx is not None and m.group(1).strip():
-            return norm_title(m.group(1)), idx
-    if bare:
-        m = _BARE_NUM.match(s)
-        if m and not _FOUR_DIGITS.fullmatch(m.group(2)):
+    """parse_part's body, memoised; ``s`` is already stripped.
+
+    Written as one loop over ``_PART_FORMS`` (FCR core-AM-05, 0.94.0): it was
+    the same four-line block four times (radon C 18), where a fifth form
+    could have been added with a different guard by accident.
+    """
+    for form in _PART_FORMS:
+        m = form.match(s)
+        if m:
             idx = _to_int(m.group(2))
-            base = m.group(1).strip().rstrip(",:;.-")
-            if idx is not None and base:
-                return norm_title(base), idx
+            if idx is not None and m.group(1).strip():
+                return norm_title(m.group(1)), idx
+    return _bare_part(s) if bare else None
+
+
+def _bare_part(s: str) -> tuple[str, int] | None:
+    """A trailing number with no part word ('Rocky 2'); a four-digit number
+    is a year, never a part."""
+    m = _BARE_NUM.match(s)
+    if m and not _FOUR_DIGITS.fullmatch(m.group(2)):
+        idx = _to_int(m.group(2))
+        base = m.group(1).strip().rstrip(",:;.-")
+        if idx is not None and base:
+            return norm_title(base), idx
     return None
 
 
@@ -490,25 +493,68 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
     applying the episode rules to films dropped 324 confirmed-match title
     pairs by >= 0.2 across three labelled corpora, 247 of them with no
     delimiter at all."""
+    # One helper per rule, tried in the original order (FCR core-AM-05,
+    # 0.94.0; radon E 39 before): dates, then part numbers, then segments,
+    # then the flat comparison. A helper returns None when its rule does not
+    # decide the pair.
     if dates and episodic:
-        da, ra = date_tokens(a_raw)
-        db, rb = date_tokens(b_raw)
-        if da or db:
-            if da and db and not _same_dates(da, db):
-                return COMBINATION_DIFFERS_QUALITY
-            if _one_sided_date_differs(da, db, release_dates):
-                return COMBINATION_DIFFERS_QUALITY
-            ra, rb = (ra if da else a_raw), (rb if db else b_raw)
-            if da and db and not norm_title(ra) and not norm_title(rb):
-                return 1.0                     # the titles are the same date alone
-            return title_similarity(ra, rb, episodic=True,
-                                    stopword_overlap_no_partial=stopword_overlap_no_partial)
+        q = _dated_similarity(a_raw, b_raw, release_dates, stopword_overlap_no_partial)
+        if q is not None:
+            return q
 
     # Every fuzzy comparison below goes through one function, so the reserved
     # stopword rule cannot reach the flat comparison and miss a part base or a
     # segment (each is gated at 0.85, which the 85.5 artefact clears).
     def fz(x, y):
         return _title_fuzzy(x, y, stopword_overlap_no_partial)
+    q = _part_similarity(a_raw, b_raw, episodic, fz)
+    if q is not None:
+        return q
+    sa, sb = segments(a_raw), segments(b_raw)
+    if sa or sb:                               # at least one side is multi-segment
+        return _segment_similarity(a_raw, b_raw, sa, sb, episodic, fz)
+    return fz(norm_title(a_raw), norm_title(b_raw))
+
+
+def _dated_similarity(a_raw, b_raw, release_dates, stopword_overlap_no_partial):
+    """title_similarity's date rule (Episode/Season pairs with dates on), or
+    None when neither title carries a date.
+
+    The rest of a dated title is compared by recursing into the PUBLIC
+    ``title_similarity`` with ``episodic=True`` and no dates, so every later
+    rule, and the reserved stopword knob, applies to it exactly as to an
+    undated pair.
+    """
+    da, ra = date_tokens(a_raw)
+    db, rb = date_tokens(b_raw)
+    if not (da or db):
+        return None
+    if _dates_conflict(da, db, release_dates):
+        return COMBINATION_DIFFERS_QUALITY
+    ra, rb = (ra if da else a_raw), (rb if db else b_raw)
+    if da and db and not norm_title(ra) and not norm_title(rb):
+        return 1.0                     # the titles are the same date alone
+    return title_similarity(ra, rb, episodic=True,
+                            stopword_overlap_no_partial=stopword_overlap_no_partial)
+
+
+def _dates_conflict(da, db, release_dates):
+    """Two different days: both titles dated with different dates, or one
+    dated with no date that can be the other record's release day."""
+    return ((bool(da) and bool(db) and not _same_dates(da, db))
+            or _one_sided_date_differs(da, db, release_dates))
+
+
+def _part_similarity(a_raw, b_raw, episodic, fz):
+    """title_similarity's part-number rule, or None when it does not decide.
+
+    Both numbered on the same base: 1.0 for the same part, 0.05 for a
+    different one; different bases fall through to the ordinary comparison.
+    One side numbered (Episode/Season pairs only) with agreeing bases:
+    AMBIGUOUS, not a match -- the un-numbered title may be any one part, or
+    all parts combined. It must not reach Accept on the title alone, and it
+    is not a conflict either (operator, 2026-09-01).
+    """
     pa, pb = parse_part(a_raw), parse_part(b_raw)
     if pa and pb:
         base = fz(pa[0], pb[0])
@@ -516,72 +562,83 @@ def title_similarity(a_raw, b_raw, *, episodic=False, dates=False, release_dates
             return 1.0 if pa[1] == pb[1] else 0.05
         # different bases -> fall through to ordinary comparison
     elif episodic and (pa or pb):
-        # ONE side carries a part number and the other does not. If the bases
-        # agree this is AMBIGUOUS, not a match: the un-numbered title may be
-        # any one part, or all parts combined. It must not reach Accept on the
-        # title alone, and it is not a conflict either (operator, 2026-09-01).
         numbered, plain = (pa, b_raw) if pa else (pb, a_raw)
         if fz(numbered[0], norm_title(plain)) >= _SAME_TITLE_MIN:
             return PART_AMBIGUOUS_QUALITY
-    sa, sb = segments(a_raw), segments(b_raw)
-    if sa or sb:                               # at least one side is multi-segment
-        sa = sa or [norm_title(a_raw)]
-        sb = sb or [norm_title(b_raw)]
-        matched = 0
-        pool = list(sb)
-        for x in sa:
-            best, bi = 0.0, None
-            for i, y in enumerate(pool):
-                q = fz(x, y)
-                if q > best:
-                    best, bi = q, i
-            if bi is not None and best >= _SAME_TITLE_MIN:
-                matched += 1
-                pool.pop(bi)
-        # A compound title is a COMBINATION of segments (several shorts in one
-        # slot). The same segments in any order are the same program; a
-        # different set -- a subset, a superset, one segment alone -- is a
-        # program combined differently, i.e. a DIFFERENT work. Proportional
-        # credit is therefore wrong: 2 of 3 matching is not "two-thirds the
-        # same", it is a different combination (operator, 2026-09-01).
-        if matched == len(sa) == len(sb):
-            return 1.0
-        if not episodic:
-            # Film: proportional credit, and never below the flat comparison
-            # (a separator on one side must not halve an identical title).
-            #
-            # The floor uses token_sort_ratio, NOT _fuzzy, for the same reason
-            # the episode branch below does: _fuzzy's token_set_ratio scores
-            # any token SUBSET at 1.0, so flooring with it would raise
-            # "Squid / Jawfish / Puffer" vs "Squid / Jawfish" from 0.667 to a
-            # perfect match, and "Squid / Jawfish" vs "Squid" from 0.500 to
-            # 1.000 -- inventing film title matches out of subsets. token_sort
-            # is order-insensitive but demands the FULL token set, so it lifts
-            # only the case this floor is for: the same title written with and
-            # without a separator.
-            flat = fuzz.token_sort_ratio(norm_title(a_raw),
-                                         norm_title(b_raw)) / 100.0
-            proportional = matched / max(len(sa), len(sb))
-            # The floor lifts ONLY when the flat texts agree at the same 0.85
-            # this module uses throughout -- i.e. when the two sides really are
-            # one title written with and without a separator. Taking an
-            # unconditional max() would let a partial flat resemblance drag a
-            # subset upward (0.667 -> 0.788), which is not what the floor is
-            # for and is not a film match.
-            return max(proportional, flat) if flat >= _SAME_TITLE_MIN else proportional
-        if segments(a_raw) and segments(b_raw):
-            return COMBINATION_DIFFERS_QUALITY
-        # Only one side is delimited. The other side is the same combination
-        # written without a separator ONLY if it contains every segment --
-        # so compare the flat texts with token_sort_ratio, which is
-        # order-insensitive but requires the full token set. _fuzzy's
-        # token_set_ratio is deliberately NOT used here: it scores any token
-        # SUBSET at 1.0, which is right for "Matrix, The" and wrong for a
-        # single cartoon against the slot that contained it.
-        fa, fb = norm_title(a_raw), norm_title(b_raw)
-        strict = fuzz.token_sort_ratio(fa, fb) / 100.0
-        return 1.0 if strict >= _SAME_TITLE_MIN else COMBINATION_DIFFERS_QUALITY
-    return fz(norm_title(a_raw), norm_title(b_raw))
+    return None
+
+
+def _matched_segments(sa, sb, fz):
+    """How many of ``sa`` pair one-to-one with a segment of ``sb`` at the
+    same-title gate (each ``sb`` segment used once, best match first)."""
+    matched = 0
+    pool = list(sb)
+    for x in sa:
+        best, bi = 0.0, None
+        for i, y in enumerate(pool):
+            q = fz(x, y)
+            if q > best:
+                best, bi = q, i
+        if bi is not None and best >= _SAME_TITLE_MIN:
+            matched += 1
+            pool.pop(bi)
+    return matched
+
+
+def _segment_similarity(a_raw, b_raw, sa, sb, episodic, fz):
+    """title_similarity when at least one side is a multi-segment title.
+
+    A compound title is a COMBINATION of segments (several shorts in one
+    slot). The same segments in any order are the same program; a
+    different set -- a subset, a superset, one segment alone -- is a
+    program combined differently, i.e. a DIFFERENT work. Proportional
+    credit is therefore wrong for an episode: 2 of 3 matching is not
+    "two-thirds the same", it is a different combination (operator,
+    2026-09-01). A film keeps proportional credit.
+    """
+    sa = sa or [norm_title(a_raw)]
+    sb = sb or [norm_title(b_raw)]
+    matched = _matched_segments(sa, sb, fz)
+    if matched == len(sa) == len(sb):
+        return 1.0
+    if not episodic:
+        return _film_segment_credit(a_raw, b_raw, matched / max(len(sa), len(sb)))
+    if segments(a_raw) and segments(b_raw):
+        return COMBINATION_DIFFERS_QUALITY
+    # Only one side is delimited. The other side is the same combination
+    # written without a separator ONLY if it contains every segment --
+    # so compare the flat texts with token_sort_ratio, which is
+    # order-insensitive but requires the full token set. _fuzzy's
+    # token_set_ratio is deliberately NOT used here: it scores any token
+    # SUBSET at 1.0, which is right for "Matrix, The" and wrong for a
+    # single cartoon against the slot that contained it.
+    fa, fb = norm_title(a_raw), norm_title(b_raw)
+    strict = fuzz.token_sort_ratio(fa, fb) / 100.0
+    return 1.0 if strict >= _SAME_TITLE_MIN else COMBINATION_DIFFERS_QUALITY
+
+
+def _film_segment_credit(a_raw, b_raw, proportional):
+    """A film's segment credit: proportional, and never below the flat
+    comparison (a separator on one side must not halve an identical title).
+
+    The floor uses token_sort_ratio, NOT _fuzzy, for the same reason the
+    episode branch does: _fuzzy's token_set_ratio scores any token SUBSET at
+    1.0, so flooring with it would raise "Squid / Jawfish / Puffer" vs
+    "Squid / Jawfish" from 0.667 to a perfect match, and "Squid / Jawfish"
+    vs "Squid" from 0.500 to 1.000 -- inventing film title matches out of
+    subsets. token_sort is order-insensitive but demands the FULL token set,
+    so it lifts only the case this floor is for: the same title written with
+    and without a separator.
+
+    The floor lifts ONLY when the flat texts agree at the same 0.85 this
+    module uses throughout -- i.e. when the two sides really are one title
+    written with and without a separator. Taking an unconditional max()
+    would let a partial flat resemblance drag a subset upward (0.667 ->
+    0.788), which is not what the floor is for and is not a film match.
+    """
+    flat = fuzz.token_sort_ratio(norm_title(a_raw),
+                                 norm_title(b_raw)) / 100.0
+    return max(proportional, flat) if flat >= _SAME_TITLE_MIN else proportional
 
 
 def is_internal(t):
@@ -658,8 +715,40 @@ def _numbered_parts_conflict(a_raws, b_raws):
     """
     pa = [parse_part(x) for x in a_raws]
     pb = [parse_part(x) for x in b_raws]
-    return any(x and y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN
-               for x in pa for y in pb)
+    return any(x and _numbers_differ(x, pb) for x in pa)
+
+
+def _numbers_differ(x, others):
+    """``x`` (a parsed part) shares its base with a part in ``others`` that
+    carries a DIFFERENT number."""
+    return any(y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN
+               for y in others)
+
+
+def _bare_bases(raws):
+    """The normalised titles of ``raws``, plus a variant with a LEADING
+    numeral token stripped for each that has one.
+
+    A leading "I" that norm_title keeps (English "I Spy" -> "1 spy"; Italian
+    "I ..." is stripped as an article since 0.69.0) still normalises into a
+    digit, which hides the bare base from the one-sided comparison. Either
+    reading -- word or part-one marker -- makes a pair against "<base> 2" a
+    part question, so the stripped variant participates in the bare-base
+    check.
+    """
+    n = [norm_title(x) for x in raws if x]
+    return n + [_LEAD_NUMERAL.sub("", t) for t in n if _LEAD_NUMERAL.match(t)]
+
+
+def _numbered_against_bare(x, bare, others):
+    """``x`` (a parsed part) is numbered while the other side carries its bare
+    base (``bare``) and no numbered title of that base (``others``).
+
+    Strict comparator (plain edit distance, not token-set) so that a short
+    base cannot "subset-match" inside an unrelated longer title.
+    """
+    return (any(fuzz.ratio(x[0], t) / 100.0 >= 0.92 for t in bare)
+            and not any(y and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN for y in others))
 
 
 def parts_conflict(a_raws, b_raws):
@@ -674,35 +763,12 @@ def parts_conflict(a_raws, b_raws):
     2026-10-19). ``compare.cmp_titles`` applies that distinction for an
     Episode/Season pair; this function keeps its film meaning because
     BMR-Review's verify step calls it directly."""
+    # Written over three helpers (FCR core-AM-05, 0.94.0; radon D 29 before),
+    # each half named; _numbered_parts_conflict shares the first.
     pa = [parse_part(x) for x in a_raws]
     pb = [parse_part(x) for x in b_raws]
-    na = [norm_title(x) for x in a_raws if x]
-    nb = [norm_title(x) for x in b_raws if x]
-    # Bare-base variants with a LEADING numeral token stripped. A leading
-    # "I" that norm_title keeps (English "I Spy" -> "1 spy"; Italian "I ..."
-    # is stripped as an article since 0.69.0) still normalises into a digit,
-    # which hides the bare base from the one-sided comparison below. Either
-    # reading -- word or part-one marker -- makes a pair against "<base> 2" a
-    # part question, so the stripped variant participates in the bare-base
-    # check.
-    na = na + [_LEAD_NUMERAL.sub("", t) for t in na if _LEAD_NUMERAL.match(t)]
-    nb = nb + [_LEAD_NUMERAL.sub("", t) for t in nb if _LEAD_NUMERAL.match(t)]
-    for x in pa:
-        if not x:
-            continue
-        for y in pb:
-            if y and x[1] != y[1] and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN:
-                return True
-        # numbered on side A vs bare base on side B. Strict comparator
-        # (plain edit distance, not token-set) so that a short base cannot
-        # "subset-match" inside an unrelated longer title.
-        if any(fuzz.ratio(x[0], t) / 100.0 >= 0.92 for t in nb) \
-                and not any(y and _fuzzy(x[0], y[0]) >= _SAME_TITLE_MIN for y in pb):
-            return True
-    for y in pb:
-        if not y:
-            continue
-        if any(fuzz.ratio(y[0], t) / 100.0 >= 0.92 for t in na) \
-                and not any(x and _fuzzy(y[0], x[0]) >= _SAME_TITLE_MIN for x in pa):
-            return True
-    return False
+    na = _bare_bases(a_raws)
+    nb = _bare_bases(b_raws)
+    return (any(x and (_numbers_differ(x, pb) or _numbered_against_bare(x, nb, pb))
+                for x in pa)
+            or any(y and _numbered_against_bare(y, na, pa) for y in pb))

@@ -322,6 +322,210 @@ def _title_bonus_min_best():
     return float(v)
 
 
+def _title_texts(titles):
+    """The non-empty texts of ``titles``, in order: what cmp_titles compares."""
+    return [t.text for t in titles if t.text]
+
+
+def _title_drop_reason(a_raw, b_raw, a_fb, b_fb):
+    """Why ``cmp_titles`` leaves the title out of the score, or ``None``.
+
+    Drop the title only when BOTH sides fall back, or one has no text.
+
+    Operator ruling 2026-08-30, raised by BMR-Review: "If BOTH a
+    submitted record and a candidate have system-generated titles, you
+    ignore the titles entirely ... There is nothing in the title that
+    isn't derived from the record metadata. The only time you USE a
+    system-generated title is when one of the records has a
+    system-generated title but the other has a user-supplied title.
+    Then it must be used (and will likely be quite different.)"
+
+    The both-sides justification is unchanged and still sound: a
+    generated title restates series/season/episode structure that
+    parent/family/distribution number already compare, so scoring it
+    double-counts. That argument does NOT extend to the one-sided case,
+    where the other side carries information the structure does not --
+    and a real title beside a generated one is usually VERY different,
+    which is exactly the discriminating signal. Until 2026-08-30 the
+    test was `or`, so that signal was discarded.
+
+    Deliberately parent-UNAWARE, at BMR-Review's request: the "only when
+    they share a common parent" half of the ruling is already handled by
+    its scorer._inherited_discount, which drops a field both records
+    inherited from the SAME parent. Keeping that here would duplicate the
+    rule and make the comparator depend on more than its two arguments.
+
+    With INTERNAL_TITLE_DISCOUNT set, Internal titles are not fallback
+    (select_titles(include_internal=True)), so this drop fires only when
+    both sides hold system-generated titles alone -- the ruling's own
+    scope. Two records whose only titles are Internal translations ARE
+    compared (discounted): a translation is not derived from the
+    record's structure, so the double-counting argument does not apply.
+    """
+    if not a_raw or not b_raw:
+        return "no real title to compare"
+    if a_fb and b_fb:
+        return "system-generated titles only - ignored"
+    return None
+
+
+def _align_discounted(a_use, b_use, a_raw, b_raw, simf, discount):
+    """``(qs, internal_used)`` with every pair involving an Internal title
+    multiplied by ``discount`` BEFORE alignment.
+
+    The greedy alignment takes the global best pair first, so a real-title
+    match is never reduced by Internal titles beside it: the Internal pair
+    only wins when its DISCOUNTED similarity beats every real pair.
+
+    An Internal pair earns FIRST-MATCH credit only, never the accumulation
+    bonus (operator, 2026-10-02, on BMR-Review's measurement).
+    `nonlinear.accumulate` adds every positive aligned pair, and once real
+    titles are aligned an Internal translation is left pairing with whatever
+    submitted title remains -- typically a foreign-language subtitle at a
+    fraction of its discount. That is not a second agreeing title. Measured:
+    a labelled no-match (real title 0.96, then the Internal "White blood"
+    against a French subtitle at 0.26) rose 0.957 -> 1.153 and auto-matched;
+    Internal titles are common on candidate records, so the path fires
+    constantly. So the best aligned pair counts whatever its kind; further
+    aligned pairs count only when both titles are real.
+    """
+    a_int = [is_internal(t) for t in a_use if t.text]
+    b_int = [is_internal(t) for t in b_use if t.text]
+    sims = _discounted_sims(a_raw, b_raw, a_int, b_int, simf, discount)
+    aligned = _greedy_align_pairs(len(a_raw), len(b_raw),
+                                  lambda i, j: sims[i][j])
+    qs = [q for k, (q, i, j) in enumerate(aligned)
+          if k == 0 or not (a_int[i] or b_int[j])]
+    return qs, _internal_beats_real(sims, a_int, b_int)
+
+
+def _discounted_sims(a_raw, b_raw, a_int, b_int, simf, discount):
+    """The pairwise similarity matrix, ``[i][j]``, each pair involving an
+    Internal title multiplied by ``discount``."""
+    return [[simf(x, y) * (discount if (a_int[i] or b_int[j]) else 1.0)
+             for j, y in enumerate(b_raw)]
+            for i, x in enumerate(a_raw)]
+
+
+def _internal_beats_real(sims, a_int, b_int):
+    """``internal_title_used``: the best Internal-involving pair STRICTLY
+    beats the best real pair.
+
+    Strictly greater: on a tie the real title carries the match, so the
+    flag (and a reviewer's reading of the rationale) never credits a
+    translation with what a real title already established.
+    """
+    pairs = [(sims[i][j], a_int[i] or b_int[j])
+             for i in range(len(a_int)) for j in range(len(b_int))]
+    best_real = max((q for q, via in pairs if not via), default=0.0)
+    best_int = max((q for q, via in pairs if via), default=0.0)
+    return best_int > best_real
+
+
+def _part_base_match(a_pt, b_pt):
+    """The best similarity of two numbered titles' BASES, for a part conflict.
+
+    The numbered serial case ("<Show> Part 2" vs "<Show> Part 3"): the raw
+    best_sim is near zero once the differing part numbers are accounted for,
+    so downstream "related parts" handling needs this base-level signal
+    rather than best_sim to tell a same-work serial from two unrelated films
+    that merely share a numbered-title shape.
+    """
+    base_match = 0.0
+    pa = [parse_part(x) for x in a_pt]
+    pb = [parse_part(x) for x in b_pt]
+    for x in pa:
+        if not x:
+            continue
+        for y in pb:
+            if not y:
+                continue
+            base_match = max(base_match, _title_base_ratio(x[0], y[0]))
+    return base_match
+
+
+def _part_signals(a_raw, b_raw, episodic, dates_on):
+    """``(part_conflict, part_base_match, part_ambiguous)`` for cmp_titles.
+
+    They read the same raw lists as scoring. With INTERNAL_TITLE_DISCOUNT
+    absent those are exactly the pre-knob lists; with it present they include
+    Internal texts too, so a translated "Part 2" can raise a part conflict.
+    Deliberate, and part of what BMR-Review measures before the knob lands.
+
+    For an Episode/Season pair a part number on ONE side only ("Show Part 2"
+    vs "Show") is AMBIGUOUS, not a conflict (operator ruling 2026-10-19,
+    "That's ambiguous"; 0.69.0) -- the un-numbered title may be any one part
+    or all of them. title_similarity already scored it so (0.70, the
+    2026-09-01 ruling), but parts_conflict counted numbered-vs-bare-base as
+    a conflict, so the meta said part_conflict=True and part_ambiguous
+    (computed only without a conflict) almost never fired. Only DIFFERENT
+    numbers on the same base conflict for episodes; films keep both halves.
+    With dates on, the part checks read the titles with their dates
+    removed, as title_similarity does, so a date never stands in front of
+    a part number ("13/08/2026 - Show Part 2" is "Show Part 2").
+    """
+    a_pt = [date_tokens(x)[1] for x in a_raw] if dates_on else a_raw
+    b_pt = [date_tokens(x)[1] for x in b_raw] if dates_on else b_raw
+    pconf = (_numbered_parts_conflict(a_pt, b_pt) if episodic
+             else parts_conflict(a_pt, b_pt))
+    base_match = _part_base_match(a_pt, b_pt) if pconf else 0.0
+    pamb = episodic and (not pconf) and parts_ambiguous(a_pt, b_pt)
+    return pconf, base_match, pamb
+
+
+def _knob_present(name):
+    """Is the optional knob ``name`` registered at all (any value)?
+
+    Decides only whether a meta key is reported, never how a pair scores:
+    the meta for a knob-absent configuration stays identical to the release
+    before that knob existed.
+    """
+    return config.get_source() is not None and getattr(config, name, None) is not None
+
+
+def _weak_best(best, quality, cut):
+    """TITLE_BONUS_MIN_BEST's test: the best pair is below the cut and the
+    accumulation bonus raised the quality above it (``cut`` None: off)."""
+    return cut is not None and 0.0 < best < cut and quality > best
+
+
+def _title_meta(best, pconf, base_match, pamb, optional):
+    """The ``cmp_titles`` meta: the four keys every comparison reports, then
+    ``optional``'s ``(present, key, value)`` entries in their fixed order,
+    each only when present (the knob-absent meta stays as it was before the
+    knob existed)."""
+    meta = {"best_sim": best, "part_conflict": pconf,
+            "part_base_match": base_match,
+            "part_ambiguous": pamb}
+    for present, key, value in optional:
+        if present:
+            meta[key] = value
+    return meta
+
+
+def _date_signals(a_raw, b_raw, dates_on, release_dates):
+    """``(date_ambiguous, date_differs_from_release_date)`` for cmp_titles.
+
+    The second asks whether a one-sided title date met a release day it
+    cannot be, on ANY title pair (not only the best). Reported so a reviewer
+    can see why an otherwise close title scored 0.20, and so BMR-Review can
+    count firings.
+    """
+    damb = dates_on and dates_ambiguous(a_raw, b_raw, release_dates=release_dates)
+    rdiff = release_dates is not None and _any_one_sided_date_differs(
+        a_raw, b_raw, release_dates)
+    return damb, rdiff
+
+
+def _title_detail(best, qs, pamb, damb, rdiff, weak):
+    """The ``cmp_titles`` detail string, flags in their fixed order."""
+    return (f"best={best:.2f} matches={sum(1 for q in qs if q>0)}"
+            + (" part-ambiguous" if pamb else "")
+            + (" date-ambiguous" if damb else "")
+            + (" title date differs from release date" if rdiff else "")
+            + (" no bonus, weak best" if weak else ""))
+
+
 def cmp_titles(a, b):
     # Internal-class titles (LanguageTool, 2026-09-30: Internal = system-
     # generated, a machine translation; ~450,000 registry-wide, 11% of a 2%
@@ -336,168 +540,57 @@ def cmp_titles(a, b):
     # is discounted like any Internal title, for consistency). Without the
     # knob nothing below changes. Mechanism here, knob + measurement in
     # BMR-Review (the T3 split).
+    #
+    # The steps live in private helpers (FCR core-AM-04, 0.94.0; radon F 63
+    # before). The knob reads stay here, in their original order, because a
+    # malformed knob raises and the order decides which error a tuner sees
+    # first; the helpers read no knob.
     discount = _internal_title_discount()
     inc = discount is not None
     a_use, a_fb = select_titles(a.titles, include_internal=inc)
     b_use, b_fb = select_titles(b.titles, include_internal=inc)
-    a_raw = [t.text for t in a_use if t.text]
-    b_raw = [t.text for t in b_use if t.text]
-    if not a_raw or not b_raw or (a_fb and b_fb):
-        # Drop the title only when BOTH sides fall back, or one has no text.
-        #
-        # Operator ruling 2026-08-30, raised by BMR-Review: "If BOTH a
-        # submitted record and a candidate have system-generated titles, you
-        # ignore the titles entirely ... There is nothing in the title that
-        # isn't derived from the record metadata. The only time you USE a
-        # system-generated title is when one of the records has a
-        # system-generated title but the other has a user-supplied title.
-        # Then it must be used (and will likely be quite different.)"
-        #
-        # The both-sides justification is unchanged and still sound: a
-        # generated title restates series/season/episode structure that
-        # parent/family/distribution number already compare, so scoring it
-        # double-counts. That argument does NOT extend to the one-sided case,
-        # where the other side carries information the structure does not --
-        # and a real title beside a generated one is usually VERY different,
-        # which is exactly the discriminating signal. Until 2026-08-30 the
-        # test was `or`, so that signal was discarded.
-        #
-        # Deliberately parent-UNAWARE, at BMR-Review's request: the "only when
-        # they share a common parent" half of the ruling is already handled by
-        # its scorer._inherited_discount, which drops a field both records
-        # inherited from the SAME parent. Keeping that here would duplicate the
-        # rule and make the comparator depend on more than its two arguments.
-        #
-        # With INTERNAL_TITLE_DISCOUNT set, Internal titles are not fallback
-        # (select_titles(include_internal=True)), so this drop fires only when
-        # both sides hold system-generated titles alone -- the ruling's own
-        # scope. Two records whose only titles are Internal translations ARE
-        # compared (discounted): a translation is not derived from the
-        # record's structure, so the double-counting argument does not apply.
-        why = ("no real title to compare" if (not a_raw or not b_raw)
-               else "system-generated titles only - ignored")
+    a_raw = _title_texts(a_use)
+    b_raw = _title_texts(b_use)
+    why = _title_drop_reason(a_raw, b_raw, a_fb, b_fb)
+    if why is not None:
         return FieldResult("title", None, why, meta={})
     # The flags and the pairwise similarity come from _title_simf, which the
     # per-item states share (see there).
-    dates_knob = (config.get_source() is not None
-                  and getattr(config, "TITLE_DATE_TOKENS", None) is not None)
-    vs_release_knob = (config.get_source() is not None
-                       and getattr(config, "TITLE_DATE_VS_RELEASE_DATE", None) is not None)
+    dates_knob = _knob_present("TITLE_DATE_TOKENS")
+    vs_release_knob = _knob_present("TITLE_DATE_VS_RELEASE_DATE")
     simf, _ep, dates_on, release_dates = _title_simf(a, b)
     internal_used = False
     if discount is None:
         qs = _greedy_align(a_raw, b_raw, simf=simf)
     else:
-        # Discount every pair that involves an Internal title, THEN align. The
-        # greedy alignment takes the global best pair first, so a real-title
-        # match is never reduced by Internal titles beside it: the Internal
-        # pair only wins when its DISCOUNTED similarity beats every real pair.
-        #
-        # An Internal pair earns FIRST-MATCH credit only, never the
-        # accumulation bonus (operator, 2026-10-02, on BMR-Review's
-        # measurement). `nonlinear.accumulate` adds every positive aligned
-        # pair, and once real titles are aligned an Internal translation is
-        # left pairing with whatever submitted title remains -- typically a
-        # foreign-language subtitle at a fraction of its discount. That is not
-        # a second agreeing title. Measured: a labelled no-match (real title
-        # 0.96, then the Internal "White blood" against a French subtitle at
-        # 0.26) rose 0.957 -> 1.153 and auto-matched; Internal titles are
-        # common on candidate records, so the path fires constantly. So
-        # the best aligned pair counts whatever its kind; further aligned
-        # pairs count only when both titles are real.
-        a_int = [is_internal(t) for t in a_use if t.text]
-        b_int = [is_internal(t) for t in b_use if t.text]
-        sims = [[simf(x, y) * (discount if (a_int[i] or b_int[j]) else 1.0)
-                 for j, y in enumerate(b_raw)]
-                for i, x in enumerate(a_raw)]
-        aligned = _greedy_align_pairs(len(a_raw), len(b_raw),
-                                      lambda i, j: sims[i][j])
-        qs = [q for k, (q, i, j) in enumerate(aligned)
-              if k == 0 or not (a_int[i] or b_int[j])]
-        pairs = [(sims[i][j], a_int[i] or b_int[j])
-                 for i in range(len(a_raw)) for j in range(len(b_raw))]
-        best_real = max((q for q, via in pairs if not via), default=0.0)
-        best_int = max((q for q, via in pairs if via), default=0.0)
-        # Strictly greater: on a tie the real title carries the match, so the
-        # flag (and a reviewer's reading of the rationale) never credits a
-        # translation with what a real title already established.
-        internal_used = best_int > best_real
+        qs, internal_used = _align_discounted(a_use, b_use, a_raw, b_raw, simf, discount)
     best = max(qs) if qs else 0.0
-    # parts_conflict / parts_ambiguous / the base-match loop read the same raw
-    # lists as scoring. With the knob absent those are exactly today's lists;
-    # with it present they include Internal texts too, so a translated
-    # "Part 2" can raise a part conflict. Deliberate, and part of what
-    # BMR-Review measures before the knob lands.
-    #
-    # For an Episode/Season pair a part number on ONE side only ("Show Part 2"
-    # vs "Show") is AMBIGUOUS, not a conflict (operator ruling 2026-10-19,
-    # "That's ambiguous"; 0.69.0) -- the un-numbered title may be any one part
-    # or all of them. title_similarity already scored it so (0.70, the
-    # 2026-09-01 ruling), but parts_conflict counted numbered-vs-bare-base as
-    # a conflict, so the meta said part_conflict=True and part_ambiguous
-    # (computed only without a conflict) almost never fired. Only DIFFERENT
-    # numbers on the same base conflict for episodes; films keep both halves.
-    # With dates on, the part checks read the titles with their dates
-    # removed, as title_similarity does, so a date never stands in front of
-    # a part number ("13/08/2026 - Show Part 2" is "Show Part 2").
-    a_pt = [date_tokens(x)[1] for x in a_raw] if dates_on else a_raw
-    b_pt = [date_tokens(x)[1] for x in b_raw] if dates_on else b_raw
-    pconf = (_numbered_parts_conflict(a_pt, b_pt) if _ep
-             else parts_conflict(a_pt, b_pt))
-    # When a part conflict is present, record whether the two sides share the
-    # same BASE title (the numbered serial case, e.g. "<Show> Part 2" vs
-    # "<Show> Part 3"). The raw best_sim is near zero once the differing part
-    # numbers are accounted for, so downstream "related parts" handling needs
-    # this base-level signal rather than best_sim to tell a same-work serial
-    # from two unrelated films that merely share a numbered-title shape.
-    base_match = 0.0
-    if pconf:
-        pa = [parse_part(x) for x in a_pt]
-        pb = [parse_part(x) for x in b_pt]
-        for x in pa:
-            if not x:
-                continue
-            for y in pb:
-                if not y:
-                    continue
-                base_match = max(base_match, _title_base_ratio(x[0], y[0]))
-    pamb = _ep and (not pconf) and parts_ambiguous(a_pt, b_pt)
-    damb = dates_on and dates_ambiguous(a_raw, b_raw, release_dates=release_dates)
-    # Did a one-sided title date meet a release day it cannot be, on ANY title
-    # pair (not only the best)? Reported so a reviewer can see why an
-    # otherwise close title scored 0.20, and so BMR-Review can count firings.
-    rdiff = release_dates is not None and _any_one_sided_date_differs(
-        a_raw, b_raw, release_dates)
+    pconf, base_match, pamb = _part_signals(a_raw, b_raw, _ep, dates_on)
+    damb, rdiff = _date_signals(a_raw, b_raw, dates_on, release_dates)
     quality = nonlinear.accumulate(qs)
     cut = _title_bonus_min_best()
-    weak = cut is not None and 0.0 < best < cut and quality > best
+    weak = _weak_best(best, quality, cut)
     if weak:
         quality = best
-    detail = (f"best={best:.2f} matches={sum(1 for q in qs if q>0)}"
-              + (" part-ambiguous" if pamb else "")
-              + (" date-ambiguous" if damb else "")
-              + (" title date differs from release date" if rdiff else "")
-              + (" no bonus, weak best" if weak else ""))
-    meta = {"best_sim": best, "part_conflict": pconf,
-            "part_base_match": base_match,
-            "part_ambiguous": pamb}
-    # Only with the knob present, so the knob-absent meta stays identical to
-    # 0.76.x. Like part_ambiguous, a one-sided date is AMBIGUOUS (the undated
-    # title may be any day's broadcast): BMR-Review's scorer caps it at Review.
-    if dates_knob:
-        meta["date_ambiguous"] = damb
-    # Likewise only with TITLE_DATE_VS_RELEASE_DATE present (False whenever
-    # dates are not read for the pair), so the meta without it is unchanged.
-    if vs_release_knob:
-        meta["date_differs_from_release_date"] = rdiff
-    if inc:
-        # Only with the knob present, so the knob-absent meta and rationale
-        # stay identical to 0.39.0. best_sim above is the DISCOUNTED value:
-        # any gate that reads it sees the diminished evidence, which is the
-        # point of a discount (BMR-Review measures the gates too).
-        meta["internal_title_used"] = internal_used
-        if internal_used:
-            detail += " internal title, discounted"
+    detail = _title_detail(best, qs, pamb, damb, rdiff, weak)
+    meta = _title_meta(best, pconf, base_match, pamb, (
+        # Only with the knob present, so the knob-absent meta stays identical
+        # to 0.76.x. Like part_ambiguous, a one-sided date is AMBIGUOUS (the
+        # undated title may be any day's broadcast): BMR-Review's scorer caps
+        # it at Review.
+        (dates_knob, "date_ambiguous", damb),
+        # Likewise only with TITLE_DATE_VS_RELEASE_DATE present (False
+        # whenever dates are not read for the pair), so the meta without it
+        # is unchanged.
+        (vs_release_knob, "date_differs_from_release_date", rdiff),
+        # Only with INTERNAL_TITLE_DISCOUNT present, so the knob-absent meta
+        # and rationale stay identical to 0.39.0. best_sim is the DISCOUNTED
+        # value: any gate that reads it sees the diminished evidence, which
+        # is the point of a discount (BMR-Review measures the gates too).
+        (inc, "internal_title_used", internal_used),
+    ))
+    if inc and internal_used:
+        detail += " internal title, discounted"
     return FieldResult("title", quality, detail, meta=meta)
 
 

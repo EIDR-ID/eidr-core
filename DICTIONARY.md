@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.93.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.94.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,88 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.94.0 (2026-12-04)
+
+Three spec versions (compare-spec 2.30.0, normalized-record v1.4,
+altidtool-format v1.7), four new surfaces, one keyword-only change, typed
+compare functions, and refactors with no observable change.
+
+* **compare-spec 2.30.0** (De-Dupe UI S-52, ruled 2026-12-04). No rule or
+  value moves (values digest as 2.29.0); every existing golden snapshot
+  changes only its `spec_version` stamp. Corpus 77 -> 80 (45 `pair`, 34
+  `case`, 1 `recovery_pool`): `basic-sole-accept-years-apart-auto-matches`,
+  `episode-generic-title-not-scored-across-parents`,
+  `episode-one-sided-date-title-stays-in-the-score`, three 2.29.0 rules no
+  fixture pinned. Discard vectors 57 -> 58:
+  `release-date-title-after-the-series-title-discarded`; the file's
+  `version` is 2.30.0. The `year_vs_full_date_credit` reservation (and
+  BMR-Review's T61, its value) moves from 2.30.0 to 2.31.0.
+  `specs/compare-spec.md` history entry 13; a port that passes 2.29.0 passes
+  these. A consumer whose conformance test pins the version sees 2.30.0;
+  De-Dupe UI's regenerated engine vectors differ only in their
+  `compare_spec_version` stamp.
+* **normalized-record v1.4: `ordering.is_shortdoi` reads the Type.** A
+  Proprietary ID with Domain `ShortDOI` is now an ordinary Proprietary ID:
+  shown, compared by `compare.cmp_alt_ids` and the item states, written to a
+  BMR row and kept in the star export. A Domain is read only when there is
+  no Type (the BMR sheet shape, whose Domain column carries the type), so a
+  sheet's `ShortDOI` is still a ShortDOI. Operator ruling 4 of 2026-12-02,
+  step 3; ShortDOI measured no such record in production (2026-12-03). The
+  signature is unchanged. Tests that pin the old domain form flip: ShortDOI
+  `test_existing_shortdoi_by_type_or_domain`, XML_to_JSON
+  `test_star_sort::test_shortdoi_is_excluded_from_star[entry1]`, BMR-Review
+  `test_shared_altid_predicates[Proprietary-ShortDOI]`.
+  `specs/altid-display-order.md` rule 1 follows.
+* **Keyword-only booleans (FCR core-AM-18):**
+  `ordering.title_bucket(title_class, *, is_resource=False)`,
+  `ordering.title_sort_key(text, title_class=None, *, is_resource=False)`,
+  `normalize.norm_title(s, *, strip_articles=True, trailing_articles=False)`.
+  A positional boolean now raises TypeError; `title_class` stays
+  positional. A survey of every consumer tree found no positional caller.
+* **Added: `secrets_loader.get_section(secrets, name, *, required=(),
+  defaults=None)`** (FCR imdbA-14): one section with defaults filled (into
+  absent, None or `""` keys) and every missing required key named in one
+  `SecretsError`; keys read exactly as written. For eidr-imdb's
+  `get_db_config` and XML_to_JSON's `_validate` (optional adoption).
+* **Added: `mddf_json.SchemaSet.enumeration(type_qname)`** (FCR x2jA-02):
+  a type's `xs:enumeration` values in schema order, following `restriction
+  base` through the set; `KeyError` for a name not in the set.
+  `SchemaSet.types` (and `elements`, `groups`) are documented as public.
+  `bmr_map` and `merge` read their Alt ID type and relation lists through it
+  (same sets). XML_to_JSON's `standard_render._alt_id_types` can stop
+  parsing `common.xsd` by path.
+* **Added: `registry.await_operation_statuses`, `registry.AwaitedStatuses`
+  and `registry.Stopper`** (FCR sdoiA-03, sdoiA-02(b); in `registry`, not
+  `scripts`). The verdict poller ShortDOI and LanguageTool each wrote (2 s,
+  x1.5, at most 30 s; deadline and stop checked before every poll; ten
+  failed polls in a row end it; an authentication error ends it at once),
+  returning the statuses in input order and why it ended; and their Ctrl-C
+  class, which now restores the previous handler. Both stdlib only.
+  `token_operation_status` is unchanged (its body is shared, not copied).
+* **altidtool-format v1.7: the actions dialect** in `altidtool_io`:
+  `AltIdAction`, `parse_actions`, `format_action`, `write_actions`,
+  `action_problem`, `ACTION_COLUMNS`. A header-led TSV of edits (ADD,
+  REMOVE one value, REMOVE_TYPE, REMOVE_DOMAIN, RETYPE, SET_RELATION),
+  columns mapped by name, eidr-wikidata's column names and ten action names
+  accepted (the original name appended to Note as ` [NAME]`). All 321,496
+  rows of eidr-wikidata's action files on disk read unconverted. The v1.6
+  line format and its readers are unchanged. python-tools reads it in its
+  P2.
+* **Typed compare functions.** Every public `eidr_core.compare` function
+  is fully annotated (records `Any`; annotations only), so `mypy --strict`
+  no longer reports a call into it as untyped. De-Dupe UI's
+  `mypy --strict tools` now sees `FieldResult.quality` as `float | None`
+  and `meta` as `dict | None` at three places in `gen_engine_vectors.py`.
+* **Refactors with no observable change:** `compare.cmp_titles` (radon F 63
+  -> B 7), `titles.title_similarity` (E 39 -> B 7), `parts_conflict` (D 29
+  -> B 9) and `parse_part`'s cached body (C 18 -> B 6) split into private
+  helpers. Same results, meta keys, detail text and knob-read order
+  (golden 80/80 rewrite nothing, De-Dupe UI vectors byte-identical, a
+  differential run of 420,000 comparisons with 0 differences). De-Dupe UI's
+  `check_engine_sync` re-pins `compare/__init__.py` and `titles.py`.
+* **Docs:** `specs/compare-spec.md` notes that nothing is interpolated
+  across a gap in a `year_gap_credit` table (core-AR-02).
 
 ### 0.93.0 (2026-12-03)
 

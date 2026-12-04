@@ -1,4 +1,4 @@
-# Normalized EIDR Record — field model & canonical ordering (SPEC v1.3)
+# Normalized EIDR Record — field model & canonical ordering (SPEC v1.4)
 
 **Status: ✅ RATIFIED with amendments by the operator, 2026-07-29** (register
 Phase 2.1). The amendments are folded in below: §3 field-model corrections
@@ -162,6 +162,16 @@ sibling of `altid-display-order.md`.
 fix). ShortDOI is retained in the canonical/export form (it is a valid Alt ID
 type).
 
+**What a ShortDOI is (v1.4, 2026-12-04).** An Alt ID whose **Type** is
+`ShortDOI` (casefolded, surrounding whitespace ignored). A Domain is read
+only when there is no Type at all: a Proprietary ID with Domain `ShortDOI`
+is an ordinary Proprietary ID, displayed, compared and exported like any
+other. The one Type-less shape is a BMR sheet's, which has no Type column:
+its Domain column carries the type for every schema type (`IMDB`, `ISAN`,
+`ShortDOI`), so there a Domain `ShortDOI` IS the typed form. Every rule
+below that leaves ShortDOI out (display, evaluation, the star export) uses
+this test; the reference is `eidr_core.ordering.is_shortdoi`.
+
 **Display order (ratified as a display rule, applied on top of canonical):**
 1. **Suppress ShortDOI** — it is not used in de-dupe evaluation and serves no
    purpose in human review.
@@ -172,7 +182,7 @@ type).
 **Star export (v1.2, operator ruling 2026-11-12; v1.3, 2026-11-17):** the
 star schema / JSONL export **leaves out ShortDOI** ("Exclude ShortDOI IDs
 from the star schema export", operator 2026-11-17), decided by
-`eidr_core.ordering.is_shortdoi` on the Type and Domain before they collapse
+`eidr_core.ordering.is_shortdoi` on the Type before Type and Domain collapse
 into Kind; a block whose only Alt ID is a ShortDOI has no Alt IDs. It then
 lists IMDb first and sorts by `(casefold(kind), casefold(value))` on its
 collapsed Kind. This is the star shape only: the canonical form and the
@@ -240,6 +250,20 @@ Both gaps are closed; this section is kept as the record of how.
 
 ## 8. Change history
 
+* **v1.4 — 2026-12-04.** §4.2: a ShortDOI is an Alt ID whose Type is
+  `ShortDOI`; a Domain is read only when there is no Type (the BMR sheet
+  shape, whose Domain column carries the type), so a Proprietary ID with
+  Domain `ShortDOI` is a Proprietary ID (operator ruling 4 of 2026-12-02,
+  step 3: "Anything still using the Proprietary+domain form must be
+  converted to the ShortDOI type"). Measured first: ShortDOI queried
+  production on 2026-12-03 and found no record with a ShortDOI domain in any
+  spelling (`shortdoi`, `ShortDOI`, `shortDOI`, `shortdoi.org`,
+  `shortdoi.org/`, `short-doi`, `doi`: 0 each), so there was nothing to
+  convert, and testing the domain form could only misclassify a real
+  Proprietary ID. Reference: `eidr_core.ordering.is_shortdoi` (eidr-core
+  0.94.0; its signature is unchanged). No golden-pair
+  expectation and no discard vector moved (the corpus carries no
+  domain-form ShortDOI).
 * **v1.3 — 2026-11-17.** §4.2: the star export leaves out ShortDOI
   (operator ruling 2026-11-17: "Exclude ShortDOI IDs from the star schema
   export"). Until then it was kept there, as in every export. Star only: the

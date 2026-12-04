@@ -12,9 +12,14 @@ equivalent).
 
 ## The rule, in words
 
-1. **Suppress ShortDOI.** Entries whose Type or Domain is `ShortDOI`
+1. **Suppress ShortDOI.** Entries whose Type is `ShortDOI`
    (case-insensitive) are omitted: ShortDOI is not used in de-dupe
-   evaluation and serves no purpose in human review.
+   evaluation and serves no purpose in human review. The Domain is not
+   consulted when there is a Type (`normalized-record.md` §4.2 v1.4,
+   2026-12-04): the registry holds no ShortDOI in the Proprietary+domain
+   form, so a Proprietary entry with Domain `ShortDOI` is an ordinary
+   Proprietary ID and is shown. (Until v1.4 this rule also suppressed that
+   form.) The API delivers every Alt ID with its Type.
 2. **IMDb first.** IMDb is the most-used Alt ID, so all IMDb entries come
    before everything else.
 3. **Then group by kind, ascending.** "Kind" is the composite of **Type and
@@ -32,8 +37,7 @@ semantics (empty Relation ≡ `IsSameAs`) are untouched.
 ```
 function display_order(alt_ids):
     visible = [a for a in alt_ids
-               if casefold(a.type)   != "shortdoi"
-              and casefold(a.domain) != "shortdoi"]
+               if casefold(strip(a.type or "")) != "shortdoi"]
 
     function sort_key(a):
         imdb_first = 0 if casefold(a.type) == "imdb" else 1

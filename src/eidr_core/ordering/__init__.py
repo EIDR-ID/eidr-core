@@ -105,11 +105,32 @@ def is_shortdoi(id_type: object, domain: object) -> bool:
     Everywhere else ShortDOI is a valid Alt ID and stays: the canonical form,
     the standard JSON and XML outputs. Do not use it to filter those.
 
+    A ShortDOI is an Alt ID whose **Type** is ``ShortDOI`` (casefolded,
+    whitespace ignored). Since 0.94.0 (normalized-record §4.2 v1.4) a Domain
+    is read only when there is NO Type: a Proprietary ID with Domain
+    ``ShortDOI`` is an ordinary Proprietary ID. Why: the operator ruled
+    (2026-12-02, ruling 4) that the Proprietary+domain form must be converted
+    to the ShortDOI type, and ShortDOI then measured production (2026-12-03):
+    no record carries a ShortDOI domain in any spelling. That form never
+    existed in the registry, so testing it could only misclassify -- and
+    silently drop -- a real Proprietary ID.
+
+    Why a Type-less Domain still counts: that is the BMR sheet shape
+    (``bmr_map.record_from_row``), which has no Type column, so its Domain
+    column carries the Type for every schema type (``IMDB``, ``ISAN``,
+    ``ShortDOI``); ``bmr_map.record_to_xml`` reads a Domain naming a schema
+    type as the type. There, Domain ``ShortDOI`` IS the typed form, and
+    ignoring it would put a ShortDOI into a registration (python-tools
+    ``bmrin`` drops it from submissions with this test).
+
     Whitespace around either half is ignored (0.47.0, BMR-Review's proposal):
     a padded ``"ShortDOI "`` was never a real third-party identifier, and the
     private copy inside ``compare.cmp_alt_ids`` already stripped -- the two
     disagreed on exactly that input, and it now calls this one."""
-    return ck(id_type).strip() == "shortdoi" or ck(domain).strip() == "shortdoi"
+    typ = ck(id_type).strip()
+    if typ:
+        return typ == "shortdoi"
+    return ck(domain).strip() == "shortdoi"
 
 
 def altid_kind(id_type: object, domain: object) -> tuple[str, str]:

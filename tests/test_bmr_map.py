@@ -505,6 +505,15 @@ def test_a_shortdoi_never_reaches_a_row():
     assert "10/abcd" not in row.values()
 
 
+def test_a_proprietary_id_with_a_shortdoi_domain_reaches_a_row():
+    # normalized-record §4.2 v1.4 (0.94.0): ShortDOI is the Type. A
+    # Proprietary ID whose Domain happens to read "ShortDOI" is an ordinary
+    # Proprietary ID, so it is written like one; until 0.93.0 it was dropped.
+    base = {"AlternateID": [{"AltID": "p9", "Type": "Proprietary", "Domain": "ShortDOI"}]}
+    row = M.row_from_blocks(base, {}, "non_episodic")
+    assert row["Alt ID 1"] == "p9" and row["Domain 1"] == "ShortDOI"
+
+
 # ── absent fields stay absent (operator, 2026-11-13) ─────────────────────────
 # "Empty or removed fields should simply be gone from the output. They should
 # not carry false or null or any other flag." A "false" SystemGenerated is

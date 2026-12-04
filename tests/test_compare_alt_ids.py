@@ -160,3 +160,12 @@ def test_a_shortdoi_is_not_a_third_party_identifier():
              [_Alt("10/abc", id_type="ShortDOI", domain="shortdoi")])
     assert r.meta["matches"] == 0
     assert r.quality is None
+
+
+def test_a_proprietary_id_with_a_shortdoi_domain_is_a_proprietary_id():
+    """normalized-record §4.2 v1.4 (0.94.0): ShortDOI is the TYPE only. A
+    Proprietary entry with Domain "shortdoi" is evidence like any other, so a
+    shared one matches; before v1.4 it was skipped as a ShortDOI."""
+    r = _cmp([_Alt("10/abc", id_type="Proprietary", domain="shortdoi")],
+             [_Alt("10/abc", id_type="Proprietary", domain="shortdoi")])
+    assert r.meta["matches"] == 1

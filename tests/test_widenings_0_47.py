@@ -19,8 +19,25 @@ from eidr_core.ordering import is_shortdoi
 
 def test_is_shortdoi_ignores_surrounding_whitespace():
     assert is_shortdoi(" ShortDOI ", None)
-    assert is_shortdoi("Proprietary", " shortdoi")
+    assert is_shortdoi(None, " shortdoi")
     assert not is_shortdoi("IMDB", "imdb.com")
+
+
+def test_is_shortdoi_reads_a_domain_only_when_there_is_no_type():
+    # normalized-record §4.2 v1.4 (eidr-core 0.94.0; operator ruling 4,
+    # 2026-12-02, step 3): the Proprietary+domain form never existed in the
+    # registry (ShortDOI measured zero records, 2026-12-03), so a Proprietary
+    # ID with Domain "ShortDOI" is an ordinary Proprietary ID and must NOT be
+    # dropped as one.
+    assert not is_shortdoi("Proprietary", "ShortDOI")
+    assert not is_shortdoi("Proprietary", " shortdoi")
+    assert is_shortdoi("ShortDOI", "anything")
+    # The BMR sheet shape has no Type column: its Domain carries the schema
+    # type (record_to_xml reads it so), so a Type-less "ShortDOI" Domain IS
+    # the typed form. A blank Type counts as no Type.
+    assert is_shortdoi(None, "ShortDOI")
+    assert is_shortdoi("  ", "shortdoi")
+    assert not is_shortdoi(None, "example.org")
 
 
 # -- the identity relation (BMR-Review 3b) -----------------------------------

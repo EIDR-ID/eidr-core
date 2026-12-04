@@ -1409,7 +1409,7 @@ edition's Changes entry.
 | [`eidr_core.ordering.ck`](#ck) | function | Returns the casefolded sort key for a value, treating None as an empty string. |
 | [`eidr_core.ordering.is_imdb`](#is_imdb) | function | The one IMDb test behind both IMDb-first orders, `altid_display_key` and `altid_star_key`. |
 | [`eidr_core.ordering.is_internal_class`](#is_internal_class) | function | Tests whether a Title Class is `Internal` (casefolded, exact match). |
-| [`eidr_core.ordering.is_shortdoi`](#is_shortdoi) | function | Tests whether an Alt ID is a ShortDOI, by its Type or its Domain (stripped and casefolded since 0.47.0, exact match). |
+| [`eidr_core.ordering.is_shortdoi`](#is_shortdoi) | function | Tests whether an Alt ID is a ShortDOI, by its Type, or by its Domain when it has no Type (stripped and casefolded since 0.47.0, exact match). |
 | [`eidr_core.ordering.title_bucket`](#title_bucket) | function | Returns the three-bucket rank of a title: ResourceName, then non-Internal alternates, then Internal alternates. |
 | [`eidr_core.ordering.title_sort_key`](#title_sort_key) | function | Returns the full title sort key: the three-bucket rank, then the casefolded text. |
 | [`eidr_core.registry.build_registry_credentials`](#build_registry_credentials) | function | Builds SDK `Credentials` from a project secrets dict, falling back to the SDK's own credential discovery. |
@@ -5283,12 +5283,14 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `id_type` | `object` | required | Alt ID Type. None allowed. |
-| `domain` | `object` | required | Alt ID Domain. None allowed. |
+| `domain` | `object` | required | Alt ID Domain. None allowed. Read only when `id_type` is empty or None (since 0.94.0). |
 
-**Returns** `bool` -- True when the Type or the Domain, stripped and casefolded, is exactly `shortdoi`.
+**Returns** `bool` -- True when the Type, stripped and casefolded, is exactly `shortdoi`; with no Type, when the Domain is.
 <!-- /dict -->
 
-**Does.** Tests whether an Alt ID is a ShortDOI, by its Type or its Domain (stripped and casefolded since 0.47.0, exact match). Use it in the three places ShortDOI is left out: display, evaluation, and the star export (operator ruling 2026-11-17; `normalized-record.md` §4.2 v1.3). Do not use it to filter anything else: the canonical form and the standard JSON and XML outputs keep ShortDOI.
+**Does.** Tests whether an Alt ID is a ShortDOI, by its Type, or by its Domain when it has no Type (stripped and casefolded since 0.47.0, exact match). Use it in the three places ShortDOI is left out: display, evaluation, and the star export (operator ruling 2026-11-17; `normalized-record.md` §4.2 v1.3). Do not use it to filter anything else: the canonical form and the standard JSON and XML outputs keep ShortDOI.
+
+**Notes.** Since 0.94.0 (`normalized-record.md` §4.2 v1.4) the Domain is not consulted when there is a Type: a Proprietary ID with Domain `ShortDOI` is an ordinary Proprietary ID, so `compare.cmp_alt_ids` counts it, the item states show it, and `bmr_map.row_from_blocks` puts it in an Alt ID column. Until 0.93.0 such an entry was treated as a ShortDOI. Operator ruling 2026-12-02 (ruling 4): the Proprietary+domain form is converted to the ShortDOI type; ShortDOI measured production on 2026-12-03 and found no record with a ShortDOI domain in any spelling, so the old test could only misclassify a real Proprietary ID. A Type-less entry is still read by its Domain: that is the BMR sheet shape (`bmr_map.record_from_row`), whose Domain column carries the type for every schema type, and where `bmr_map.record_to_xml` turns Domain `ShortDOI` into the ShortDOI type. Pass the Type when you have one.
 
 ### `title_bucket`
 
@@ -5347,7 +5349,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 **Returns** `tuple[int, str, str]` -- `(0 or 1, casefold(kind), casefold(value))`; 0 for IMDb.
 <!-- /dict -->
 
-**Does.** Returns the star export order for Alt IDs (operator ruling 2026-11-12; `normalized-record.md` §4.2 v1.2): IMDb entries first, then by Kind, then by value. It filters nothing. The star export leaves ShortDOI out (operator ruling 2026-11-17; §4.2 v1.3), so drop those entries first with `is_shortdoi` on the Type and Domain, before they collapse into Kind, then sort the rest by this key. The IMDb test is `is_imdb` on the Type, which the collapse loses, so pass the Type separately: a Proprietary entry with Domain `imdb.com` does not lead. Use it with a stable sort. Pure. New in 0.72.0.
+**Does.** Returns the star export order for Alt IDs (operator ruling 2026-11-12; `normalized-record.md` §4.2 v1.2): IMDb entries first, then by Kind, then by value. It filters nothing. The star export leaves ShortDOI out (operator ruling 2026-11-17; §4.2 v1.3), so drop those entries first with `is_shortdoi` on the Type (since 0.94.0 the Domain counts only when there is no Type), before Type and Domain collapse into Kind, then sort the rest by this key. The IMDb test is `is_imdb` on the Type, which the collapse loses, so pass the Type separately: a Proprietary entry with Domain `imdb.com` does not lead. Use it with a stable sort. Pure. New in 0.72.0.
 
 ### `is_imdb`
 
@@ -10527,7 +10529,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 
 | Spec | What it fixes | Status | Machine-readable data | Implemented or checked by |
 |---|---|---|---|---|
-| `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.3 (2026-11-17; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
+| `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.30.0 on 2026-12-04 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
 | `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 80 fixtures at compare-spec 2.30.0 (45 `pair`, 34 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases at 2.30.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |

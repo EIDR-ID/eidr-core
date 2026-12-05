@@ -37,23 +37,23 @@ scripts = ["regex>=2024.1"]
 # eidr_core.registry is the portfolio's SDK factory — it imports `eidr` lazily
 # inside get_registry_client(), so only consumers that actually talk to the
 # registry API need this extra.
-# Floor eidr[client]>=1.2.0 since 0.34.1 (SDK release 2026-09-12); it was
-# first raised to 1.1.2 (2026-08-28) because earlier releases report a
-# REJECTED async write as PENDING -- the defect that made operation_status
-# necessary (register R5). The seam still stands: the three-way success /
-# failed-with-reason / no-verdict-yet distinction is registry protocol, not
-# a workaround for the bug. get_registry_client feature-detects
-# TransportConfig(trust=) (SDK 1.3.0+), so the floor need not rise for it
-# (operator 2026-11-29: floors stay at released versions).
-# truststore: verification by the platform's own verifier, which is what
-# trust="system" means. Needed wherever TLS is inspected locally (this
-# portfolio's machine: Norton Web/Mail Shield, measured 2026-09-20) because
-# the inspecting root is in the OS store and never in certifi. An earlier
-# comment blamed a missing registry intermediate; that was the inspection's
-# single certificate misread as the registry's (corrected 0.36.2). Measured
-# with the inspection off: the registry's chain is complete and certifi
-# verifies it (0.36.3).
-registry = ["eidr[client]>=1.2.0", "truststore>=0.10.4"]
+# Floor eidr[client,trust]>=1.4.0 since 0.96.0 (SDK release 2026-12-05).
+# Earlier floors: 1.2.0 from 0.34.1, and 1.1.2 (2026-08-28) because earlier
+# releases report a REJECTED async write as PENDING -- the defect that made
+# operation_status necessary (register R5). That seam still stands: the
+# three-way success / failed-with-reason / no-verdict-yet distinction is
+# registry protocol, not a workaround for the bug.
+# The `trust` extra replaces the `truststore` this extra listed itself until
+# 0.95.0 (operator ruling 2026-12-02: "Consolidate the truststore in the
+# SDK"): truststore is now the SDK's dependency, and its TransportConfig
+# default trust="auto" verifies against the platform's own trust store when
+# truststore is installed. That is needed wherever TLS is inspected locally
+# (this portfolio's machine: Norton Web/Mail Shield, measured 2026-09-20),
+# because the inspecting root is in the OS store and never in certifi. The
+# registry's own chain is complete and certifi verifies it (measured with the
+# inspection off, 0.36.3). 1.4.0 is the first release with the extra and
+# eidr.trust, so get_registry_client no longer feature-detects trust=.
+registry = ["eidr[client,trust]>=1.4.0"]
 # Test runner. eidr-core's own test suite is deliberately thin — spec-driven
 # modules are verified by the siblings' conformance tests (CLAUDE.md) — but
 # safety surfaces whose wrong answer is SILENT are pinned here instead of

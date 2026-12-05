@@ -70,7 +70,7 @@ under "(none)" is stdlib-only.
 | `bmr` | openpyxl | `eidr_core.bmr_io.read_sheet` / `open_sheet` / `write_sheet` / `subset_rows` (lazy). `read_headers` / `family_layout` / `families_for` / `template_for_creation_type` need no extra — they take an already-open worksheet or plain names |
 | `aws` | boto3 | `eidr_core.secrets_loader` AWS path (lazy) |
 | `scripts` | regex | `eidr_core.scripts` (lazy: `UNSPACED` and the import work without it; every function needs it) |
-| `registry` | `eidr[client]` (the EIDR Python SDK, from PyPI) | `eidr_core.registry.get_registry_client` (lazy) |
+| `registry` | `eidr[client,trust]>=1.4.0` (the EIDR Python SDK, from PyPI, with truststore for system TLS trust) | `eidr_core.registry.get_registry_client` (lazy) |
 
 Extras are additive: `eidr-core[compare,bmr]`.
 

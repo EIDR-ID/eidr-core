@@ -264,56 +264,49 @@ def build_registry_credentials(
     return Credentials.load()
 
 
-def _warn_if_callers_config_lost_system_trust(transport_config: Any) -> None:
-    """Say so when a caller's own ``TransportConfig`` is back on certifi.
+# The trust policies the factory accepts. "auto" is the SDK's own default
+# (1.4.0+): system trust when truststore is installed, certifi otherwise.
+_TRUST_CHOICES = ("auto", "certifi", "system")
 
-    A caller's config is passed through untouched -- it is theirs, and an
-    explicit ``trust="certifi"`` cannot be told from the SDK default, so
-    rewriting it would override a choice we cannot see. But a consumer that
-    builds a config for an unrelated reason (timeouts, tracing) silently
-    drops the factory's system-trust default and is one keyword away from
-    the ``CERTIFICATE_VERIFY_FAILED`` this default exists to close
-    (BMR-Review, 2026-09-20). Where TLS is inspected locally the issuer
-    is a root only the OS store holds, so certifi cannot verify ANY host
-    (see ``trust`` on ``get_registry_client`` for what was measured, and
-    what was wrongly concluded first). Warn, never mutate; ``trust=None``
-    on the factory says the choice is deliberate and silences this. A
-    config carrying its own ``ca_bundle`` has plainly made a trust decision
-    already.
+# One WARNING per process, not one per client: a program that opens a client
+# per record would otherwise repeat the same install advice thousands of times.
+_certifi_fallback_warned = False
+
+
+def _warn_once_if_auto_falls_back_to_certifi() -> None:
+    """Say so, once, when ``trust="auto"`` will verify against certifi.
+
+    Until 0.96.0 the factory forced ``trust="system"``, which without
+    truststore still meant the OS store (through the standard library). The
+    SDK's ``"auto"`` default, which the factory now leaves in charge
+    (operator ruling 2026-12-02: "Consolidate the truststore in the SDK"),
+    falls back to CERTIFI when truststore is absent. The ``registry`` extra
+    declares ``eidr[trust]``, so an install made through it never gets here;
+    one that installed ``eidr[client]`` by hand (eidr-dq's requirements at
+    0.95.0) does, and behind local TLS inspection certifi cannot verify ANY
+    host. That failure surfaces as ``CERTIFICATE_VERIFY_FAILED`` naming
+    nothing about the install, so name the cause here. Logging only: the
+    fix is the install, not a trust override in this factory.
     """
-    if getattr(transport_config, "trust", None) != "certifi":
+    global _certifi_fallback_warned
+    if _certifi_fallback_warned:
         return
-    if getattr(transport_config, "ca_bundle", None) is not None:
-        return
-    log.warning(
-        "registry_client: the caller-supplied TransportConfig has "
-        "trust='certifi'; behind local TLS inspection (antivirus or a "
-        "corporate proxy) the issuer is in the OS trust store only, and "
-        "every call fails CERTIFICATE_VERIFY_FAILED. Set trust='system' on "
-        "your config, or pass trust=None to get_registry_client to mark "
-        "this deliberate."
-    )
-
-
-def _transport_config_with_trust(trust: Literal["certifi", "system"]) -> Any | None:
-    """``TransportConfig(trust=trust)`` if the installed SDK has that
-    parameter; None otherwise (the 1.2.0 surface has no trust policy, and
-    guessing a keyword it does not know would fail every call)."""
-    import inspect
-
     try:
-        from eidr.client import TransportConfig  # lazy; the [client] extra
+        from eidr import trust as sdk_trust  # lazy; stdlib-only in the SDK
     except ImportError:
-        return None
-    try:
-        params = inspect.signature(TransportConfig).parameters
-    except (TypeError, ValueError):
-        return None
-    if "trust" not in params:
-        log.debug("registry_client: installed SDK TransportConfig has no trust=; "
-                  "leaving the SDK default (move to eidr>=1.3.0 for system trust)")
-        return None
-    return TransportConfig(trust=trust)
+        # Below the declared floor (no eidr.trust): nothing reliable to say.
+        return
+    if sdk_trust.is_available():
+        return
+    _certifi_fallback_warned = True
+    log.warning(
+        "registry_client: truststore is not installed, so the SDK's "
+        "trust='auto' verifies the registry against certifi. Behind local "
+        "TLS inspection (antivirus or a corporate proxy) every call then "
+        "fails CERTIFICATE_VERIFY_FAILED. Install eidr-core[registry] (or "
+        "eidr[trust]); trust='system' uses the OS store without it, and "
+        "trust=None leaves the SDK default without this warning."
+    )
 
 
 def get_registry_client(
@@ -325,7 +318,7 @@ def get_registry_client(
     tracing: Any | None = None,
     enforce_superparty_gate: bool = True,
     writable: bool | None = None,
-    trust: Literal["certifi", "system"] | None = "system",
+    trust: Literal["auto", "certifi", "system"] | None = "auto",
     # type-ignore: the SDK exports Client conditionally (the [client] extra),
     # so mypy sees a variable, not a class, whenever `eidr` is installed.
 ) -> _SDKClient:  # type: ignore[valid-type]
@@ -366,39 +359,47 @@ def get_registry_client(
             ``load_secrets``). Only consulted when ``credentials`` is
             None.
         transport_config: Optional SDK ``TransportConfig`` for
-            timeouts / retries / TLS verification. When given it is
-            passed through UNTOUCHED (``trust`` is then the caller's
-            to set on it); when None, one is built from ``trust``. A
-            supplied config still on ``trust="certifi"`` with no
-            ``ca_bundle`` draws a WARNING, because it has silently lost
-            the default below; ``trust=None`` silences it.
-        trust: TLS trust policy, default ``"system"``: verify against
-            the operating system's trust store. WHY, as measured on
-            2026-09-20: the machine this portfolio runs on has its TLS
+            timeouts / retries / TLS verification. Passed through
+            UNTOUCHED: its own ``trust`` (SDK default ``"auto"``)
+            decides, so ``trust`` here must then be ``"auto"`` or None;
+            ``"certifi"`` or ``"system"`` beside a config raises
+            ``ValueError`` rather than being silently ignored.
+        trust: TLS trust policy when the factory builds the transport,
+            default ``"auto"`` (since 0.96.0; ``"system"`` before).
+            ``"auto"`` is the SDK's own default (eidr 1.4.0+): verify
+            against the operating system's trust store when truststore
+            is installed, certifi otherwise. The ``registry`` extra
+            installs ``eidr[trust]``, so through it ``"auto"`` IS system
+            trust, by the platform's own verifier -- what a browser on
+            the same machine does.
+
+            WHY the default changed: the operator ruled on 2026-12-02
+            "Consolidate the truststore in the SDK", so trust policy has
+            one owner and one injection point (``eidr.trust``) instead of
+            a second copy here. WHY system trust matters at all, as
+            measured on 2026-09-20: this portfolio's machine has its TLS
             inspected by antivirus (every host -- EIDR's, github.com,
             pypi.org -- presents ONE certificate issued by ``Norton
-            Web/Mail Shield Root``). That root is installed in the OS
-            store and can never be in certifi, so certifi fails every
-            call (``CERTIFICATE_VERIFY_FAILED``, BMR-Review 2026-09-13)
-            and system trust passes. CORRECTION: 0.36.0/0.36.1 said here
-            that "the registry does not serve its full intermediate
-            chain" (python-sdk Finding 4). That was the same single
-            certificate read as the registry's. With the inspection
-            switched off the same day, every EIDR host sent a complete
-            three-certificate chain (Amazon RSA 2048 M01) and certifi
-            alone verified all five: there is no registry defect. The
-            default is right for the general reason: a consumer behind
-            ANY TLS inspection needs the OS store. Ruled into THIS
-            factory rather than each
-            consumer's first sandbox call, because target, credentials
-            and the write gate already live here. Passed through
-            ``TransportConfig(trust=...)`` only when the installed SDK
-            declares that parameter (1.3.0+; feature-detected, so 1.2.0
-            is unchanged). ``None`` leaves the SDK default. Keep
-            ``truststore`` installed (the ``registry`` extra declares
-            it): with it verification is the platform's own, exactly
-            what a browser on this machine does; without it the SDK
-            falls back to a stdlib context loaded from the OS store.
+            Web/Mail Shield Root``), a root that is in the OS store and
+            can never be in certifi, so certifi fails every call
+            (``CERTIFICATE_VERIFY_FAILED``, BMR-Review 2026-09-13). The
+            registry itself serves a complete public chain that certifi
+            verifies (measured with the inspection off; the 0.36.0
+            "missing intermediate" note was the inspection's certificate
+            misread).
+
+            The one install whose behaviour moves: no truststore. Before
+            0.96.0, ``"system"`` then meant the OS store through the
+            standard library; ``"auto"`` now means certifi, and the
+            factory logs one WARNING per process naming the fix (install
+            ``eidr-core[registry]`` or ``eidr[trust]``).
+
+            ``"system"`` and ``"certifi"`` are still honoured: the
+            factory builds ``TransportConfig(trust=...)`` with them.
+            ``None`` leaves the SDK default, as ``"auto"`` does, but
+            without the warning (kept for callers that passed it before
+            0.96.0 to mark the SDK default deliberate). Any other value
+            raises ``ValueError`` before the SDK is imported.
         tracing: Optional SDK ``TraceSink`` (or ``True`` for the
             default file sink) to capture request / response
             diagnostics. Off by default.
@@ -414,6 +415,9 @@ def get_registry_client(
                 record = client.resolve(...)
 
     Raises:
+        ``ValueError`` for ``writable=`` on a non-URL target, an unknown
+        ``trust``, or ``trust="certifi"`` / ``"system"`` beside a
+        ``transport_config``; all before the SDK is imported.
         ``ImportError`` if the SDK is not installed with the
         ``[client]`` extra (httpx).
     """
@@ -434,6 +438,18 @@ def get_registry_client(
             f"{registry!r}. A named target's writability is the SDK's to "
             "decide, and a Registry instance already carries its own."
         )
+    if trust is not None and trust not in _TRUST_CHOICES:
+        raise ValueError(
+            f"trust must be 'auto', 'certifi', 'system' or None, got {trust!r}")
+    # The same discipline for trust: before 0.96.0 an explicit trust beside a
+    # caller's config was ignored (the config won, with at most a warning).
+    # A caller who writes trust="system" believes they get system trust; if
+    # their config says otherwise, refuse rather than let them believe it.
+    if transport_config is not None and trust in ("certifi", "system"):
+        raise ValueError(
+            f"trust={trust!r} applies only when the factory builds the "
+            "transport; with your own transport_config, set trust on it "
+            "(TransportConfig(trust=...)) and leave this argument out.")
 
     from eidr import Client  # lazy
 
@@ -470,10 +486,18 @@ def get_registry_client(
             description="Configured via eidr_core.registry.get_registry_client",
         )
 
-    if transport_config is None and trust is not None:
-        transport_config = _transport_config_with_trust(trust)
-    elif transport_config is not None and trust == "system":
-        _warn_if_callers_config_lost_system_trust(transport_config)
+    if transport_config is None:
+        if trust in ("certifi", "system"):
+            # TransportConfig, like Registry, lives in a submodule. No feature
+            # detection (removed 0.96.0): the extra's floor is eidr 1.4.0,
+            # and trust= has been there since 1.3.0.
+            from eidr.client import TransportConfig  # lazy; the [client] extra
+
+            transport_config = TransportConfig(trust=trust)
+        elif trust == "auto":
+            # transport_config stays None: the SDK's TransportConfig() default
+            # IS "auto", so building one here would only restate it.
+            _warn_once_if_auto_falls_back_to_certifi()
 
     # Both ignore codes are for the env WITH the SDK installed (portfolio
     # envs, editable python-sdk): Client is the conditional top-level export,

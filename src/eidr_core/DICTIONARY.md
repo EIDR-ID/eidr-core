@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.96.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.96.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,18 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.96.1 (2026-12-05)
+
+Packaging only; no code changed.
+
+* **The `compare` extra installs on Python 3.10 again.** Its floor was
+  `rapidfuzz>=3.14.6` since 0.88.1, and rapidfuzz 3.14.6 requires Python
+  3.11, so `pip install "eidr-core[compare]"` failed on 3.10, this
+  package's own floor. The extra now asks for `>=3.14.6` on 3.11 and later
+  and `>=3.14.5` on 3.10. eidr-core's CI was red on its 3.10 job for every
+  release in between; the operator's forwarded CI mail caught it. A
+  consumer on 3.11 or later sees no change.
 
 ### 0.96.0 (2026-12-05)
 
@@ -1715,7 +1727,7 @@ Scan of 2026-12-05; regenerated at each release from the consumer trees.
 * **BMR-Review**: `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `AltIdRow`, `emission_problem`, `format_line`, `multi_form_domains`, `offered_once`
 * **eidr-dq**: `identity_relation_sql`
-* **eidr-imdb**: `format_line`, `format_removal`, `is_identity_relation`, `parse_edit_line`, `parse_line`
+* **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-wikidata**: `AltIdRow`, `apply_altid_corrections`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
 * **python-tools**: (vendors the module, pin `58ac25d`)
 <!-- /dict-usedby -->

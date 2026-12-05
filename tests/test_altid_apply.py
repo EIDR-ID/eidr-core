@@ -21,15 +21,26 @@ alone.
 """
 from __future__ import annotations
 
+import importlib
 import json
 import subprocess
+import sys
+import warnings
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
-from eidr_core import altid_apply as aa
 from eidr_core.altidtool_io import AltIdRemoval, format_line, format_removal, parse_edit_line
+
+# The module is deprecated (0.96.0) and warns on import. This file imports it
+# on purpose, so the warning is filtered HERE, for this import only, rather
+# than in pytest.ini, where it would also hide a consumer-facing deprecation
+# that some other module started to emit. test_import_warns_... asserts it.
+_DEPRECATION = "eidr_core.altid_apply is deprecated"
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore", message=_DEPRECATION, category=DeprecationWarning)
+    from eidr_core import altid_apply as aa
 
 A = "10.5240/AAAA-AAAA-AAAA-AAAA-AAAA-A"
 B = "10.5240/BBBB-BBBB-BBBB-BBBB-BBBB-B"
@@ -607,3 +618,23 @@ class TestCommandLine:
 
         aa.run_tool(["x"], runner=fake)
         assert seen["cmd"] == ["x"] and seen["capture_output"] and seen["check"] is False
+
+
+# ---------------------------------------------------------------------------
+# Deprecation (0.96.0; removed in the release after)
+# ---------------------------------------------------------------------------
+
+def test_import_warns_deprecation_naming_the_replacement(monkeypatch):
+    """A fresh import emits the warning a consumer will see. The module is
+    re-imported from scratch; monkeypatch puts the original module object
+    back in sys.modules and on the package afterwards, so the other tests
+    keep the one they hold."""
+    import eidr_core
+
+    monkeypatch.delitem(sys.modules, "eidr_core.altid_apply")
+    monkeypatch.setattr(eidr_core, "altid_apply", aa)
+    with pytest.warns(DeprecationWarning, match=_DEPRECATION) as record:
+        importlib.import_module("eidr_core.altid_apply")
+    text = str(record[0].message)
+    assert "eidr_tools.altid.AltIDApplier" in text
+    assert "removed in the release after 0.96.0" in text

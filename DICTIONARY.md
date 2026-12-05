@@ -9606,9 +9606,11 @@ Defined in `src/eidr_core/external/tmdb.py`.
 Source `src/eidr_core/altid_apply/__init__.py`. Public names: 14 functions, 5 classes, 5 constants (declared by `__all__`).
 <!-- /dict-module -->
 
+**Deprecated (0.96.0).** Removed in the release after 0.96.0. Importing the module emits a `DeprecationWarning` ("eidr_core.altid_apply is deprecated and will be removed in the release after 0.96.0; use python-tools' eidr_tools.altid.AltIDApplier instead."), once per process. **When to use: never for new code.** The replacement is python-tools' `eidr_tools.altid.AltIDApplier` (with `eidr_tools.altid`'s edit, report and provenance helpers), to which eidr-imdb, the only consumer, moved on 2026-12-04; the operator's ruling is one release with a warning, then removal. The entries below describe the module as it stands until then.
+
 **Purpose.** The AltIDTool apply wrapper (reconciliation C7). It feeds an AltIDTool edit file to python-tools' `AltIDTool` and makes sure no Alt ID is removed as a side effect. Extracted on 2026-11-26 from eidr-imdb `src/eidr_imdb/applier.py` and its `apply` command, on the operator's instruction of 2026-11-24, which also added the guard: "Alt ID updates should not remove existing IDs unless that's the specific intent (never as a side effect)." `apply_file` dry-runs by default, withholds every record whose dry run would remove a value that is neither re-added nor intended, and submits the rest only on request. It keeps eidr-imdb's production gate, staleness check, resume by record, and the rule that `submitted: false` is never applied. eidr-core does not depend on python-tools: the interpreter that runs AltIDTool must have it.
 
-**Use it when.** You are in one of these situations:
+**Use it when.** Only in code that already imports it and has not yet moved to `eidr_tools.altid.AltIDApplier`. Until 0.96.0 the cases were:
 * You apply an AltIDTool edit file (additions, relation changes, or intended removals) to a registry. Call `apply_file` with the file, the intended removals (`{}` for an add-only file; `read_intended` reads a list), and your staleness verdict, and record outcomes from `ApplyResult.entries`.
 * You keep a resume store. Mark `applied_ids(result.entries)` done, and pass that set back as `done`.
 * You need one piece on its own: the guard (`unintended_removals`), the gate (`production_gate`), the freshness verdict (`check_staleness`), or the report reader (`parse_report`, `is_applied`, `detail_text`).

@@ -1,5 +1,12 @@
 """Apply an AltIDTool edit file to a registry, and never remove an ID by accident.
 
+**DEPRECATED since 0.96.0; removed in the release after 0.96.0.** Use
+python-tools' ``eidr_tools.altid.AltIDApplier`` instead. eidr-imdb, this
+module's only consumer, moved to it on 2026-12-04, and the operator's ruling
+is one release with a warning, then removal. Importing this module emits a
+``DeprecationWarning`` (once per process, as module code runs once). No new
+code should use it.
+
 Reconciliation C7, extracted on 2026-11-26 from eidr-imdb
 ``src/eidr_imdb/applier.py`` and the ``apply`` command in its ``cli.py``
 (commit ``c1ddbb9``), on the operator's instruction of 2026-11-24 relayed by
@@ -47,6 +54,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import warnings
 from collections import OrderedDict
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -55,6 +63,20 @@ from pathlib import Path
 from typing import Any
 
 from eidr_core.altidtool_io import parse_edit_line
+
+# At import, not at first call: the importer is the code that has to move,
+# and an import is the earliest point it can hear about it (a consumer's
+# test run shows it even if the run never calls a function). Python runs
+# module code once per process, so this fires once. eidr-core's own suite
+# filters it only where it imports this module on purpose
+# (tests/test_altid_apply.py, tests/test_public_api.py), never globally.
+# stacklevel=2 points at the importing frame rather than this line.
+warnings.warn(
+    "eidr_core.altid_apply is deprecated and will be removed in the release "
+    "after 0.96.0; use python-tools' eidr_tools.altid.AltIDApplier instead.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 __all__ = [
     "SUBMIT_FIELDS", "APPLIED_STATUS", "STALE_WARN_AFTER", "PRODUCTION_REGISTRIES",

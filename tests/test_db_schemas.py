@@ -13,6 +13,7 @@ from eidr_core.db_schemas import (
     DATABASES,
     assert_tables,
     contract_version,
+    excluded_tables,
     load_manifest,
     table_columns,
 )
@@ -87,3 +88,25 @@ def test_excluded_tables_are_listed_and_never_contracted():
         assert load_manifest(db)["excluded_tables"] == ["temp"], db
         with pytest.raises(RuntimeError, match="table 'temp' missing"):
             assert_tables(db, {"temp": []})
+
+
+def test_excluded_tables_helper_matches_the_manifest_key():
+    # 0.96.0 (MCP's finding on 0.95.0): a live-versus-contract comparison that
+    # forgot the exclusions reported `temp` as drift on every start, plausible
+    # and permanent. The helper must equal the key exactly where it exists,
+    # and be empty where it does not (imdb: a pre-v1.1 manifest).
+    for db in DATABASES:
+        assert excluded_tables(db) == frozenset(load_manifest(db).get("excluded_tables", [])), db
+    assert excluded_tables("eidr_mirror_db") == frozenset({"temp"})
+    assert excluded_tables("imdb_snapshot_db") == frozenset()
+    with pytest.raises(KeyError):
+        excluded_tables("no_such_db")
+
+
+def test_live_minus_excluded_equals_contract_when_nothing_drifted():
+    # The use the helper exists for, as MCP's freshness check does it: a live
+    # table list that holds the operator's scratch table and is otherwise the
+    # contract compares equal once the exclusions are subtracted.
+    db = "eidr_mirror_db"
+    live = set(load_manifest(db)["tables"]) | {"temp"}
+    assert live - excluded_tables(db) == set(load_manifest(db)["tables"])

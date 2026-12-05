@@ -35,6 +35,7 @@ __all__ = [
     "DATABASES",
     "assert_tables",
     "contract_version",
+    "excluded_tables",
     "load_manifest",
     "table_columns",
 ]
@@ -78,6 +79,24 @@ def contract_version(database: str) -> str:
     return str(_cached_manifest(database)["version"])
 
 
+def excluded_tables(database: str) -> frozenset[str]:
+    """Tables the contract deliberately does not cover: the manifest's
+    ``excluded_tables`` (operator scratch tables such as ``temp``,
+    db-schema-contracts.md v1.1), or an empty set for a manifest without the
+    key (written before v1.1, which means nothing was excluded).
+
+    A program that compares the LIVE database's table list with the
+    contract's ``tables`` must subtract these from the live side first."""
+    # Why a function for one manifest key (0.96.0): MCP's startup freshness
+    # check compared every live table with `tables` and, from 0.95.0, would
+    # have reported `temp` as drift on every start, a permanent false alarm
+    # that hides real drift (MCP handoff 2026-12-04). Reading the key by hand
+    # also means remembering that an absent key means "none", which this
+    # spells once. frozenset: membership is the only use, and the caller
+    # cannot change the cached contract through it.
+    return frozenset(_cached_manifest(database).get("excluded_tables", ()))
+
+
 def table_columns(database: str, table: str) -> list[str]:
     """Column names of a table per the contract (KeyError if absent)."""
     return [c["name"] for c in _cached_manifest(database)["tables"][table]["columns"]]
@@ -90,7 +109,11 @@ def assert_tables(database: str, needs: Mapping[str, Sequence[str] | None]) -> N
     """Assert that every table/column this consumer NEEDS exists in the
     contract. ``needs`` = {table: [column, ...]} (empty list or None = table
     presence only). Raises RuntimeError listing every miss, with the
-    contract version so the operator knows which schema change to look at."""
+    contract version so the operator knows which schema change to look at.
+
+    This checks a declared subset against the contract. A full comparison of
+    the live database's tables with the contract is a different job, and must
+    subtract :func:`excluded_tables` from the live side."""
     m = _cached_manifest(database)   # read-only here; no copy needed
     problems = []
     for table, cols in needs.items():

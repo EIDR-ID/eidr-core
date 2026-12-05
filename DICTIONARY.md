@@ -1334,6 +1334,7 @@ edition's Changes entry.
 | [`eidr_core.confirmed_pairs.VERDICTS`](#verdicts-constant) | constant | Reads TMDb credentials in eidr-dq's order: either environment variable wins; otherwise `bearer_token` and `api_key` from the `tmdb` section (the portfolio skeleton's block, `"tmdb": {"bearer_token": "..."}`). |
 | [`eidr_core.db_schemas.assert_tables`](#assert_tables) | function | Checks that every table and column a consumer declares exists in the packaged schema contract. |
 | [`eidr_core.db_schemas.contract_version`](#contract_version) | function | Returns the version string of a database's packaged schema contract. |
+| [`eidr_core.db_schemas.excluded_tables`](#excluded_tables) | function | Returns the tables a database's contract deliberately does not cover, the operator's scratch tables (since 0.96.0). |
 | [`eidr_core.db_schemas.load_manifest`](#load_manifest) | function | Loads and returns a database's packaged schema manifest as a dict. |
 | [`eidr_core.db_schemas.table_columns`](#table_columns) | function | Returns the column names of one table as listed in the packaged contract. |
 | [`eidr_core.db_schemas.DATABASES`](#databases-constant) | constant | The four database names that have a packaged contract. |
@@ -3839,15 +3840,15 @@ Defined in `src/eidr_core/compare/titles.py`.
 ## `eidr_core.db_schemas`
 
 <!-- dict-module:eidr_core.db_schemas -->
-Source `src/eidr_core/db_schemas/__init__.py`. Public names: 4 functions, 1 constant (declared by `__all__`).
+Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 constant (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** Consumer access to the schema contracts of the four portfolio PostgreSQL databases: the EIDR mirror, the DQ database, the language registry and the IMDb snapshot. The owners generate each contract from the live database and it ships inside eidr-core as `manifest.json`, `schema.sql` and `CHANGES.md` per database. The API is deliberately small, a startup assertion and three lookups with no typed models and no query layer (register 2.4). A reader then learns about a schema break at startup, with the contract version in the message, instead of from a SQL error halfway through a run.
+**Purpose.** Consumer access to the schema contracts of the four portfolio PostgreSQL databases: the EIDR mirror, the DQ database, the language registry and the IMDb snapshot. The owners generate each contract from the live database and it ships inside eidr-core as `manifest.json`, `schema.sql` and `CHANGES.md` per database. The API is deliberately small, a startup assertion and four lookups with no typed models and no query layer (register 2.4). A reader then learns about a schema break at startup, with the contract version in the message, instead of from a SQL error halfway through a run.
 
 **Use it when.** Your program reads one of the four databases:
 * Call `assert_tables` once at startup, or in a test, listing exactly the tables and columns you read.
 * Use `contract_version` when you need the contract's version for a log line or report, and `table_columns` for a table's column list.
-* A database owner's drift check needs the published contract: `load_manifest` (MCP's schema validator does this).
+* A database owner's drift check needs the published contract: `load_manifest` (MCP's schema validator does this). If it compares the live database's table list with the contract's `tables`, subtract `excluded_tables(db)` from the live side, or the operator's scratch table reads as drift on every run (since 0.96.0).
 
 **Do not use it when.** You need one of these instead:
 * What the LIVE database holds. These functions read the packaged contract and never connect, so a live database that changed without the contract being regenerated still passes. Live-versus-contract drift is caught by the owner's dump tool (`--check`, eidr-core-ops `tools/dump_db_schema.py`) and MCP's freshness warning.
@@ -3889,7 +3890,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 
 **Does.** Checks that every table and column a consumer declares exists in the packaged schema contract. On any miss it raises RuntimeError naming every missing table and column, the database and the contract version. Raises KeyError for an unknown database. It reads only the packaged manifest (cached) and never connects to a database.
 
-**Notes.** The RuntimeError message names the packaged `src/eidr_core/specs/db_schemas/<db>/CHANGES.md` (since 0.68.0; it used to point to the repo-root `specs/`, which holds no db_schemas). Since 0.90.0 `needs` is typed `Mapping[str, Sequence[str] | None]` (bare `dict` before), so a read-only mapping or a tuple of columns type-checks; None per table was always accepted; annotation only, no runtime change.
+**Notes.** A subset check, not a comparison: a program that compares the LIVE database's whole table list with the contract (an owner's freshness check, as MCP runs) must subtract the manifest's `excluded_tables` from the live side, with `excluded_tables(db)` (since 0.96.0). MCP's check did not, and from 0.95.0 would have flagged the operator's scratch table `temp` on every start. The RuntimeError message names the packaged `src/eidr_core/specs/db_schemas/<db>/CHANGES.md` (since 0.68.0; it used to point to the repo-root `specs/`, which holds no db_schemas). Since 0.90.0 `needs` is typed `Mapping[str, Sequence[str] | None]` (bare `dict` before), so a read-only mapping or a tuple of columns type-checks; None per table was always accepted; annotation only, no runtime change.
 
 ### `contract_version`
 
@@ -3927,7 +3928,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 
 **Does.** Loads and returns a database's packaged schema manifest as a dict. Raises KeyError for a name not in `DATABASES`. The file is read once per process, and since 0.68.0 every call returns a fresh deep copy. A manifest that is not a JSON object raises `ValueError` naming the file, a packaging error (since 0.89.0).
 
-**Notes.** Before 0.68.0 every call returned the same cached dict, so a caller that mutated it changed the contract for every later caller, `assert_tables` included. `eidr_core.vendor.load_manifest` has the same name and is unrelated. Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
+**Notes.** Comparing the LIVE database's tables with this manifest's `tables`? Subtract `excluded_tables` from the live side first, or the operator's scratch table `temp` (in the mirror, DQ and language databases since 0.95.0) reads as drift on every run, as it would have in MCP's freshness check; `excluded_tables(db)` returns the set, empty when the key is absent (since 0.96.0). Before 0.68.0 every call returned the same cached dict, so a caller that mutated it changed the contract for every later caller, `assert_tables` included. `eidr_core.vendor.load_manifest` has the same name and is unrelated. Since 0.90.0 the return is typed `dict[str, Any]` (bare `dict` before); annotation only, no runtime change.
 
 ### `table_columns`
 
@@ -3955,6 +3956,26 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 
 **Value** `DATABASES = ("eidr_mirror_db", "eidr_dq_db", "language_registry", "imdb_snapshot_db")` -- The four database names that have a packaged contract. Every function in this module accepts exactly these names and raises KeyError for any other. The order has no meaning.
 <!-- /dict -->
+
+### `excluded_tables`
+
+<!-- dict:eidr_core.db_schemas.excluded_tables -->
+```python
+def excluded_tables(database: str) -> frozenset[str]
+```
+
+Defined in `src/eidr_core/db_schemas/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `database` | `str` | required | One of `DATABASES`. Any other name raises KeyError. |
+
+**Returns** `frozenset[str]` -- The manifest's `excluded_tables` as a set (`{"temp"}` for the mirror, DQ and language contracts at 2026.12.04), or an empty set when the manifest has no such key (`imdb_snapshot_db`, written before db-schema-contracts.md v1.1), which means nothing is excluded.
+<!-- /dict -->
+
+**Does.** Returns the tables a database's contract deliberately does not cover, the operator's scratch tables (since 0.96.0). A program that compares the LIVE database's table list with the contract's `tables` subtracts this set from the live side first: `live - excluded_tables(db)` against `set(load_manifest(db)["tables"])`. Reads the cached manifest and never connects.
+
+**Notes.** Why it exists: MCP's startup freshness check compared every live mirror table with the contract's `tables` and, once 0.95.0 left `temp` out, would have reported it as drift on every start, a permanent false alarm that hides real drift (MCP's finding on 0.95.0, fixed in MCP on 2026-12-04). Reading the key by hand also means remembering that an absent key means none; the helper does that once. `assert_tables` needs nothing from it: a declared subset never names a scratch table.
 
 ## `eidr_core.dictionary`
 

@@ -319,9 +319,7 @@ def get_registry_client(
     enforce_superparty_gate: bool = True,
     writable: bool | None = None,
     trust: Literal["auto", "certifi", "system"] | None = "auto",
-    # type-ignore: the SDK exports Client conditionally (the [client] extra),
-    # so mypy sees a variable, not a class, whenever `eidr` is installed.
-) -> _SDKClient:  # type: ignore[valid-type]
+) -> _SDKClient:
     """
     Construct a configured SDK ``Client`` ready for context-manager use.
 
@@ -499,13 +497,12 @@ def get_registry_client(
             # IS "auto", so building one here would only restate it.
             _warn_once_if_auto_falls_back_to_certifi()
 
-    # Both ignore codes are for the env WITH the SDK installed (portfolio
-    # envs, editable python-sdk): Client is the conditional top-level export,
-    # so mypy types it `object` ([operator]: "object" not callable) and the
-    # call's result Any ([no-any-return], reported under --strict or
-    # warn_return_any). In CI the SDK is absent, eidr is Any, and neither
-    # fires; warn_unused_ignores is off for this module, so that is silent.
-    return Client(  # type: ignore[operator, no-any-return]
+    # No type: ignore (removed 0.96.0, FCR core-CM-01): since eidr 1.4.0 the
+    # SDK declares its lazy top-level names under TYPE_CHECKING, so mypy sees
+    # Client as the class it is. The [operator, no-any-return] ignore here and
+    # the [valid-type] one on the return annotation were for 1.3.x, where it
+    # typed `object`. Without the SDK (CI) eidr is Any and needed neither.
+    return Client(
         registry=registry_target,
         credentials=credentials,
         transport_config=transport_config,

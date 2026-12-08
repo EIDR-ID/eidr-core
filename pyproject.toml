@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "eidr-core"
 # Release notes: DICTIONARY.md, section Changes (0.70.0 on); older ones,
 # including the notes that lived here until 2026-12-02: DICTIONARY-CHANGES-ARCHIVE.md.
-version = "0.96.1"
+version = "0.97.0"
 description = "Shared library, specifications, and reference data contracts for the EIDR tool portfolio"
 readme = "README.md"
 # Floor set by the oldest consumer (eidr-dq targets 3.10+); other consumers

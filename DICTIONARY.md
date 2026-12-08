@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.96.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.97.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,81 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.97.0 (2026-12-08)
+
+Strict MDDF JSON (MovieLabs v9, `specs/mddf-json.md` 1.1.0), merge-rules
+1.2.0 (the operator's decisions of 2026-12-06), four additions for the Python
+BMR tool, and `altid_apply` removed. **No existing default output of
+`mddf_json` changes for any EIDR document** (proved at release: every corpus
+case and XML_to_JSON's 60 golden source documents, every existing function
+and mode, old engine against new, byte for byte).
+
+* **`mddf_json`: a DOCTYPE is refused** (python-sdk's finding). A document
+  with a DOCTYPE or an entity declaration raises `MddfJsonError` in
+  `xml_to_json`, `is_signed` and `embed_xml` before ElementTree parses it,
+  which would have expanded its entities. Changes behaviour only for such
+  (hostile) input; malformed XML still raises `ET.ParseError`.
+* **`mddf_json`: v9's API profile.** `xml_to_json(profile="api")`: root
+  removed with its attributes kept, no declarations, a foreign attribute
+  keyed by its local name (`"_type"`, `"_schemaLocation"`) unless two would
+  collide, an element with no content and no attributes left out; readings
+  R-1 (a parent whose children were all left out is `{}`) and R-2 (`xsi:nil`
+  alone is `null`). `embed=` (API profile only) writes named elements as XML
+  strings. `json_to_xml(profile="api", root=..., embedded=...)` reads it back
+  (`"_type"` becomes `xsi:type` where the schema type has no local `type`;
+  a null is written `xsi:nil="true"`). Because of R-1, such JSON can need
+  more than one round trip to settle. New `SPEC_VERSION = "1.1.0"` to store
+  with strict JSON, and `SchemaSet.attribute_names`. The default
+  (`profile="standalone"`) is unchanged.
+* **`mddf_json`: the three settled v9 rules, both forms.** Wildcard content
+  is translated without the schema (an element there is an array only when
+  it repeats; one `ep:Notice` was `["n"]`, now `"n"`); mixed content raises
+  `MddfJsonError` with a message to embed it (it was kept under `"value"`);
+  `embed_xml` decodes bytes by the XML's own rules, drops a byte-order mark
+  and rewrites a non-UTF-8 declaration to `encoding="UTF-8"` (R-3). No EIDR
+  document has wildcard or mixed content.
+* **`mddf_json`: `api=True` and `omit_namespaces` are deprecated**
+  (`DeprecationWarning` naming `profile="api"`). They still write exactly the
+  0.96.1 output, wildcard and mixed content included, and are removed in the
+  release after next (planned 0.99.0). No consumer passes them.
+* **Corpus:** `specs/mddf_json/cases-v9.json` and 30 new files (ten new
+  cases, `.api-profile.json` for the three original ones, one XSD for the
+  wildcard case). `cases.json` and every existing file are unchanged, so a
+  conformance test over `cases.json` passes as before (with a
+  `DeprecationWarning` if it calls `api=True`).
+* **`merge` (merge-rules 1.2.0, `merge.SPEC_VERSION` 1.2.0).** Rule 15
+  (OC-19): a supplied length that is a multiple of 10 minutes, or flagged
+  `AL:Pro;`, never replaces; under `replace=True` any other differing
+  supplied length replaces the record's own (and drops `AL:Pro;`); add-only
+  still replaces only a length the record flags `AL:Pro;`, now under the same
+  guard. Inherited values (OC-20, replacing "inherited counts as present"):
+  a supplied value identical to the inherited one is not added; a differing
+  one is added as the record's own: rule 15, the date rules 4 to 6 (an
+  `add` where the rule holds against the inherited date), rule 2 (Mode) and
+  rules 8 to 13, where a list field is filled only when the row also
+  supplies every inherited value (else a skip says what it lacks); a child
+  without FullMetadata is skipped as unknown by rules 8 to 13 too. Registrant
+  Extra (OC-21): a final pair without `;` is read, every pair written ends
+  with `;` (pinned). The base (OC-22): `current` must be the modification
+  base (python-tools: GetModBaseTool); FullMetadata is for comparison only.
+  Fixtures 117 -> 129, four expectations moved (merge-rules section 8). The
+  values pin gains its 1.2.0 line with an unchanged digest.
+* **`bmr_map.record_from_row`** ends a `Registrant Extra` with `;` when its
+  final pair lacks one (OC-21); nothing else in the cell changes. New
+  keyword `order="canonical" | "sheet"`: `"sheet"` keeps the sheet's order in
+  every family and drops exact repeats (R-SHEET-25); the default is the
+  sorted output as before.
+* **`bmr_io.fill_cells`** (new): cells on any data tabs, one copy, by
+  patching only those cells, so every other part of the workbook stays
+  byte for byte (formula results included). `fill_column` is unchanged.
+* **`bmr_io.read_column`** (new): one column with each cell's kind (text,
+  number, date, time, bool, formula, error).
+* **`verdicts`**: `CANDIDATES_FOUND`, `ERROR`, `NEW_REGISTRATION_NOTE`,
+  `DUPLICATE_NOTE`, the BMR tool's fixed texts (R-SHEET-30).
+* **`altid_apply` is removed** (deprecated in 0.96.0). Use python-tools'
+  `eidr_tools.altid.AltIDApplier`. No tree imports it. `specs/vendoring.md`
+  1.1.2 drops its row (wording only; contract 1.1.0).
 
 ### 0.96.1 (2026-12-05)
 
@@ -1706,7 +1781,7 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 c
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altidtool_io -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `AltIdRow`, `emission_problem`, `format_line`, `multi_form_domains`, `offered_once`
 * **eidr-dq**: `identity_relation_sql`
@@ -2127,7 +2202,7 @@ Source `src/eidr_core/bmr_io/__init__.py`. Public names: 24 functions, 9 classes
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_io -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `families_for`, `header_map`, `index_rows`, `read_headers`, `resolve_parent`, `template_for_creation_type`, `write_sheet`
 * **BMRtoAltID**: `ASSIGNED_ID_COLUMN`, `check_sheet`, `DATA_START`, `family_layout`, `fill_column`, `HEADER_ROW`, `open_sheet`, `required_headers`, `ROW_ID_COLUMN`, `SHEET_TO_TEMPLATE`, `subset_rows`, `TemplateMismatch`, `TEMPLATES`
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
@@ -2931,7 +3006,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.codes -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
 * **python-tools**: (vendors the module, pin `58ac25d`)
@@ -3012,7 +3087,7 @@ Source `src/eidr_core/compare/__init__.py`. Public names: 20 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `cmp_alt_ids`, `COMPARATORS`, `FieldResult`, `set_params`
 * **De-Dupe UI**: `cmp_alt_ids`, `cmp_length`, `cmp_release_date`, `cmp_titles`, `FieldResult`, `fuzzy`
 <!-- /dict-usedby -->
@@ -3479,7 +3554,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `accumulate`, (the module)
 * **De-Dupe UI**: `accumulate`
 <!-- /dict-usedby -->
@@ -3526,7 +3601,7 @@ Source `src/eidr_core/compare/spec.py`. Public names: 2 functions (declared by `
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.spec -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_spec`, `spec_path`, (the module)
 <!-- /dict-usedby -->
 
@@ -3588,7 +3663,7 @@ Source `src/eidr_core/compare/states.py`. Public names: 5 functions (declared by
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.states -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `band`, `field_item_states`, `field_not_counted`, `field_states`, `ui_field_key`, (the module)
 * **De-Dupe UI**: `field_item_states`
 <!-- /dict-usedby -->
@@ -3721,7 +3796,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `date_tokens`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
@@ -3949,7 +4024,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 
 **Used by.**
 <!-- dict-usedby:eidr_core.db_schemas -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `assert_tables`, `contract_version`, `DATABASES`, `load_manifest`, `table_columns`
 * **eidr-dq**: `assert_tables`, `contract_version`, `load_manifest`, `table_columns`
 * **eidr-imdb**: `assert_tables`, `load_manifest`
@@ -4094,7 +4169,7 @@ needs no extra.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.dictionary -->
-No consumer imports it directly (scan of 2026-12-05).
+No consumer imports it directly (scan of 2026-12-08).
 <!-- /dict-usedby -->
 
 ### `changes`
@@ -4171,7 +4246,7 @@ Source `src/eidr_core/external/__init__.py`. Public names: 3 functions, 5 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `call_with_failover`, `DictFactCache`, `endpoint_chain`, `Entry`, `FactCache`, `Key`, `NullFactCache`, `RequestPacer`, `RETRY`
 * **eidr-imdb**: `call_with_failover`, `endpoint_chain`, `FATAL`, `NEXT_ENDPOINT`, `OUTAGE`, `RETRY`
 * **eidr-wikidata**: `call_with_failover`, `classify_sparql_error`, `DictFactCache`, `endpoint_chain`, `FactCache`, `NEXT_ENDPOINT`, `NullFactCache`, `OUTAGE`, `RequestPacer`, `RETRY`
@@ -4412,7 +4487,7 @@ Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.failover -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DEFAULT_RATE_LIMIT_FLOOR`, `http_status`
 * **eidr-wikidata**: `is_bad_query_error`, `is_outage_error`
 * **LanguageTool**: `http_status`, `TRANSIENT_HTTP_STATUSES`, (the module)
@@ -4606,8 +4681,8 @@ Source `src/eidr_core/ids/__init__.py`. Public names: 8 functions, 11 constants 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ids -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
-* **BMR-Review**: `category`, `fault`, `find_content_ids`, `is_valid_eidr_id`
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
+* **BMR-Review**: `category`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **BMRtoAltID**: `fault`
 * **De-Dupe UI**: `ALPHABET`, `check_character`, `EIDR_CONTENT_ID_RE`, `is_valid_eidr_id`
 * **eidr-dq**: `find_content_ids`
@@ -4880,7 +4955,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.inheritance -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
 * **python-tools**: (vendors the module, pin `58ac25d`)
@@ -5122,7 +5197,7 @@ Source `src/eidr_core/normalize/__init__.py`. Public names: 15 functions (declar
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `ascii_fold`, `cmp_key`, `days_between`, `nfkc`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **De-Dupe UI**: `ascii_fold`, `cmp_key`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
@@ -5438,7 +5513,7 @@ Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize.aliases -->
-No consumer imports it directly (scan of 2026-12-05).
+No consumer imports it directly (scan of 2026-12-08).
 <!-- /dict-usedby -->
 
 ### `alias_name`
@@ -5511,7 +5586,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ordering -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
 * **python-tools**: (vendors the module, pin `58ac25d`)
 * **ShortDOI**: `is_shortdoi`
@@ -5760,8 +5835,8 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 6 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
-* **BMR-Review**: `get_registry_client`
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
+* **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`
 * **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `token_operation_status`
@@ -6015,7 +6090,7 @@ Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 4 functions, 1 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.secrets_loader -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_local`
 * **BMRtoAltID**: `load_secrets`, `SecretsError`
 * **eidr-dq**: `load_secrets`, `SecretsError`
@@ -6158,7 +6233,7 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.vendor -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **python-tools**: `check`, `load_manifest`, (the module)
 <!-- /dict-usedby -->
 
@@ -6321,7 +6396,7 @@ Source `src/eidr_core/verify/__init__.py`. Public names: 5 functions (declared b
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verify -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 * **eidr-wikidata**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 <!-- /dict-usedby -->
@@ -6461,7 +6536,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_map -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
 * **python-tools**: (vendors the module, pin `58ac25d`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
@@ -6699,7 +6774,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verdicts -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
 <!-- /dict-usedby -->
 
@@ -7065,7 +7140,7 @@ Source `src/eidr_core/altid_audit/__init__.py`. Public names: 6 functions, 8 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altid_audit -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AliasResolution`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
 <!-- /dict-usedby -->
 
@@ -7439,7 +7514,7 @@ Source `src/eidr_core/lookup/__init__.py`. Public names: 6 functions, 2 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.lookup -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `resolve_alias`
 * **eidr-imdb**: `claimants_of`, `live_status`, `resolve_aliases`, `seasons_under`
 * **eidr-wikidata**: `resolve_aliases`
@@ -7634,7 +7709,7 @@ Source `src/eidr_core/swap/__init__.py`. Public names: 3 functions, 1 constant (
 
 **Used by.**
 <!-- dict-usedby:eidr_core.swap -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `abstraction_ancestors`, `plan_swaps`, `SWAP_NOTE`
 * **eidr-wikidata**: `abstraction_ancestors`
 <!-- /dict-usedby -->
@@ -7728,7 +7803,7 @@ Source `src/eidr_core/bmr_rows/__init__.py`. Public names: 8 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_rows -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `chunk_rows`, `IMDB_PARTY`, `join_notes`, `original_languages`, `registrant_party`, `registry_ids_cell`, `REGISTRY_IDS_COLUMN`, `title_language`, `UNCONFIRMED_ID_COLUMNS`, (the module)
 * **eidr-wikidata**: `EIDR_CATALOG_PARTY`, `original_languages`, `registrant_party`
 <!-- /dict-usedby -->
@@ -7974,7 +8049,7 @@ Source `src/eidr_core/external/wikimedia.py`. Public names: 8 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikimedia -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `user_agent`, (the module)
 * **eidr-dq**: `SPARQL_CHAIN`, `sparql_pacer`, `SPARQL_PREFIXES`, `sparql_request`, `sparql_select`
 * **eidr-wikidata**: `ACTION_API`, `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `sparql_pacer`, (the module)
@@ -8286,7 +8361,7 @@ Source `src/eidr_core/external/wikidata.py`. Public names: 11 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikidata -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: (the module)
 * **eidr-dq**: `imdb_qids`
 * **eidr-wikidata**: `RETIRED_ID_REASONS`
@@ -8668,9 +8743,9 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mddf_json -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `58ac25d`)
-* **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonWarning`, `xml_to_json`, (the module)
+* **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
 ### `dumps`
@@ -8884,7 +8959,7 @@ Source `src/eidr_core/confirmed_pairs/__init__.py`. Public names: 11 functions, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.confirmed_pairs -->
-No consumer imports it directly (scan of 2026-12-05).
+No consumer imports it directly (scan of 2026-12-08).
 <!-- /dict-usedby -->
 
 ### `ddl`
@@ -9389,7 +9464,7 @@ Source `src/eidr_core/uri_mapping/__init__.py`. Public names: 3 functions, 2 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.uri_mapping -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `UriMapping`
 <!-- /dict-usedby -->
 
@@ -9599,7 +9674,7 @@ Source `src/eidr_core/external/tmdb.py`. Public names: 2 functions, 3 classes, 8
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.tmdb -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `credentials_from_secrets`, `TMDB_API`, `TmdbAuthError`, `TmdbClient`, `TmdbCredentials`
 <!-- /dict-usedby -->
 
@@ -9778,7 +9853,7 @@ Source `src/eidr_core/scripts.py`. Public names: 3 functions, 1 class, 1 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.scripts -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **LanguageTool**: `is_non_latin`, `profile`, `ScriptProfile`, `UNSPACED`
 <!-- /dict-usedby -->
 
@@ -9898,7 +9973,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `58ac25d`)
 <!-- /dict-usedby -->
 
@@ -10115,7 +10190,7 @@ Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.helpdesk -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **LanguageTool**: `record_validation_error`, (the module)
 * **ShortDOI**: `record_validation_error`, (the module)
 <!-- /dict-usedby -->
@@ -10405,7 +10480,7 @@ Source `src/eidr_core/mail.py`. Public names: 3 functions, 2 classes, 7 constant
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mail -->
-Scan of 2026-12-05; regenerated at each release from the consumer trees.
+Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `MailConfig`, `MailError`, `send`, (the module)
 * **eidr-imdb**: `MailConfig`, `MailError`, `send`, (the module)
 <!-- /dict-usedby -->

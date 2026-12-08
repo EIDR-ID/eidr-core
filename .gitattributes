@@ -50,3 +50,13 @@
 *.pptx binary
 *.woff binary
 *.woff2 binary
+
+# The mddf_json conformance corpus is compared byte for byte, and an embedded
+# XML string carries its line endings into the expected JSON. Without this a
+# Windows checkout gives the .xml and .xsd cases CRLF (text=auto) and the
+# embedding cases fail there while passing on CI's Linux (found 2026-12-08,
+# after a rebase re-checked the files out).
+src/eidr_core/specs/mddf_json/*.xml text eol=lf
+src/eidr_core/specs/mddf_json/*.xsd text eol=lf
+# Not UTF-8 on purpose (the case tests re-encoding): never touch its bytes.
+src/eidr_core/specs/mddf_json/embed-utf8.xml -text

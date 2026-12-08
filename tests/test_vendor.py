@@ -248,6 +248,51 @@ def test_local_checkout_must_be_at_the_pin_and_clean(tmp_path, source):
         sync(m, source_path=source)
 
 
+def test_both_sources_copy_the_commits_bytes_not_the_working_trees(tmp_path, source, monkeypatch):
+    """A checkout is git's rendering of a commit under the local config, not
+    the commit. With core.autocrlf=true and `* text=auto` (a Windows default
+    plus eidr-core's own .gitattributes) package data is checked out CRLF, and
+    a sync that read files wrote a MANIFEST.json hashing bytes that exist
+    nowhere in git, so every LF checkout of the consumer failed `check`
+    (python-sdk, 2026-12-08). Both ways of obtaining the pin are compared with
+    each other and with the blob: a per-path test could not see them diverge."""
+    blob = b"<a>\n  <b/>\n</a>\n"
+    data = source / "src" / "eidr_core" / "normalize" / "data" / "schema.xsd"
+    data.write_bytes(blob)
+    (source / ".gitattributes").write_bytes(b"* text=auto\n")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "data", cwd=source)
+    # Force the condition on every platform, for the temporary clone as well.
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "core.autocrlf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
+    data.unlink()
+    _git("checkout", "--", "src/eidr_core/normalize/data/schema.xsd", cwd=source)
+    assert b"\r\n" in data.read_bytes(), "the fixture no longer reproduces a CRLF checkout"
+    assert _git("status", "--porcelain", cwd=source) == ""
+
+    local = _manifest(tmp_path / "a", source, ["normalize"])
+    cloned = _manifest(tmp_path / "b", source, ["normalize"])
+    from_local = sync(local, source_path=source)
+    from_clone = sync(cloned)
+    for m in (local, cloned):
+        assert (m.target_dir / "normalize" / "data" / "schema.xsd").read_bytes() == blob
+    assert from_local.files == from_clone.files
+    assert check(local) == [] and check(cloned, resync=True) == []
+
+
+def test_an_ignored_file_in_a_module_is_not_vendored(tmp_path, source):
+    # Ignored files never show in `git status`, so the clean-tree refusal
+    # cannot keep them out; reading the commit's tree does.
+    (source / ".gitignore").write_text("*.bak\n", newline="\n")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "ignore", cwd=source)
+    (source / "src" / "eidr_core" / "normalize" / "notes.bak").write_text("scratch")
+    m = _manifest(tmp_path, source, ["normalize"])
+    sync(m, source_path=source)
+    assert not (m.target_dir / "normalize" / "notes.bak").exists()
+
+
 def test_manifest_validation():
     with pytest.raises(VendorError, match="40-hex"):
         _load('commit = "main"')

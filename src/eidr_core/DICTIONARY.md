@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.97.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.97.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,23 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.97.1 (2026-12-08)
+
+One fix to the vendoring tool, found by python-sdk. No library behaviour
+changes and the vendoring contract (`vendor.SPEC_VERSION` 1.1.0) does not
+move.
+
+* **`vendor.sync` copies the pinned commit's bytes, not the working
+  tree's.** On Windows, `core.autocrlf=true` checked package data (the
+  `mddf_json` schemas) out with CRLF, so `MANIFEST.json` hashed bytes that
+  git does not hold and `check` failed on every LF checkout of the
+  consumer. `sync`, and so `check --resync`, now read module content from
+  the commit's objects, with or without `--from`. Untracked and ignored
+  files in a module directory are no longer copied. A consumer whose
+  `check` passes in CI does nothing. One that vendors package data and
+  syncs on Windows (python-sdk, python-tools) no longer needs an LF clone
+  as a workaround. `specs/vendoring.md` is 1.1.3, wording only.
 
 ### 0.97.0 (2026-12-08)
 
@@ -1787,7 +1804,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `identity_relation_sql`
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-wikidata**: `AltIdRow`, `apply_altid_corrections`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
@@ -2208,7 +2225,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `TEMPLATES`, `write_sheet`
 * **eidr-wikidata**: `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `SCHEMA_MAX`, `transplant`, `write_sheet`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
 
@@ -3009,7 +3026,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/compare-spec.md` says country codes compare through the SU = SUHH crosswalk. The golden pair `src/eidr_core/specs/golden_pairs/country-codeset-su-suhh.json` pins it for every engine.
@@ -4687,8 +4704,8 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **De-Dupe UI**: `ALPHABET`, `check_character`, `EIDR_CONTENT_ID_RE`, `is_valid_eidr_id`
 * **eidr-dq**: `find_content_ids`
 * **eidr-wikidata**: `EIDR_CONTENT_ID_RE`, `fault`, `is_valid_eidr_id`, `TOMBSTONE_ID`
-* **python-sdk**: (vendors the module, pin `64e1c96`)
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-sdk**: (vendors the module, pin `1a32e02`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **ShortDOI**: `fault`
 * **XML_to_JSON**: `is_valid_eidr_id`
 <!-- /dict-usedby -->
@@ -4958,7 +4975,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
@@ -5203,7 +5220,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
 * **LanguageTool**: `norm_title`, `romanization_key`, `title_numbers`
 * **MCP**: `sanitize_field`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/unified-scoring.md` names this module, with the normalized-record spec, as layer L1 (normalisation) of the one scoring engine. `specs/normalized-record.md` section 3.x defines "casefold" as Unicode `str.casefold()`, which `cmp_key` and the title and name normalisers use.
@@ -5588,7 +5605,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 <!-- dict-usedby:eidr_core.ordering -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **ShortDOI**: `is_shortdoi`
 * **XML_to_JSON**: `altid_star_key`, `is_shortdoi`, `title_sort_key`
 <!-- /dict-usedby -->
@@ -6538,7 +6555,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 <!-- dict-usedby:eidr_core.bmr_map -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
@@ -8744,7 +8761,8 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 **Used by.**
 <!-- dict-usedby:eidr_core.mddf_json -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-sdk**: (vendors the module, pin `1a32e02`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
@@ -9974,7 +9992,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `58ac25d`)
+* **python-tools**: (vendors the module, pin `b67050f`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/merge-rules.md` 1.2.0 (the rule table, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.

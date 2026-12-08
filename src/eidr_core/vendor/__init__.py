@@ -216,6 +216,19 @@ def _git(*args: str, cwd: str | os.PathLike[str] | None = None) -> str:
     return r.stdout.strip()
 
 
+def _git_bytes(*args: str, cwd: str | os.PathLike[str] | None = None) -> bytes:
+    """``_git`` for content: stdout exactly as git wrote it, undecoded."""
+    try:
+        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+    except FileNotFoundError as e:
+        raise VendorError(f"git is not installed or not on PATH (needed for "
+                          f"`git {' '.join(args)}`)") from e
+    if r.returncode != 0:
+        raise VendorError(f"git {' '.join(args)} failed: "
+                          f"{r.stderr.decode('utf-8', 'replace').strip()}")
+    return r.stdout
+
+
 # -> Iterator[Path] (FCR core-CM-03, 2026-12-02): unannotated, the yielded
 # `src` was Any through sync/check, so a typo in their path arithmetic
 # went unchecked.
@@ -229,6 +242,10 @@ def _source_checkout(manifest: Manifest,
     manifest lie about what was copied. Without it, the pin is fetched
     into a temporary clone, so what is vendored is what the URL holds at
     that SHA and nothing else.
+
+    The directory is used for the commit's OBJECTS and for the two files the
+    tool reads about itself (``pyproject.toml``, ``vendor/__init__.py``).
+    Module content is never read from its working files (0.97.1).
     """
     if source_path is not None:
         src = Path(source_path).resolve()
@@ -406,18 +423,37 @@ def _rewrite(text: str, relpath: str, manifest: Manifest) -> str:
     return "".join(out)
 
 
-def _iter_module_files(src: Path, module: str) -> Iterable[tuple[Path, str]]:
-    """(absolute path, path relative to the target) for one module."""
-    root = src / "src" / "eidr_core"
-    pkg = root / module
-    if pkg.is_dir():
-        for p in sorted(pkg.rglob("*")):
-            if p.is_file() and "__pycache__" not in p.parts:
-                yield p, str(p.relative_to(root)).replace(os.sep, "/")
-    elif (root / f"{module}.py").is_file():
-        yield root / f"{module}.py", f"{module}.py"
-    else:
+def _iter_module_files(src: Path, module: str, commit: str) -> Iterable[tuple[str, str]]:
+    """(blob id, path relative to the target) for one module, read from the
+    COMMIT's tree and never from the working directory.
+
+    The working tree is git's rendering of the commit under the local
+    configuration, not the commit. On Windows, ``core.autocrlf=true`` with
+    ``* text=auto`` checks package data (the ``.xsd`` schemas) out with CRLF,
+    so a sync that read files hashed bytes that exist nowhere in git and the
+    consumer's CI, on an LF checkout, failed ``check`` (python-sdk,
+    2026-12-08; 0.97.1). Listing the tree also keeps untracked and ignored
+    files (``__pycache__``, editor leftovers) out by construction.
+    """
+    prefix = "src/eidr_core/"
+    listing = _git("ls-tree", "-r", "-z", "--full-tree", commit, "--",
+                   f"{prefix}{module}", f"{prefix}{module}.py", cwd=src)
+    in_package: list[tuple[str, str]] = []
+    single: list[tuple[str, str]] = []
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        meta, _, path = entry.partition("\t")
+        _mode, kind, blob = meta.split(" ")
+        if kind != "blob":
+            continue
+        rel = path[len(prefix):]
+        (in_package if rel.startswith(f"{module}/") else single).append((blob, rel))
+    # A package wins over a same-named module file, as the import system has it.
+    found = sorted(in_package, key=lambda t: t[1]) or single
+    if not found:
         raise VendorError(f"eidr_core has no module {module!r} at the pinned commit")
+    yield from found
 
 
 def _sha256(path: Path) -> str:
@@ -479,9 +515,10 @@ def sync(manifest: Manifest, *, source_path: str | os.PathLike[str] | None = Non
         version = _source_version(src)
         staged: dict[str, bytes] = {}
         for module in manifest.modules:
-            for abs_path, rel in _iter_module_files(src, module):
-                data = abs_path.read_bytes()
-                if abs_path.suffix == ".py":
+            for blob, rel in _iter_module_files(src, module, manifest.commit):
+                # The blob, not the file: see _iter_module_files.
+                data = _git_bytes("cat-file", "blob", blob, cwd=src)
+                if rel.endswith(".py"):
                     data = _rewrite(data.decode("utf-8"), rel, manifest).encode("utf-8")
                 staged[rel] = data
     # Residual references — a string like importlib.resources.files("eidr_core.specs")

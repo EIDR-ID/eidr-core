@@ -87,6 +87,7 @@ differ per consumer and belong above this layer.
 from __future__ import annotations
 
 import contextlib
+import datetime
 import logging
 import os
 import posixpath
@@ -128,7 +129,8 @@ __all__ = ["HEADER_ROW", "DATA_START", "read_headers", "count_family",
            "max_counts", "WriteReport", "write_sheet",
            # row-subset copy (bmr_io/subset.py)
            "TemplateMismatch", "SubsetReport", "SheetCheck", "FillReport", "subset_rows",
-           "check_sheet", "fill_column", "required_headers",
+           "check_sheet", "fill_column", "fill_cells", "required_headers",
+           "read_column",
            # the header-row policy over a plain row of values (BMR-Review
            # discovers the header row itself and then needs THE same policy)
            "header_map"]
@@ -674,6 +676,106 @@ def read_sheet(path: str, sheet_name: str, *,
         return headers, [row for _row_no, row in rows]
 
 
+def _cell_kind(value: object, formula: object, data_type: str | None) -> str:
+    """What the cell holds, as Excel stores it, for read_column."""
+    if isinstance(formula, str) and formula.startswith("="):
+        return "formula"
+    if formula is not None and not isinstance(formula, (str, int, float, bool,
+                                                        datetime.datetime, datetime.date,
+                                                        datetime.time, datetime.timedelta)):
+        return "formula"          # openpyxl's ArrayFormula / DataTableFormula objects
+    if data_type == "e":
+        return "error"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, datetime.time):
+        return "time"
+    if isinstance(value, (datetime.datetime, datetime.date)):
+        return "date"
+    if isinstance(value, datetime.timedelta):
+        return "time"
+    if isinstance(value, (int, float)):
+        return "number"
+    return "text"
+
+
+def read_column(path: str, sheet_name: str, column: str, *,
+                header_row: int = HEADER_ROW, data_start: int = DATA_START,
+                stop: str | None = None) -> list[tuple[int, object, str]]:
+    """One column of a BMR sheet with each cell's KIND: ``[(row, value,
+    kind)]`` (0.97.0, python-tools' P2 for the Python BMR tool).
+
+    ``value`` is what ``open_sheet`` gives for the cell (Excel's stored
+    value; a formula's cached result). ``kind`` is how the cell holds it:
+    ``"text"``, ``"number"``, ``"date"``, ``"time"``, ``"bool"``,
+    ``"formula"`` (whatever its result) or ``"error"``. Why: R-RESOLVE-3
+    must tell a 19-digit token typed as text from one Excel stored as a
+    number (which has lost its last digits), and a value alone does not say
+    which a string came from. Recognising a token stays with the caller.
+
+    Blank cells are left out; ``row`` is the sheet's absolute row number.
+    ``stop`` is ``None`` (every row) or one of open_sheet's column-A rules,
+    ``"blank_first_col"`` (R-SHEET-6: the data ends at the first row whose
+    column A is empty) or ``"skip_blank_first_col"``. A ``column`` not on the
+    header row, or on it twice, raises ``ValueError``.
+
+    A list, not a lazy iterator as proposed: the workbook is opened twice
+    (values, then formulas, since read-only openpyxl gives one or the
+    other) and both handles are closed before this returns, so no ``with``
+    block is needed and Windows keeps no lock on the file. One column of a
+    60,000-row sheet is small.
+    """
+    if stop not in (None, "blank_first_col", "skip_blank_first_col"):
+        raise ValueError(f"unknown stop rule for read_column: {stop!r}")
+    import openpyxl
+
+    values_wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    formulas_wb = openpyxl.load_workbook(path, read_only=True, data_only=False)
+    try:
+        if sheet_name not in values_wb.sheetnames:
+            raise ValueError(f"{path}: expected sheet {sheet_name!r}, found "
+                             f"{values_wb.sheetnames!r}")
+        ws, fs = values_wb[sheet_name], formulas_wb[sheet_name]
+        ws.reset_dimensions()
+        fs.reset_dimensions()
+        headers: dict[int, str] = {}
+        for row_vals in ws.iter_rows(min_row=header_row, max_row=header_row, values_only=True):
+            headers = _header_map(row_vals)
+        cols = [c for c, h in headers.items() if h == column]
+        if len(cols) != 1:
+            raise ValueError(f"column {column!r} is on sheet {sheet_name!r} "
+                             f"{len(cols)} times; read_column needs exactly one")
+        col = cols[0]
+        out: list[tuple[int, object, str]] = []
+        # Both handles read the same sheet part, so the row streams line up;
+        # strict=False because a read-only stream may end its trailing empty
+        # rows at different points.
+        rows = zip(ws.iter_rows(min_row=data_start, max_col=col),
+                   fs.iter_rows(min_row=data_start, max_col=col, values_only=True),
+                   strict=False)
+        for offset, (cells, formulas) in enumerate(rows):
+            row_no = data_start + offset
+            if stop is not None:
+                first = cells[0].value if cells else None
+                if first is None or (isinstance(first, str) and not first.strip()):
+                    if stop == "blank_first_col":
+                        break
+                    continue
+            if len(cells) < col:
+                continue
+            cell = cells[col - 1]
+            value = cell.value
+            formula = formulas[col - 1] if len(formulas) >= col else None
+            if (value is None or value == "") and formula is None:
+                continue
+            out.append((row_no, value,
+                        _cell_kind(value, formula, getattr(cell, "data_type", None))))
+        return out
+    finally:
+        values_wb.close()
+        formulas_wb.close()
+
+
 def family_layout(header_names: Iterable[str], members: Sequence[str],
                   ) -> dict[int, dict[str, str]]:
     """Map a repeating family's headers to ``{group_index: {member: header}}``.
@@ -971,6 +1073,7 @@ from eidr_core.bmr_io.subset import (  # noqa: E402
     SubsetReport,
     TemplateMismatch,
     check_sheet,
+    fill_cells,
     fill_column,
     required_headers,
     subset_rows,

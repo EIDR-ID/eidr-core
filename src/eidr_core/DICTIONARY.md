@@ -1267,6 +1267,7 @@ edition's Changes entry.
 | [`eidr_core.bmr_io.expand_family`](#expand_family) | function | Inserts columns so a family reaches `want` groups, writing the new header names on `header_row` (row 3 by default). |
 | [`eidr_core.bmr_io.families_for`](#families_for) | function | Returns one template's column families, optionally narrowing which columns new groups add. |
 | [`eidr_core.bmr_io.family_layout`](#family_layout) | function | Maps a repeating family's headers to `{group number: {member: header}}`, keeping the sheet's own group numbers. |
+| [`eidr_core.bmr_io.fill_cells`](#fill_cells) | function | Python-tools' P1 for the Python BMR tool (0.97.0), which writes Assigned EIDR ID and Registration Errors & Notes on every data tab of a workbook in one pass (R-OUT-1, R-SHEET-5). |
 | [`eidr_core.bmr_io.fill_column`](#fill_column) | function | Copies a BMR workbook and writes values into one column of one sheet, keyed by absolute sheet row number. |
 | [`eidr_core.bmr_io.fix_shared_strings`](#fix_shared_strings) | function | Converts inline-string cells in every worksheet of an `.xlsx` to shared-string references, rewriting the file in place. |
 | [`eidr_core.bmr_io.header_map`](#header_map) | function | Applies the shared header-row policy to a plain row of values, returning `{1-based column: trimmed header}`. |
@@ -1275,6 +1276,7 @@ edition's Changes entry.
 | [`eidr_core.bmr_io.open_sheet`](#open_sheet) | function | Opens one BMR sheet for streaming reads, yielding the header map and a lazy iterator of numbered row dicts. |
 | [`eidr_core.bmr_io.pad_groups`](#pad_groups) | function | Flattens one family's values to exactly `count` groups of `width` cells, padding missing groups with `fill`. |
 | [`eidr_core.bmr_io.parent_chain`](#parent_chain) | function | Walks a row's parent references within the sheet, nearest parent first, returning one `ParentRef` per step. |
+| [`eidr_core.bmr_io.read_column`](#read_column) | function | Python-tools' P2 (0.97.0): R-RESOLVE-3 must tell a 19-digit token typed as text from one Excel stored as a number (which has lost digits), and a value alone does not say which. |
 | [`eidr_core.bmr_io.read_headers`](#read_headers) | function | Returns the header map `{1-based column: header}` of an open worksheet, using the shared `header_map` policy. |
 | [`eidr_core.bmr_io.read_sheet`](#read_sheet) | function | Reads one BMR sheet fully into memory as a header map plus one `{header: value}` dict per data row. |
 | [`eidr_core.bmr_io.required_headers`](#required_headers) | function | Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. |
@@ -1678,9 +1680,13 @@ edition's Changes entry.
 | [`eidr_core.verdicts.Resolution`](#resolution-class) | class | One row's resolution. |
 | [`eidr_core.verdicts.ResolveStats`](#resolvestats-class) | class | Counts of one sheet's resolutions. |
 | [`eidr_core.verdicts.ASSESSMENT_COLUMN`](#assessment_column-constant) | constant | the assessment column BMR-Review appends. |
+| [`eidr_core.verdicts.CANDIDATES_FOUND`](#candidates_found-constant) | constant | The Assigned EIDR ID text for a row with candidates, as the C# Bulk Match Register writes it (R-SHEET-30, 0.97.0). |
 | [`eidr_core.verdicts.DUPLICATE_IDS_COLUMN`](#duplicate_ids_column-constant) | constant | EIDR IDs the reviewer marked as duplicates of the match; read only for `DUPLICATES_MERGE` and carried as `merged_ids` on the `Resolution`. |
+| [`eidr_core.verdicts.DUPLICATE_NOTE`](#duplicate_note-constant) | constant | The Registration Errors & Notes text for a row matched to an existing record, as the C# writes it (R-SHEET-30, 0.97.0). |
+| [`eidr_core.verdicts.ERROR`](#error-constant) | constant | The Assigned EIDR ID text for a row that failed, as the C# writes it (R-SHEET-30, 0.97.0). |
 | [`eidr_core.verdicts.HUMAN_MATCH_COLUMN`](#human_match_column-constant) | constant | the reviewer's chosen EIDR ID; when `Human Review` names a pick it wins over the proposal, which is then never used. |
 | [`eidr_core.verdicts.HUMAN_REVIEW_COLUMN`](#human_review_column-constant) | constant | the reviewer's code column. |
+| [`eidr_core.verdicts.NEW_REGISTRATION_NOTE`](#new_registration_note-constant) | constant | The Registration Errors & Notes text for a row with no match, as the C# writes it (R-SHEET-30, 0.97.0). |
 | [`eidr_core.verdicts.NO_ID_SENTINELS`](#no_id_sentinels-constant) | constant | the BMR tool's cell values meaning "no EIDR ID" (operator 2026-08-26). |
 | [`eidr_core.verdicts.NO_MATCH`](#no_match-constant) | constant | the value BMR-Review writes for "no registry record is right". |
 | [`eidr_core.verdicts.NOTES_COLUMN`](#notes_column-constant) | constant | the reviewer's notes column, read only for its first `RELATION:` line. |
@@ -2123,7 +2129,7 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 ## `eidr_core.bmr_io`
 
 <!-- dict-module:eidr_core.bmr_io -->
-Source `src/eidr_core/bmr_io/__init__.py`. Public names: 22 functions, 9 classes, 9 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/bmr_io/subset.py`, `src/eidr_core/bmr_io/writer.py`.
+Source `src/eidr_core/bmr_io/__init__.py`. Public names: 24 functions, 9 classes, 9 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/bmr_io/subset.py`, `src/eidr_core/bmr_io/writer.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one shared implementation for reading, writing and editing EIDR BMR workbooks: the Template-22 `.xlsx` sheets the BMR tool registers from. It holds the workbook surgery (extracted 2026-08-03 from eidr-wikidata `bmr/writer.py`, replacing a copy in BMR-Review that had drifted), the reader half (2026-08-06; the streaming `open_sheet` was contributed by BMRtoAltID), parent-reference resolution, the Template-22 facts and the writer composition (2026-09-11, from eidr-wikidata, with BMR-Review as second consumer), and the row-subset copy (2026-09-11, for BMRtoAltID). It is shared because several projects read or write these sheets and their private copies drifted: header scans that stopped at the first blank cell, family pairing that shifted companion columns, and routing tables that disagreed on Compilation.
@@ -2883,6 +2889,49 @@ Defined in `src/eidr_core/bmr_io/subset.py`.
 **Does.** Returns the shipped headers whose absence makes a sheet not that template's data sheet: sheet mechanics plus required, never-inherited columns. Every template requires `Unique Row ID`, `Operator's Notes`, `Assigned EIDR ID` and `Registration Errors & Notes`. Stand-Alone Works and Compilations add the root base fields (Structural Type, Mode, Referent Type, Title, Title Language, Original Language 1, Release Date, Country of Origin 1, Publication Status, Approx Length); Episodics add only `Parent EIDR/Row ID`; Edits, Clips and Manifestations add the parent plus their mandatory creation-type columns. Every other shipped column is optional: reported when missing, never refused. Use it to build a test fixture or to explain a `TemplateMismatch` to an operator; to check a real file, call `check_sheet`, which applies it together with the tab and header-row checks.
 
 **Notes.** The creation-type columns: Edits require Edit Use, Color Type, In 3D, Description, Approx Length and Release Date; Clips require Component Mode, Start Time and Content Duration; Manifestations require Manif Class 1. `Registrant` is never required, because the BMR tool supplies it from its Configuration tab. The two-tier rule (operator ruling 2026-09-11: a column that is optional in the registry, or that a child record can inherit, may be empty or missing) lives here, so do not keep your own list of required BMR columns. Defined in `eidr_core.bmr_io.subset` (added 2026-09-11 for BMRtoAltID) and re-exported from `eidr_core.bmr_io` since 0.89.0, which is why that submodule no longer has a section of its own: import it from `eidr_core.bmr_io`. BMRtoAltID can drop its `eidr_core.bmr_io.subset` import; that path keeps working.
+
+### `fill_cells`
+
+<!-- dict:eidr_core.bmr_io.fill_cells -->
+```python
+def fill_cells(src_xlsx: str, dst_xlsx: str, values: Mapping[str, Mapping[str, Mapping[int, object]]]) -> dict[str, FillReport]
+```
+
+Defined in `src/eidr_core/bmr_io/subset.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `src_xlsx` | `str` | required | The source workbook; never modified. |
+| `dst_xlsx` | `str` | required | Where the copy goes; written only when everything succeeded. |
+| `values` | `Mapping[str, Mapping[str, Mapping[int, object]]]` | required | `{sheet tab: {column header: {absolute row: value}}}`; a value is `str`, `int`, `float`, `bool` or `None` (empties the cell). Row keys may be ints or numeric strings. |
+
+**Returns** `dict[str, FillReport]` -- one `FillReport` per sheet: `rows_filled` (rows written), `rows_absent` (keys outside the data area, not written), `extra_columns`, `missing_optional`.
+<!-- /dict -->
+
+**Does.** Python-tools' P1 for the Python BMR tool (0.97.0), which writes Assigned EIDR ID and Registration Errors & Notes on every data tab of a workbook in one pass (R-OUT-1, R-SHEET-5). Copies the package and patches only the target cells in the worksheet XML: no openpyxl round trip, so styles, validations, widths, frozen panes, other tabs and formula cells' stored results stay byte for byte (R-SHEET-32, R-ACC-8; `fill_column` loses stored results). A target cell keeps its style. Text is appended to the workbook's shared-string table (existing indexes unchanged); a workbook without one gets text inline and `fix_shared_strings` builds the table, converting inline text on every tab. Each sheet passes `check_sheet`'s conformance rules. Raises `ValueError` for a column not on the header row, text over 32,767 characters, a character XML cannot carry, or overwriting the master cell of a shared or array formula; `TypeError` for another value type (say whether a date is text). Overwriting a formula drops `calcChain.xml`, which Excel rebuilds. `fill_column` is unchanged; moving it onto this writer would change its output for its callers, so that waits for a ruling.
+
+### `read_column`
+
+<!-- dict:eidr_core.bmr_io.read_column -->
+```python
+def read_column(path: str, sheet_name: str, column: str, *, header_row: int = HEADER_ROW, data_start: int = DATA_START, stop: str | None = None) -> list[tuple[int, object, str]]
+```
+
+Defined in `src/eidr_core/bmr_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str` | required | The workbook. |
+| `sheet_name` | `str` | required | The tab. |
+| `column` | `str` | required | The header text, exactly as on the header row; it must occur once. |
+| `header_row` | `int` | `HEADER_ROW` (keyword-only) | The header row (row 3 on Template-22). |
+| `data_start` | `int` | `DATA_START` (keyword-only) | The first data row. |
+| `stop` | `str \| None` | `None` (keyword-only) | `None` (every row), `"blank_first_col"` (stop at the first row whose column A is empty, R-SHEET-6) or `"skip_blank_first_col"`. |
+
+**Returns** `list[tuple[int, object, str]]` -- `[(row number, value, kind)]` in sheet order, blank cells left out; `value` as `open_sheet` gives it (a formula's cached result), `kind` one of `text`, `number`, `date`, `time`, `bool`, `formula`, `error`.
+<!-- /dict -->
+
+**Does.** Python-tools' P2 (0.97.0): R-RESOLVE-3 must tell a 19-digit token typed as text from one Excel stored as a number (which has lost digits), and a value alone does not say which. Recognising the token stays with the caller. Opens the workbook twice (values, then formulas) in read-only mode and closes both before returning, so it returns a list rather than the lazy iterator proposed (no `with` block, no lock left on the file).
 
 ## `eidr_core.codes`
 
@@ -6502,7 +6551,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 
 <!-- dict:eidr_core.bmr_map.record_from_row -->
 ```python
-def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]
+def record_from_row(row: Mapping[str, Any], template: str, *, order: Literal["canonical", "sheet"] = "canonical") -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/bmr_map/__init__.py`.
@@ -6511,6 +6560,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 |---|---|---|---|
 | `row` | `Mapping[str, Any]` | required | One row as `{column header: cell value}`; blank cells may be `None` or absent. |
 | `template` | `str` | required | The row's Template-22 key; any key `creation_type_from_row` accepts. |
+| `order` | `Literal["canonical", "sheet"]` | `"canonical"` (keyword-only) | `"canonical"` (default, unchanged): countries and languages de-duplicated and sorted case-insensitively. `"sheet"` (0.97.0): every family in the sheet's order, exact repeats dropped (R-SHEET-25). |
 
 **Returns** `dict[str, Any]` -- `{"CreationType": ..., "SelfDefinedMetadata": {...}}` with absent values pruned (`inheritance.is_absent`).
 <!-- /dict -->
@@ -6656,7 +6706,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 ## `eidr_core.verdicts`
 
 <!-- dict-module:eidr_core.verdicts -->
-Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classes, 10 constants (declared by `__all__`).
+Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classes, 14 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The one shared reading of BMR-Review's verdicts off an assessed and reviewed BMR sheet: per row, whether BMR-Review and its reviewer resolved it to an EIDR ID, to NO MATCH, or to nothing usable, and on whose authority. Reconciliation plan component C4, extracted 2026-10-15 from BMRtoAltID `bmr_altid/verdicts.py` (its T5a) on the interfaces ruled in eidr-core-ops `PHASE2-3-INTERFACES-2026-10-15.md`; BMRtoAltID's 60 verdict tests and every assessed sheet on this machine give identical results through both. Shared because eidr-imdb and eidr-wikidata read the same sheets back (R6), and a private reading is where the documented traps live.
@@ -6983,6 +7033,38 @@ Defined in `src/eidr_core/verdicts/__init__.py`.
 Defined in `src/eidr_core/verdicts/__init__.py`.
 
 **Value** `PROPOSED_MATCH_COLUMN = "EIDR Proposed Match"` -- BMR-Review's proposed-match column, the EIDR ID the assessment proposes; read for the verdict only when the assessment clears without a human.
+<!-- /dict -->
+
+### `CANDIDATES_FOUND` (constant)
+
+<!-- dict:eidr_core.verdicts.CANDIDATES_FOUND -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `CANDIDATES_FOUND = "Candidates Found"` -- The Assigned EIDR ID text for a row with candidates, as the C# Bulk Match Register writes it (R-SHEET-30, 0.97.0). Its case-folded form is in `NO_ID_SENTINELS`, the reader's set.
+<!-- /dict -->
+
+### `DUPLICATE_NOTE` (constant)
+
+<!-- dict:eidr_core.verdicts.DUPLICATE_NOTE -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `DUPLICATE_NOTE = "Matched to an existing Eidr content record"` -- The Registration Errors & Notes text for a row matched to an existing record, as the C# writes it (R-SHEET-30, 0.97.0).
+<!-- /dict -->
+
+### `ERROR` (constant)
+
+<!-- dict:eidr_core.verdicts.ERROR -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `ERROR = "ERROR"` -- The Assigned EIDR ID text for a row that failed, as the C# writes it (R-SHEET-30, 0.97.0).
+<!-- /dict -->
+
+### `NEW_REGISTRATION_NOTE` (constant)
+
+<!-- dict:eidr_core.verdicts.NEW_REGISTRATION_NOTE -->
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+**Value** `NEW_REGISTRATION_NOTE = "This record has been identified as a potential new registration"` -- The Registration Errors & Notes text for a row with no match, as the C# writes it (R-SHEET-30, 0.97.0).
 <!-- /dict -->
 
 ## `eidr_core.altid_audit`

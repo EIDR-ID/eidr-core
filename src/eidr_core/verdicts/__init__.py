@@ -70,6 +70,10 @@ __all__ = [
     "HUMAN_MATCH_COLUMN",
     "DUPLICATE_IDS_COLUMN",
     "NO_MATCH",
+    "CANDIDATES_FOUND",
+    "ERROR",
+    "NEW_REGISTRATION_NOTE",
+    "DUPLICATE_NOTE",
     "STATUSES",
     "TERMINAL_ASSESSMENTS",
     "Resolution",
@@ -182,8 +186,20 @@ HUMAN_REVIEW_COLUMN = "Human Review"
 HUMAN_MATCH_COLUMN = "Human Reviewed Match"
 DUPLICATE_IDS_COLUMN = "Duplicate EIDR IDs"
 
-# The value BMR-Review writes for "no registry record is right".
+# The value BMR-Review writes for "no registry record is right". It is also
+# the BMR tool's Assigned EIDR ID text for a row with no candidate.
 NO_MATCH = "NO MATCH"
+
+# The BMR tool's fixed texts that other programs read (python-bmr
+# requirements R-SHEET-30, 0.97.0, python-tools' P4): written character for
+# character as the C# Bulk Match Register writes them. Two writers now
+# (BMR-Review's run_setmatch and the Python BMR tool) and several readers, so
+# one spelling lives here. Assigned EIDR ID column:
+CANDIDATES_FOUND = "Candidates Found"
+ERROR = "ERROR"
+# Registration Errors & Notes column:
+NEW_REGISTRATION_NOTE = "This record has been identified as a potential new registration"
+DUPLICATE_NOTE = "Matched to an existing Eidr content record"
 
 # CLAUSE ONE of three. Named for what it is, not for "the verdicts that
 # clear" -- it is not that, and treating it as that is the documented bug.

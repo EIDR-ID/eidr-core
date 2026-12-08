@@ -61,7 +61,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from datetime import datetime, time
 from functools import lru_cache
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from eidr_core.bmr_io import family_layout
 from eidr_core.inheritance import is_absent
@@ -836,7 +836,18 @@ def _casefold_set(values: Iterable[str]) -> list[str]:
     return sorted(set(values), key=str.casefold)
 
 
-def _languages(row: Mapping[str, Any], family: str, template: str) -> list[Any]:
+def _first_of_each(items: Iterable[Any]) -> list[Any]:
+    """Items in their order with exact repeats dropped, first kept (values
+    may be dicts, so equality, not hashing)."""
+    out: list[Any] = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def _languages(row: Mapping[str, Any], family: str, template: str,
+               sheet_order: bool = False) -> list[Any]:
     """A language family read back, with its mode when the template pairs one.
 
     For the template's own language family, ``Language Mode N`` is read with
@@ -846,7 +857,13 @@ def _languages(row: Mapping[str, Any], family: str, template: str) -> list[Any]:
     language, then by mode.
     """
     if family != _LANGUAGE_FAMILY.get(template):
-        return _casefold_set(_values(row, family))
+        return (_first_of_each(_values(row, family)) if sheet_order
+                else _casefold_set(_values(row, family)))
+    if sheet_order:
+        return _first_of_each(
+            {"value": lang, "_mode": mode} if (mode := g.get("Language Mode")) else lang
+            for g in _groups(row, [family, "Language Mode"])
+            if (lang := g.get(family)) is not None)
     pairs: set[tuple[str, str | None]] = {
         (lang, g.get("Language Mode"))
         for g in _groups(row, [family, "Language Mode"])
@@ -867,7 +884,8 @@ def _terminated(extra: str | None) -> str | None:
     return text if text.endswith(";") else text + ";"
 
 
-def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
+def record_from_row(row: Mapping[str, Any], template: str, *,
+                    order: Literal["canonical", "sheet"] = "canonical") -> dict[str, Any]:
     """The SELF-defined standard record one Template-22 row describes.
 
     Returns ``{"CreationType": ..., "SelfDefinedMetadata": {...}}`` with
@@ -882,11 +900,25 @@ def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
     Domain ``IMDB`` / ``ISAN``. ShortDOI rows are NOT filtered: whether a
     ShortDOI belongs in a registration is the caller's policy.
 
+    ``order="canonical"`` (the default, unchanged): countries and languages
+    de-duplicated and sorted case-insensitively, the order BMR-Review and
+    the mirror export compare in. ``order="sheet"`` (0.97.0, python-tools'
+    P3 for the Python BMR tool, R-SHEET-25): every family in the sheet's
+    group order, with exact repeats dropped (first kept), so what is sent is
+    what the submitter wrote, once. Exact means exact: ``us`` and ``US`` are
+    two values to the reader; whether the registry agrees is the caller's.
+
     Not done here (condition 5): resolving ``Parent EIDR/Row ID`` (use
     ``bmr_io.resolve_parent``), building the Full record (use
     ``inheritance.build_full_base``), and ``DisplayName``. Raises
     ``ValueError`` for an unknown template key.
     """
+    if order not in ("canonical", "sheet"):
+        raise ValueError(f"order must be 'canonical' or 'sheet', not {order!r}")
+    sheet_order = order == "sheet"
+    # Sheet order drops exact repeats in every family; canonical keeps the
+    # families it never sorted exactly as before (repeats included).
+    once = _first_of_each if sheet_order else list
     creation_type = creation_type_from_row(template, row)
     titles = []
     if _text(row.get("Title")) is not None:
@@ -919,11 +951,13 @@ def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
                                    "Associated Org Party ID"])]
     alt_ids = [{"AltID": g.get("Alt ID"), "Domain": g.get("Domain"), "Relation": g.get("Relation")}
                for g in _groups(row, ["Alt ID", "Domain", "Relation"])]
+    alternates, orgs = once(alternates), once(orgs)
     for column, domain in (("IMDb", "IMDB"), ("ISAN", "ISAN"), ("V-ISAN", "ISAN")):
         value = _text(row.get(column))
         if value:
             alt_ids.append({"AltID": value, "Domain": domain,
                             "Relation": _text(row.get(f"{column} Relation"))})
+    alt_ids = once(alt_ids)
     description = _text(row.get("Description"))
     description_lang = _text(row.get("Description Language"))
     base = _prune({
@@ -932,17 +966,18 @@ def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
         "ReferentType": _text(row.get("Referent Type")),
         "ResourceName": titles,
         "AlternateResourceName": alternates,
-        "OriginalLanguage": _languages(row, "Original Language", template),
-        "VersionLanguage": _languages(row, "Version Language", template),
+        "OriginalLanguage": _languages(row, "Original Language", template, sheet_order),
+        "VersionLanguage": _languages(row, "Version Language", template, sheet_order),
         "AssociatedOrg": orgs,
         "ReleaseDate": _text(row.get("Release Date")),
-        "CountryOfOrigin": _casefold_set(_values(row, "Country of Origin")),
+        "CountryOfOrigin": (once(_values(row, "Country of Origin")) if sheet_order
+                            else _casefold_set(_values(row, "Country of Origin"))),
         "Status": _text(row.get("Publication Status")),
         "ApproximateLength": _text(row.get("Approx Length")),
         "AlternateID": alt_ids,
         "Administrators": {"Registrant": _text(row.get("Registrant")),
-                           "MetadataAuthority": _values(row, "Metadata Authority Party ID")},
-        "Credits": {role: [{"DisplayName": n, "SortName": None} for n in _values(row, role)]
+                           "MetadataAuthority": once(_values(row, "Metadata Authority Party ID"))},
+        "Credits": {role: [{"DisplayName": n, "SortName": None} for n in once(_values(row, role))]
                     for role in ("Director", "Actor")},
         "RegistrantExtra": _terminated(_text(row.get("Registrant Extra"))),
         # Only with text: a Description that is only a language is an empty

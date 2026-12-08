@@ -98,13 +98,21 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import re
 import shutil
 import tempfile
+import zipfile
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from eidr_core.bmr_io import DATA_START, fix_shared_strings, read_headers, transplant
+from eidr_core.bmr_io import (
+    DATA_START,
+    _worksheet_parts,
+    fix_shared_strings,
+    read_headers,
+    transplant,
+)
 from eidr_core.bmr_io.writer import SHEET_TO_TEMPLATE, TEMPLATES
 
 log = logging.getLogger(__name__)
@@ -453,3 +461,307 @@ def subset_rows(src_xlsx: str, dst_xlsx: str, sheet_name: str,
              report.rows_kept, len(keep), dst_xlsx, sheet_name,
              f" blanked={report.blanked}" if any(report.blanked.values()) else "")
     return report
+
+
+# ---------------------------------------------------------------------------
+# fill_cells (0.97.0, python-tools P1 for the Python BMR tool)
+# ---------------------------------------------------------------------------
+
+_SHEET_DATA = re.compile(r"<sheetData\b[^>]*?(?:/>|>(.*?)</sheetData>)", re.DOTALL)
+_ROW = re.compile(r"<row\b([^>]*?)(?:/>|>(.*?)</row>)", re.DOTALL)
+_CELL = re.compile(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", re.DOTALL)
+_ATTR = re.compile(r'\b([\w:]+)="([^"]*)"')
+_CELL_REF = re.compile(r"([A-Z]+)(\d+)$")
+# XML 1.0 forbids these characters outright; a cell holding one makes Excel
+# refuse the whole file, so it is refused here instead.
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
+_EXCEL_CELL_MAX = 32767
+
+
+def _column_letter(col: int) -> str:
+    out = ""
+    while col:
+        col, rem = divmod(col - 1, 26)
+        out = chr(65 + rem) + out
+    return out
+
+
+def _column_number(letters: str) -> int:
+    n = 0
+    for ch in letters:
+        n = n * 26 + ord(ch) - 64
+    return n
+
+
+def _attrs(text: str) -> dict[str, str]:
+    return dict(_ATTR.findall(text))
+
+
+class _NewStrings:
+    """Strings fill_cells appends to the workbook's shared-string table:
+    the table's existing entries keep their indexes, so no other cell moves."""
+
+    def __init__(self, existing: int):
+        self.base = existing
+        self.items: list[str] = []
+        self.uses = 0
+        self._index: dict[str, int] = {}
+
+    def add(self, text: str) -> int:
+        self.uses += 1
+        if text not in self._index:
+            self._index[text] = self.base + len(self.items)
+            self.items.append(text)
+        return self._index[text]
+
+
+def _cell_xml(ref: str, style: str | None, value: object,
+              strings: _NewStrings | None = None) -> str:
+    """One ``<c>`` element for ``value``: text as a shared string (appended
+    to the table, or written inline and converted by fix_shared_strings when
+    the workbook has no table; EPPlus needs shared strings), a number as a
+    number, a bool as a boolean, None or "" as an empty
+    cell that keeps its style. Anything else is refused: a date written as
+    text would read back as text, and the caller should say which it means."""
+    s = f' s="{style}"' if style is not None else ""
+    if value is None or value == "":
+        return f'<c r="{ref}"{s}/>'
+    if isinstance(value, bool):
+        return f'<c r="{ref}"{s} t="b"><v>{int(value)}</v></c>'
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and (value != value or value in (float("inf"),
+                                                                     float("-inf"))):
+            raise ValueError(f"cell {ref}: {value!r} is not a number Excel can hold")
+        return f'<c r="{ref}"{s}><v>{value!r}</v></c>'
+    if isinstance(value, str):
+        if len(value) > _EXCEL_CELL_MAX:
+            raise ValueError(f"cell {ref}: {len(value)} characters; Excel holds at most "
+                             f"{_EXCEL_CELL_MAX} in a cell")
+        if _XML_ILLEGAL.search(value):
+            raise ValueError(f"cell {ref}: the text holds a control character XML cannot carry")
+        if strings is not None:
+            return f'<c r="{ref}"{s} t="s"><v>{strings.add(value)}</v></c>'
+        return (f'<c r="{ref}"{s} t="inlineStr"><is><t xml:space="preserve">'
+                f"{_xml_escape(value)}</t></is></c>")
+    raise TypeError(f"cell {ref}: {type(value).__name__} is not str, int, float, bool or None")
+
+
+def _xml_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _patch_row(row_attrs: str, body: str, row_no: int, cells: dict[int, object],
+               strings: _NewStrings | None) -> tuple[str, bool]:
+    """The ``<row>`` with ``cells`` (column -> value) written in column order.
+    Returns the new row text and whether a formula was overwritten (the
+    workbook's calculation chain then names a cell that has none)."""
+    existing: list[tuple[int, str, str, str | None]] = []   # col, ref, xml, inner
+    for m in _CELL.finditer(body or ""):
+        a = _attrs(m.group(1))
+        ref = a.get("r", "")
+        hit = _CELL_REF.match(ref)
+        if not hit:
+            raise ValueError(f"row {row_no}: a cell without a cell reference; this writer "
+                             f"needs one on every cell, as Excel and openpyxl write them")
+        existing.append((_column_number(hit.group(1)), ref, m.group(0), m.group(2)))
+    by_col = {c: (ref, xml, inner) for c, ref, xml, inner in existing}
+    formula_lost = False
+    for col, value in cells.items():
+        ref = f"{_column_letter(col)}{row_no}"
+        style = None
+        if col in by_col:
+            _, xml, inner = by_col[col]
+            style = _attrs(xml[:xml.index(">")]).get("s")
+            if inner and "<f" in inner:
+                f = re.search(r"<f\b([^>]*)", inner)
+                fa = _attrs(f.group(1)) if f else {}
+                if fa.get("t") in ("shared", "array") and "ref" in fa:
+                    raise ValueError(f"cell {ref} holds the master of a shared or array "
+                                     f"formula; overwriting it would break the cells that "
+                                     f"use it")
+                formula_lost = True
+        by_col[col] = (ref, _cell_xml(ref, style, value, strings), None)
+    attrs = re.sub(r'\s+spans="[^"]*"', "", row_attrs)   # a hint; may no longer hold
+    cells_xml = "".join(by_col[c][1] for c in sorted(by_col))
+    return f"<row{attrs}>{cells_xml}</row>", formula_lost
+
+
+def _patch_sheet(xml: str, cells: dict[int, dict[int, object]], sheet: str,
+                 strings: _NewStrings | None) -> tuple[str, bool]:
+    m = _SHEET_DATA.search(xml)
+    if m is None:
+        raise ValueError(f"sheet {sheet!r}: no <sheetData> element (a prefixed or Strict "
+                         f"OOXML worksheet is not supported by this writer)")
+    body = m.group(1) or ""
+    rows: list[tuple[int, str]] = []
+    for rm in _ROW.finditer(body):
+        a = _attrs(rm.group(1))
+        if "r" not in a:
+            raise ValueError(f"sheet {sheet!r}: a row without its row number")
+        rows.append((int(a["r"]), rm.group(0)))
+    by_row = dict(rows)
+    formula_lost = False
+    for r, row_cells in cells.items():
+        if r in by_row:
+            hit = _ROW.match(by_row[r])
+            if hit is None:       # it matched the same pattern above
+                raise ValueError(f"sheet {sheet!r}: row {r} could not be re-read")
+            by_row[r], lost = _patch_row(hit.group(1), hit.group(2) or "", r, row_cells,
+                                         strings)
+        else:
+            by_row[r], lost = _patch_row(f' r="{r}"', "", r, row_cells, strings)
+        formula_lost |= lost
+    new_body = "".join(by_row[r] for r in sorted(by_row))
+    return xml[:m.start()] + f"<sheetData>{new_body}</sheetData>" + xml[m.end():], formula_lost
+
+
+def _sst_prefix(sst: str) -> str:
+    m = re.search(r"<(\w+:)?sst\b", sst)
+    if m is None:
+        raise ValueError("xl/sharedStrings.xml has no <sst> element")
+    return m.group(1) or ""
+
+
+def _append_strings(sst: str, strings: _NewStrings) -> str:
+    """The shared-string table with ``strings`` appended and its counts
+    raised (uniqueCount: entries; count: references, ECMA-376)."""
+    # The table's own prefix for the SpreadsheetML namespace (fix_shared_strings
+    # writes one, Excel none), so the appended entries are in its namespace.
+    p = _sst_prefix(sst)
+    items = "".join(f'<{p}si><{p}t xml:space="preserve">{_xml_escape(t)}</{p}t></{p}si>'
+                    for t in strings.items)
+    end = sst.rindex(f"</{p}sst>")
+    out = sst[:end] + items + sst[end:]
+
+    def bump(m: re.Match[str]) -> str:
+        n = int(m.group(2)) + (len(strings.items) if m.group(1) == "uniqueCount"
+                               else strings.uses)
+        return f'{m.group(1)}="{n}"'
+
+    head_end = out.index(">")
+    head = re.sub(r'\b(uniqueCount|count)="(\d+)"', bump, out[:head_end])
+    return head + out[head_end:]
+
+
+def _last_row(xml: str) -> int:
+    m = _SHEET_DATA.search(xml)
+    return max((int(_attrs(r.group(1)).get("r", "0")) for r in _ROW.finditer(m.group(1) or "")),
+               default=0) if m else 0
+
+
+def fill_cells(src_xlsx: str, dst_xlsx: str,
+               values: Mapping[str, Mapping[str, Mapping[int, object]]],
+               ) -> dict[str, FillReport]:
+    """Copy ``src_xlsx`` to ``dst_xlsx`` with ``values`` written in place:
+    ``{sheet: {column header: {absolute row: value}}}``, every tab and column
+    in one pass, one copy (0.97.0, python-tools' P1 for the Python BMR tool,
+    which writes ``Assigned EIDR ID`` and ``Registration Errors & Notes`` on
+    every data tab of a workbook, R-OUT-1 / R-SHEET-5).
+
+    **Only the target cells change.** The copy is made by patching those
+    cells in the worksheet XML parts, not by an openpyxl load and save, so
+    every other byte of the package is the source's: styles, validations,
+    column widths, frozen panes, other tabs, and formula cells' stored
+    results, which an openpyxl round trip (``fill_column``) loses (R-SHEET-32,
+    R-ACC-8). A target cell keeps its style. Text goes in as a shared string
+    (``fix_shared_strings``, as EPPlus-based tools need), ``None`` or ``""``
+    empties the cell, ``bool`` / ``int`` / ``float`` are written as Excel
+    values; other types raise ``TypeError`` (say whether a date is text or a
+    date). Overwriting a formula drops the workbook's calculation chain,
+    which Excel rebuilds; overwriting the master cell of a shared or array
+    formula, text over 32,767 characters, or a character XML cannot carry
+    raise ``ValueError``.
+
+    Each sheet passes the same conformance check as ``check_sheet`` (a
+    Template-22 data tab with its required columns); a column not on the
+    header row raises ``ValueError``; ``dst_xlsx`` is written only when
+    everything succeeded (a temporary file is renamed onto it). Returns one
+    ``FillReport`` per sheet: ``rows_filled`` counts rows written,
+    ``rows_absent`` the keys outside the data area (before ``DATA_START``
+    or past the sheet's last row), never written.
+
+    ``fill_column`` is unchanged (it still round-trips through openpyxl);
+    moving it onto this writer would change its output for its callers, so
+    that waits for a ruling.
+    """
+    plan: dict[str, tuple[SheetCheck, dict[int, dict[int, object]]]] = {}
+    for sheet, columns in values.items():
+        _template_key(sheet)
+        checked = check_sheet(src_xlsx, sheet)
+        name_to_col = {h: c for c, h in checked.headers.items()}
+        cells: dict[int, dict[int, object]] = {}
+        for column, rows in columns.items():
+            if column not in name_to_col:
+                raise ValueError(f"column {column!r} is not on sheet {sheet!r}; "
+                                 f"headers: {sorted(name_to_col)}")
+            for r, v in rows.items():
+                cells.setdefault(int(r), {})[name_to_col[column]] = v
+        plan[sheet] = (checked, cells)
+
+    reports: dict[str, FillReport] = {}
+    out_dir = os.path.dirname(os.path.abspath(dst_xlsx)) or "."
+    fd, tmp = tempfile.mkstemp(suffix=".xlsx", dir=out_dir)
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(src_xlsx) as z_in:
+            parts = _worksheet_parts(z_in)
+            changed: dict[str, bytes] = {}
+            sst_name = "xl/sharedStrings.xml"
+            sst = (z_in.read(sst_name).decode("utf-8") if sst_name in z_in.namelist()
+                   else None)
+            strings = (_NewStrings(len(re.findall(rf"<{_sst_prefix(sst)}si\b", sst)))
+                       if sst is not None else None)
+            drop_calc_chain = False
+            for sheet, (checked, cells) in plan.items():
+                part = parts.get(sheet)
+                if part is None:
+                    raise ValueError(f"sheet {sheet!r} has no worksheet part")
+                xml = z_in.read(part).decode("utf-8")
+                last = _last_row(xml)
+                report = FillReport(path=dst_xlsx, template=checked.template, sheet=sheet,
+                                    rows_filled=0, extra_columns=checked.extra_columns,
+                                    missing_optional=checked.missing_optional)
+                keep = {}
+                for r in sorted(cells):
+                    if r < DATA_START or r > last:
+                        report.rows_absent.append(r)
+                    else:
+                        keep[r] = cells[r]
+                report.rows_filled = len(keep)
+                new_xml, lost = _patch_sheet(xml, keep, sheet, strings)
+                drop_calc_chain |= lost
+                changed[part] = new_xml.encode("utf-8")
+                reports[sheet] = report
+            if sst is not None and strings is not None and strings.items:
+                changed[sst_name] = _append_strings(sst, strings).encode("utf-8")
+            names = z_in.namelist()
+            calc = "xl/calcChain.xml"
+            with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z_out:
+                for info in z_in.infolist():
+                    nm = info.filename
+                    if drop_calc_chain and nm == calc:
+                        continue
+                    data = changed.get(nm) or z_in.read(nm)
+                    if drop_calc_chain and calc in names:
+                        if nm == "[Content_Types].xml":
+                            data = re.sub(rb'<Override[^>]*PartName="/xl/calcChain\.xml"[^>]*/>',
+                                          b"", data)
+                        elif nm == "xl/_rels/workbook.xml.rels":
+                            data = re.sub(rb'<Relationship[^>]*Target="[^"]*calcChain\.xml"'
+                                          rb'[^>]*/>', b"", data)
+                    z_out.writestr(info, data)
+        if strings is None:
+            # No shared-string table to append to: the text went in inline,
+            # and the fixer builds the table (converting inline strings on
+            # every tab, the one case where another tab's bytes change).
+            fix_shared_strings(tmp)
+        os.replace(tmp, dst_xlsx)
+    except BaseException:
+        # dst_xlsx is only ever replaced whole, at the end, so a failure
+        # leaves it as it was (absent, or the caller's earlier file).
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        raise
+    log.info("fill_cells: %s -> %s [%s]", src_xlsx, dst_xlsx,
+             ", ".join(f"{s}: {r.rows_filled} row(s)" for s, r in reports.items()))
+    return reports

@@ -1,6 +1,6 @@
 # Vendoring — one implementation inside a package that cannot depend on eidr-core
 
-**Version:** 1.1.1 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
+**Version:** 1.1.2 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
 **Proposed by:** python-tools (2026-09-08). **Accepted:** 2026-09-10.
 **First consumer shape:** python-sdk (2026-09-10). **Owner of the mechanism:** eidr-core.
 
@@ -164,7 +164,6 @@ rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 | `secrets_loader` | `secrets_loader` | none | vendors |
 | `uri_mapping` | `uri_mapping` | none | vendors |
 | `altidtool_io` | `altidtool_io` | `altidtool_io/multi_form_kinds.json` | vendors |
-| `altid_apply` | + `altidtool_io` | `altidtool_io/multi_form_kinds.json` | vendors |
 | `normalize` | + `codes` | `normalize/data/*.csv` | vendors |
 | `mddf_json` | `mddf_json` | `mddf_json/schemas/` (the EIDR XSDs) | vendors |
 | `bmr_io` | + `ids` | none | vendors |
@@ -211,3 +210,4 @@ nothing new, and a manifest it accepted before it still accepts.
 | 1.0.0 | 2026-09-11 | First contract (eidr-core 0.31.0). | — |
 | 1.1.0 | 2026-11-28 | `check` also refuses a `vendor.toml` whose `package` differs from the one `MANIFEST.json` recorded (audit #134). Section 7 regenerated from a trial `sync` of every module (audit #138). Manifest format and generated files unchanged except the contract version they carry. | Re-run `sync` at the same pin: `check` refuses a 1.0.0 `MANIFEST.json` (section 8) until then. |
 | 1.1.1 | 2026-11-29 | Wording only; contract stays 1.1.0. The pin and the contract move together (section 3 step 1, section 6, section 8), and `sync` (so also `check --resync`) refuses a pin whose own tool implements another contract (eidr-core 0.85.0; python-sdk 2026-11-28). Section 7: closures with `altidtool_io` copy `altidtool_io/multi_form_kinds.json`. Section 8: wording-only changes bump this patch level, not the contract. | Nothing. A `MANIFEST.json` at contract 1.1.0 stays valid. |
+| 1.1.2 | 2026-12-07 | Wording only; contract stays 1.1.0. Section 7 loses its `altid_apply` row: the module was removed in eidr-core 0.97.0 (deprecated in 0.96.0; no tree imports it). | Nothing. |

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
-import warnings
 
 import pytest
 
@@ -31,27 +30,13 @@ _NEEDS_EXTRA = {
 }
 
 
-# eidr_core.altid_apply warns on import (deprecated 0.96.0). These tests
-# import every module on purpose, so that one warning is expected here: at
-# collection, because walk_packages imports each PACKAGE to look inside it
-# (altid_apply is one), and in the test bodies in case collection ran in
-# another process. The filter is by message, so any OTHER deprecation shows.
-_ALTID_APPLY_DEPRECATION = "eidr_core.altid_apply is deprecated"
-_EXPECTED_DEPRECATION = pytest.mark.filterwarnings(
-    f"ignore:{_ALTID_APPLY_DEPRECATION}:DeprecationWarning")
-
-
 def _modules():
     found = ["eidr_core"]
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=_ALTID_APPLY_DEPRECATION,
-                                category=DeprecationWarning)
-        for info in pkgutil.walk_packages(eidr_core.__path__, "eidr_core."):
-            found.append(info.name)
+    for info in pkgutil.walk_packages(eidr_core.__path__, "eidr_core."):
+        found.append(info.name)
     return found
 
 
-@_EXPECTED_DEPRECATION
 @pytest.mark.parametrize("name", _modules())
 def test_every_exported_name_exists(name):
     extra = _NEEDS_EXTRA.get(name)
@@ -72,7 +57,6 @@ def test_every_exported_name_exists(name):
     )
 
 
-@_EXPECTED_DEPRECATION
 @pytest.mark.parametrize("name", _modules())
 def test_no_duplicate_exports(name):
     try:

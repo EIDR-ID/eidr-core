@@ -1,0 +1,18 @@
+{
+  "BaseObjectData": {
+    "ID": "10.5240/0000-0000-0000-0000-0008-X",
+    "StructuralType": "Performance",
+    "Mode": "AudioVisual",
+    "ReferentType": "Movie",
+    "ResourceName": {
+      "value": "Embedded Digital",
+      "_lang": "en"
+    }
+  },
+  "ExtraObjectMetadata": {
+    "ManifestationInfo": {
+      "Parent": "10.5240/0000-0000-0000-0000-0009-X",
+      "Digital": "<Digital xmlns=\"http://www.eidr.org/schema\" xmlns:md=\"http://www.movielabs.com/schema/md/v2.8/md\"><Container><md:Type>CFF</md:Type><md:Track><md:InternalTrackReference/></md:Track></Container><Track><md:Video><md:Encoding><md:Codec>H.264</md:Codec><md:BitrateMax>18000000</md:BitrateMax></md:Encoding><md:Picture><md:AspectRatio>16:9</md:AspectRatio><md:FrameRate>24</md:FrameRate></md:Picture><md:ColorType>color</md:ColorType></md:Video></Track><Track><md:Audio><md:Type>primary</md:Type><md:Encoding><md:Codec>AAC-LC</md:Codec><md:BitrateMax>157907</md:BitrateMax><md:SampleRate>16</md:SampleRate><md:SampleBitDepth>48000</md:SampleBitDepth></md:Encoding><md:Language dubbed=\"false\">en-US</md:Language><md:Channels>2</md:Channels></md:Audio></Track><Track><md:Subtitle><md:Format HDImage=\"true\" SDImage=\"true\">Image</md:Format><md:Type>normal</md:Type><md:Language>en-US</md:Language></md:Subtitle></Track></Digital>"
+    }
+  }
+}

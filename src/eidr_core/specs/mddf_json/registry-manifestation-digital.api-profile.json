@@ -1,0 +1,122 @@
+{
+  "BaseObjectData": {
+    "ID": "10.5240/6741-72A8-C3F4-2CDE-FB02-J",
+    "StructuralType": "Performance",
+    "VersionLanguage": [
+      {
+        "value": "en-US",
+        "_mode": "Audio",
+        "_type": "primary"
+      },
+      {
+        "value": "en-US",
+        "_mode": "Visual",
+        "_type": "normal"
+      }
+    ],
+    "AssociatedOrg": [
+      {
+        "_idType": "EIDRPartyID",
+        "_organizationID": "10.5237/DF7B-DD9C",
+        "_role": "producer",
+        "DisplayName": "J.K. Livin Productions",
+        "AlternateName": [
+          "j.k. livin' productions"
+        ]
+      },
+      {
+        "_idType": "EIDRPartyID",
+        "_organizationID": "10.5237/ECD8-D055",
+        "_role": "producer",
+        "DisplayName": "Jon Shestack Productions",
+        "AlternateName": [
+          "Jon Shestack Prods"
+        ]
+      },
+      {
+        "_idType": "EIDRPartyID",
+        "_organizationID": "10.5237/E00B-F757",
+        "_role": "producer",
+        "DisplayName": "New Line Cinema"
+      }
+    ],
+    "Status": "valid",
+    "ApproximateLength": "PT1H35M0S",
+    "Administrators": {
+      "Registrant": "10.5237/A929-C667"
+    },
+    "Description": {
+      "value": "DECE CFF: Ghosts_of_Girlfriends_Past_HD_952C-17CE-9A56-0B02-7C2F-S.xml",
+      "_lang": "en"
+    }
+  },
+  "ExtraObjectMetadata": {
+    "ManifestationInfo": {
+      "Parent": "10.5240/952C-17CE-9A56-0B02-7C2F-S",
+      "ManifestationClass": [
+        "EST",
+        "HD"
+      ],
+      "ManifestationDetails": [
+        {
+          "value": "DECE CFF: Ghosts_of_Girlfriends_Past_HD_952C-17CE-9A56-0B02-7C2F-S.xml",
+          "_domain": "decellc.com"
+        }
+      ],
+      "Digital": {
+        "Container": [
+          {
+            "Type": "CFF",
+            "Track": [
+              {}
+            ]
+          }
+        ],
+        "Track": [
+          {
+            "Video": {
+              "Encoding": {
+                "Codec": "H.264",
+                "BitrateMax": "18000000"
+              },
+              "Picture": {
+                "AspectRatio": "16:9",
+                "FrameRate": "24"
+              },
+              "ColorType": "color"
+            }
+          },
+          {
+            "Audio": {
+              "Type": "primary",
+              "Encoding": {
+                "Codec": "AAC-LC",
+                "BitrateMax": "157907",
+                "SampleRate": "16",
+                "SampleBitDepth": "48000"
+              },
+              "Language": {
+                "value": "en-US",
+                "_dubbed": "false"
+              },
+              "Channels": "2"
+            }
+          },
+          {
+            "Subtitle": {
+              "Format": {
+                "value": "Image",
+                "_HDImage": "true",
+                "_SDImage": "true"
+              },
+              "Type": [
+                "normal"
+              ],
+              "Language": "en-US"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

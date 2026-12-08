@@ -1,0 +1,31 @@
+{
+  "BaseObjectData": {
+    "ID": "10.5240/0000-0000-0000-0000-0004-X",
+    "StructuralType": "Abstraction",
+    "Mode": "AudioVisual",
+    "ReferentType": "Series",
+    "ResourceName": {
+      "value": "Empties",
+      "_lang": "en"
+    },
+    "OriginalLanguage": [
+      {
+        "value": "en",
+        "_mode": "Audio"
+      }
+    ],
+    "ReleaseDate": null,
+    "CountryOfOrigin": [
+      "US"
+    ],
+    "Status": "valid",
+    "Credits": {
+      "Director": [
+        {}
+      ]
+    },
+    "Description": {
+      "_lang": "en"
+    }
+  }
+}

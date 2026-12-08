@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Conformance schema for the case wildcard-content (specs/mddf-json.md 1.1.0).
+     The EIDR 2.7.0 set has two xs:any, neither reachable from an EIDR document
+     root, so the wildcard rule is exercised on this small schema. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:w="urn:example:wildcard"
+           targetNamespace="urn:example:wildcard" elementFormDefault="qualified">
+  <xs:element name="Root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Name" type="xs:string"/>
+        <xs:element name="Ext" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="type" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SelfDefinedMetadata xmlns="http://www.eidr.org/schema" xmlns:md="http://www.movielabs.com/schema/md/v2.8/md" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <BaseObjectData>
+    <ID>10.5240/0000-0000-0000-0000-0004-X</ID>
+    <StructuralType>Abstraction</StructuralType>
+    <Mode>AudioVisual</Mode>
+    <ReferentType>Series</ReferentType>
+    <ResourceName lang="en">Empties</ResourceName>
+    <OriginalLanguage mode="Audio">en</OriginalLanguage>
+    <ReleaseDate xsi:nil="true"/>
+    <CountryOfOrigin/>
+    <CountryOfOrigin>US</CountryOfOrigin>
+    <Status>valid</Status>
+    <ApproximateLength>  </ApproximateLength>
+    <Credits>
+      <Director>
+        <md:DisplayName/>
+      </Director>
+    </Credits>
+    <Description lang="en"/>
+  </BaseObjectData>
+</SelfDefinedMetadata>

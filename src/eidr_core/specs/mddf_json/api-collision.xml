@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SelfDefinedMetadata xmlns="http://www.eidr.org/schema" xmlns:md="http://www.movielabs.com/schema/md/v2.8/md" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <BaseObjectData>
+    <ID>10.5240/0000-0000-0000-0000-0005-X</ID>
+    <StructuralType>Performance</StructuralType>
+    <Mode>AudioVisual</Mode>
+    <ReferentType>Movie</ReferentType>
+    <ResourceName lang="en">Collision</ResourceName>
+    <OriginalLanguage mode="Audio" type="primary" xsi:type="languageType">en</OriginalLanguage>
+    <AlternateID xsi:type="IMDB">tt0000005</AlternateID>
+  </BaseObjectData>
+</SelfDefinedMetadata>

@@ -1,0 +1,25 @@
+{
+  "ID": "10.5240/0000-0000-0000-0000-0007-X",
+  "LinkedAlternateID": [
+    {
+      "AlternateID": {
+        "value": "tt0000007",
+        "_type": "IMDB"
+      },
+      "URL": [
+        {
+          "value": "https://www.imdb.com/title/tt0000007/",
+          "_type": "web"
+        }
+      ]
+    },
+    {
+      "AlternateID": {
+        "value": "A-7",
+        "_type": "Proprietary",
+        "_domain": "example.com",
+        "_relation": "IsSameAs"
+      }
+    }
+  ]
+}

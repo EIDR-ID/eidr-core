@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LinkedAlternateIDs xmlns="http://www.eidr.org/schema" xmlns:md="http://www.movielabs.com/schema/md/v2.8/md" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ID>10.5240/0000-0000-0000-0000-0007-X</ID>
+  <LinkedAlternateID>
+    <AlternateID xsi:type="IMDB">tt0000007</AlternateID>
+    <URL type="web">https://www.imdb.com/title/tt0000007/</URL>
+  </LinkedAlternateID>
+  <LinkedAlternateID>
+    <AlternateID xsi:type="Proprietary" domain="example.com" relation="IsSameAs">A-7</AlternateID>
+  </LinkedAlternateID>
+</LinkedAlternateIDs>

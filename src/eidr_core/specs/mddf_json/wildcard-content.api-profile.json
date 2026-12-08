@@ -1,0 +1,20 @@
+{
+  "_schemaLocation": "urn:example:wildcard wildcard-content.xsd",
+  "Name": "Wildcards",
+  "Ext": {
+    "_type": "local",
+    "ep:Notice": {
+      "value": "Notice text",
+      "_ep:lang": "en",
+      "_code": "1"
+    },
+    "ep:Item": [
+      "a",
+      "b"
+    ],
+    "ep:Box": {
+      "_ep:kind": "outer",
+      "ep:Inner": "x"
+    }
+  }
+}

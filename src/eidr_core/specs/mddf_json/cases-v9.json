@@ -1,0 +1,94 @@
+{
+  "spec": "specs/mddf-json.md",
+  "version": "1.1.0",
+  "practice": "MovieLabs MDDF JSON Encoding Best Practice v1.0 DRAFT, Draft 3 (v9, 2026-11-30)",
+  "schema": "EIDR 2.7.0",
+  "_doc": "The v9 manifest (eidr-core 0.97.0). cases.json and its files stay exactly as they were: its .api.json files are the deprecated api=True mode. Here, per case: 'standalone' is xml_to_json(xml, strict=True) and 'api' is xml_to_json(xml, profile=\"api\", strict=True, embed=<embed>), each written with dumps() plus a trailing newline; 'embed_xml' is dumps(embed_xml(<the .xml bytes>)) plus a newline; 'error' names the exception both profiles raise. 'schema' (when given) is an XSD file in this folder to use instead of the EIDR set. 'reverse' is what json_to_xml(profile=\"api\") needs besides root= (the root is the standalone JSON's key in the root's namespace). 'api_fixed_point' false: reading R-1 writes {} for a parent whose children were all left out, which comes back as an empty element and is left out by the next translation, so the JSON settles only after more round trips ('round_trips' says after how many XML -> JSON -> XML -> JSON round trips it stops changing); 'standalone_fixed_point' false: the reverse writes children in schema order, so interleaved siblings (Container and Track) come back regrouped and the key order of the next translation follows. Every other case is a fixed point of the first round trip in both profiles.",
+  "cases": [
+    {
+      "id": "registry-edit-full",
+      "why": "The registry Edit of cases.json in the v9 API profile: no declarations, xsi:type as _type, root removed.",
+      "standalone": "registry-edit-full.json",
+      "api": "registry-edit-full.api-profile.json"
+    },
+    {
+      "id": "values-and-empties",
+      "why": "cases.json's trimming case in the API profile: an empty and a white-space-only element (no attributes) left out; an attribute empty after trimming stays null; an attribute-only element kept.",
+      "standalone": "values-and-empties.json",
+      "api": "values-and-empties.api-profile.json"
+    },
+    {
+      "id": "nil-and-api",
+      "why": "cases.json's nil case in the API profile: xsi:nil alone is null (reading R-2), with another attribute an object with _nil; xsi:schemaLocation on the root becomes _schemaLocation in the top-level object.",
+      "standalone": "nil-and-api.json",
+      "api": "nil-and-api.api-profile.json"
+    },
+    {
+      "id": "api-root-attributes",
+      "why": "A root with xsi:schemaLocation and an ordinary attribute: in the API profile both are kept in the top-level object (_schemaLocation, _updateNum, trimmed) and the declarations go.",
+      "standalone": "api-root-attributes.json",
+      "api": "api-root-attributes.api-profile.json"
+    },
+    {
+      "id": "api-empties",
+      "why": "API profile: an empty and a white-space-only element left out, also inside an array; an attribute-only element kept; a parent whose children were all left out is {} (reading R-1); xsi:nil alone is null (reading R-2). Standalone writes null for each empty element.",
+      "standalone": "api-empties.json",
+      "api": "api-empties.api-profile.json",
+      "api_fixed_point": false,
+      "round_trips": 3
+    },
+    {
+      "id": "api-collision",
+      "why": "An element with a local type attribute and xsi:type: in the API profile the local one is _type and the foreign one keeps its prefix, _xsi:type, because both would be _type.",
+      "standalone": "api-collision.json",
+      "api": "api-collision.api-profile.json"
+    },
+    {
+      "id": "api-embed",
+      "why": "Named embedding (API profile only): Digital is written as one XML string carrying the namespace declarations it uses and no XML declaration; json_to_xml(embedded=...) writes it back in place.",
+      "api": "api-embed.api-profile.json",
+      "embed": ["{http://www.eidr.org/schema}Digital"]
+    },
+    {
+      "id": "wildcard-content",
+      "why": "Content an xs:any admits is translated without the schema: element and attribute keys keep their prefixes at every depth, an element is an array only when it repeats in its parent (ep:Notice once, ep:Item twice), in both profiles; the API profile still drops the prefix of a foreign attribute outside the wildcard (_schemaLocation) and leaves out ep:Empty.",
+      "schema": "wildcard-content.xsd",
+      "standalone": "wildcard-content.json",
+      "api": "wildcard-content.api-profile.json",
+      "reverse": {"namespaces": {"": "urn:example:wildcard", "ep": "urn:example:other"}}
+    },
+    {
+      "id": "mixed-content",
+      "why": "Text between child elements is mixed content, which the practice does not translate: both profiles raise, and the message says to embed it.",
+      "error": "MddfJsonError"
+    },
+    {
+      "id": "embed-utf8",
+      "why": "embed_xml on ISO-8859-1 bytes: decoded by the declaration, and the declaration rewritten to UTF-8 (reading R-3); nothing else changes.",
+      "embed_xml": "embed-utf8.embed.json"
+    },
+    {
+      "id": "registry-party-anonymous",
+      "why": "An anonymous Party: ContactInfo with two empty children is two nulls standalone and {} in the API profile (reading R-1).",
+      "standalone": "registry-party-anonymous.json",
+      "api": "registry-party-anonymous.api-profile.json",
+      "api_fixed_point": false,
+      "round_trips": 2
+    },
+    {
+      "id": "registry-manifestation-digital",
+      "why": "A registry Manifestation (10.5240/6741-72A8-C3F4-2CDE-FB02-J, as XML_to_JSON's golden holds it) with Digital translated: Container and Track each their own array, so their relative order is not kept (v9 states this) and the reverse writes them in schema order; the empty InternalTrackReference is null standalone and left out in the API profile, leaving its Track {} (reading R-1).",
+      "standalone": "registry-manifestation-digital.json",
+      "api": "registry-manifestation-digital.api-profile.json",
+      "standalone_fixed_point": false,
+      "api_fixed_point": false,
+      "round_trips": 2
+    },
+    {
+      "id": "registry-linked-altids",
+      "why": "LinkedAlternateIDs: each LinkedAlternateID an object with one AlternateID (single, not an array) and URL an array, URL's own type attribute _type in both profiles; AlternateID's xsi:type _type in the API profile.",
+      "standalone": "registry-linked-altids.json",
+      "api": "registry-linked-altids.api-profile.json"
+    }
+  ]
+}

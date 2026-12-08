@@ -1,0 +1,26 @@
+{
+  "BaseObjectData": {
+    "ID": "10.5240/0000-0000-0000-0000-0005-X",
+    "StructuralType": "Performance",
+    "Mode": "AudioVisual",
+    "ReferentType": "Movie",
+    "ResourceName": {
+      "value": "Collision",
+      "_lang": "en"
+    },
+    "OriginalLanguage": [
+      {
+        "value": "en",
+        "_mode": "Audio",
+        "_type": "primary",
+        "_xsi:type": "languageType"
+      }
+    ],
+    "AlternateID": [
+      {
+        "value": "tt0000005",
+        "_type": "IMDB"
+      }
+    ]
+  }
+}

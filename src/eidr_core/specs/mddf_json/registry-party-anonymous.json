@@ -1,0 +1,15 @@
+{
+  "Party": {
+    "_xmlns": "http://www.eidr.org/schema",
+    "_xmlns:md": "http://www.movielabs.com/schema/md/v2.8/md",
+    "ID": "10.5237/0000-ANON",
+    "PartyName": {
+      "DisplayName": "Anonymous"
+    },
+    "ContactInfo": {
+      "Name": null,
+      "PrimaryEmail": null
+    },
+    "Active": "true"
+  }
+}

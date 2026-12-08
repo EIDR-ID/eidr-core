@@ -1,0 +1,20 @@
+{
+  "_schemaLocation": "http://www.eidr.org/schema common.xsd",
+  "_updateNum": "3",
+  "BaseObjectData": {
+    "ID": "10.5240/0000-0000-0000-0000-0003-X",
+    "StructuralType": "Performance",
+    "Mode": "AudioVisual",
+    "ReferentType": "Movie",
+    "ResourceName": {
+      "value": "Root Attributes",
+      "_lang": "en"
+    },
+    "AlternateID": [
+      {
+        "value": "tt0000003",
+        "_type": "IMDB"
+      }
+    ]
+  }
+}

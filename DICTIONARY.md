@@ -1566,14 +1566,15 @@ edition's Changes entry.
 | [`eidr_core.mail.SECRETS_SECTION`](#secrets_section-constant) | constant | the secrets section holding the mail keys, shared with eidr-dq and eidr-imdb. |
 | [`eidr_core.mddf_json.dumps`](#dumps) | function | `json.dumps` with the corpus's fixed settings, so two consumers produce identical bytes. |
 | [`eidr_core.mddf_json.eidr_schema`](#eidr_schema) | function | Loads common, api-common, api, service, md-v28-eidr, doi, doiavs and iso3166a2. |
-| [`eidr_core.mddf_json.embed_xml`](#embed_xml) | function | Keeps the XML byte for byte, white space included, so a signature over it still verifies. |
+| [`eidr_core.mddf_json.embed_xml`](#embed_xml) | function | Keeps the XML's text, white space included, so a signature over it still verifies. |
 | [`eidr_core.mddf_json.is_signed`](#is_signed) | function | Parses the document and looks for `{http://www.w3.org/2000/09/xmldsig#}Signature` at any depth. |
 | [`eidr_core.mddf_json.json_to_xml`](#json_to_xml) | function | Writes children in schema order, a null element as `<X/>`, a null attribute as `x=""`, `"value"` as text, `_xmlns` keys as declarations; numbers and booleans as their text. |
-| [`eidr_core.mddf_json.xml_to_json`](#xml_to_json) | function | Applies the 13 XML->JSON rules of `specs/mddf-json.md`: local-name keys, `_attr`, declarations on the declaring element, wildcard elements keep their prefix, strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. |
+| [`eidr_core.mddf_json.xml_to_json`](#xml_to_json) | function | Applies the XML->JSON rules of `specs/mddf-json.md` (1.1.0, MovieLabs v9, `SPEC_VERSION`): local-name keys, `_attr`, declarations on the declaring element, wildcard content translated without the schema (prefixed keys at every depth, an array only where an element repeats in its parent; since 0.97.0, before which a wildcard element took the wildcard's maxOccurs), strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. |
 | [`eidr_core.mddf_json.MddfJsonError`](#mddfjsonerror-class) | class | A `ValueError` subclass: the message names the element or key and the rule. |
 | [`eidr_core.mddf_json.MddfJsonWarning`](#mddfjsonwarning-class) | class | A `UserWarning` subclass, so callers can filter or escalate it. |
 | [`eidr_core.mddf_json.SchemaSet`](#schemaset-class) | class | Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. |
 | [`eidr_core.mddf_json.SignedXmlError`](#signedxmlerror-class) | class | A `MddfJsonError` subclass, so a caller can treat it apart from other failures. |
+| [`eidr_core.mddf_json.SPEC_VERSION`](#spec_version-constant) | constant | the `specs/mddf-json.md` version this engine implements (0.97.0): 1.1.0 is MovieLabs' MDDF JSON Encoding Best Practice v1.0 DRAFT, Draft 3 (v9, 2026-11-30). |
 | [`eidr_core.merge.merge`](#merge) | function | Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.1.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. |
 | [`eidr_core.merge.spec_values_digest`](#spec_values_digest) | function | Hashes the values merge-rules pins per version: the two knobs, `RULES`, `HELD_RULES` and the `FIELD_KEYS` families. |
 | [`eidr_core.merge.Change`](#change-class) | class | One edit made to the modification base, in the order the rules made it. |
@@ -8598,10 +8599,10 @@ Defined in `src/eidr_core/external/wikidata.py`.
 ## `eidr_core.mddf_json`
 
 <!-- dict-module:eidr_core.mddf_json -->
-Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 classes (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/mddf_json/_schema.py`.
+Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 classes, 1 constant (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/mddf_json/_schema.py`.
 <!-- /dict-module -->
 
-**Purpose.** The portfolio's one XML <-> JSON converter under the MovieLabs MDDF JSON Encoding Best Practice (Draft 3 with EIDR's redline), specified in `specs/mddf-json.md` 1.0.1 with a conformance corpus in `specs/mddf_json/`. Element keys are local names, attributes `_name`, values strings (trimmed of space/tab/CR/LF; empty is null), text with attributes under `"value"`, and arrays come from the schema per parent type, not from a name list or the instance.
+**Purpose.** The portfolio's one XML <-> JSON converter under the MovieLabs MDDF JSON Encoding Best Practice (v1.0 DRAFT 3, "v9", since 0.97.0; Draft 3 with EIDR's redline before), specified in `specs/mddf-json.md` 1.1.0 (`SPEC_VERSION`) with a conformance corpus in `specs/mddf_json/` (`cases.json` for the original three cases, `cases-v9.json` for every v9 rule). Two forms: the standalone document (the default, unchanged) and v9's API profile (`profile="api"`, with named embedding); `api=True` is the deprecated pre-v9 API mode. Element keys are local names, attributes `_name`, values strings (trimmed of space/tab/CR/LF; empty is null), text with attributes under `"value"`, and arrays come from the schema per parent type, not from a name list or the instance.
 
 **Use it when.** Translating registry or MDDF XML to JSON for delivery (XML_to_JSON's standard output, python-sdk's codec, python-tools `-f json`), translating such JSON back, or embedding signed XML in a JSON delivery.
 
@@ -8660,13 +8661,13 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `xml` | `str \| bytes` | required | The XML, as text or UTF-8 bytes. It is not parsed for anything but its root name. |
+| `xml` | `str \| bytes` | required | The XML, as text or bytes; bytes are decoded by the XML's own rules (byte-order mark, else declaration, else UTF-8). It is not parsed for anything but its root name. |
 | `name` | `str \| None` | `None` | The key to use; default the root element's local name (e.g. `CoreMetadata`). |
 
 **Returns** `dict[str, str]` -- `{name: xml_text}`.
 <!-- /dict -->
 
-**Does.** Keeps the XML byte for byte, white space included, so a signature over it still verifies. JSON escaping of quotes, backslashes and control characters is left to the serializer. When it reads the root name itself, a `str` document's declared encoding is ignored, as in `xml_to_json` (since 0.89.0).
+**Does.** Keeps the XML's text, white space included, so a signature over it still verifies. JSON escaping of quotes, backslashes and control characters is left to the serializer. When it reads the root name itself, a `str` document's declared encoding is ignored, as in `xml_to_json` (since 0.89.0). Since 0.97.0 (v9: embedded XML is UTF-8, reading R-3) an XML declaration naming another encoding is rewritten to `encoding="UTF-8"` and a byte-order mark is dropped; nothing else changes (signature canonicalization does not cover the declaration). Bytes in another encoding now decode (they raised `UnicodeDecodeError`); an unknown encoding raises `MddfJsonError`.
 
 ### `is_signed`
 
@@ -8690,7 +8691,7 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 
 <!-- dict:eidr_core.mddf_json.json_to_xml -->
 ```python
-def json_to_xml(obj: dict[str, Any], *, schema: SchemaSet | None = None, root: str | None = None, namespaces: dict[str, str] | None = None, xml_declaration: bool = True) -> str
+def json_to_xml(obj: dict[str, Any], *, schema: SchemaSet | None = None, profile: Literal["standalone", "api"] = "standalone", root: str | None = None, namespaces: dict[str, str] | None = None, embedded: Collection[str] = (), xml_declaration: bool = True) -> str
 ```
 
 Defined in `src/eidr_core/mddf_json/__init__.py`.
@@ -8699,20 +8700,22 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 |---|---|---|---|
 | `obj` | `dict[str, Any]` | required | Standalone JSON (one key, the root's local name) or API JSON (pass `root`). |
 | `schema` | `SchemaSet \| None` | `None` (keyword-only) | The schema for order and namespaces; default `eidr_schema()`. |
+| `profile` | `Literal["standalone", "api"]` | `"standalone"` (keyword-only) | `"standalone"`: the JSON has one top-level key (or pre-v9 API JSON with `root=`). `"api"`: v9 API-profile JSON from `xml_to_json(profile="api")`; `root=` is then required (0.97.0). |
 | `root` | `str \| None` | `None` (keyword-only) | The root as `{namespace}Local`; required for API JSON, whose root key was removed. |
-| `namespaces` | `dict[str, str] \| None` | `None` (keyword-only) | Prefix -> URI declarations to write on the root when the JSON omitted them (API mode). |
+| `namespaces` | `dict[str, str] \| None` | `None` (keyword-only) | Prefix -> URI declarations to write on the root when the JSON omitted them (API JSON). With `profile="api"` it defaults to EIDR's default namespace plus `md` for an EIDR root; a wildcard key's prefix must be in it. |
+| `embedded` | `Collection[str]` | `()` (keyword-only) | `"{namespace}Local"` names whose JSON value is an embedded XML string, written back in place after a parse that checks it is that element (0.97.0). |
 | `xml_declaration` | `bool` | `True` (keyword-only) | Prepend `<?xml version="1.0" encoding="UTF-8"?>`. |
 
 **Returns** `str` -- the XML text.
 <!-- /dict -->
 
-**Does.** Writes children in schema order, a null element as `<X/>`, a null attribute as `x=""`, `"value"` as text, `_xmlns` keys as declarations; numbers and booleans as their text. Reproduces content, not form.
+**Does.** Writes children in schema order, a null element as `<X/>`, a null attribute as `x=""`, `"value"` as text, `_xmlns` keys as declarations; numbers and booleans as their text. Reproduces content, not form. With `profile="api"` (0.97.0, spec rule 15) it is the API's documentation v9 says the profile needs: an unprefixed `_type`, `_nil`, `_schemaLocation` or `_noNamespaceSchemaLocation` on an element the schema knows, whose type has no local attribute of that name, is written as the `xsi:` attribute; a null element is written `<X xsi:nil="true"/>` (the profile left empty elements out, so a null was `xsi:nil`); wildcard keys keep their prefixes. A `{}` (reading R-1) comes back as `<X/>`, which the next translation leaves out, so such JSON settles after more than one round trip. Default output (no new argument) is byte-identical to 0.96.1.
 
 ### `xml_to_json`
 
 <!-- dict:eidr_core.mddf_json.xml_to_json -->
 ```python
-def xml_to_json(xml: str | bytes, *, schema: SchemaSet | None = None, api: bool = False, omit_namespaces: bool = False, allow_signed: bool = False, strict: bool = False) -> dict[str, Any]
+def xml_to_json(xml: str | bytes, *, schema: SchemaSet | None = None, profile: Literal["standalone", "api"] = "standalone", embed: Collection[str] = (), api: bool = False, omit_namespaces: bool = False, allow_signed: bool = False, strict: bool = False) -> dict[str, Any]
 ```
 
 Defined in `src/eidr_core/mddf_json/__init__.py`.
@@ -8721,15 +8724,17 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 |---|---|---|---|
 | `xml` | `str \| bytes` | required | The XML document, text or bytes. |
 | `schema` | `SchemaSet \| None` | `None` (keyword-only) | The schema deciding arrays; default `eidr_schema()`. |
-| `api` | `bool` | `False` (keyword-only) | False: standalone, the root kept as the one top-level key. True: API mode, the root removed, its declarations and attributes kept in the top-level object. |
-| `omit_namespaces` | `bool` | `False` (keyword-only) | API mode only: drop the root's declarations (allowed where the API documents the version). |
+| `profile` | `Literal["standalone", "api"]` | `"standalone"` (keyword-only) | `"standalone"` (default, unchanged output): the root kept as the one key, declarations where the XML has them. `"api"`: MovieLabs v9's API profile (0.97.0): root removed with its attributes kept, no declarations, a foreign attribute keyed by its local name (`"_type"`, `"_schemaLocation"`) unless two would collide, an element with no content and no attributes left out. |
+| `embed` | `Collection[str]` | `()` (keyword-only) | API profile only (raises with `"standalone"`): `"{namespace}Local"` names written as XML strings instead of translated (v9 named embedding), with the declarations they use and no XML declaration (0.97.0). |
+| `api` | `bool` | `False` (keyword-only) | **Deprecated (0.97.0), removed in the release after next (planned 0.99.0); use `profile="api"`.** True: the pre-v9 API mode, the root removed, its declarations and attributes kept in the top-level object, prefixes kept, empty elements null. Still writes exactly what it wrote in 0.96.1 (wildcard and mixed content included) and warns `DeprecationWarning`. Raises with `profile="api"`. |
+| `omit_namespaces` | `bool` | `False` (keyword-only) | Deprecated with `api` (0.97.0): pre-v9 API mode only, drops the root's declarations. |
 | `allow_signed` | `bool` | `False` (keyword-only) | True translates signed XML; the caller then delivers the signed XML with the JSON. False raises `SignedXmlError`. |
 | `strict` | `bool` | `False` (keyword-only) | True raises on an element the schema does not allow where it occurs; False (default) keys it by local name, observes its cardinality and warns `MddfJsonWarning`. |
 
 **Returns** `dict[str, Any]` -- the JSON object (`dict`), ready for `dumps`.
 <!-- /dict -->
 
-**Does.** Applies the 13 XML->JSON rules of `specs/mddf-json.md`: local-name keys, `_attr`, declarations on the declaring element, wildcard elements keep their prefix, strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. An element the schema allows once but that occurs twice raises. A `str` input is parsed as the text it already is: its XML declaration's encoding is no longer honoured (since 0.89.0), so a str declaring ISO-8859-1 keeps its characters (`é` became `Ã©`) and one declaring UTF-16 now parses (it was refused). `bytes` keep the declaration's meaning. A document with a DOCTYPE or an entity declaration raises `MddfJsonError` before ElementTree sees it (since 0.97.0, python-sdk's finding): ElementTree would expand its internal entities (an expansion bomb) and no MDDF or EIDR document has one. The same refusal covers `is_signed` and `embed_xml`, which parse through the same reader.
+**Does.** Applies the XML->JSON rules of `specs/mddf-json.md` (1.1.0, MovieLabs v9, `SPEC_VERSION`): local-name keys, `_attr`, declarations on the declaring element, wildcard content translated without the schema (prefixed keys at every depth, an array only where an element repeats in its parent; since 0.97.0, before which a wildcard element took the wildcard's maxOccurs), strings, trimming of space/tab/CR/LF, null for empty, `value` with attributes, xsi:nil, arrays by effective maxOccurs in the parent type (xsi:type honoured), schemaLocation/namespace version agreement. An element the schema allows once but that occurs twice raises. A `str` input is parsed as the text it already is: its XML declaration's encoding is no longer honoured (since 0.89.0), so a str declaring ISO-8859-1 keeps its characters (`é` became `Ã©`) and one declaring UTF-16 now parses (it was refused). `bytes` keep the declaration's meaning. A document with a DOCTYPE or an entity declaration raises `MddfJsonError` before ElementTree sees it (since 0.97.0, python-sdk's finding): ElementTree would expand its internal entities (an expansion bomb) and no MDDF or EIDR document has one. The same refusal covers `is_signed` and `embed_xml`, which parse through the same reader. Mixed content (text between child elements) raises `MddfJsonError` naming the element and saying to embed it (since 0.97.0; it was kept under `"value"` without its position), except an element named in `embed=`. Every EIDR document translates exactly as in 0.96.1 in the default form (proved on the corpus and XML_to_JSON's 60 golden documents at release). Readings: R-1, a parent whose children were all left out is `{}`; R-2, `xsi:nil` alone is `null` in the API profile too.
 
 ### `MddfJsonError` (class)
 
@@ -8771,10 +8776,11 @@ Defined in `src/eidr_core/mddf_json/_schema.py`.
 | `has_element` | `def has_element(qname: str) -> bool` | Whether a global element of that QName is declared. |
 | `has_type` | `def has_type(qname: str) -> bool` | Whether a named type of that QName is declared. |
 | `enumeration` | `def enumeration(type_qname: str) -> tuple[str, ...]` | The `xs:enumeration` values of a named type (Clark name), in schema order; a restriction without facets takes its base's. `()` for a type with none; `KeyError` for a name not in the set. |
+| `attribute_names` | `def attribute_names(ref: TypeRef) -> frozenset[str]` | The unqualified attribute names a type declares, base types and attribute groups included; `frozenset()` for a simple, unknown or None type (0.97.0, for the API profile's reverse). |
 | `content` | `def content(ref: TypeRef) -> ContentModel` | The content model (children with effective maxOccurs, type and order; wildcards) of a type, cached. |
 <!-- /dict -->
 
-**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Ignores attributes, xs:redefine and every facet except `xs:enumeration`, which `enumeration` reads (since 0.94.0). Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`. A file whose root is not `xs:schema` raises `ValueError` naming it (since 0.89.0; it was an `AssertionError`, and under `python -O` nothing, so a non-schema file loaded as an empty or wrong schema set).
+**Does.** Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. Reads attribute names only (`attribute_names`, 0.97.0); ignores xs:redefine and every facet except `xs:enumeration`, which `enumeration` reads (since 0.94.0). Use it for a non-EIDR schema (e.g. an MDDF manifest version) passed to `xml_to_json(schema=)`. A file whose root is not `xs:schema` raises `ValueError` naming it (since 0.89.0; it was an `AssertionError`, and under `python -O` nothing, so a non-schema file loaded as an empty or wrong schema set).
 
 **Notes.** The attribute `types` is public: a dict of every top-level named `xs:complexType` and `xs:simpleType`, keyed by Clark name (`"{http://www.eidr.org/schema}alternateIDTypeType"`, the declaring file's `targetNamespace` and the `name`), each value a tuple whose first item is the type's ElementTree node (the second is internal). When one name is declared in two files, the first file given wins. `elements` and `groups` have the same shape for global elements and groups. `enumeration` (0.94.0, FCR x2jA-02) answers the common question without walking nodes: `eidr_schema().enumeration("{http://www.eidr.org/schema}alternateIDTypeType")` gives the 27 Alt ID types, `Ad-ID` first and `Proprietary` last. It follows `restriction base` through named types of the set (a restriction that lists no values takes its base's), reads an inline anonymous base and a simpleContent restriction or extension, and gives `()` for a list, a union, a built-in base, or element content; an attribute's own enumeration is not the type's. Use it instead of parsing an XSD from this package's directory, whose layout and file names are not part of the public surface: XML_to_JSON's `standard_render._alt_id_types` is the intended adopter. eidr-core's `bmr_map` and `merge` read their Alt ID type and relation lists through it.
 
@@ -8789,6 +8795,14 @@ Defined in `src/eidr_core/mddf_json/__init__.py`.
 <!-- /dict -->
 
 **Does.** A `MddfJsonError` subclass, so a caller can treat it apart from other failures.
+
+### `SPEC_VERSION` (constant)
+
+<!-- dict:eidr_core.mddf_json.SPEC_VERSION -->
+Defined in `src/eidr_core/mddf_json/__init__.py`.
+
+**Value** `SPEC_VERSION = "1.1.0"` -- the `specs/mddf-json.md` version this engine implements (0.97.0): 1.1.0 is MovieLabs' MDDF JSON Encoding Best Practice v1.0 DRAFT, Draft 3 (v9, 2026-11-30). The practice is a draft; when this moves, the output may move with it, so a caller that stores the JSON records the value with it (python-sdk's ask). Equal to `cases-v9.json`'s `version`; a test checks both.
+<!-- /dict -->
 
 ## `eidr_core.confirmed_pairs`
 

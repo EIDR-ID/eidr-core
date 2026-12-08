@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Root xmlns="urn:example:wildcard" xmlns:ep="urn:example:other" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:example:wildcard wildcard-content.xsd">
+  <Name>Wildcards</Name>
+  <Ext type="local">
+    <ep:Notice ep:lang="en" code=" 1 ">Notice text</ep:Notice>
+    <ep:Item>a</ep:Item>
+    <ep:Item>b</ep:Item>
+    <ep:Box ep:kind="outer">
+      <ep:Inner>x</ep:Inner>
+      <ep:Empty/>
+    </ep:Box>
+  </Ext>
+</Root>

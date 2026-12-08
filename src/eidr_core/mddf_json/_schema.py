@@ -10,7 +10,8 @@ where it is single. This model answers per type instead.
 
 Deliberately small. It reads complexType / sequence / choice / all / group /
 element / any, complexContent extension and restriction, and simpleContent; it
-ignores attributes (the instance supplies them), facets other than
+reads attribute NAMES only (``attribute_names``, 0.97.0, for the API profile's
+reverse) and no attribute types (the instance supplies values), facets other than
 xs:enumeration (``SchemaSet.enumeration``, 0.94.0), identity constraints
 and xs:redefine (the EIDR set ships md-v28-eidr.xsd, in which EIDR's
 redefinitions are already applied, so nothing here needs redefine). Stdlib
@@ -98,6 +99,8 @@ class SchemaSet:
         self.elements: dict[str, tuple[ET.Element, _Doc]] = {}
         self.types: dict[str, tuple[ET.Element, _Doc]] = {}
         self.groups: dict[str, tuple[ET.Element, _Doc]] = {}
+        self.attribute_groups: dict[str, tuple[ET.Element, _Doc]] = {}
+        self._attr_names: dict[int, frozenset[str]] = {}
         # Conventional prefix per namespace, taken from the XSDs' own
         # declarations: used only when JSON->XML must invent a prefix.
         self.prefixes: dict[str, str] = {}
@@ -142,6 +145,8 @@ class SchemaSet:
                 self.types.setdefault(q, (node, doc))
             elif node.tag == _XS + "group":
                 self.groups.setdefault(q, (node, doc))
+            elif node.tag == _XS + "attributeGroup":
+                self.attribute_groups.setdefault(q, (node, doc))
 
     @staticmethod
     def _resolve(value: str, doc: _Doc) -> str:
@@ -222,6 +227,59 @@ class SchemaSet:
             return self._named_enumeration(self._resolve(base, doc), seen)
         inline = deriv.find(_XS + "simpleType")
         return self._node_enumeration(inline, doc, seen) if inline is not None else ()
+
+    def attribute_names(self, ref: TypeRef) -> frozenset[str]:
+        """The unqualified attribute names a type declares (0.97.0), its
+        base types' and attribute groups' included; ``frozenset()`` for a
+        simple, unknown or ``None`` type.
+
+        Only what the MDDF JSON API profile's reverse needs: whether an
+        unprefixed ``"_type"`` is the element's own ``type`` attribute or an
+        ``xsi:type`` whose prefix the profile dropped. Attributes declared by
+        ``ref`` are global, so namespace-qualified, and are not listed;
+        ``xs:anyAttribute`` is not a name and is ignored.
+        """
+        if ref is None:
+            return frozenset()
+        if isinstance(ref, str):
+            hit = self.types.get(ref)
+            if hit is None:
+                return frozenset()
+            node, doc = hit
+        else:
+            node, doc = ref, self._anon_docs[id(ref)]
+        key = id(node)
+        if key not in self._attr_names:
+            self._attr_names[key] = frozenset()      # recursion guard
+            self._attr_names[key] = frozenset(self._attrs_of(node, doc, set()))
+        return self._attr_names[key]
+
+    def _attrs_of(self, node: ET.Element, doc: _Doc, seen: set[int]) -> set[str]:
+        if id(node) in seen:
+            return set()
+        seen.add(id(node))
+        out: set[str] = set()
+        for child in node:
+            tag = child.tag
+            if tag == _XS + "attribute":
+                name = child.get("name")
+                if name and child.get("form") != "qualified":
+                    out.add(name)
+            elif tag == _XS + "attributeGroup" and child.get("ref"):
+                hit = self.attribute_groups.get(self._resolve(child.get("ref", ""), doc))
+                if hit is not None:
+                    out |= self._attrs_of(hit[0], hit[1], seen)
+            elif tag in (_XS + "simpleContent", _XS + "complexContent"):
+                for deriv in child:
+                    if deriv.tag in (_XS + "extension", _XS + "restriction"):
+                        base = deriv.get("base")
+                        if base:
+                            bq = self._resolve(base, doc)
+                            bhit = self.types.get(bq)
+                            if bhit is not None:
+                                out |= self._attrs_of(bhit[0], bhit[1], seen)
+                        out |= self._attrs_of(deriv, doc, seen)
+        return out
 
     def _decl_type(self, node: ET.Element, doc: _Doc) -> TypeRef:
         t = node.get("type")

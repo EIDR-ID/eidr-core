@@ -1,0 +1,40 @@
+{
+  "SelfDefinedMetadata": {
+    "_xmlns": "http://www.eidr.org/schema",
+    "_xmlns:md": "http://www.movielabs.com/schema/md/v2.8/md",
+    "_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "BaseObjectData": {
+      "ID": "10.5240/0000-0000-0000-0000-0004-X",
+      "StructuralType": "Abstraction",
+      "Mode": "AudioVisual",
+      "ReferentType": "Series",
+      "ResourceName": {
+        "value": "Empties",
+        "_lang": "en"
+      },
+      "OriginalLanguage": [
+        {
+          "value": "en",
+          "_mode": "Audio"
+        }
+      ],
+      "ReleaseDate": null,
+      "CountryOfOrigin": [
+        null,
+        "US"
+      ],
+      "Status": "valid",
+      "ApproximateLength": null,
+      "Credits": {
+        "Director": [
+          {
+            "DisplayName": null
+          }
+        ]
+      },
+      "Description": {
+        "_lang": "en"
+      }
+    }
+  }
+}

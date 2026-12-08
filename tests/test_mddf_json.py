@@ -25,8 +25,10 @@ def test_corpus_standalone_and_api(case):
     xml = (CORPUS / f"{case}.xml").read_bytes()
     want = (CORPUS / f"{case}.json").read_text(encoding="utf-8")
     assert m.dumps(m.xml_to_json(xml, strict=True)) + "\n" == want
-    assert (m.dumps(m.xml_to_json(xml, api=True, strict=True)) + "\n"
-            == (CORPUS / f"{case}.api.json").read_text(encoding="utf-8"))
+    # api=True is deprecated (0.97.0) but writes exactly what it always did.
+    with pytest.warns(DeprecationWarning, match='profile="api"'):
+        got = m.xml_to_json(xml, api=True, strict=True)
+    assert m.dumps(got) + "\n" == (CORPUS / f"{case}.api.json").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -45,7 +47,9 @@ def test_api_json_translates_back_with_root_given(case):
     std = m.xml_to_json(xml, strict=True)
     (local, _), = std.items()
     ns = std[local].get("_xmlns", "")
-    back = m.json_to_xml(m.xml_to_json(xml, api=True, strict=True), root=f"{{{ns}}}{local}")
+    with pytest.warns(DeprecationWarning):
+        api = m.xml_to_json(xml, api=True, strict=True)
+    back = m.json_to_xml(api, root=f"{{{ns}}}{local}")
     assert m.dumps(m.xml_to_json(back, strict=True)) == m.dumps(std)
 
 
@@ -145,10 +149,15 @@ def test_an_element_in_a_repeating_sequence_is_an_array(tschema):
 
 
 def test_a_wildcard_element_keeps_its_prefix(tschema):
+    # v9 (0.97.0): wildcard content is translated without the schema, so one
+    # occurrence is not an array, though the xs:any allows many. The
+    # deprecated api=True mode keeps the pre-v9 array.
     xml = ('<Root xmlns="urn:t" xmlns:ep="urn:other"><A>1</A>'
            '<Ext><ep:Notice>n</ep:Notice></Ext></Root>')
     j = m.xml_to_json(xml, schema=tschema, strict=True)
-    assert j["Root"]["Ext"] == {"ep:Notice": ["n"]}
+    assert j["Root"]["Ext"] == {"ep:Notice": "n"}
+    with pytest.warns(DeprecationWarning):
+        assert m.xml_to_json(xml, schema=tschema, api=True)["Ext"] == {"ep:Notice": ["n"]}
     back = m.json_to_xml(j, schema=tschema, xml_declaration=False)
     assert "<ep:Notice>n</ep:Notice>" in back
 
@@ -168,8 +177,9 @@ def test_a_single_element_repeated_is_an_error_not_a_silent_array(tschema):
 
 
 def test_api_mode_may_omit_declarations_and_reverse_takes_them_back(tschema):
-    j = m.xml_to_json('<Root xmlns="urn:t" id=" 7 "><A>1</A></Root>', schema=tschema, api=True,
-                      omit_namespaces=True)
+    with pytest.warns(DeprecationWarning):
+        j = m.xml_to_json('<Root xmlns="urn:t" id=" 7 "><A>1</A></Root>', schema=tschema,
+                          api=True, omit_namespaces=True)
     assert j == {"_id": "7", "A": ["1"]}
     back = m.json_to_xml(j, schema=tschema, root="{urn:t}Root", namespaces={"": "urn:t"},
                          xml_declaration=False)
@@ -269,7 +279,8 @@ def test_a_str_declaring_latin_1_keeps_its_characters(tschema):
 def test_a_str_declaring_utf_16_now_parses(tschema):
     xml = '<?xml version="1.0" encoding="UTF-16"?><Root xmlns="urn:t"><A>é</A></Root>'
     assert m.xml_to_json(xml, schema=tschema, strict=True)["Root"]["A"] == ["é"]
-    assert m.embed_xml(xml) == {"Root": xml}
+    # v9 (reading R-3, 0.97.0): embedded XML declares UTF-8.
+    assert m.embed_xml(xml) == {"Root": xml.replace("UTF-16", "UTF-8")}
 
 
 # ── FCR CA-18: the bundled XSDs follow python-sdk's bundle ────────────────
@@ -415,3 +426,205 @@ def test_malformed_xml_still_raises_the_parse_error_it_always_did():
         m.xml_to_json("<SelfDefinedMetadata")
     with pytest.raises(ET.ParseError):
         m.xml_to_json('<?xml version="1.0"?><SelfDefinedMetadata><x></SelfDefinedMetadata>')
+
+
+# -- 0.97.0: MovieLabs v9 (specs/mddf-json.md 1.1.0) ---------------------------
+# The v9 manifest is cases-v9.json; cases.json and its files did not change.
+
+V9 = json.loads((CORPUS / "cases-v9.json").read_text(encoding="utf-8"))
+V9_CASES = {c["id"]: c for c in V9["cases"]}
+E = "{http://www.eidr.org/schema}"
+
+
+def _v9_schema(case):
+    c = V9_CASES[case]
+    return m.SchemaSet([CORPUS / c["schema"]], label=c["schema"]) if "schema" in c else None
+
+
+def _root_q(xml, sch):
+    (local, body), = m.xml_to_json(xml, schema=sch).items()
+    ns = body.get("_xmlns", "") if isinstance(body, dict) else ""
+    return f"{{{ns}}}{local}"
+
+
+def test_spec_version_is_the_documents_and_the_manifests():
+    spec = (Path(__file__).resolve().parents[1] / "specs" / "mddf-json.md").read_text(
+        encoding="utf-8")
+    assert f"**Version:** {m.SPEC_VERSION} " in spec
+    assert V9["version"] == m.SPEC_VERSION
+
+
+@pytest.mark.parametrize("case", sorted(V9_CASES))
+def test_v9_corpus(case):
+    c = V9_CASES[case]
+    xml = (CORPUS / f"{case}.xml").read_bytes()
+    sch = _v9_schema(case)
+    if "error" in c:
+        for prof in ("standalone", "api"):
+            with pytest.raises(getattr(m, c["error"]), match="mixed content"):
+                m.xml_to_json(xml, schema=sch, profile=prof)
+    if "standalone" in c:
+        got = m.dumps(m.xml_to_json(xml, schema=sch, strict=True)) + "\n"
+        assert got == (CORPUS / c["standalone"]).read_text(encoding="utf-8")
+    if "api" in c:
+        got = m.dumps(m.xml_to_json(xml, schema=sch, strict=True, profile="api",
+                                    embed=c.get("embed", ()))) + "\n"
+        assert got == (CORPUS / c["api"]).read_text(encoding="utf-8")
+    if "embed_xml" in c:
+        assert (m.dumps(m.embed_xml(xml)) + "\n"
+                == (CORPUS / c["embed_xml"]).read_text(encoding="utf-8"))
+
+
+def _round_trips(fwd, rev, first):
+    """How many round trips until the JSON stops changing, and whether the
+    first one already returned it unchanged."""
+    seen, j = [m.dumps(first)], first
+    for n in range(1, 8):
+        j = fwd(rev(j))
+        seen.append(m.dumps(j))
+        if seen[-1] == seen[-2]:
+            return n, seen[1] == seen[0]
+    raise AssertionError("did not settle in 7 round trips")
+
+
+@pytest.mark.parametrize("case", sorted(k for k, c in V9_CASES.items() if "standalone" in c))
+def test_v9_standalone_two_directions_agree(case):
+    c, sch = V9_CASES[case], _v9_schema(case)
+    xml = (CORPUS / f"{case}.xml").read_bytes()
+    first = m.xml_to_json(xml, schema=sch, strict=True)
+    n, fixed = _round_trips(lambda x: m.xml_to_json(x, schema=sch, strict=True),
+                            lambda j: m.json_to_xml(j, schema=sch), first)
+    assert fixed == c.get("standalone_fixed_point", True)
+
+
+@pytest.mark.parametrize("case", sorted(k for k, c in V9_CASES.items() if "api" in c))
+def test_v9_api_profile_two_directions_agree(case):
+    """The API profile's reverse needs root= (and namespaces= outside EIDR
+    roots), and must restore xsi:type from "_type" by the schema. Reading R-1
+    makes a {} that the next translation leaves out, so those cases settle
+    after the manifest's round_trips instead of the first."""
+    c, sch = V9_CASES[case], _v9_schema(case)
+    xml = (CORPUS / f"{case}.xml").read_bytes()
+    emb = c.get("embed", ())
+    rq = _root_q(xml, sch)
+    ns = c.get("reverse", {}).get("namespaces")
+    first = m.xml_to_json(xml, schema=sch, strict=True, profile="api", embed=emb)
+    n, fixed = _round_trips(
+        lambda x: m.xml_to_json(x, schema=sch, strict=True, profile="api", embed=emb),
+        lambda j: m.json_to_xml(j, schema=sch, profile="api", root=rq, namespaces=ns,
+                                embedded=emb), first)
+    assert fixed == c.get("api_fixed_point", True)
+    assert n == c.get("round_trips", 1)
+
+
+def _api_from_standalone(obj, nil_paths, path=(), wild=False):
+    """The API profile derived from the standalone form by v9's list of
+    differences: declarations dropped, a foreign attribute keyed by its local
+    name unless that collides (wildcard content keeps prefixes), an element
+    with no content and no attributes (null, unless it is xsi:nil alone) left
+    out. A dict whose children all went stays {} (reading R-1)."""
+    if not isinstance(obj, dict):
+        return obj
+    locals_ = [k[1:].split(":")[-1] for k in obj if k.startswith("_")
+               and not k.startswith("_xmlns")]
+    out = {}
+    for k, v in obj.items():
+        if k.startswith("_xmlns"):
+            continue
+        if k.startswith("_"):
+            name = k[1:]
+            if ":" in name and not wild and locals_.count(name.split(":")[-1]) == 1:
+                name = name.split(":")[-1]
+            out["_" + name] = v
+            continue
+        if k == "value":
+            out[k] = v
+            continue
+        cwild = wild or ":" in k
+        here = (*path, k.split(":")[-1])
+        items = v if isinstance(v, list) else [v]
+        kept = [_api_from_standalone(i, nil_paths, here, cwild) for i in items
+                if i is not None or here in nil_paths]
+        if not kept:
+            continue
+        out[k] = kept if isinstance(v, list) else kept[0]
+    return out
+
+
+def _nil_paths(xml):
+    import xml.etree.ElementTree as ET
+    xsi_nil = "{http://www.w3.org/2001/XMLSchema-instance}nil"
+    found = set()
+
+    def walk(el, path):
+        for c in el:
+            here = (*path, c.tag.rsplit("}", 1)[-1])
+            if c.get(xsi_nil) in ("true", "1") and len(c.attrib) == 1:
+                found.add(here)
+            walk(c, here)
+    walk(ET.fromstring(xml), ())
+    return found
+
+
+@pytest.mark.parametrize("case", sorted(k for k, c in V9_CASES.items()
+                                        if "api" in c and "standalone" in c))
+def test_the_two_profiles_agree(case):
+    """Cross-path (CLAUDE.md): the API profile must equal the standalone form
+    with only v9's listed differences applied. A per-profile test cannot see
+    the two disagree on anything else."""
+    sch = _v9_schema(case)
+    xml = (CORPUS / f"{case}.xml").read_bytes()
+    (_, body), = m.xml_to_json(xml, schema=sch, strict=True).items()
+    want = _api_from_standalone(body, _nil_paths(xml))
+    assert m.xml_to_json(xml, schema=sch, strict=True, profile="api") == want
+
+
+def test_profile_arguments_are_checked():
+    xml = (CORPUS / "registry-edit-full.xml").read_bytes()
+    with pytest.raises(m.MddfJsonError, match="profile must be"):
+        m.xml_to_json(xml, profile="API")
+    with pytest.raises(m.MddfJsonError, match="not both"):
+        m.xml_to_json(xml, profile="api", api=True)
+    with pytest.raises(m.MddfJsonError, match="collection"):
+        m.xml_to_json(xml, profile="api", embed=E + "Digital")
+    with pytest.raises(m.MddfJsonError, match="API profile|profile=.api."):
+        m.xml_to_json(xml, embed=[E + "Digital"])
+    with pytest.raises(m.MddfJsonError, match="root="):
+        m.json_to_xml(m.xml_to_json(xml, profile="api"), profile="api")
+
+
+def test_mixed_content_named_in_embed_travels_as_xml():
+    xml = (CORPUS / "mixed-content.xml").read_bytes()
+    j = m.xml_to_json(xml, profile="api", embed=[E + "BaseObjectData"])
+    s = j["BaseObjectData"]
+    assert s.startswith('<BaseObjectData xmlns="http://www.eidr.org/schema">stray text')
+    back = m.json_to_xml(j, profile="api", root=E + "SelfDefinedMetadata",
+                         embedded=[E + "BaseObjectData"], xml_declaration=False)
+    assert s in back
+
+
+def test_embedded_xml_must_be_the_element_its_key_names():
+    j = {"BaseObjectData": '<ID xmlns="http://www.eidr.org/schema">x</ID>'}
+    with pytest.raises(m.MddfJsonError, match="is a"):
+        m.json_to_xml(j, profile="api", root=E + "SelfDefinedMetadata",
+                      embedded=[E + "BaseObjectData"])
+
+
+def test_embed_xml_decodes_by_the_xml_rules_and_declares_utf8():
+    body = "<CoreMetadata>é</CoreMetadata>"
+    assert m.embed_xml(body.encode("utf-8-sig")) == {"CoreMetadata": body}   # mark dropped
+    decl = '<?xml version="1.0" encoding="UTF-16"?>'
+    got = m.embed_xml((decl + body).encode("utf-16"))
+    assert got == {"CoreMetadata": decl.replace("UTF-16", "UTF-8") + body}
+    same = "<?xml version='1.0' encoding='utf-8'?>" + body
+    assert m.embed_xml(same) == {"CoreMetadata": same}      # UTF-8 already: untouched
+    with pytest.raises(m.MddfJsonError, match="cannot decode"):
+        m.embed_xml(b'<?xml version="1.0" encoding="no-such-codec"?><a/>')
+
+
+def test_api_reverse_restores_xsi_type_only_where_the_schema_has_no_local_type():
+    xml = (CORPUS / "registry-linked-altids.xml").read_bytes()
+    j = m.xml_to_json(xml, profile="api")
+    back = m.json_to_xml(j, profile="api", root=E + "LinkedAlternateIDs",
+                         xml_declaration=False)
+    assert 'xsi:type="IMDB"' in back and '<URL type="web">' in back

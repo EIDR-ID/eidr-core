@@ -1,0 +1,26 @@
+{
+  "Root": {
+    "_xmlns": "urn:example:wildcard",
+    "_xmlns:ep": "urn:example:other",
+    "_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "_xsi:schemaLocation": "urn:example:wildcard wildcard-content.xsd",
+    "Name": "Wildcards",
+    "Ext": {
+      "_type": "local",
+      "ep:Notice": {
+        "value": "Notice text",
+        "_ep:lang": "en",
+        "_code": "1"
+      },
+      "ep:Item": [
+        "a",
+        "b"
+      ],
+      "ep:Box": {
+        "_ep:kind": "outer",
+        "ep:Inner": "x",
+        "ep:Empty": null
+      }
+    }
+  }
+}

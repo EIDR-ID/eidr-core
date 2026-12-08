@@ -31,6 +31,7 @@ import json
 import re
 import warnings
 import xml.etree.ElementTree as ET
+import xml.parsers.expat
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -111,6 +112,48 @@ class _Node:
     children: list[_Node] = field(default_factory=list)
 
 
+class _ScanDone(Exception):
+    """The root element started: the prologue held no DOCTYPE."""
+
+
+def _refuse_doctype(data: bytes, encoding: str | None) -> None:
+    """Raise MddfJsonError when the document has a DOCTYPE (python-sdk's
+    finding, eidr-core 0.97.0).
+
+    ElementTree's parser accepts a DOCTYPE and expands the internal entities
+    it declares, so caller XML could carry an entity-expansion bomb ("billion
+    laughs") or, through an external entity, content the caller never saw.
+    No MDDF or EIDR document needs a DOCTYPE (both are schema-validated), so
+    one is refused outright, as python-sdk's ``parse_untrusted`` refuses it.
+
+    A separate expat pass over the prologue only, stdlib on purpose so the
+    module stays vendorable: the C ElementTree parser exposes no expat
+    handlers, and a DOCTYPE can only come before the root element, so the
+    scan stops as soon as the root starts. A malformed prologue is left to
+    the real parse, which raises the same ``ET.ParseError`` it always has.
+    """
+    p = xml.parsers.expat.ParserCreate(encoding=encoding)
+
+    def _doctype(name: str, *_: Any) -> None:
+        raise MddfJsonError(f"the XML has a DOCTYPE ({name!r}); a DOCTYPE or entity "
+                            "declaration is refused (no MDDF or EIDR document uses one)")
+
+    def _entity(name: str, *_: Any) -> None:
+        raise MddfJsonError(f"the XML declares an entity ({name!r}); a DOCTYPE or entity "
+                            "declaration is refused (no MDDF or EIDR document uses one)")
+
+    def _root(*_: Any) -> None:
+        raise _ScanDone
+
+    p.StartDoctypeDeclHandler = _doctype
+    p.EntityDeclHandler = _entity
+    p.StartElementHandler = _root
+    try:
+        p.Parse(data, True)
+    except (_ScanDone, xml.parsers.expat.ExpatError):
+        return
+
+
 def _iterparse(xml: str | bytes) -> Iterator[tuple[str, Any]]:
     """``ET.iterparse`` (start-ns, start and end events) over a document
     given as text or bytes: THE one place a document is decoded. _parse
@@ -122,11 +165,18 @@ def _iterparse(xml: str | bytes) -> Iterator[tuple[str, Any]]:
     the declaration says. Honouring a declared ISO-8859-1 turned "é" into
     "Ã©" with no error, and a declared UTF-16 was refused (FCR CR-05). Bytes
     keep the declaration's meaning, as XML defines.
+
+    A DOCTYPE is refused here, before ElementTree sees the bytes
+    (_refuse_doctype), so every parse in the module is covered: xml_to_json,
+    is_signed and embed_xml all read through this function.
     """
     if isinstance(xml, str):
-        return ET.iterparse(io.BytesIO(xml.encode("utf-8")),
+        data = xml.encode("utf-8")
+        _refuse_doctype(data, "utf-8")
+        return ET.iterparse(io.BytesIO(data),
                             events=("start-ns", "start", "end"),
                             parser=ET.XMLParser(encoding="utf-8"))
+    _refuse_doctype(xml, None)
     return ET.iterparse(io.BytesIO(xml), events=("start-ns", "start", "end"))
 
 

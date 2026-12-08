@@ -373,3 +373,45 @@ def test_enumeration_follows_the_derivation_as_xml_schema_does(tmp_path):
     # enumeration is not the type's.
     assert s.enumeration("{urn:t}WithAttr") == ("b", "a", "c")
     assert s.enumeration("{urn:t}Elements") == ()               # element content has none
+
+
+# -- 0.97.0: a DOCTYPE is refused (python-sdk's finding) ----------------------
+# ElementTree accepts a DOCTYPE and expands the internal entities it declares,
+# so caller XML could carry an expansion bomb or an external entity. No MDDF or
+# EIDR document has one, so the engine refuses it before parsing. The output
+# for every document without a DOCTYPE is unchanged (the corpus tests above).
+
+_LAUGHS = ('<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">'
+           '<!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">'
+           '<!ENTITY lol3 "&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;">]>'
+           '<SelfDefinedMetadata xmlns="http://www.eidr.org/schema"><BaseObjectData>'
+           '<ResourceName lang="en">&lol3;</ResourceName></BaseObjectData>'
+           '</SelfDefinedMetadata>')
+_EXTERNAL = ('<?xml version="1.0"?><!DOCTYPE r [<!ENTITY ext SYSTEM "file:///etc/hostname">]>'
+             '<SelfDefinedMetadata xmlns="http://www.eidr.org/schema"><BaseObjectData>'
+             '<ResourceName lang="en">&ext;</ResourceName></BaseObjectData>'
+             '</SelfDefinedMetadata>')
+
+
+@pytest.mark.parametrize("doc", [_LAUGHS, _EXTERNAL, '<!DOCTYPE r><r/>'],
+                         ids=["billion-laughs", "external-entity", "bare-doctype"])
+def test_a_doctype_is_refused_by_every_parse(doc):
+    for given in (doc, doc.encode("utf-8"), doc.encode("utf-16")):
+        if isinstance(given, bytes) and given.startswith(b"\xff\xfe"):
+            # UTF-16 bytes need a declaration naming it, or expat reads the BOM.
+            given = doc.replace('<?xml version="1.0"?>', "").encode("utf-16")
+        with pytest.raises(m.MddfJsonError, match="DOCTYPE"):
+            m.xml_to_json(given)
+        with pytest.raises(m.MddfJsonError, match="DOCTYPE"):
+            m.is_signed(given)
+    for given in (doc, doc.encode("utf-8")):
+        with pytest.raises(m.MddfJsonError, match="DOCTYPE"):
+            m.embed_xml(given)
+
+
+def test_malformed_xml_still_raises_the_parse_error_it_always_did():
+    import xml.etree.ElementTree as ET
+    with pytest.raises(ET.ParseError):
+        m.xml_to_json("<SelfDefinedMetadata")
+    with pytest.raises(ET.ParseError):
+        m.xml_to_json('<?xml version="1.0"?><SelfDefinedMetadata><x></SelfDefinedMetadata>')

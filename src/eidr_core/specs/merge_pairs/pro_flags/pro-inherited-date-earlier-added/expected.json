@@ -1,0 +1,31 @@
+{
+ "id": "pro-inherited-date-earlier-added",
+ "set": "pro_flags",
+ "rule": "6",
+ "why": "Section 4.2 for the date rules under --replace (1.2.0, OC-20): an Episode inherits 2010-01-01; rule 6 holds against it for a supplied earlier date, which is added as the Episode's own. Was pro-inherited-date-never-overridden (a skip) until 1.2.0.",
+ "mutation": "rule 6 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "6",
+    "release_date",
+    "add",
+    null,
+    "2009-01-01",
+    "2009-01-01"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/ReleaseDate",
+    "2009-01-01"
+   ]
+  ]
+ }
+}

@@ -302,3 +302,60 @@ def test_pin_file_digests_are_sha256():
     pins = json.loads((ROOT / "tests" / "merge_rules_values_pin.json").read_text(encoding="utf-8"))
     assert all(len(v) == len(hashlib.sha256().hexdigest())
                for k, v in pins.items() if not k.startswith("_"))
+
+
+# -- merge-rules 1.2.0 (0.97.0): the modification base, and the full view for
+# comparison only (OC-22, OC-20). A value the result carries must come from the
+# base or the supplied record, never from the full view alone: the .NET tool
+# merged into FullMetadata and submitted inherited values as the record's own.
+
+_PARENT = "10.5240/0D7A-3B2C-1E5F-8A90-6C4D-K"
+_FULL_ONLY = {"OriginalLanguage": [{"value": "ja", "_mode": "Audio"}],
+              "CountryOfOrigin": ["JP"], "Mode": "Audio", "ReleaseDate": "1999-09-09",
+              "ApproximateLength": "PT47M",
+              "AssociatedOrg": [{"_idType": "EIDRPartyID", "_organizationID": "10.5237/FULL-ONLY",
+                                 "_role": "producer", "DisplayName": "Full Only Pictures"}],
+              "Credits": {"Director": [{"DisplayName": "Ozu Inherited"}],
+                          "Actor": [{"DisplayName": "Hara Inherited"}]}}
+
+
+def _episode(view, bod_over, *, extra=True):
+    bod = {"ID": E1, "StructuralType": "Abstraction", "ReferentType": "TV",
+           "ResourceName": [{"Title": "Pilot", "_lang": "en"}],
+           "Administrators": {"Registrant": "10.5237/A1B2-C3D4"}, **bod_over}
+    block = {"BaseObjectData": bod}
+    if extra:
+        block["ExtraObjectMetadata"] = {"EpisodeInfo": {"Parent": _PARENT}}
+    return record_to_xml({view: block}, view=view)
+
+
+@pytest.mark.parametrize("supplied", [
+    {},                                                   # nothing offered
+    {"CountryOfOrigin": ["FR"], "OriginalLanguage": [{"value": "fr", "_mode": "Audio"}],
+     "Credits": {"Director": [{"DisplayName": "Agnes Varda"}]}},   # new, lacking inherited
+    {"Mode": "AudioVisual", "ReleaseDate": "1998-01-01", "ApproximateLength": "PT43M"},
+    {"AssociatedOrg": [{"_role": "distributor", "DisplayName": "Other Films"}]},
+])
+def test_the_result_never_holds_a_value_only_the_full_view_has(supplied):
+    base = _episode("SelfDefinedMetadata", {})
+    full = _episode("FullMetadata", _FULL_ONLY)
+    sup = _episode("SelfDefinedMetadata", supplied)
+    rep = merge(base, sup, MergeOptions(replace=True), full=full)
+    out = rep.merged_xml or base
+    for needle in ("ja", "JP", "1999-09-09", "PT47M", "FULL-ONLY", "Full Only Pictures",
+                   "Ozu Inherited", "Hara Inherited"):
+        assert f">{needle}<" not in out and f'"{needle}"' not in out, needle
+    assert "<Mode>Audio</Mode>" not in out
+
+
+def test_a_full_metadata_is_never_accepted_as_the_base():
+    with pytest.raises(ValueError, match="modification base"):
+        merge(_episode("FullMetadata", _FULL_ONLY), _episode("SelfDefinedMetadata", {}))
+
+
+@pytest.mark.parametrize("extra", ["RT:Podcast", "RT:Podcast;", " RT:Podcast ; "])
+def test_registrant_extra_final_pair_may_lack_its_semicolon(extra):
+    """OC-21: read either way; every pair the merge writes ends with ';'."""
+    rep = merge(_xml(RegistrantExtra=extra), _xml(RegistrantExtra="XY:Z"))
+    assert "<RegistrantExtra>RT:Podcast; XY:Z;</RegistrantExtra>" in (rep.merged_xml or "")
+    assert not [s for s in rep.skipped if s.rule == "17"]

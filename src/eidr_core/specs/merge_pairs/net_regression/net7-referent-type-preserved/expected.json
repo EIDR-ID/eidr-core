@@ -2,7 +2,7 @@
  "id": "net7-referent-type-preserved",
  "set": "net_regression",
  "rule": "15",
- "why": "ReplaceApproxLength overwrote ReferentType from the sheet. Rule 15 replaces the flagged length and keeps ReferentType (Movie stays Movie at 100 minutes though the sheet says TV).",
+ "why": "ReplaceApproxLength overwrote ReferentType from the sheet. Rule 15 replaces the flagged length and keeps ReferentType (Movie stays Movie at 95 minutes though the sheet says TV). The row's length is 95, not 100, since 1.2.0: a round row length no longer replaces (OC-19).",
  "mutation": "rule 15 copying ReferentType",
  "options": {},
  "invariants": {
@@ -13,8 +13,8 @@
     "approximate_length",
     "replace",
     "PT1H30M",
-    "PT1H40M",
-    "pt1h40m"
+    "PT1H35M",
+    "pt1h35m"
    ],
    [
     "15",

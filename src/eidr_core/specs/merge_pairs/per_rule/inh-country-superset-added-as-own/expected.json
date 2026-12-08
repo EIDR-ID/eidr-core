@@ -1,0 +1,40 @@
+{
+ "id": "inh-country-superset-added-as-own",
+ "set": "per_rule",
+ "rule": "8",
+ "why": "OC-20 (1.2.0): the supplied US and FR differ from the inherited US and include it, so both become the Episode's own (one own value stops the whole inherited list).",
+ "mutation": "rule 8 disabled",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "US",
+    "us"
+   ],
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "FR",
+    "fr"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/CountryOfOrigin",
+    [
+     "US",
+     "FR"
+    ]
+   ]
+  ]
+ }
+}

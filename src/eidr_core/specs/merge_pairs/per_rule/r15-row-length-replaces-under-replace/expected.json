@@ -1,0 +1,31 @@
+{
+ "id": "r15-row-length-replaces-under-replace",
+ "set": "per_rule",
+ "rule": "15",
+ "why": "OC-19 (1.2.0): under --replace the row's length replaces the record's unflagged one when the row is not flagged AL:Pro; and its length is not a multiple of 10 minutes (95).",
+ "mutation": "rule 15 disabled",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "15",
+    "approximate_length",
+    "replace",
+    "PT1H30M",
+    "PT1H35M",
+    "pt1h35m"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/ApproximateLength",
+    "PT1H35M"
+   ]
+  ]
+ }
+}

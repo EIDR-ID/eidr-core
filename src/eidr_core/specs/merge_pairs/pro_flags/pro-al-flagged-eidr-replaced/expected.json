@@ -2,7 +2,7 @@
  "id": "pro-al-flagged-eidr-replaced",
  "set": "pro_flags",
  "rule": "15",
- "why": "Section 4.1: an unflagged supplied length replaces EIDR's AL:Pro; one, and the flag goes (RegistrantExtra emptied, so removed).",
+ "why": "Section 4.1: an unflagged supplied length that is not a multiple of 10 minutes replaces EIDR's AL:Pro; one, and the flag goes (RegistrantExtra emptied, so removed). 95 minutes, not 100, since 1.2.0 (OC-19).",
  "mutation": "rule 15 disabled",
  "options": {},
  "invariants": {
@@ -13,8 +13,8 @@
     "approximate_length",
     "replace",
     "PT1H30M",
-    "PT1H40M",
-    "pt1h40m"
+    "PT1H35M",
+    "pt1h35m"
    ],
    [
     "15",

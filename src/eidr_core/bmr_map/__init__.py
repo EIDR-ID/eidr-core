@@ -855,6 +855,18 @@ def _languages(row: Mapping[str, Any], family: str, template: str) -> list[Any]:
             for lang, mode in sorted(pairs, key=lambda p: (p[0].casefold(), p[1] or ""))]
 
 
+def _terminated(extra: str | None) -> str | None:
+    """A Registrant Extra the tool writes ends its final ``key:value`` pair
+    with ``;`` (operator OC-21, 2026-12-06): a sheet may leave it off, and
+    that is not an error, but a record built from the sheet carries it.
+    Only the missing terminator is added; the cell's spacing and pairs are
+    kept as written (merge's rule 17 is where pairs are re-written)."""
+    if extra is None:
+        return None
+    text = extra.rstrip()
+    return text if text.endswith(";") else text + ";"
+
+
 def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
     """The SELF-defined standard record one Template-22 row describes.
 
@@ -932,7 +944,7 @@ def record_from_row(row: Mapping[str, Any], template: str) -> dict[str, Any]:
                            "MetadataAuthority": _values(row, "Metadata Authority Party ID")},
         "Credits": {role: [{"DisplayName": n, "SortName": None} for n in _values(row, role)]
                     for role in ("Director", "Actor")},
-        "RegistrantExtra": _text(row.get("Registrant Extra")),
+        "RegistrantExtra": _terminated(_text(row.get("Registrant Extra"))),
         # Only with text: a Description that is only a language is an empty
         # element, which EIDR does not allow (operator, 2026-11-15).
         "Description": ({"Description": description, "_lang": description_lang}

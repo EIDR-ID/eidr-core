@@ -1,0 +1,20 @@
+{
+ "id": "inh-credits-one-field-for-both-roles",
+ "set": "per_rule",
+ "rule": "12",
+ "why": "Credits is ONE inheritable field (1.2.0): an Episode inherits a director and an actor; a supplied new director without the inherited actor would stop the actor being inherited, so neither rule adds.",
+ "mutation": "rules 12 and 13 deciding per role",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "12",
+    "director"
+   ]
+  ],
+  "merged": []
+ }
+}

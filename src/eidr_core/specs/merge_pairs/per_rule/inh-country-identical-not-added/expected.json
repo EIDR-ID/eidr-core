@@ -1,0 +1,15 @@
+{
+ "id": "inh-country-identical-not-added",
+ "set": "per_rule",
+ "rule": "8",
+ "why": "OC-20 (1.2.0): an Episode without countries of its own inherits US; a supplied US is not added, so it keeps inheriting.",
+ "mutation": "rule 8 deciding on the self-defined block only",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

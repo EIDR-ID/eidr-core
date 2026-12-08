@@ -1,0 +1,22 @@
+{
+ "id": "r15-round-row-length-never-replaces",
+ "set": "per_rule",
+ "rule": "15",
+ "why": "OC-19 (1.2.0): a row length that is a multiple of 10 minutes (100) is taken as an estimate and never replaces the record's, also under --replace; reported.",
+ "mutation": "rule 15 replacing with a round length",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "15",
+    "approximate_length"
+   ]
+  ],
+  "merged": []
+ }
+}

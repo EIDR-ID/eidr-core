@@ -1,4 +1,4 @@
-"""Merge a supplied record into the current registry record (S3, merge-rules 1.1.0).
+"""Merge a supplied record into the current registry record (S3, merge-rules 1.2.0).
 
 ``merge(current, supplied)`` compares the record a sheet row (or any other
 source) supplies with the record the registry holds, applies the rule table
@@ -43,12 +43,21 @@ SetStructuralType is RETIRED: it had no condition on the supplied record at
 all, and ``pre.7`` already makes Abstraction every record a rule can
 determine to be one.
 
-**Inherited counts as present** (operator, 2026-10-02): rule 15 and the
-date rules 4 to 6 decide presence on the full record, and the title swap
-reads an inherited OriginalLanguage. Pass the registry's ``FullMetadata`` (in
-the same document as the ``SelfDefinedMetadata``, as an API Shim message
-carries both, or as ``full=``). Without it, a record with a parent whose own
-length or date is absent is skipped with a reason rather than guessed at.
+**Inherited values** (operator, 2026-12-06, OC-20, merge-rules 1.2.0,
+replacing "inherited counts as present" of 2026-10-02 for the fill
+decision): for an inheritable field the record does not hold itself, a row
+value identical to the inherited one is not added, so the record keeps
+inheriting; a differing one is added as the record's own (_inherit_gate).
+The title swap still reads an inherited OriginalLanguage. Pass the
+registry's ``FullMetadata`` (in the same document as the
+``SelfDefinedMetadata``, as an API Shim message carries both, or as
+``full=``). It is read for comparison only: nothing from it is written
+unless the row supplies it too. Without it, a record with a parent whose own
+field is absent is skipped with a reason rather than guessed at.
+
+**The base record** is the modification base (OC-22): the registry's own
+editable form of the record, which python-tools fetches with GetModBaseTool,
+not a resolve of the self-defined view.
 """
 from __future__ import annotations
 
@@ -97,7 +106,7 @@ __all__ = ["SPEC_VERSION", "FUZZY_THRESHOLD", "FUZZY_THRESHOLD_ORG", "RULES", "H
 # The merge-rules.md version this engine implements. eidr-core assigns it;
 # a rule, knob or field-key change is a version bump with a new values pin
 # (tests/merge_rules_values_pin.json), exactly as compare-spec is versioned.
-SPEC_VERSION = "1.1.0"
+SPEC_VERSION = "1.2.0"
 
 # The .NET constants, carried verbatim (CompareEidrRecord.cs lines 12-14).
 # Reviewable knobs, NOT rulings (merge-rules section 2): "different" means a
@@ -834,6 +843,11 @@ def _rule2(ctx: _Ctx) -> None:
     """
     s_mode = ctx.s_bod.get("Mode")
     mode = ctx.bod.get("Mode")
+    if (is_absent(mode) and ctx.f_bod is not None and not is_absent(s_mode)
+            and _cf(ctx.f_bod.get("Mode")) == _cf(s_mode)):
+        # OC-20 (1.2.0): the record inherits this very Mode; writing it as
+        # the record's own would only stop it inheriting.
+        s_mode = None
     if not is_absent(s_mode) and _cf(s_mode) != _cf(mode):
         ctx.bod["Mode"] = s_mode
         ctx.change("2", "mode", "replace", mode, s_mode, s_mode)
@@ -929,9 +943,10 @@ def _date_rule(rule: str) -> Callable[[_Ctx], None]:
         """ReplaceReleaseYear1/2 and ReplaceReleaseDate (rules 4, 5, 6),
         replace-class, with section 4: a supplied ``RD:Pro;`` stops them
         (also under --replace), an inherited date counts as present and is
-        compared but never overridden (4.2), and replacing a date the record
-        flags ``RD:Pro;`` drops that flag, which rule 17 then does not put
-        back. When a condition holds and one of those stops it, the rule
+        compared, and when the rule holds against it the row's date is added
+        as the record's own (4.2, OC-20, 1.2.0), and replacing a date the
+        record flags ``RD:Pro;`` drops that flag, which rule 17 then does not
+        put back. When a condition holds and one of those stops it, the rule
         says so in ``skipped``, as rule 15 does."""
         s_val = ctx.s_bod.get("ReleaseDate")
         if is_absent(s_val):
@@ -960,8 +975,11 @@ def _date_rule(rule: str) -> Callable[[_Ctx], None]:
                                 "retained (section 4.1)")
             return
         if inherited:
-            ctx.skip(rule, key, "the record inherits its release date, and an inherited value "
-                                "counts as present and is never overridden (section 4.2)")
+            # OC-20 (1.2.0, section 4.2): the rule's condition held against
+            # the inherited date, so the row's differing date is added as the
+            # record's own. Before 1.2.0 an inherited date was never overridden.
+            ctx.bod["ReleaseDate"] = s_val
+            ctx.change(rule, key, "add", None, s_val, s_val)
             return
         ctx.bod["ReleaseDate"] = s_val
         ctx.change(rule, key, "replace", own, s_val, s_val)
@@ -991,6 +1009,82 @@ def _rule7(ctx: _Ctx) -> None:
     ctx.change("7", "country_of_origin", "replace", old, s_coo[0], s_coo[0])
 
 
+# -- OC-20: inheritable fields the record does not hold itself ---------------
+
+def _inherit_gate(ctx: _Ctx, rule: str, key: str, field: str, own: bool,
+                  inherited: list[Any], offered: list[Any],
+                  same: Callable[[Any, Any], bool], show: Callable[[Any], str]) -> bool:
+    """Whether an add rule for an inheritable LIST field runs (merge-rules
+    1.2.0, section 4.2; operator OC-20, 2026-12-06).
+
+    True (run as usual) when the record holds the field itself, when the row
+    offers nothing, or when the record inherits nothing there. Otherwise the
+    record inherits the field, and inheritance is per FIELD (inheritance rule
+    3): one own value stops the whole inherited list. So:
+
+    * every offered value is among the inherited ones: nothing is added and
+      the record keeps inheriting (OC-20: "does not fill in a missing
+      inheritable value with a value that is identical"); silent, as an
+      already-present value is;
+    * the row offers something new AND every inherited value: the rule runs
+      and adds the row's values as the record's own (they are the row's
+      values, so nothing is copied from the parent);
+    * the row offers something new but not every inherited value: adding
+      would stop the record inheriting the rest, which Merge never removes
+      because a cell is blank (R-MERGE-7), so nothing is added and the skip
+      names what the row lacks.
+
+    A record with a parent, none of its own and no FullMetadata given cannot
+    be judged and is skipped, as rule 15 has been since 1.0.0.
+    """
+    if own or not offered:
+        return True
+    if ctx.f_bod is None:
+        if ctx.has_parent:
+            ctx.skip(rule, key, f"the record has a parent and no FullMetadata was given, so "
+                                f"whether it inherits {field} is unknown (section 4.2)")
+            return False
+        return True
+    if not inherited:
+        return True
+    new = [s for s in offered if not any(same(i, s) for i in inherited)]
+    if not new:
+        return False
+    lacking = [i for i in inherited if not any(same(i, s) for s in offered)]
+    if lacking:
+        ctx.skip(rule, key, f"the record inherits {field}; the row adds "
+                            f"{', '.join(show(s) for s in new)} but lacks the inherited "
+                            f"{', '.join(show(i) for i in lacking)}, and a value of its own "
+                            f"would stop the record inheriting them (section 4.2)")
+        return False
+    return True
+
+
+def _same_language(a: Any, b: Any) -> bool:
+    return (_same(_lang_parts(a)[0], _lang_parts(b)[0])
+            and _cf(_lang_parts(a)[1]) == _cf(_lang_parts(b)[1]))
+
+
+def _credits_gate(ctx: _Ctx, rule: str, role: str, credits: Mapping[str, Any],
+                  s_credits: Mapping[str, Any]) -> bool:
+    """_inherit_gate for Credits, which is ONE inheritable field holding both
+    Director and Actor: the decision covers both roles, so rule 12 and rule
+    13 decide alike, and adding directors as the record's own keeps the
+    inherited actors only when the row supplies them too."""
+    own = any(_as_list(credits.get(r)) for r in ("Director", "Actor"))
+    f_credits = (ctx.f_bod or {}).get("Credits")
+    f_credits = f_credits if isinstance(f_credits, Mapping) else {}
+
+    def tag(r: str, people: Any) -> list[tuple[str, str]]:
+        return [(r, n) for p in _as_list(people) if (n := _person_name(p))]
+
+    inherited = [t for r in ("Director", "Actor") for t in tag(r, f_credits.get(r))]
+    offered = [t for r in ("Director", "Actor") for t in tag(r, s_credits.get(r))]
+    return _inherit_gate(ctx, rule, role.lower(), "Credits", own, inherited, offered,
+                         lambda a, b: a[0] == b[0] and not _names_differ(a[1], b[1]),
+                         lambda t: f"{t[0]} {t[1]}")
+
+
 # -- rules 8 to 10 -----------------------------------------------------------
 
 def _rule8(ctx: _Ctx) -> None:
@@ -999,6 +1093,11 @@ def _rule8(ctx: _Ctx) -> None:
     then XX goes when anything else is listed."""
     coo = _as_list(ctx.bod.get("CountryOfOrigin"))
     cap = _cap("base", "CountryOfOrigin")
+    offered = [c for c in _as_list(ctx.s_bod.get("CountryOfOrigin")) if _norm(c) != "XX"]
+    if not _inherit_gate(ctx, "8", "country_of_origin", "CountryOfOrigin", bool(coo),
+                         _as_list((ctx.f_bod or {}).get("CountryOfOrigin")), offered, _same,
+                         str):
+        return
     for c in _as_list(ctx.s_bod.get("CountryOfOrigin")):
         if _norm(c) == "XX" or any(_same(c, e) for e in coo):
             continue
@@ -1038,6 +1137,12 @@ def _languages(name: str, rule: str, key: str) -> Callable[[_Ctx], None]:
         keeps both."""
         langs = _as_list(ctx.bod.get(name))
         cap = _cap("base", name)
+        offered = [s for s in _as_list(ctx.s_bod.get(name))
+                   if _lang_parts(s)[0] and _norm(_lang_parts(s)[0]) != "UND"]
+        if not _inherit_gate(ctx, rule, key, name, bool(langs),
+                             _as_list((ctx.f_bod or {}).get(name)), offered, _same_language,
+                             _lang_show):
+            return
         for s in _as_list(ctx.s_bod.get(name)):
             code, mode = _lang_parts(s)
             if not code or _norm(code) == "UND":
@@ -1085,6 +1190,13 @@ def _org_matches(e: Mapping[str, Any], s: Mapping[str, Any]) -> bool:
 def _rule11(ctx: _Ctx) -> None:
     orgs = _as_list(ctx.bod.get("AssociatedOrg"))
     cap = _cap("base", "AssociatedOrg")
+    offered = [s for s in _as_list(ctx.s_bod.get("AssociatedOrg"))
+               if isinstance(s, Mapping) and (s.get("_organizationID") or s.get("DisplayName"))]
+    inherited = [e for e in _as_list((ctx.f_bod or {}).get("AssociatedOrg"))
+                 if isinstance(e, Mapping)]
+    if not _inherit_gate(ctx, "11", "associated_org", "AssociatedOrg", bool(orgs), inherited,
+                         offered, _org_matches, _org_show):
+        return
     for s in _as_list(ctx.s_bod.get("AssociatedOrg")):
         if not isinstance(s, Mapping) or not (s.get("_organizationID") or s.get("DisplayName")):
             continue
@@ -1108,6 +1220,12 @@ def _credits_rule(role: str, rule: str) -> Callable[[_Ctx], None]:
         credits = _sub(ctx.bod, "Credits")
         people = _as_list(credits.get(role))
         cap = _cap("credits", role)
+        # A rule whose role the row does not supply has nothing to decide;
+        # the other role's rule makes the field-level decision for both.
+        if _as_list(s_credits.get(role)) and not _credits_gate(ctx, rule, role, credits,
+                                                                s_credits):
+            _set(ctx.bod, "Credits", credits)
+            return
         for s in _as_list(s_credits.get(role)):
             name = _person_name(s)
             if not name or not all(_names_differ(name, _person_name(e)) for e in people):
@@ -1177,13 +1295,35 @@ def _same_length(a: Any, b: Any) -> bool:
     return (ma is not None and mb is not None and abs(ma - mb) < 1e-9) or _cf(a) == _cf(b)
 
 
+def _round_length(length: Any) -> bool | None:
+    """True when the length is a whole multiple of 10 minutes, None when it
+    cannot be read. OC-19 takes a round figure as an estimate."""
+    minutes = parse_minutes(length)
+    if minutes is None:
+        return None
+    return abs(minutes / 10 - round(minutes / 10)) < 1e-9
+
+
 def _rule15(ctx: _Ctx) -> None:
-    """ReplaceApproxLength as ruled (sections 3 and 4): add when the record
-    has no length, self-defined or inherited; replace an ``AL:Pro;``-flagged
-    one with an unflagged supplied one and drop the flag; never bring in a
-    supplied ``AL:Pro;`` length. The .NET round-figure replacement (10, 15,
-    30, 60, 90 or 120 minutes replaced by a non-round supplied value) is not
-    part of the ruled rule and is not carried."""
+    """ReplaceApproxLength as ruled (merge-rules 1.2.0, sections 3 and 4).
+
+    Replace (OC-19, operator 2026-12-06): the row's length replaces the
+    record's own when the row has one, the ROW's RegistrantExtra does not
+    carry ``AL:Pro;`` and the row's length is not a whole multiple of 10
+    minutes; ``AL:Pro;`` then leaves the record's RegistrantExtra. With
+    ``replace=True`` (Merge's "adds and replaces", OC-9) that is the whole
+    rule. Add-only (``replace=False``, the unattended path) keeps the
+    2026-09-30 flagged replace, which replaced only a length the record
+    itself flags ``AL:Pro;``, now under OC-19's guard: a round row length no
+    longer replaces even a flagged one (the operator's newer rule wins).
+
+    Add: a record with no length of its own takes the row's, unless the row
+    flags it ``AL:Pro;``; where the record inherits one (FullMetadata), an
+    identical row length is not added and a differing one is added as the
+    record's own (OC-20; before 1.2.0 an inherited length counted as
+    present and nothing was added). The .NET round-figure replacement (EIDR
+    10, 15, 30, 60, 90 or 120 replaced by a non-round row value) is not
+    carried; OC-19 looks at the ROW's value instead."""
     s_len = ctx.s_bod.get("ApproximateLength")
     if is_absent(s_len):
         return
@@ -1197,26 +1337,30 @@ def _rule15(ctx: _Ctx) -> None:
             ctx.skip("15", key, "supplied length is flagged AL:Pro;: the existing length is "
                                 "retained (section 4)")
             return
-        if not _has_pro(ctx.bod.get("RegistrantExtra"), "al"):
+        if not ctx.opts.replace and not _has_pro(ctx.bod.get("RegistrantExtra"), "al"):
+            return      # add-only: an unflagged length on the record is never replaced
+        round_ = _round_length(s_len)
+        if round_ is not False:
+            ctx.skip("15", key, "the row's length is a multiple of 10 minutes (taken as an "
+                                "estimate) or unreadable: it never replaces the record's "
+                                "length (OC-19)")
             return
         ctx.bod["ApproximateLength"] = s_len
         ctx.change("15", key, "replace", e_len, s_len, s_len)
         pairs = _rx_pairs(ctx.bod.get("RegistrantExtra"))
         kept = [p for p in pairs if not (_cf(p[0]) == "al" and _cf(p[1]) == "pro")]
-        for k, v, _ in pairs:
-            if _cf(k) == "al" and _cf(v) == "pro":
-                ctx.change("15", "registrant_extra:al", "remove", f"{k}:{v};", None, v)
+        if len(kept) != len(pairs):
+            for k, v, _ in pairs:
+                if _cf(k) == "al" and _cf(v) == "pro":
+                    ctx.change("15", "registrant_extra:al", "remove", f"{k}:{v};", None, v)
+            _set(ctx.bod, "RegistrantExtra", _rx_text(kept))
         ctx.removed_rx.add("al")
-        _set(ctx.bod, "RegistrantExtra", _rx_text(kept))
         _referent_switch(ctx, str(s_len))
         return
     inherited = ctx.f_bod.get("ApproximateLength") if ctx.f_bod else None
-    if not is_absent(inherited):
-        if not _same_length(inherited, s_len):
-            ctx.skip("15", key, "the record inherits its length, and an inherited value counts "
-                                "as present (section 4.2)")
-        return
-    if ctx.has_parent and ctx.f_bod is None:
+    if not is_absent(inherited) and _same_length(inherited, s_len):
+        return          # OC-20: identical to the inherited length; it keeps inheriting
+    if is_absent(inherited) and ctx.has_parent and ctx.f_bod is None:
         ctx.skip("15", key, "the record has a parent and no FullMetadata was given, so whether "
                             "it inherits a length is unknown (section 4.2)")
         return
@@ -1685,13 +1829,17 @@ def merge(current: str | bytes | ET.Element,
           supplied: str | bytes | ET.Element | Mapping[str, Any],
           options: MergeOptions | None = None, *,
           full: str | bytes | ET.Element | None = None) -> ChangeReport:
-    """Merge ``supplied`` into ``current`` under merge-rules 1.1.0.
+    """Merge ``supplied`` into ``current`` under merge-rules 1.2.0.
 
     ``current`` is the registry's XML for the record: it must hold a
-    ``SelfDefinedMetadata`` (the modification base) and may also hold the
-    ``FullMetadata`` (a resolve message carrying both), which rules 4 to 6,
-    15 and post.1 use to decide whether a value is inherited; ``full`` gives the FullMetadata
-    separately. ``supplied`` is XML (a self-defined or full block, or a
+    ``SelfDefinedMetadata`` that is the record's MODIFICATION BASE, the
+    registry's own editable form and exactly what a Modify replaces
+    (python-tools fetches it with GetModBaseTool; operator OC-22), not a
+    resolve of the self-defined view. It may also hold the ``FullMetadata``
+    (a resolve message carrying both), or ``full`` gives it separately: it is
+    read for comparison only (which values are inherited; rules 2, 4 to 6,
+    8 to 13, 15 and post.1), and nothing in it reaches ``merged_xml`` unless
+    the supplied record carries it too. ``supplied`` is XML (a self-defined or full block, or a
     creation element such as ``Basic``) or a standard record
     (``bmr_map.record_from_row``). Returns a ``ChangeReport``; ``merged_xml``
     is None when nothing changed. ``options.replace`` adds the replace-class

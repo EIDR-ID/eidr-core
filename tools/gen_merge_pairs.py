@@ -736,12 +736,13 @@ FIXTURES: list[dict[str, Any]] = [
       changed=False, skipped=[["19", "series_info"]]),
     F("net7-referent-type-preserved", "net_regression", "15",
       "ReplaceApproxLength overwrote ReferentType from the sheet. Rule 15 replaces the "
-      "flagged length and keeps ReferentType (Movie stays Movie at 100 minutes though the "
-      "sheet says TV).", "rule 15 copying ReferentType",
+      "flagged length and keeps ReferentType (Movie stays Movie at 95 minutes though the "
+      "sheet says TV). The row's length is 95, not 100, since 1.2.0: a round row length "
+      "no longer replaces (OC-19).", "rule 15 copying ReferentType",
       cur={"ApproximateLength": "PT1H30M", "RegistrantExtra": "AL:Pro;"},
-      sup={"ReferentType": "TV"},
-      changed=True, changes=[["15", "approximate_length", "replace", "PT1H30M", "PT1H40M",
-                              "pt1h40m"],
+      sup={"ReferentType": "TV", "ApproximateLength": "PT1H35M"},
+      changed=True, changes=[["15", "approximate_length", "replace", "PT1H30M", "PT1H35M",
+                              "pt1h35m"],
                              ["15", "registrant_extra:al", "remove", "AL:Pro;", None, "pro"]],
       merged=[["BaseObjectData/ReferentType", "Movie"]]),
     F("net8-status-not-forced-valid", "net_regression", "14",
@@ -909,11 +910,13 @@ FIXTURES: list[dict[str, Any]] = [
       sup={"RegistrantExtra": "AL:Pro;"},
       changed=False, skipped=[["15", "approximate_length"], ["17", "registrant_extra:al"]]),
     F("pro-al-flagged-eidr-replaced", "pro_flags", "15",
-      "Section 4.1: an unflagged supplied length replaces EIDR's AL:Pro; one, and the flag "
-      "goes (RegistrantExtra emptied, so removed).", "rule 15 disabled",
+      "Section 4.1: an unflagged supplied length that is not a multiple of 10 minutes "
+      "replaces EIDR's AL:Pro; one, and the flag goes (RegistrantExtra emptied, so removed). "
+      "95 minutes, not 100, since 1.2.0 (OC-19).", "rule 15 disabled",
       cur={"ApproximateLength": "PT1H30M", "RegistrantExtra": "AL:Pro;"},
-      changed=True, changes=[["15", "approximate_length", "replace", "PT1H30M", "PT1H40M",
-                              "pt1h40m"],
+      sup={"ApproximateLength": "PT1H35M"},
+      changed=True, changes=[["15", "approximate_length", "replace", "PT1H30M", "PT1H35M",
+                              "pt1h35m"],
                              ["15", "registrant_extra:al", "remove", "AL:Pro;", None, "pro"]],
       merged=[["BaseObjectData/RegistrantExtra", None]]),
     F("pro-flags-not-copied-beside-rt", "pro_flags", "17",
@@ -923,25 +926,128 @@ FIXTURES: list[dict[str, Any]] = [
       changed=True, skipped=[["17", "registrant_extra:rd"], ["17", "registrant_extra:al"]],
       changes=[["17", "registrant_extra:rt", "add", None, "RT:Podcast;", "podcast"]],
       merged=[["BaseObjectData/RegistrantExtra", "RT:Podcast;"]]),
-    F("pro-inherited-length-counts-as-present", "pro_flags", "15",
-      "Section 4.2: an Episode whose length is inherited (absent from its own block, present "
-      "in FullMetadata) does not take the supplied length.",
-      "rule 15 deciding presence on the self-defined block",
+    F("pro-inherited-length-differing-added", "pro_flags", "15",
+      "Section 4.2 (1.2.0, OC-20): an Episode whose length is inherited (absent from its own "
+      "block, present in FullMetadata) takes a differing supplied length as its own. Was "
+      "pro-inherited-length-counts-as-present (no change) until 1.2.0.",
+      "rule 15 disabled",
       shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT25M"},
       full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
-      changed=False, skipped=[["15", "approximate_length"]]),
+      changed=True, changes=[["15", "approximate_length", "add", None, "PT25M", "pt25m"]],
+      merged=[["BaseObjectData/ApproximateLength", "PT25M"]]),
+    F("pro-inherited-length-identical-not-added", "pro_flags", "15",
+      "Section 4.2 (1.2.0, OC-20): a supplied length identical to the inherited one is not "
+      "added; the Episode keeps inheriting.", "rule 15 filling with the inherited value",
+      shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT22M"},
+      full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      changed=False),
     F("pro-parent-without-full-is-unknown", "pro_flags", "15",
       "Section 4.2: an Episode with no own length and no FullMetadata given cannot be judged; "
       "skipped with the reason, never added.", "rule 15 treating absent as none",
       shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT25M"},
       changed=False, skipped=[["15", "approximate_length"]]),
-    F("pro-inherited-date-never-overridden", "pro_flags", "6",
-      "Section 4.2 for the date rules under --replace: an Episode inherits 2010-01-01; a "
-      "supplied earlier date is compared with it (rule 6 holds) but never overrides "
-      "inheritance; reported.", "rule 6 writing a self-defined date over the inherited one",
+    F("pro-inherited-date-earlier-added", "pro_flags", "6",
+      "Section 4.2 for the date rules under --replace (1.2.0, OC-20): an Episode inherits "
+      "2010-01-01; rule 6 holds against it for a supplied earlier date, which is added as the "
+      "Episode's own. Was pro-inherited-date-never-overridden (a skip) until 1.2.0.",
+      "rule 6 disabled",
       options={"replace": True}, shape=(EPISODE, EPISODE_X), sup={"ReleaseDate": "2009-01-01"},
       full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
-      changed=False, skipped=[["6", "release_date"]]),
+      changed=True, changes=[["6", "release_date", "add", None, "2009-01-01", "2009-01-01"]],
+      merged=[["BaseObjectData/ReleaseDate", "2009-01-01"]]),
+    F("pro-inherited-date-later-not-added", "pro_flags", "6",
+      "Section 4.2 (1.2.0): a supplied date the date rules would not take over an own date "
+      "(later) is not added over the inherited one either.",
+      "rule 6 adding any differing date",
+      options={"replace": True}, shape=(EPISODE, EPISODE_X), sup={"ReleaseDate": "2011-01-01"},
+      full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      changed=False),
+    # ------------------------------------------------- 1.2.0: OC-19, OC-20, OC-21
+    F("r15-row-length-replaces-under-replace", "per_rule", "15",
+      "OC-19 (1.2.0): under --replace the row's length replaces the record's unflagged one "
+      "when the row is not flagged AL:Pro; and its length is not a multiple of 10 minutes "
+      "(95).", "rule 15 disabled",
+      options={"replace": True}, cur={"ApproximateLength": "PT1H30M"},
+      sup={"ApproximateLength": "PT1H35M"},
+      changed=True, changes=[["15", "approximate_length", "replace", "PT1H30M", "PT1H35M",
+                              "pt1h35m"]],
+      merged=[["BaseObjectData/ApproximateLength", "PT1H35M"]]),
+    F("r15-round-row-length-never-replaces", "per_rule", "15",
+      "OC-19 (1.2.0): a row length that is a multiple of 10 minutes (100) is taken as an "
+      "estimate and never replaces the record's, also under --replace; reported.",
+      "rule 15 replacing with a round length",
+      options={"replace": True}, cur={"ApproximateLength": "PT1H30M"},
+      changed=False, skipped=[["15", "approximate_length"]]),
+    F("pro-al-flagged-eidr-round-row-kept", "pro_flags", "15",
+      "OC-19 wins over the 2026-09-30 flagged replace (1.2.0): a record flagged AL:Pro; keeps "
+      "its length and flag when the row's length is a multiple of 10 minutes.",
+      "rule 15 replacing a flagged length with a round one",
+      cur={"ApproximateLength": "PT1H30M", "RegistrantExtra": "AL:Pro;"},
+      changed=False, skipped=[["15", "approximate_length"]],
+      merged=[]),
+    F("inh-country-identical-not-added", "per_rule", "8",
+      "OC-20 (1.2.0): an Episode without countries of its own inherits US; a supplied US is "
+      "not added, so it keeps inheriting.", "rule 8 deciding on the self-defined block only",
+      shape=(EPISODE, EPISODE_X), cur={"CountryOfOrigin": None},
+      full={"CountryOfOrigin": ["US"], "ApproximateLength": "PT22M",
+            "ReleaseDate": "2010-01-01"},
+      sup={"ApproximateLength": None, "ReleaseDate": None},
+      changed=False),
+    F("inh-country-superset-added-as-own", "per_rule", "8",
+      "OC-20 (1.2.0): the supplied US and FR differ from the inherited US and include it, so "
+      "both become the Episode's own (one own value stops the whole inherited list).",
+      "rule 8 disabled",
+      shape=(EPISODE, EPISODE_X), cur={"CountryOfOrigin": None},
+      full={"CountryOfOrigin": ["US"], "ApproximateLength": "PT22M",
+            "ReleaseDate": "2010-01-01"},
+      sup={"CountryOfOrigin": ["US", "FR"], "ApproximateLength": None, "ReleaseDate": None},
+      changed=True, changes=[["8", "country_of_origin", "add", None, "US", "us"],
+                             ["8", "country_of_origin", "add", None, "FR", "fr"]],
+      merged=[["BaseObjectData/CountryOfOrigin", ["US", "FR"]]]),
+    F("inh-country-would-drop-inherited-skipped", "per_rule", "8",
+      "OC-20 with R-MERGE-7 (1.2.0): a supplied FR alone would stop the Episode inheriting "
+      "US, so nothing is added and the skip says what the row lacks.",
+      "rule 8 adding a partial own list",
+      shape=(EPISODE, EPISODE_X), cur={"CountryOfOrigin": None},
+      full={"CountryOfOrigin": ["US"], "ApproximateLength": "PT22M",
+            "ReleaseDate": "2010-01-01"},
+      sup={"CountryOfOrigin": ["FR"], "ApproximateLength": None, "ReleaseDate": None},
+      changed=False, skipped=[["8", "country_of_origin"]]),
+    F("inh-language-identical-not-added", "per_rule", "9",
+      "The requirements' Example 2 (R-MERGE-14): an Episode inheriting en does not take a "
+      "supplied en (OC-20, 1.2.0).", "rule 9 deciding on the self-defined block only",
+      shape=(EPISODE, EPISODE_X), cur={"OriginalLanguage": None},
+      full={"OriginalLanguage": [{"value": "en", "_mode": "Audio"}],
+            "ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      sup={"ApproximateLength": None, "ReleaseDate": None},
+      changed=False),
+    F("inh-credits-one-field-for-both-roles", "per_rule", "12",
+      "Credits is ONE inheritable field (1.2.0): an Episode inherits a director and an actor; "
+      "a supplied new director without the inherited actor would stop the actor being "
+      "inherited, so neither rule adds.", "rules 12 and 13 deciding per role",
+      shape=(EPISODE, EPISODE_X),
+      full={"Credits": {"Director": [{"DisplayName": "Jane Doe"}],
+                        "Actor": [{"DisplayName": "Keanu Reeves"}]},
+            "ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      sup={"Credits": {"Director": [{"DisplayName": "Jane Doe"},
+                                    {"DisplayName": "Mary Major"}]},
+           "ApproximateLength": None, "ReleaseDate": None},
+      changed=False, skipped=[["12", "director"]]),
+    F("inh-mode-identical-not-written", "per_rule", "2",
+      "OC-20 (1.2.0) for rule 2 under --replace: an Episode without a Mode of its own inherits "
+      "AudioVisual; the same supplied Mode is not written.",
+      "rule 2 writing a Mode identical to the inherited one",
+      options={"replace": True}, shape=(EPISODE, EPISODE_X), cur={"Mode": None},
+      full={"Mode": "AudioVisual", "ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      sup={"ApproximateLength": None, "ReleaseDate": None},
+      changed=False),
+    F("rx-final-pair-without-semicolon", "per_rule", "17",
+      "OC-21 (1.2.0): the record's RegistrantExtra may lack the ';' after its final pair; it "
+      "is read as a pair, and the merged value ends every pair with ';'.",
+      "rule 17 dropping or misreading an unterminated final pair",
+      cur={"RegistrantExtra": "RT:Podcast"}, sup={"RegistrantExtra": "XY:Z"},
+      changed=True, changes=[["17", "registrant_extra:xy", "add", None, "XY:Z;", "z"]],
+      merged=[["BaseObjectData/RegistrantExtra", "RT:Podcast; XY:Z;"]]),
 ]
 
 

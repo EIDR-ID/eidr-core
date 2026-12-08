@@ -264,7 +264,7 @@ def test_a_sheet_row_survives_row_to_record_to_row(template, referent):
            "Associated Org Party ID 1": PID2,
            "Alt ID 1": "p1", "Domain 1": "example.org", "Relation 1": "IsSameAs",
            "Director 1": "D", "Actor 1": "A", "Description": "d", "Description Language": "en",
-           "Registrant Extra": "x", "Parent EIDR/Row ID": "10.5240/P"}
+           "Registrant Extra": "x:y;", "Parent EIDR/Row ID": "10.5240/P"}
     columns = {M.header_base(h) for h in TEMPLATES[template].headers}
     row = {k: v for k, v in row.items() if M.header_base(k) in columns}
     rec = M.record_from_row(row, template)
@@ -714,7 +714,7 @@ _ROW = {"Structural Type": "Performance", "Mode": "AudioVisual",
         "Alt ID 1": "p1", "Domain 1": "example.org", "Relation 1": "IsSameAs",
         "IMDb": "tt1", "IMDb Relation": "IsSameAs", "ISAN": "0000-0001", "V-ISAN": "0000-0002",
         "Director 1": "D", "Actor 1": "A", "Description": "d", "Description Language": "en",
-        "Registrant Extra": "x", "Parent EIDR/Row ID": "10.5240/P",
+        "Registrant Extra": "x:y;", "Parent EIDR/Row ID": "10.5240/P",
         "End Date": "2001", "Series Class": "c", "Season Class 1": "s1", "Episode Class 1": "e1",
         "Number Required": "true", "Season No.": "2", "Episode No.": "3",
         "Distribution No.": "7", "Dist. No. Domain": "d.org", "House No.": "h",
@@ -887,3 +887,15 @@ def test_record_to_xml_does_not_mutate_its_input():
     before = copy.deepcopy(r)
     M.record_to_xml(r)
     assert r == before
+
+
+# -- 0.97.0: Registrant Extra written with its final ';' (operator OC-21) ------
+
+@pytest.mark.parametrize("cell,want", [
+    ("AL:Pro;RD:Pro", "AL:Pro;RD:Pro;"),       # R-SHEET-35's example
+    ("RT:Podcast; ", "RT:Podcast;"),            # already terminated: kept as written
+    ("AL:Pro; RD:Pro;", "AL:Pro; RD:Pro;"),     # spacing is the cell's, never rewritten
+])
+def test_a_record_built_from_a_row_ends_registrant_extra_with_a_semicolon(cell, want):
+    rec = M.record_from_row({"Title": "T", "Registrant Extra": cell}, "non_episodic")
+    assert rec["SelfDefinedMetadata"]["BaseObjectData"]["RegistrantExtra"] == want

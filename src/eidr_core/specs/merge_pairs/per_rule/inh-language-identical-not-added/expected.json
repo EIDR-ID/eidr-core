@@ -1,0 +1,15 @@
+{
+ "id": "inh-language-identical-not-added",
+ "set": "per_rule",
+ "rule": "9",
+ "why": "The requirements' Example 2 (R-MERGE-14): an Episode inheriting en does not take a supplied en (OC-20, 1.2.0).",
+ "mutation": "rule 9 deciding on the self-defined block only",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "inh-mode-identical-not-written",
+ "set": "per_rule",
+ "rule": "2",
+ "why": "OC-20 (1.2.0) for rule 2 under --replace: an Episode without a Mode of its own inherits AudioVisual; the same supplied Mode is not written.",
+ "mutation": "rule 2 writing a Mode identical to the inherited one",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "id": "pro-inherited-length-differing-added",
+ "set": "pro_flags",
+ "rule": "15",
+ "why": "Section 4.2 (1.2.0, OC-20): an Episode whose length is inherited (absent from its own block, present in FullMetadata) takes a differing supplied length as its own. Was pro-inherited-length-counts-as-present (no change) until 1.2.0.",
+ "mutation": "rule 15 disabled",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "15",
+    "approximate_length",
+    "add",
+    null,
+    "PT25M",
+    "pt25m"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/ApproximateLength",
+    "PT25M"
+   ]
+  ]
+ }
+}

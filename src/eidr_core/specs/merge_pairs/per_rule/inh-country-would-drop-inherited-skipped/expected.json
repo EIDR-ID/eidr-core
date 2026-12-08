@@ -1,0 +1,20 @@
+{
+ "id": "inh-country-would-drop-inherited-skipped",
+ "set": "per_rule",
+ "rule": "8",
+ "why": "OC-20 with R-MERGE-7 (1.2.0): a supplied FR alone would stop the Episode inheriting US, so nothing is added and the skip says what the row lacks.",
+ "mutation": "rule 8 adding a partial own list",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "8",
+    "country_of_origin"
+   ]
+  ],
+  "merged": []
+ }
+}

@@ -1575,7 +1575,7 @@ edition's Changes entry.
 | [`eidr_core.mddf_json.SchemaSet`](#schemaset-class) | class | Reads complexType, sequence/choice/all, group refs, element refs, xs:any, complexContent extension (base first) and restriction, simpleContent. |
 | [`eidr_core.mddf_json.SignedXmlError`](#signedxmlerror-class) | class | A `MddfJsonError` subclass, so a caller can treat it apart from other failures. |
 | [`eidr_core.mddf_json.SPEC_VERSION`](#spec_version-constant) | constant | the `specs/mddf-json.md` version this engine implements (0.97.0): 1.1.0 is MovieLabs' MDDF JSON Encoding Best Practice v1.0 DRAFT, Draft 3 (v9, 2026-11-30). |
-| [`eidr_core.merge.merge`](#merge) | function | Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.1.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. |
+| [`eidr_core.merge.merge`](#merge) | function | Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.2.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. |
 | [`eidr_core.merge.spec_values_digest`](#spec_values_digest) | function | Hashes the values merge-rules pins per version: the two knobs, `RULES`, `HELD_RULES` and the `FIELD_KEYS` families. |
 | [`eidr_core.merge.Change`](#change-class) | class | One edit made to the modification base, in the order the rules made it. |
 | [`eidr_core.merge.ChangeReport`](#changereport-class) | class | What `merge` did: a contract from v1 (ruled 2026-09-23) that MergeTool's JSON output and eidr-wikidata's ledger read. |
@@ -4862,7 +4862,7 @@ Scan of 2026-12-05; regenerated at each release from the consumer trees.
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
-**Specs.** `specs/merge-rules.md` section 4.2 fixes that an inherited value counts as present for rule 15 (ApproximateLength) and rules 4 to 6 (release date), so the merge engine needs the full record this module builds. `specs/golden-pairs.md` fixes that a fixture record may carry a `provenance` block, which a loader must set on the attribute `provenance()` reads, and that a record without one is self-asserted.
+**Specs.** `specs/merge-rules.md` section 4.2 (1.2.0, operator OC-20) fixes that a supplied value identical to an inherited one is not added and a differing one is added as the record's own (rules 2, 4 to 6, 8 to 13, 15), so the merge engine needs the full record this module builds. `specs/golden-pairs.md` fixes that a fixture record may carry a `provenance` block, which a loader must set on the attribute `provenance()` reads, and that a record without one is self-asserted.
 
 ### `build_full_base`
 
@@ -6515,7 +6515,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 **Returns** `dict[str, Any]` -- `{"CreationType": ..., "SelfDefinedMetadata": {...}}` with absent values pruned (`inheritance.is_absent`).
 <!-- /dict -->
 
-**Does.** Builds the self-defined record a row describes. Every family is read on `bmr_io.family_layout` (a bare header is group 1; companion columns pair by the sheet's own group index). Metadata Authority comes from the Party ID column only. `IMDb`, `ISAN` and `V-ISAN` come back as Alt IDs with Domain `IMDB` / `ISAN`. Languages and countries are de-duplicated and sorted case-insensitively (the BMR-input canonical order); since 0.51.0 the template's own language family comes back with its `Language Mode` as `{"value": lang, "_mode": mode}` (plain string when there is no mode). Every Details group with text is read, where the reference read group 1 only. Parent references are left as written. Since 0.75.0 the Title cell is the only main title: Alternate Titles come back under `AlternateResourceName`, so a row with a blank Title has no `ResourceName` and its alternate is never promoted; a Description with no text, a Details group with no text and a repeated class or region value are not read; a date cell reads as an xs:date.
+**Does.** Builds the self-defined record a row describes. Every family is read on `bmr_io.family_layout` (a bare header is group 1; companion columns pair by the sheet's own group index). Metadata Authority comes from the Party ID column only. `IMDb`, `ISAN` and `V-ISAN` come back as Alt IDs with Domain `IMDB` / `ISAN`. Languages and countries are de-duplicated and sorted case-insensitively (the BMR-input canonical order); since 0.51.0 the template's own language family comes back with its `Language Mode` as `{"value": lang, "_mode": mode}` (plain string when there is no mode). Every Details group with text is read, where the reference read group 1 only. Parent references are left as written. Since 0.75.0 the Title cell is the only main title: Alternate Titles come back under `AlternateResourceName`, so a row with a blank Title has no `ResourceName` and its alternate is never promoted; a Description with no text, a Details group with no text and a repeated class or region value are not read; a date cell reads as an xs:date. Since 0.97.0 a `Registrant Extra` whose final `key:value` pair lacks its `;` gets one (operator OC-21: the separator is required when a value is written, and may be missing from the final pair of an existing value); nothing else in the cell is changed, so `AL:Pro;RD:Pro` becomes `AL:Pro;RD:Pro;` and `AL:Pro; RD:Pro;` stays as it is. A row -> record -> row round trip therefore adds that `;`.
 
 ### `row_from_blocks`
 
@@ -10275,7 +10275,7 @@ Defined in `src/eidr_core/scripts.py`.
 Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 6 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The merge engine (S3; `specs/merge-rules.md` 1.1.0): compares a supplied record (a BMR sheet row, a confirmed Wikidata pair, any other source) with the record the registry holds and says what to submit. `merge(current, supplied)` returns a `ChangeReport`; `changed` False means submit nothing, True means `merged_xml` is the Modify. It replaces the .NET BMR tool's Merge mode (`CompareEidrRecord.cs`): the ruled rule table (28 rules, the pre-process steps, rule 18 = BMRtoAltID's Alt ID rules, relation-aware as C5), the operator's `RD:Pro;`/`AL:Pro;` rulings and "inherited counts as present". Pure (no I/O, SDK, registry or mirror) and stdlib-only, so it vendors.
+**Purpose.** The merge engine (S3; `specs/merge-rules.md` 1.2.0): compares a supplied record (a BMR sheet row, a confirmed Wikidata pair, any other source) with the record the registry holds and says what to submit. `merge(current, supplied)` returns a `ChangeReport`; `changed` False means submit nothing, True means `merged_xml` is the Modify. It replaces the .NET BMR tool's Merge mode (`CompareEidrRecord.cs`): the ruled rule table (28 rules, the pre-process steps, rule 18 = BMRtoAltID's Alt ID rules, relation-aware as C5), the operator's `RD:Pro;`/`AL:Pro;` rulings, and the decisions of 2026-12-06 for the Python BMR tool's Merge (1.2.0): OC-19 (a supplied length that is a multiple of 10 minutes never replaces), OC-20 (a value identical to the inherited one is not added; a differing one is added as the record's own), OC-21 (Registrant Extra: a final pair without `;` is read, every pair written ends with `;`), OC-22 (the base is the modification base). Pure (no I/O, SDK, registry or mirror) and stdlib-only, so it vendors.
 
 **Use it when.** You are in one of these situations:
 * You merge a supplied record into an existing registry record and need the Modify, or to know there is nothing to submit (python-tools' MergeTool, eidr-wikidata's unattended caller for confirmed pairs).
@@ -10283,11 +10283,11 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 * You record what a merge contributed (the two-phase ledger): every `Change` carries a field key stable across sheet and record (`FIELD_KEYS`; Alt IDs as `alt_id:<type>|<domain>`) and the normalised value.
 
 **Do not use it when.** The job is one of these:
-* Fetching the record, submitting the Modify or running AltIDTool: the caller's (the engine is pure).
+* Fetching the record, submitting the Modify or running AltIDTool: the caller's (the engine is pure). The record to pass as `current` is the registry's MODIFICATION BASE (python-tools: GetModBaseTool; operator OC-22), not a resolve of the self-defined view; the FullMetadata goes with it for comparison only.
 * Expecting a replacement add-only: the replace-class rules (2, 4, 5, 6, 7 and the title swap `post.1`) run only with `MergeOptions(replace=True)` (MergeTool `--replace`; shipped in 1.1.0, before which it raised). SetStructuralType is retired and never runs.
 * Auditing Alt IDs against OTHER records (an Alt ID held elsewhere, alias chains): that needs the mirror, which is `altid_audit`'s. Rule 18 judges the record against itself and the supplied record.
 * Reading a sheet row: `bmr_map.record_from_row` (B5) builds the supplied record; pass the record (a Mapping) or its XML.
-* Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rule 15 and the date rules 4 to 6 skip a child whose own value is absent instead of guessing, and the title swap sees no inherited OriginalLanguage.
+* Deciding inheritance on a child record without the registry's FullMetadata: pass it (in the same document or as `full=`). Without it, rules 8 to 13 and 15 and the date rules 4 to 6 skip a child whose own value is absent instead of guessing (rules 8 to 13 since 1.2.0), and the title swap sees no inherited OriginalLanguage.
 * Vendored copies: synced from a commit where `multi_form_kinds.json` lives in `altidtool_io` (2026-11-29 on), the default `multi_form_domains=None` works as in an install; a copy from an older pin must pass `MergeOptions(multi_form_domains=...)`. The list is read only when a Proprietary identity value needs it.
 
 **Used by.**
@@ -10296,7 +10296,7 @@ Scan of 2026-12-05; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `58ac25d`)
 <!-- /dict-usedby -->
 
-**Specs.** `specs/merge-rules.md` 1.1.0 (the rule table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
+**Specs.** `specs/merge-rules.md` 1.2.0 (the rule table, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
 
 ### `merge`
 
@@ -10309,15 +10309,15 @@ Defined in `src/eidr_core/merge/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `current` | `str \| bytes \| ET.Element` | required | The registry's XML for the record: must hold its `SelfDefinedMetadata` (the modification base); may also hold its `FullMetadata` (a resolve message carrying both). A `FullMetadata` alone raises `ValueError`: merging into it would bake inherited values into the record. |
+| `current` | `str \| bytes \| ET.Element` | required | The registry's XML for the record: must hold its `SelfDefinedMetadata`, which must be the record's modification base as the registry serves it for editing (GetModBaseTool, OC-22), not a resolve of the self-defined view; may also hold its `FullMetadata` (a resolve message carrying both). A `FullMetadata` alone raises `ValueError`: merging into it would bake inherited values into the record. |
 | `supplied` | `str \| bytes \| ET.Element \| Mapping[str, Any]` | required | The supplied record: XML (a `SelfDefinedMetadata` or `FullMetadata` block, or a creation element such as `Basic` or `Episode`) or a standard record (`bmr_map.record_from_row`, which reads families sparsely). |
 | `options` | `MergeOptions \| None` | `None` | `MergeOptions`; None is the default (add-only, every rule). |
-| `full` | `str \| bytes \| ET.Element \| None` | `None` (keyword-only) | The registry's `FullMetadata` as a separate document, when `current` does not carry it. Rules 4 to 6 and 15 decide presence on it (an inherited value counts as present); the title swap reads an inherited OriginalLanguage from it. |
+| `full` | `str \| bytes \| ET.Element \| None` | `None` (keyword-only) | The registry's `FullMetadata` as a separate document, when `current` does not carry it. Read for comparison only (nothing in it reaches `merged_xml` unless the supplied record carries it): rules 2, 4 to 6, 8 to 13 and 15 see what the record inherits (a supplied value identical to it is not added, a differing one is added as the record's own; for list fields only when the row also supplies every inherited value, section 4.2); the title swap reads an inherited OriginalLanguage from it. |
 
 **Returns** `ChangeReport` -- `changed`, `merged_xml` (None when nothing changed), `changes`, `conflicts`, `skipped`, `altid_lines`, `spec_version`.
 <!-- /dict -->
 
-**Does.** Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.1.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. `merged_xml` is in `record_from_xml`'s normal form: a duplicate language or a deprecated language `@type` on the record is dropped from the Modify without a `Change` of its own. Caps are the schema's `maxOccurs`; Alt ID types and patterns come from the bundled schema, relations from `altidtool_io.ALT_ID_RELATIONS`. Raises `ValueError` for input without the blocks named above.
+**Does.** Reads both sides into the standard record shape (`bmr_map.record_from_xml`), runs the pre-process steps, rules 1 to 28 (with `1a`) and, under `options.replace`, the replace-class rules and the post-process title swap of merge-rules 1.2.0 in order on a copy of the current `SelfDefinedMetadata` (rule 18 alone under `altids_only`, which wins over `replace`), and writes the result with `bmr_map.record_to_xml`, so every element is in the schema's content-model order. `merged_xml` is in `record_from_xml`'s normal form: a duplicate language or a deprecated language `@type` on the record is dropped from the Modify without a `Change` of its own. Caps are the schema's `maxOccurs`; Alt ID types and patterns come from the bundled schema, relations from `altidtool_io.ALT_ID_RELATIONS`. Raises `ValueError` for input without the blocks named above.
 
 ### `spec_values_digest`
 
@@ -10484,7 +10484,7 @@ Defined in `src/eidr_core/merge/__init__.py`.
 <!-- dict:eidr_core.merge.SPEC_VERSION -->
 Defined in `src/eidr_core/merge/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.1.0"` -- the merge-rules.md version this engine implements; eidr-core assigns it.
+**Value** `SPEC_VERSION = "1.2.0"` -- the merge-rules.md version this engine implements; eidr-core assigns it.
 <!-- /dict -->
 
 ## `eidr_core.helpdesk`

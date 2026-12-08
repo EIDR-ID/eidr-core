@@ -1,0 +1,20 @@
+{
+ "id": "pro-al-flagged-eidr-round-row-kept",
+ "set": "pro_flags",
+ "rule": "15",
+ "why": "OC-19 wins over the 2026-09-30 flagged replace (1.2.0): a record flagged AL:Pro; keeps its length and flag when the row's length is a multiple of 10 minutes.",
+ "mutation": "rule 15 replacing a flagged length with a round one",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "15",
+    "approximate_length"
+   ]
+  ],
+  "merged": []
+ }
+}

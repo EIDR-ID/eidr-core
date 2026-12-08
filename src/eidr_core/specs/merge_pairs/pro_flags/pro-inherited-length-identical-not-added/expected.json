@@ -1,0 +1,15 @@
+{
+ "id": "pro-inherited-length-identical-not-added",
+ "set": "pro_flags",
+ "rule": "15",
+ "why": "Section 4.2 (1.2.0, OC-20): a supplied length identical to the inherited one is not added; the Episode keeps inheriting.",
+ "mutation": "rule 15 filling with the inherited value",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "pro-inherited-date-later-not-added",
+ "set": "pro_flags",
+ "rule": "6",
+ "why": "Section 4.2 (1.2.0): a supplied date the date rules would not take over an own date (later) is not added over the inherited one either.",
+ "mutation": "rule 6 adding any differing date",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

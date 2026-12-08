@@ -1,5 +1,6 @@
 {
  "_doc": "sha256 of eidr_core.merge.spec_values_digest()'s values (FUZZY_THRESHOLD, FUZZY_THRESHOLD_ORG, RULES, HELD_RULES, FIELD_KEYS families) per merge-rules.md version. A knob or rule change without a version bump fails tests/test_merge.py; a bump adds a line here in the same commit, as compare-spec's pin does.",
  "1.0.0": "2f802cfa39ff17f4788ee01f7e632c9b036026b22b25e8c8bcf0da5f7544b538",
- "1.1.0": "7e5f0ee294f3b8ad18d60ef9e936d826d8a7422ae923d08817b81f62b31a3ccb"
+ "1.1.0": "7e5f0ee294f3b8ad18d60ef9e936d826d8a7422ae923d08817b81f62b31a3ccb",
+ "1.2.0": "7e5f0ee294f3b8ad18d60ef9e936d826d8a7422ae923d08817b81f62b31a3ccb"
 }

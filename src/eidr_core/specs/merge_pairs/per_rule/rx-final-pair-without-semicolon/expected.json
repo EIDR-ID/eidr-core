@@ -1,0 +1,29 @@
+{
+ "id": "rx-final-pair-without-semicolon",
+ "set": "per_rule",
+ "rule": "17",
+ "why": "OC-21 (1.2.0): the record's RegistrantExtra may lack the ';' after its final pair; it is read as a pair, and the merged value ends every pair with ';'.",
+ "mutation": "rule 17 dropping or misreading an unterminated final pair",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "17",
+    "registrant_extra:xy",
+    "add",
+    null,
+    "XY:Z;",
+    "z"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/RegistrantExtra",
+    "RT:Podcast; XY:Z;"
+   ]
+  ]
+ }
+}

@@ -46,7 +46,7 @@ from eidr_core.altidtool_io import is_identity_relation
 from eidr_core.normalize import norm_country, norm_lang, norm_name
 from eidr_core.ordering import is_shortdoi
 
-from . import _internal_title_discount, _title_simf, alt_source, fuzzy
+from . import _alt_value, _internal_title_discount, _title_simf, alt_source, fuzzy
 from . import _params as config
 from .titles import is_internal, select_titles
 
@@ -311,10 +311,15 @@ def _item_alt_ids(sub, cand):
     equal value anywhere -> mismatch (the comparator's conflict). An extra
     value under a Kind that already matched -> neutral, because the
     comparator counts no conflict there. Keyed by (value, id_type, domain,
-    relation) casefolded: Alt ID entries are not unique by value alone."""
+    relation) casefolded: Alt ID entries are not unique by value alone. An
+    entry with no Value is skipped as the comparator skips it (core-AR-04,
+    compare-spec 2.31.0): it names no Kind on the submission's side, and on
+    the candidate's side it is neutral."""
 
     def ident(x):
         if is_shortdoi(getattr(x, "id_type", None), getattr(x, "domain", None)):
+            return None
+        if not _alt_value(x):        # no Value, no evidence: cmp_alt_ids skips it too
             return None
         if not is_identity_relation(x.relation):
             return None
@@ -324,18 +329,18 @@ def _item_alt_ids(sub, cand):
     for x in sub.alt_ids or []:
         k = ident(x)
         if k is not None:
-            sub_by[k].add(str(x.value).strip().casefold())
+            sub_by[k].add(_alt_value(x))
     cand_by = defaultdict(set)
     for x in cand.alt_ids or []:
         k = ident(x)
         if k is not None:
-            cand_by[k].add(str(x.value).strip().casefold())
+            cand_by[k].add(_alt_value(x))
 
     view = {}
     for x in cand.alt_ids or []:
         key = tuple(_ck(v) for v in (x.value, x.id_type, x.domain, x.relation))
         k = ident(x)
-        v = str(x.value).strip().casefold()
+        v = _alt_value(x)
         if k is None or k not in sub_by:
             st = "neutral"
         elif v in sub_by[k]:

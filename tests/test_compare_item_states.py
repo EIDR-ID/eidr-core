@@ -360,3 +360,31 @@ def test_absent_when_not_compared_and_when_the_view_list_is_empty():
     st, _ = _states(SUB, bare)
     assert "director" not in st and "alternate_id" not in st
     assert field_item_states([], None, CND, _view(CND), _bands()) == {}
+
+
+# --- a value-less Alt ID entry (FCR core-AR-04, compare-spec 2.31.0) ---------
+
+@pytest.mark.parametrize(("sub_vals", "cand_vals"), [
+    ([None], [None]), ([""], ["  "]), ([None], ["12345"]), (["12345"], [None]),
+    (["12345", None], ["12345", ""]), (["12345", None], ["99999"]),
+])
+def test_value_less_alt_ids_are_skipped_as_the_comparator_skips_them(sub_vals, cand_vals):
+    """The item glyphs and the comparator read entries the same way: a
+    value-less candidate entry is neutral, a value-less submitted entry names
+    no Kind, and the Kinds with an identical / mismatch item are exactly the
+    comparator's matches / conflicts."""
+    from eidr_core.compare.states import _item_alt_ids
+
+    def alt(v):
+        return SimpleNamespace(value=v, id_type="Proprietary", domain="example.com",
+                               relation=None)
+
+    sub = SimpleNamespace(alt_ids=[alt(v) for v in sub_vals])
+    cand = SimpleNamespace(alt_ids=[alt(v) for v in cand_vals])
+    items = _item_alt_ids(sub, cand)
+    for key, st in items.items():
+        if not key[0].strip():
+            assert st == "neutral", items
+    r = cmp_alt_ids(sub, cand)
+    assert ("identical" in items.values()) == bool(r.meta["matches"])
+    assert ("mismatch" in items.values()) == bool(r.conflict)

@@ -1,0 +1,95 @@
+{
+  "id": "episode-separated-number-matches-in-any-order",
+  "added": "2026-12-08",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-08: 'Distribution numbers are alphanumeric strings ... If the distribution number has a separator character (\"/\" or \"-\"), they are a match if the sub-numbers all match, regardless of which order the sub-numbers are on either side of the separator.' 101/102 against 102/101 is the same number, so rule 2 keeps A; C (103) differs and is not shown.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026",
+    "length_minutes": "46",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Sports: Season 2026: Episode 101/102",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": true
+      }
+    ],
+    "distribution_number": "101/102"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026",
+      "length_minutes": "46",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Sports: Season 2026: Episode 102/101",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": true
+        }
+      ],
+      "distribution_number": "102/101",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-0E31-D"
+    },
+    {
+      "creation_type": "Episode",
+      "release_date": "2026",
+      "length_minutes": "46",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Sports: Season 2026: Episode 103",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": true
+        }
+      ],
+      "distribution_number": "103",
+      "eidr_id": "10.5240/D15C-0000-0000-0000-0E33-9"
+    }
+  ],
+  "invariants": {
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-0E31-D",
+    "notes_match": [
+      "not shown (episode number rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.31.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-0E31-D",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (episode number rule): same parent, different Distribution Number (101/102 vs 103) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-0E33-9"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

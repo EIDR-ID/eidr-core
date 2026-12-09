@@ -83,8 +83,64 @@ Newest first. Each entry says what a consumer could notice.
 
 ### 0.98.0 (2026-12-08)
 
-One addition for the Python BMR tool.
+compare-spec 2.31.0 (the operator's two rulings of 2026-12-08, from
+BMR-Review's branch `dates-episode-numbers-2026-12-08`, and FCR core-AR-04;
+number and execution by eidr-core), the Distribution Number rule ported into
+the comparator, and one addition for the Python BMR tool. **No weight or
+value moves** (the values digest repeats 2.30.0's).
 
+* **compare-spec 2.31.0.** `$spec.version` 2.31.0; corpus 80 -> 84 (four
+  fixtures: `release-year-only-against-full-date-same-year-is-identical`,
+  `release-year-only-one-year-apart-is-similar`,
+  `episode-number-match-leaves-out-untitled-others`,
+  `episode-separated-number-matches-in-any-order`). Two snapshots move, in
+  `field_states.release_date` only: `basic-strong-match` (1999-03-31 against
+  1999) `similar` -> `identical`, and
+  `crosstype-unclassified-series-different-year-stays-ineligible` (2023
+  against 2024) `mismatch` -> `similar`. Every other snapshot changes only its
+  `spec_version` stamp. Discard vectors unchanged (58). A conformance test
+  reading the corpus fails until its engine follows; BMR-Review's tree does
+  at its 2.31.0 merge. `specs/compare-spec.md` history entry 15 holds the
+  porting requirements.
+* **`compare.cmp_distribution_number`: Distribution Numbers are alphanumeric
+  strings.** Trimmed, case folded, leading zeros dropped, and with `/` or `-`
+  the sub-numbers compared as a set in any order. Results that move: the
+  same number in another case or with another separator, or with its
+  sub-numbers in another order (`16a`/`16A`, `6a`/`6A`, `24a`/`24A`,
+  `1-2`/`1/2`, `101/102`/`102 / 101`, `101/102`/`101-102`) scores 1.0
+  (`number match`) where it scored 0.0; a number that is only `/` or `-` is
+  absent (`None`) where it was compared (0.0, or 1.0 against itself). The
+  0.5 cross-match through house sequence and alternate numbers reads each
+  number the same way (`16A` meets `16a`, `2-1` meets `1/2`). `101/102`
+  against `101` stays 0.0. Season sequence number and house sequence
+  comparators are unchanged. No golden snapshot moves with it: BMR-Review's
+  scorer already gave these pairs full credit through its local override,
+  which it keeps in this merge and removes after the release.
+* **New `compare.number_parts` and `compare.same_number`**, extracted from
+  BMR-Review `discard.number_parts` / `same_number` (identical on 360,000
+  pairs at extraction). BMR-Review's discard rules need the parts
+  themselves (a generic-title test), which no comparator result carries, so
+  it can now drop its own copy.
+* **`compare.cmp_alt_ids` and the per-item Alt ID states: an entry with no
+  Value is skipped** (FCR core-AR-04). None, empty or blank is neither a
+  match nor a conflict. Before, two such entries under one namespace
+  matched on the text `none` (quality 1.0, `matches` 1, feeding the alt-ID
+  bonus and `ALT_CORROBORATION_STRONG_MIN`), and one against a valued entry
+  counted a conflict; now `None` / 0 / 0 (`no shared source` when nothing
+  else is shared), and a value-less candidate item is `neutral`. No fixture
+  carries such an entry, and BMR-Review's record builders skip blank values;
+  whether the mirror's `content_alternate_ids` holds any was not measured.
+* **What De-Dupe UI must port** (history entry 15): the year-only
+  `release_date` state (same year `identical`, one year apart `similar`, a
+  year-only date on either side; this replaces 2.29.0's `similar` for a
+  year against a full date of that year); the number rule wherever a number
+  is compared (the comparator, the cross-match, discard rules 2 and 4, the
+  generic-title test); rule 5, the number anchor (`episode number match`,
+  note `N candidate(s) not shown (episode number match rule): ...`); and the
+  value-less Alt ID skip in the comparator and the item states.
+* **`year_vs_full_date_credit` stays unset** and no version is reserved for
+  it (BMR-Review's T61 withdrawn); `cmp_release_date` still reads it only
+  when present.
 * **New `verdicts.format_candidates(candidates)`** for python-tools' Python
   BMR tool: the C# `Candidates Found` Notes line, `ID: <id> Score:<score>
   LowThreshold:<low> HighThreshold:<high>, ` per candidate (trailing `, `
@@ -1435,7 +1491,7 @@ edition's Changes entry.
 | [`eidr_core.compare.cmp_assoc_orgs`](#cmp_assoc_orgs) | function | Matches associated organisations one-to-one, by equal party ID (1.0) or fuzzy normalised name, then scores proportionally. |
 | [`eidr_core.compare.cmp_countries`](#cmp_countries) | function | Compares country-of-origin codes as exact matches after `norm_country`, so SU and SUHH count as one country. |
 | [`eidr_core.compare.cmp_directors`](#cmp_directors) | function | Compares directors lists by greedy one-to-one name alignment; quality is matched strength over the smaller list's size. |
-| [`eidr_core.compare.cmp_distribution_number`](#cmp_distribution_number) | function | Compares episode distribution numbers as tokens after stripping whitespace and leading zeros, with half credit for a likely renumbering. |
+| [`eidr_core.compare.cmp_distribution_number`](#cmp_distribution_number) | function | Compares episode distribution numbers by `same_number` (trimmed, case folded, leading zeros dropped, and with `/` or `-` the sub-numbers in any order; compare-spec 2.31.0), with half credit for a likely renumbering. |
 | [`eidr_core.compare.cmp_end_date`](#cmp_end_date) | function | Compares series or season end dates at year precision with an exponential half-life decay. |
 | [`eidr_core.compare.cmp_house_sequence`](#cmp_house_sequence) | function | Compares house sequence numbers as exact tokens after stripping whitespace and leading zeros, so `0415` equals `415`. |
 | [`eidr_core.compare.cmp_length`](#cmp_length) | function | Compares durations leniently, taking the better of an absolute and a relative credit. |
@@ -1447,6 +1503,8 @@ edition's Changes entry.
 | [`eidr_core.compare.cmp_version_language`](#cmp_version_language) | function | Compares version-language codes as exact matches on the primary subtag after `norm_lang`, so `fr-CA` equals `fr`. |
 | [`eidr_core.compare.date_profile`](#date_profile) | function | Returns the date-comparison profile for a pair: the shared creation type's `DATE_PROFILES` entry, else the `Basic` entry. |
 | [`eidr_core.compare.fuzzy`](#fuzzy) | function | Returns the composed similarity of two normalised strings, the raw value the person, organisation and title comparators build on. |
+| [`eidr_core.compare.number_parts`](#number_parts) | function | Splits a Distribution Number at `/` or `-` (spaces around the separator ignored), trims, case folds and drops leading zeros from each piece (`'0'` stays `'0'`), discards empty pieces and sorts the rest. |
+| [`eidr_core.compare.same_number`](#same_number) | function | Tells whether two Distribution Numbers are the same number: `16a` = `16A`, `005` = `5`, `1-2` = `1/2`, `101/102` = `102 / 101` = `101-102`, and `101/102` != `101` (a different set of sub-numbers, never a subset match). |
 | [`eidr_core.compare.set_params`](#set_params) | function | Registers the process-wide object from which every comparator reads its tuning constants (`NL_MODIFIER`, `NAME_MATCH_MIN`, `DATE_*`, `DUR_*`, ...). |
 | [`eidr_core.compare.validate_date_profile`](#validate_date_profile) | function | Checks a date profile for authoring defects and returns them as messages rather than raising them. |
 | [`eidr_core.compare.FieldResult`](#fieldresult-class) | class | Holds one comparator's result for one field: quality, readable detail, Alt-ID conflict count and optional metadata. |
@@ -3110,7 +3168,7 @@ Defined in `src/eidr_core/codes/__init__.py`.
 ## `eidr_core.compare`
 
 <!-- dict-module:eidr_core.compare -->
-Source `src/eidr_core/compare/__init__.py`. Public names: 20 functions, 1 class, 2 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/compare/_params.py`, `src/eidr_core/compare/titles.py`.
+Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class, 2 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/compare/_params.py`, `src/eidr_core/compare/titles.py`.
 <!-- /dict-module -->
 
 **Purpose.** The portfolio's one field-comparator library (layer L2 of unified-scoring.md): each `cmp_*` function compares one field of two EIDR records and returns a `FieldResult` with a continuous quality and, for Alt IDs, a conflict count. It was extracted from BMR-Review `eidr_dedup_score/compare.py` on 2026-07-28, so BMR-Review's scorer, its golden-pair evaluator and De-Dupe UI's conformance-vector generator all score through the same code. The compare-spec tuning constants are not hardcoded: comparators read them lazily from the object a consumer registers with `set_params`. The title-rule thresholds and quality constants in `titles` are the exception: they are module constants.
@@ -3197,7 +3255,7 @@ Defined in `src/eidr_core/compare/__init__.py`.
 **Returns** `FieldResult` -- `FieldResult` with field `"alt_id"`: quality from `accumulate` over matched namespaces (1.0 each), `conflict` = number of shared namespaces whose values do not overlap, `meta={"matches": n}`. Quality is `None` when no namespace is shared or every shared one conflicts.
 <!-- /dict -->
 
-**Does.** Compares third-party identifiers per namespace: a shared value is identity evidence; disagreeing values in a shared namespace are a conflict. Entries are dropped first when they are ShortDOIs (an alias of the EIDR ID), opaque registry IDs (`alt_source` gives None), or carry a non-identity relation (anything but missing, empty or `IsSameAs`, tested per entry). Values compare stripped and casefolded; a namespace counts as matched when any value overlaps, so a shared IMDb ID is not cancelled by a second, unshared one. This is the only comparator that produces a negative signal.
+**Does.** Compares third-party identifiers per namespace: a shared value is identity evidence; disagreeing values in a shared namespace are a conflict. Entries are dropped first when they are ShortDOIs (an alias of the EIDR ID), opaque registry IDs (`alt_source` gives None), or carry a non-identity relation (anything but missing, empty or `IsSameAs`, tested per entry), and since 0.98.0 when they have no Value (None, empty or blank; FCR core-AR-04, compare-spec 2.31.0): such an entry is neither a match nor a conflict, where two of them under one namespace used to match on the text `none`. Values compare stripped and casefolded; a namespace counts as matched when any value overlaps, so a shared IMDb ID is not cancelled by a second, unshared one. This is the only comparator that produces a negative signal.
 
 **Notes.** Not in `COMPARATORS`: call it separately and read `conflict` and `meta["matches"]` (BMR-Review's scorer does, for the conflict penalty and the corroboration count). Quality `None` with `conflict > 0` is a normal result. The namespace is `alt_source`'s key (domain, else type). That is the same rule as "id_type AND domain equal": the registry gives a domain only with type Proprietary (operator, 2026-10-19). A record that breaks that rule (an IMDB Alt ID with a domain) is keyed on its domain. No registered parameters are needed unless a namespace matches (`accumulate`). Since 0.47.0 its relation and ShortDOI tests are the shared `altidtool_io.is_identity_relation` and `ordering.is_shortdoi`.
 
@@ -3277,9 +3335,9 @@ Defined in `src/eidr_core/compare/__init__.py`.
 **Returns** `FieldResult` -- `FieldResult` with field `"distribution_number"`: 1.0, 0.5 or 0.0, or `None` (detail `absent`) when either side has no distribution number.
 <!-- /dict -->
 
-**Does.** Compares episode distribution numbers as tokens after stripping whitespace and leading zeros, with half credit for a likely renumbering. Equal numbers score 1.0. Unequal numbers score 0.5 when any number from {distribution number, house sequence, alternate numbers} is shared across the records, or when both carry identical full (day-level) release dates; otherwise 0.0. A mismatch is a real 0, not absence, so it stays in the scorer's denominator.
+**Does.** Compares episode distribution numbers by `same_number` (trimmed, case folded, leading zeros dropped, and with `/` or `-` the sub-numbers in any order; compare-spec 2.31.0), with half credit for a likely renumbering. The same number scores 1.0 (`number match`); a number with no sub-number (empty, blank, a bare `/` or `-`) is absent. Unequal numbers score 0.5 when any number from {distribution number, house sequence, alternate numbers} is the same number (by `number_parts`) across the records, or when both carry identical full (day-level) release dates; otherwise 0.0. A mismatch is a real 0, not absence, so it stays in the scorer's denominator.
 
-**Notes.** Needs no registered parameters. Comparison is exact string equality after stripping, so `21A` and `21a` differ.
+**Notes.** Needs no registered parameters. Until 0.98.0 the comparison was exact string equality after stripping, so `21A` and `21a`, or `1-2` and `1/2`, scored 0.0; BMR-Review's scorer covered that with a local override (`_episode_number_is_source_variance`), which it removes after this release.
 
 ### `cmp_end_date`
 
@@ -3376,7 +3434,7 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 **Does.** Scores two release dates by precision, comparing full dates by day distance and anything coarser by year gap. With `DATE_PROFILES` registered, full dates use the profile's `full_date_bands` and, beyond the last band, its year table keyed on the larger of the calendar year gap and the distance-equivalent gap (at least 1), clamped to the last band; year-level pairs use `year_gap_credit` and `year_gap_floor`. Without profiles, or when a table cannot answer, the legacy half-life curves (`DATE_FULL_HALFLIFE_DAYS`, `DATE_YEAR_HALFLIFE_YEARS*`) apply. Epoch suspects (year-only 1970, or 1970-01-01) get the `DATE_EPOCH_*` credits instead of a full match and a floor on a mismatch.
 
-**Notes.** When either date is estimated, every distance is divided by `DATE_ESTIMATED_LENIENCY` (never below 1) before the lookup, on every path (since 0.69.0, compare-spec 2.21.0; it multiplied the year credit, so at 2.0 an estimated one-year Episode gap scored 1.0, above the 0.80 of a year match). Fractional year gaps interpolate between table entries, and the result is capped at the gap-0 credit, so an estimated pair never outscores an exact one and a larger gap never scores higher. With the shipped value 2.0, a pair one year apart scores 0.855 estimated against 0.71 plain (the Basic profile; the Episode profile was removed at compare-spec 2.29.0, when the operator made one date rule apply to every type). Since 0.87.0 a profile may carry `year_vs_full_date_credit`: a year against a full date of the same year, neither side an epoch suspect, earns that credit with detail `same year (one side year only)`; absent, both forms of a same-year pair earn `year_gap_credit[0]` as before. The key is inert as shipped (BMR-Review sets it at 2.31.0; 2.30.0 was reserved for it until the S-52 corpus addition took that number). ` est` appears in the detail only when the flag changed the score. A month-precision date (`YYYY-MM`) compares at year level; an impossible full date compares at year level (0.68.0).
+**Notes.** When either date is estimated, every distance is divided by `DATE_ESTIMATED_LENIENCY` (never below 1) before the lookup, on every path (since 0.69.0, compare-spec 2.21.0; it multiplied the year credit, so at 2.0 an estimated one-year Episode gap scored 1.0, above the 0.80 of a year match). Fractional year gaps interpolate between table entries, and the result is capped at the gap-0 credit, so an estimated pair never outscores an exact one and a larger gap never scores higher. With the shipped value 2.0, a pair one year apart scores 0.855 estimated against 0.71 plain (the Basic profile; the Episode profile was removed at compare-spec 2.29.0, when the operator made one date rule apply to every type). Since 0.87.0 a profile may carry `year_vs_full_date_credit`: a year against a full date of the same year, neither side an epoch suspect, earns that credit with detail `same year (one side year only)`; absent, both forms of a same-year pair earn `year_gap_credit[0]` as before. The key is inert as shipped, and since compare-spec 2.31.0 no version is reserved for it: the operator ruled on 2026-12-08 that the same year is an exact match, so BMR-Review's T61 (0.95) is withdrawn. ` est` appears in the detail only when the flag changed the score. A month-precision date (`YYYY-MM`) compares at year level; an impossible full date compares at year level (0.68.0).
 
 ### `cmp_sequence_number`
 
@@ -3575,6 +3633,47 @@ Defined in `src/eidr_core/compare/titles.py`.
 **Does.** Returns the composed similarity of two normalised strings, the raw value the person, organisation and title comparators build on. It does not normalise its inputs and applies no part or segment rules (`titles.title_similarity` does). Public since 0.47.0 (De-Dupe UI S-35); the private names `compare._fuzzy`, `compare._title_base_ratio` and `titles._fuzzy` are internal spellings of it, not an import surface.
 
 **Notes.** Needs the `compare` extra (rapidfuzz). Normalise first: on raw text, case and punctuation count as differences.
+
+### `number_parts`
+
+<!-- dict:eidr_core.compare.number_parts -->
+```python
+def number_parts(value: Any) -> tuple[str, ...]
+```
+
+Defined in `src/eidr_core/compare/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `value` | `Any` | required | A Distribution Number as the record holds it (a string, a number, or None). |
+
+**Returns** `tuple[str, ...]` -- The non-empty sub-numbers, sorted: `'101/102'` and `'102 / 101'` give `('101', '102')`, `'016A'` gives `('16a',)`; `()` for None, empty, blank or a bare separator.
+<!-- /dict -->
+
+**Does.** Splits a Distribution Number at `/` or `-` (spaces around the separator ignored), trims, case folds and drops leading zeros from each piece (`'0'` stays `'0'`), discards empty pieces and sorts the rest. It is the one reading of a number that the comparator, the episodic cross-match and BMR-Review's discard rules share (compare-spec 2.31.0, operator ruling 2026-12-08: Distribution Numbers are alphanumeric strings, and separated sub-numbers match in any order). Extracted from BMR-Review `discard.number_parts`.
+
+**Notes.** Use it when you need the parts themselves, as BMR-Review's generic-title test does (`Episode 102/101` says nothing but number `101/102`). To ask whether two numbers match, call `same_number`; to score them, `cmp_distribution_number`. Not for Season sequence numbers or house sequences on their own: their comparators are unchanged (whitespace and leading zeros only, case-sensitive, no separator rule).
+
+### `same_number`
+
+<!-- dict:eidr_core.compare.same_number -->
+```python
+def same_number(a: Any, b: Any) -> bool
+```
+
+Defined in `src/eidr_core/compare/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `a` | `Any` | required | One Distribution Number (string, number or None). |
+| `b` | `Any` | required | The other Distribution Number. |
+
+**Returns** `bool` -- True when both have at least one sub-number and their `number_parts` are equal; two empty numbers are False.
+<!-- /dict -->
+
+**Does.** Tells whether two Distribution Numbers are the same number: `16a` = `16A`, `005` = `5`, `1-2` = `1/2`, `101/102` = `102 / 101` = `101-102`, and `101/102` != `101` (a different set of sub-numbers, never a subset match). Exactly the case `cmp_distribution_number` scores 1.0. Extracted from BMR-Review `discard.same_number` (compare-spec 2.31.0), which its discard rules 2 and 4 and rule 5 (the number anchor) call; a test compares it with the comparator and the cross-match over a grid of spellings, and 360,000 pairs gave no difference from BMR-Review's copy at extraction.
+
+**Notes.** No registered parameters needed. Use it, not your own string comparison, wherever a number decides something (a discard rule, a port of one): a case-sensitive or separator-blind comparison is the defect 2.31.0 fixed.
 
 ## `eidr_core.compare.nonlinear`
 
@@ -10732,8 +10831,8 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 |---|---|---|---|---|
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
-| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.30.0 on 2026-12-04 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 80 fixtures at compare-spec 2.30.0 (45 `pair`, 34 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases at 2.30.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.31.0 on 2026-12-08 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 84 fixtures at compare-spec 2.31.0 (47 `pair`, 36 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases at 2.30.0 and 2.31.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.7 (2026-12-04) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |

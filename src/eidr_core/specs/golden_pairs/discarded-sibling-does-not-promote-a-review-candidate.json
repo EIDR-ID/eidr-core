@@ -86,7 +86,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.30.0",
+    "spec_version": "2.31.0",
     "assessment": "Review",
     "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
     "confidence": 64.8,

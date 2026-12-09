@@ -26,6 +26,7 @@ BMR-Review's shim; eidr-core's own tests register
 its internal imports and the engine-tuning workflow are unchanged.
 """
 import math
+import re
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -92,6 +93,8 @@ __all__ = [
     "date_profile",
     "FieldResult",
     "fuzzy",
+    "number_parts",
+    "same_number",
     "set_params",
     "validate_date_profile",
 ]
@@ -1109,9 +1112,11 @@ def cmp_release_date(a: Any, b: Any) -> FieldResult:
         # sides"; BMR-Review's request of the same day asked for the mechanism
         # as an optional profile key. Read only when present: absent, the pair
         # falls to the gap-0 credit below, exactly as before. The value is
-        # BMR-Review's to set in its own measured cycle (2.30.0 reserved);
-        # eidr-core ships no default. Past the full-date branch above at most
-        # one side has a full date, so `!=` means exactly one.
+        # BMR-Review's to set in its own measured cycle; eidr-core ships no
+        # default. Since 2.31.0 nothing is reserved for it: the operator ruled
+        # on 2026-12-08 that the same year is an exact match (T61 withdrawn).
+        # Past the full-date branch above at most one side has a full date,
+        # so `!=` means exactly one.
         if profile and (aymd is None) != (bymd is None):
             mixed = profile.get("year_vs_full_date_credit")
             if mixed is not None:
@@ -1175,23 +1180,82 @@ def cmp_sequence_number(a: Any, b: Any) -> FieldResult:
                        f"{a.sequence_number}|{b.sequence_number}")
 
 
+# DISTRIBUTION NUMBERS ARE ALPHANUMERIC STRINGS (operator, 2026-12-08;
+# compare-spec 2.31.0): "Distribution numbers are alphanumeric strings, not
+# just integers. If the distribution number has a separator character ("/" or
+# "-"), they are a match if the sub-numbers all match, regardless of which
+# order the sub-numbers are on either side of the separator." EXTRACTED from
+# BMR-Review eidr_dedup_score/discard.py (number_key, number_parts,
+# same_number; branch dates-episode-numbers-2026-12-08 at 90dc84b), where the
+# discard rules 2 and 4, the generic-title test and rule 5 use it, so that the
+# rules deciding which candidate is shown and the comparator scoring it read a
+# number the same way. Until 2.31.0 this comparator compared ``_strip_num``
+# strings: case-sensitive with no separator rule, so '16a' against '16A', or
+# '1-2' against '1/2', scored 0.0 while the discard rules called them the same
+# number (BMR-Review's 16k drift guard: 5 rows). Public because BMR-Review's
+# discard rules need the parts themselves (an 'Episode 102/101' title is
+# generic for number '101/102'), which no comparator result carries; with
+# these it can drop its own copy.
+_NUMBER_SEPARATORS = re.compile(r"\s*[/-]\s*")
+
+
+def _number_key(value):
+    """One number token for comparison: trimmed, case folded, leading zeros
+    dropped ('005' -> '5', '0' stays '0', '16A' -> '16a'). Empty -> ''."""
+    s = str(value if value is not None else "").strip().casefold()
+    if not s:
+        return ""
+    return s.lstrip("0") or "0"
+
+
+def number_parts(value: Any) -> tuple[str, ...]:
+    """A Distribution Number as its sub-numbers, each trimmed, case folded and
+    without leading zeros, sorted: '101/102' and '102 / 101' -> ('101',
+    '102'); '1-2' -> ('1', '2'); '016A' -> ('16a',); None, '' or a bare
+    separator -> ().
+
+    Two numbers are the same number exactly when their parts are equal and
+    not empty (:func:`same_number`). The parts are sorted, so the order of
+    the sub-numbers never matters, and '101/102' is never '101' (a different
+    set). A separator with nothing on one side contributes no part, so
+    '5/' reads as '5'."""
+    s = str(value if value is not None else "").strip()
+    if not s:
+        return ()
+    return tuple(sorted(k for k in (_number_key(x) for x in _NUMBER_SEPARATORS.split(s)) if k))
+
+
+def same_number(a: Any, b: Any) -> bool:
+    """Two Distribution Numbers match: equal after trimming, case folding and
+    dropping leading zeros, or, when either has a separator ('/' or '-'), the
+    same sub-numbers in any order. Two empty numbers do not match: no number
+    is no evidence. The rule :func:`cmp_distribution_number` scores 1.0."""
+    pa = number_parts(a)
+    return bool(pa) and pa == number_parts(b)
+
+
 def _epnums(rec):
     """A record's episodic numbers -- distribution number, house sequence, and
-    alternate numbers -- normalized (leading zeros stripped)."""
+    alternate numbers -- each as its :func:`number_parts` (since 2.31.0; they
+    were ``_strip_num`` strings), so the cross-match below reads a number the
+    same way as the direct comparison: '16A' meets '16a', '2-1' meets '1/2'."""
     out = set()
     for v in [rec.distribution_number, rec.house_sequence]:
-        s = _strip_num(v)
-        if s is not None:
-            out.add(s)
+        p = number_parts(v)
+        if p:
+            out.add(p)
     for n in (rec.alt_numbers or []):
-        s = _strip_num(n[0])
-        if s is not None:
-            out.add(s)
+        p = number_parts(n[0])
+        if p:
+            out.add(p)
     return out
 
 
 def cmp_distribution_number(a: Any, b: Any) -> FieldResult:
-    """Episode distribution number: Boolean (after stripping leading zeros).
+    """Episode distribution number: Boolean, by :func:`same_number` (trimmed,
+    case folded, leading zeros dropped, and with '/' or '-' the sub-numbers in
+    any order; compare-spec 2.31.0, operator 2026-12-08). A number with no
+    part (empty, blank, or a bare separator) is absent.
     When both records carry a distribution number it is always applicable, so a
     mismatch stays in the denominator with 0 credit (it degrades the score).
     Half credit is given for a likely renumbering:
@@ -1201,8 +1265,8 @@ def cmp_distribution_number(a: Any, b: Any) -> FieldResult:
         air dates are effectively unique within a series, so an exact-date pair
         with differing numbers is usually the same episode numbered by a
         different scheme (validated against operator review decisions)."""
-    da, db = _strip_num(a.distribution_number), _strip_num(b.distribution_number)
-    if da is None or db is None:
+    da, db = number_parts(a.distribution_number), number_parts(b.distribution_number)
+    if not da or not db:
         return FieldResult("distribution_number", None, "absent")
     if da == db:
         return FieldResult("distribution_number", 1.0, "number match")
@@ -1266,6 +1330,25 @@ def alt_source(a: Any) -> str | None:
     return d or t or None
 
 
+def _alt_value(x):
+    """An Alt ID entry's Value as the common-Alt-ID test compares it: trimmed
+    and case folded; '' when the entry has none.
+
+    A VALUE-LESS ENTRY IS NO EVIDENCE (FCR core-AR-04, compare-spec 2.31.0).
+    ``str(None)`` is 'none', so two records each carrying an entry under one
+    Kind with no value used to share the key (Kind, 'none') and score a
+    common Alt ID -- a match that feeds the alt-ID bonus and
+    ALT_CORROBORATION_STRONG_MIN -- while a value-less entry against a valued
+    one counted as a conflict. Both are plausible answers to a data defect.
+    The operator's definition of a common Alt ID is Kind, Value and relation
+    (2026-08-30), and an entry with no Value has none to agree or disagree
+    with, so callers skip it: neither a match nor a conflict. Shared with
+    ``states._item_alt_ids`` so the per-item glyphs read entries the way the
+    comparator does."""
+    v = x.value
+    return "" if v is None else str(v).strip().casefold()
+
+
 def cmp_alt_ids(a: Any, b: Any) -> FieldResult:
     """Compare third-party identifiers; a shared one is identity evidence.
 
@@ -1290,6 +1373,9 @@ def cmp_alt_ids(a: Any, b: Any) -> FieldResult:
 
     **A Family ID is not an Alt ID.** Only third-party identifiers
     registered as AlternateID count here.
+
+    **An entry with no Value is skipped** (None, empty or blank; compare-spec
+    2.31.0, core-AR-04): it is neither a match nor a conflict.
 
     ShortDOIs are skipped: a ShortDOI is an alias of the EIDR ID itself, not
     a third-party identifier, so matching on one is circular.
@@ -1326,7 +1412,10 @@ def cmp_alt_ids(a: Any, b: Any) -> FieldResult:
             # under the same source. Per-entry filtering has neither failure.
             if not rel_ok(x.relation):
                 continue
-            into[s].add((s, str(x.value).strip().casefold()))
+            v = _alt_value(x)
+            if not v:                            # no Value, no evidence (core-AR-04)
+                continue
+            into[s].add((s, v))
 
     collect(a, av)
     collect(b, bv)

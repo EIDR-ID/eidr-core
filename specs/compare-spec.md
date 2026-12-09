@@ -271,7 +271,8 @@ BMR-Review.
    The discard rules have language-neutral vectors in
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
    Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 at 2.29.0, which
-   added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13). Each case gives the submitted record, the
+   added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13; unchanged
+   at 2.31.0, entry 15). Each case gives the submitted record, the
    context resolved from its parent (Season number, Series titles), the
    candidates, and the expected kept and discarded candidates and answer.
    Since 2.29.0 a candidate under another parent may carry its own `context`
@@ -384,10 +385,12 @@ BMR-Review.
       year earns `year_vs_full_date_credit` (almost full); only an exact
       year-only pair or an exact full date earns 1.00. Absent, the engine
       scores exactly as before (Date profiles, below). The value is
-      BMR-Review's to set in its own measured cycle: **2.31.0 is reserved**
+      BMR-Review's to set in its own measured cycle: 2.31.0 was reserved
       for landing it (2.30.0 was, until the S-52 corpus addition took that
-      number; entry 13). Until then such a pair scores the gap-0 credit, 1.00
-      under Basic, and only its `similar` state tells it apart.
+      number; entry 13). **Withdrawn at 2.31.0** (entry 15): the operator
+      ruled on 2026-12-08 that the same year is an exact match, so the key
+      stays unset, no version is reserved for it, and such a pair scores the
+      gap-0 credit, 1.00 under Basic, with the state `identical`.
 
 12. **Wording only (document 2.29.1, 2026-12-03; Full Code Review, BMR-Review's
     challenge log of 2026-12-03).** The `$spec` version in compare-spec.json
@@ -454,6 +457,88 @@ BMR-Review.
     release outside this specification changes a predicate the engine calls,
     this history names it as "no value moves; a port must follow", in the
     entry of the version current at that release.
+
+15. **Year-only date states, Distribution Numbers, the number anchor and
+    value-less Alt IDs (2.31.0, 2026-12-08; the operator's two rulings of
+    2026-12-08 from BMR-Review's branch `dates-episode-numbers-2026-12-08` at
+    `90dc84b`, and FCR core-AR-04; number and execution by eidr-core, 0.98.0).**
+    No value moves (digest as 2.30.0). Corpus 80 -> 84: four fixtures
+    (`release-year-only-against-full-date-same-year-is-identical`,
+    `release-year-only-one-year-apart-is-similar`,
+    `episode-number-match-leaves-out-untitled-others`,
+    `episode-separated-number-matches-in-any-order`), each failing under its
+    own mutant in BMR-Review. Two snapshots move, in the `release_date` state
+    only: `basic-strong-match` (1999-03-31 against 1999) `similar` ->
+    `identical`, and
+    `crosstype-unclassified-series-different-year-stays-ineligible` (2023
+    against 2024) `mismatch` -> `similar`. No other result of the corpus
+    moves, before or after eidr-core's comparator changes below. The discard
+    vectors are unchanged (58); BMR-Review extends them in the API Shim's set
+    (its T65) and a later version ships them. Porting requirements:
+    * **Year-only release date states** (operator, 2026-12-08: "When a
+      submitted record is compared to a candidate where at least one of them
+      has a year-only release date, identical years in the two records is
+      considered an exact match, +/- 1 year are a similar match."). With a
+      year-only date on EITHER side: the same year -> `identical`, one year
+      apart -> `similar`, whatever `q` bands to; otherwise the banding. Two
+      full dates keep the banding. This replaces 2.29.0's rule (entry 11)
+      that a full date against a year of that year is `similar`. The glyph
+      only, never `q` or the score (reference: BMR-Review
+      `report.exact_states`).
+    * **Distribution Numbers are alphanumeric strings** (operator,
+      2026-12-08: "Distribution numbers are alphanumeric strings, not just
+      integers. If the distribution number has a separator character ("/" or
+      "-"), they are a match if the sub-numbers all match, regardless of
+      which order the sub-numbers are on either side of the separator.").
+      Two numbers are the same number when, split at `/` or `-` (spaces
+      around the separator ignored), each sub-number trimmed, case folded
+      and stripped of leading zeros, the SETS of non-empty sub-numbers are
+      equal: `16a` = `16A`, `005` = `5`, `1-2` = `1/2`, `101/102` = `102 / 101`
+      = `101-102`; `101/102` != `101`. Two empty numbers are not the same.
+      Reference: eidr-core `compare.number_parts` / `compare.same_number`
+      (extracted from BMR-Review `discard.number_parts` / `same_number`). It
+      applies everywhere a number is compared:
+      - `cmp_distribution_number` scores 1.0 (`number match`) for the same
+        number. A number with no sub-number (empty, blank, a bare `/` or
+        `-`) is absent. Results that move: the same number written with
+        another case or another separator, or its sub-numbers in another
+        order, scores 1.0 where it scored 0.0; `/` or `-` alone is absent
+        where it was compared (0.0, or 1.0 against itself).
+      - the episodic cross-match (half credit when any of the distribution
+        number, house sequence and alternate numbers of one record is the
+        same number as any of the other's) reads each number the same way.
+        House sequence and Season sequence number comparisons themselves are
+        unchanged.
+      - discard rule 2 (`episode number`) and rule 4 (`release date`) decide
+        "different number" by it, and a title is generic (says nothing but
+        the record's numbers) when it carries a separated number's
+        sub-numbers in any order: `Episode 102/101` for number `101/102`.
+    * **Rule 5, the number anchor** (operator, 2026-12-08: "Once you have an
+      episode matched by number, other potential candidates with different
+      numbers or no numbers (and system-generated titles or Episode #E
+      pattern titles) are not considered for match."). Applied after
+      scoring, to the presented candidates. It applies when the submitted
+      Episode has a Distribution Number and no title to score (every title
+      system-generated or generic). An ANCHOR is a presented candidate
+      Episode with no title to score and the same number. When an anchor
+      exists, every other presented candidate Episode with no title to score
+      and another number or none is not shown: rule `episode number match`,
+      note `N candidate(s) not shown (episode number match rule): ...`. A
+      candidate with a title to score is untouched, and a shared identity
+      Alt ID overrides the rule as it overrides every rule (S-48). Reference:
+      BMR-Review `discard.number_anchor_discards`, applied in
+      `report.evaluate_case`.
+    * **An Alt ID entry with no Value is skipped** (FCR core-AR-04). An entry
+      whose Value is null, empty or blank is neither a match nor a conflict,
+      in `cmp_alt_ids` and in the per-item states (a value-less candidate
+      entry is `neutral`). Before, two value-less entries under one Kind
+      scored a common Alt ID (the key was the text `none`), which counts
+      toward the alt-ID bonus and `ALT_CORROBORATION_STRONG_MIN`, and a
+      value-less entry against a valued one counted a conflict. No fixture
+      carries such an entry; BMR-Review's record builders never build one.
+    `year_vs_full_date_credit` stays unset: BMR-Review's T61 is withdrawn by
+    the first ruling (entry 11), and the key is still read only when
+    present.
 
 **Shipped inert in eidr-core 0.77.0; both LANDED 2026-11-24 (2.22.0, 2.23.0).** Two title
 rules from BMR-Review's handoff of 2026-11-23, approved by the operator the
@@ -577,7 +662,9 @@ side year only)`). A year against a full date of that year earns
 `year_vs_full_date_credit` (almost full); only an exact year-only pair or an
 exact full date earns 1.00. Absent, that pair scores the gap-0 credit as two
 year-only dates do, exactly as before 2.29.0; it is absent from the shipped
-profile until BMR-Review lands its value (2.31.0 reserved). Leniency, the
+profile, and since 2.31.0 no version is reserved for it (BMR-Review's T61 was
+withdrawn: the operator ruled on 2026-12-08 that the same year is an exact
+match, history entry 15). Leniency, the
 1970 handling and the no-profile legacy path are unchanged by it.
 `validate_date_profile` reports a value outside
 `(year_gap_credit["1"], year_gap_credit["0"]]` (`(0, 1]` when either is

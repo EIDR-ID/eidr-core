@@ -169,3 +169,33 @@ def test_a_proprietary_id_with_a_shortdoi_domain_is_a_proprietary_id():
     r = _cmp([_Alt("10/abc", id_type="Proprietary", domain="shortdoi")],
              [_Alt("10/abc", id_type="Proprietary", domain="shortdoi")])
     assert r.meta["matches"] == 1
+
+
+# --- a value-less entry (FCR core-AR-04, compare-spec 2.31.0) ---------------
+# str(None) is 'none', so two value-less entries under one Kind shared the
+# key (Kind, 'none') and scored a common Alt ID, and a value-less entry
+# against a valued one scored a conflict. An entry with no Value has nothing
+# to agree or disagree with: it is skipped.
+
+@pytest.mark.parametrize("empty", [None, "", "   "])
+def test_two_value_less_entries_are_not_a_match(empty):
+    r = _cmp([_Alt(empty)], [_Alt(empty)])
+    assert r.meta["matches"] == 0
+    assert r.quality is None
+    assert r.conflict == 0
+
+
+@pytest.mark.parametrize("empty", [None, "", "   "])
+def test_a_value_less_entry_is_not_a_conflict(empty):
+    for a, b in (([_Alt(empty)], [_Alt("12345")]), ([_Alt("12345")], [_Alt(empty)])):
+        r = _cmp(a, b)
+        assert r.conflict == 0
+        assert r.meta["matches"] == 0
+        assert r.quality is None
+
+
+def test_a_value_less_entry_beside_a_real_one_changes_nothing():
+    r = _cmp([_Alt("12345"), _Alt(None)], [_Alt("12345")])
+    assert (r.quality, r.conflict, r.meta["matches"]) == (1.0, 0, 1)
+    r = _cmp([_Alt("12345"), _Alt(None)], [_Alt("99999")])
+    assert r.conflict == 1               # the real values still disagree

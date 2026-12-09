@@ -1,0 +1,84 @@
+{
+  "id": "release-year-only-one-year-apart-is-similar",
+  "added": "2026-12-08",
+  "mode": "pair",
+  "why": "BMR-Review, operator 2026-12-08: with a year-only date on either side, +/- 1 year is a similar match, whatever the quality bands to (0.71 bands to mismatch).",
+  "submitted": {
+    "creation_type": "Basic",
+    "release_date": "1999",
+    "length_minutes": "136",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      "Lana Wachowski"
+    ],
+    "titles": [
+      {
+        "text": "The Matrix",
+        "lang": "en",
+        "is_resource": true
+      }
+    ]
+  },
+  "candidate": {
+    "creation_type": "Basic",
+    "release_date": "2000",
+    "length_minutes": "136",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      "Lana Wachowski"
+    ],
+    "titles": [
+      {
+        "text": "The Matrix",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "eidr_id": "10.5240/D15C-0000-0000-0000-0B01-C"
+  },
+  "invariants": {
+    "field_states": {
+      "release_date": "similar"
+    }
+  },
+  "expected": {
+    "spec_version": "2.31.0",
+    "confidence": 94.6,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 0.71,
+      "director": 1.0,
+      "actor": null,
+      "country": 1.0,
+      "assoc_org": null,
+      "length": 1.0,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "similar",
+      "director": "identical",
+      "actor": "neutral",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "duration": "identical",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

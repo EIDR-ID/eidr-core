@@ -2,9 +2,10 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 45 `pair`, 34 `case`, 1 `recovery_pool` (80) at compare-spec 2.30.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 36 `case`, 1 `recovery_pool` (84) at compare-spec 2.31.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
-2.30.0 added three `case` fixtures, De-Dupe UI S-52).
+2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
+the operator's rulings of 2026-12-08).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -209,8 +210,9 @@ engine field name) with the given state, one key at a time; a key the
 snapshot lacks reads as missing and fails. Optional, and nothing new is
 snapshotted: `field_states` was always in `expected`. It exists because a state
 can follow the VALUES as well as `q` -- BMR-Review's `report.exact_states`
-makes two year-only dates of the same year `identical` and a full date against
-a year of that year `similar`, whatever `q` bands to -- so a quality bound
+makes a pair with a year-only date on either side `identical` in the same year
+and `similar` one year apart (since 2.31.0; at 2.29.0 a full date against a
+year of that year was `similar`), whatever `q` bands to -- so a quality bound
 cannot pin it. The evaluator applies the same adjustment to the snapshot as
 to the payload. First used by `episode-year-only-same-year-state-identical`.
 Prefer `verdict_not_in` over `verdict_in` and a

@@ -1,0 +1,87 @@
+{
+  "id": "release-year-only-against-full-date-same-year-is-identical",
+  "added": "2026-12-08",
+  "mode": "pair",
+  "why": "BMR-Review, operator 2026-12-08: 'When a submitted record is compared to a candidate where at least one of them has a year-only release date, identical years in the two records is considered an exact match, +/- 1 year are a similar match.' Supersedes 2026-11-30's yellow for a year against a full date of that year. A state (glyph) rule: the quality stays 1.00.",
+  "submitted": {
+    "creation_type": "Basic",
+    "release_date": "1999",
+    "length_minutes": "136",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      "Lana Wachowski"
+    ],
+    "titles": [
+      {
+        "text": "The Matrix",
+        "lang": "en",
+        "is_resource": true
+      }
+    ]
+  },
+  "candidate": {
+    "creation_type": "Basic",
+    "release_date": "1999-03-31",
+    "length_minutes": "136",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      "Lana Wachowski"
+    ],
+    "titles": [
+      {
+        "text": "The Matrix",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "eidr_id": "10.5240/D15C-0000-0000-0000-0B01-C"
+  },
+  "invariants": {
+    "field_states": {
+      "release_date": "identical"
+    },
+    "field_quality_min": {
+      "release_date": 1.0
+    }
+  },
+  "expected": {
+    "spec_version": "2.31.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 1.0,
+      "director": 1.0,
+      "actor": null,
+      "country": 1.0,
+      "assoc_org": null,
+      "length": 1.0,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "identical",
+      "director": "identical",
+      "actor": "neutral",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "duration": "identical",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

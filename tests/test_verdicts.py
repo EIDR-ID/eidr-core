@@ -178,3 +178,40 @@ def test_a_sheet_that_was_never_assessed_is_refused_at_the_header(tmp_path):
     wb.save(path)
     with pytest.raises(ValueError, match="EIDR Assessment"):
         V.resolve_sheet(str(path), "Stand-Alone Works")
+
+
+# --- format_candidates: the C# Candidates Found line (0.98.0) --------------
+# Pinned to the C# Bulk Match Register's text (BMRLib/Data.cs, the
+# Candidates Found branch):
+#   note += "ID: " + id + " Score:" + score + " LowThreshold:" + low
+#           + " HighThreshold:" + high + ", ";
+# BMR-Review and De-Dupe UI parse this line, so a drifted space or a dropped
+# trailing ", " would make the Python BMR tool's cells differ from the C#'s
+# silently.
+
+def test_format_candidates_is_the_csharp_text_character_for_character():
+    got = V.format_candidates([
+        ("10.5240/1111-2222-3333-4444-5555-6", "88", "70", "90"),
+        ("10.5240/7777-8888-9999-AAAA-BBBB-C", "74", "70", "90"),
+    ])
+    # python-bmr requirements R-MATCH-6, its two-candidate example verbatim.
+    assert got == (
+        "ID: 10.5240/1111-2222-3333-4444-5555-6 Score:88 LowThreshold:70 HighThreshold:90, "
+        "ID: 10.5240/7777-8888-9999-AAAA-BBBB-C Score:74 LowThreshold:70 HighThreshold:90, ")
+
+
+def test_format_candidates_one_candidate_keeps_the_trailing_comma_and_space():
+    assert V.format_candidates(iter([("10.5240/A", "91", "60", "90")])) == (
+        "ID: 10.5240/A Score:91 LowThreshold:60 HighThreshold:90, ")
+
+
+def test_format_candidates_of_none_is_empty():
+    assert V.format_candidates([]) == ""
+
+
+def test_format_candidates_writes_each_value_as_given():
+    # The registry's attribute text is written as is: no trimming, no number
+    # formatting, the registry's order kept.
+    got = V.format_candidates([("B", "091", "60", "90"), ("A", "7", "6", "9")])
+    assert got == ("ID: B Score:091 LowThreshold:60 HighThreshold:90, "
+                   "ID: A Score:7 LowThreshold:6 HighThreshold:9, ")

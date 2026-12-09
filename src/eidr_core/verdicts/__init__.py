@@ -48,7 +48,7 @@ input.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -74,6 +74,7 @@ __all__ = [
     "ERROR",
     "NEW_REGISTRATION_NOTE",
     "DUPLICATE_NOTE",
+    "format_candidates",
     "STATUSES",
     "TERMINAL_ASSESSMENTS",
     "Resolution",
@@ -200,6 +201,26 @@ ERROR = "ERROR"
 # Registration Errors & Notes column:
 NEW_REGISTRATION_NOTE = "This record has been identified as a potential new registration"
 DUPLICATE_NOTE = "Matched to an existing Eidr content record"
+
+
+def format_candidates(candidates: Iterable[tuple[str, str, str, str]]) -> str:
+    """The Notes text of a ``Candidates Found`` row: per candidate
+    ``ID: <id> Score:<score> LowThreshold:<low> HighThreshold:<high>, ``,
+    concatenated, the last one ending ``, `` as well; ``""`` for none.
+
+    ``candidates`` are ``(eidr_id, score, low, high)`` strings, in the order
+    the registry gave them; each is written as given, with no trimming or
+    number formatting, because the registry's own attribute text is what the
+    C# writes (python-bmr requirements R-MATCH-6). This is the C# Bulk Match
+    Register's loop (``BMRLib/Data.cs``, the ``Candidates Found`` branch)
+    character for character, kept here because BMR-Review and De-Dupe UI
+    parse the line (``Score`` required, the thresholds optional, any case)
+    and the Python BMR tool must write what they read; the trailing comma and
+    space are part of the C# text, and dropping them would make every
+    Python-written cell differ from a C#-written one in the parallel tests.
+    """
+    return "".join(f"ID: {eidr_id} Score:{score} LowThreshold:{low} HighThreshold:{high}, "
+                   for eidr_id, score, low, high in candidates)
 
 # CLAUSE ONE of three. Named for what it is, not for "the verdicts that
 # clear" -- it is not that, and treating it as that is the documented bug.

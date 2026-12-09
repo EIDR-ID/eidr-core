@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.97.2<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.98.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,15 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.98.0 (2026-12-08)
+
+One addition for the Python BMR tool.
+
+* **New `verdicts.format_candidates(candidates)`** for python-tools' Python
+  BMR tool: the C# `Candidates Found` Notes line, `ID: <id> Score:<score>
+  LowThreshold:<low> HighThreshold:<high>, ` per candidate (trailing `, `
+  kept), `""` for none.
 
 ### 0.97.2 (2026-12-08)
 
@@ -1752,6 +1761,7 @@ edition's Changes entry.
 | [`eidr_core.vendor.SPEC_VERSION`](#spec_version-constant) | constant | Version of `specs/vendoring.md` this tool implements. |
 | [`eidr_core.verdicts.clears_without_a_human`](#clears_without_a_human) | function | Applies BMR-Review's own no-review rule as three clauses: one of `TERMINAL_ASSESSMENTS`, or starting with `Skip`, or starting with `Accept:` (prefix tests, so a new verdict in those families needs no change). |
 | [`eidr_core.verdicts.fill_map`](#fill_map) | function | Turns resolutions into what a sheet-fill step writes. |
+| [`eidr_core.verdicts.format_candidates`](#format_candidates) | function | Writes the Registration Errors & Notes text of a `Candidates Found` row character for character as the C# Bulk Match Register writes it (`BMRLib/Data.cs`, the `Candidates Found` branch; python-bmr requirements R-MATCH-6), trailing comma and space included. |
 | [`eidr_core.verdicts.read_asserted_id`](#read_asserted_id) | function | Reads an `Assigned EIDR ID` or decided-ID cell: empty or a sentinel is absent; anything else must be a valid EIDR Content ID, or it is invalid (a typo never degrades to "unassigned"). |
 | [`eidr_core.verdicts.resolve_row`](#resolve_row) | function | Resolves one row: the human first (`Human Review` decides, `MATCH_NOT_LISTED` with no named record is UNRESOLVED, an unknown code is reported), then BMR-Review's three-clause rule, then the member check (role `member`), then the reviewer's `RELATION:` line (a line naming a different record holds the row). |
 | [`eidr_core.verdicts.resolve_sheet`](#resolve_sheet) | function | Resolves every data row (stops at the first blank first column). |
@@ -1818,7 +1828,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `identity_relation_sql`
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-wikidata**: `AltIdRow`, `apply_altid_corrections`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
@@ -2239,7 +2249,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `TEMPLATES`, `write_sheet`
 * **eidr-wikidata**: `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `SCHEMA_MAX`, `transplant`, `write_sheet`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
 
@@ -3040,7 +3050,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/compare-spec.md` says country codes compare through the SU = SUHH crosswalk. The golden pair `src/eidr_core/specs/golden_pairs/country-codeset-su-suhh.json` pins it for every engine.
@@ -4719,7 +4729,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-dq**: `find_content_ids`
 * **eidr-wikidata**: `EIDR_CONTENT_ID_RE`, `fault`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **ShortDOI**: `fault`
 * **XML_to_JSON**: `is_valid_eidr_id`
 <!-- /dict-usedby -->
@@ -4989,7 +4999,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
@@ -5234,7 +5244,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
 * **LanguageTool**: `norm_title`, `romanization_key`, `title_numbers`
 * **MCP**: `sanitize_field`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/unified-scoring.md` names this module, with the normalized-record spec, as layer L1 (normalisation) of the one scoring engine. `specs/normalized-record.md` section 3.x defines "casefold" as Unicode `str.casefold()`, which `cmp_key` and the title and name normalisers use.
@@ -5619,7 +5629,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 <!-- dict-usedby:eidr_core.ordering -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **ShortDOI**: `is_shortdoi`
 * **XML_to_JSON**: `altid_star_key`, `is_shortdoi`, `title_sort_key`
 <!-- /dict-usedby -->
@@ -6569,7 +6579,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 <!-- dict-usedby:eidr_core.bmr_map -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
@@ -6788,7 +6798,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 ## `eidr_core.verdicts`
 
 <!-- dict-module:eidr_core.verdicts -->
-Source `src/eidr_core/verdicts/__init__.py`. Public names: 8 functions, 3 classes, 14 constants (declared by `__all__`).
+Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classes, 14 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The one shared reading of BMR-Review's verdicts off an assessed and reviewed BMR sheet: per row, whether BMR-Review and its reviewer resolved it to an EIDR ID, to NO MATCH, or to nothing usable, and on whose authority. Reconciliation plan component C4, extracted 2026-10-15 from BMRtoAltID `bmr_altid/verdicts.py` (its T5a) on the interfaces ruled in eidr-core-ops `PHASE2-3-INTERFACES-2026-10-15.md`; BMRtoAltID's 60 verdict tests and every assessed sheet on this machine give identical results through both. Shared because eidr-imdb and eidr-wikidata read the same sheets back (R6), and a private reading is where the documented traps live.
@@ -7148,6 +7158,26 @@ Defined in `src/eidr_core/verdicts/__init__.py`.
 
 **Value** `NEW_REGISTRATION_NOTE = "This record has been identified as a potential new registration"` -- The Registration Errors & Notes text for a row with no match, as the C# writes it (R-SHEET-30, 0.97.0).
 <!-- /dict -->
+
+### `format_candidates`
+
+<!-- dict:eidr_core.verdicts.format_candidates -->
+```python
+def format_candidates(candidates: Iterable[tuple[str, str, str, str]]) -> str
+```
+
+Defined in `src/eidr_core/verdicts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `candidates` | `Iterable[tuple[str, str, str, str]]` | required | `(eidr_id, score, low, high)` strings, one per candidate, in the order the registry gave them. Written as given: no trimming, no number formatting. |
+
+**Returns** `str` -- `ID: <id> Score:<score> LowThreshold:<low> HighThreshold:<high>, ` per candidate, concatenated, the last one ending `, ` as well; `""` for none.
+<!-- /dict -->
+
+**Does.** Writes the Registration Errors & Notes text of a `Candidates Found` row character for character as the C# Bulk Match Register writes it (`BMRLib/Data.cs`, the `Candidates Found` branch; python-bmr requirements R-MATCH-6), trailing comma and space included. Added in 0.98.0 for python-tools' Python BMR tool, beside `CANDIDATES_FOUND`, because BMR-Review and De-Dupe UI parse this line (`Score` required, thresholds optional, any case) and the Python tool's cells must equal the C#'s in the parallel tests.
+
+**Notes.** It formats only; choosing between a match and `Candidates Found` (the high-threshold rule) is the caller's. On a `Candidates Found` row the Notes hold this line and nothing else (R-MATCH-6), since BMR-Review takes every EIDR ID in that cell as a candidate.
 
 ## `eidr_core.altid_audit`
 
@@ -8776,7 +8806,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 <!-- dict-usedby:eidr_core.mddf_json -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
@@ -10006,7 +10036,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `b67050f`)
+* **python-tools**: (vendors the module, pin `5b711d7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/merge-rules.md` 1.2.0 (the rule table, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.

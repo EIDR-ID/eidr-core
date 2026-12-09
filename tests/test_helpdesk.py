@@ -9,6 +9,7 @@ import smtplib
 import subprocess
 import sys
 import threading
+import warnings
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -66,6 +67,7 @@ def _record(ledger, eidr_id, msg, when, source="LanguageTool"):
 
 def _digest(ledger, now, **kw):
     return helpdesk.send_digest(ledger=ledger, recipients=["ops@example.org"],
+                                reply_to="replies@example.org",
                                 now=now, config=CFG, **kw)
 
 
@@ -153,13 +155,29 @@ def test_default_ledger_resolution(monkeypatch, tmp_path):
     assert helpdesk.state_path(tmp_path / "l.jsonl") == tmp_path / "l.jsonl.sent.json"
 
 
-def test_default_recipients(monkeypatch):
-    monkeypatch.delenv("HELPDESK_TO", raising=False)
-    assert helpdesk.default_recipients() == ["rkroon@eidr.org"]
-    monkeypatch.setenv("HELPDESK_TO", "a@x; b@x")
-    assert helpdesk.default_recipients() == ["a@x", "b@x"]
-    assert helpdesk.default_recipients({"HELPDESK_TO": ["support@eidr.org"]}) \
-        == ["support@eidr.org"]
+def test_default_recipients_is_deprecated_and_reads_only_the_key(monkeypatch):
+    # Deprecated for one release (0.99.0): it still answers, through
+    # mail.recipients, but warns, and no longer falls back to the environment
+    # variable or to an address in code.
+    with pytest.warns(DeprecationWarning, match="mail.recipients"):
+        assert helpdesk.default_recipients({"HELPDESK_TO": "a@x.org; b@x.org"}) \
+            == ["a@x.org", "b@x.org"]
+    monkeypatch.setenv("HELPDESK_TO", "env@x.org")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        with pytest.raises(MailError, match="HELPDESK_TO"):
+            helpdesk.default_recipients()
+        with pytest.raises(MailError, match="HELPDESK_TO"):
+            helpdesk.default_recipients({"smtp": {}})
+
+
+def test_the_removed_names_are_gone():
+    # INTERIM_TO held a personal address in a public repository, and
+    # PRODUCTION_TO an address in code; both went in 0.99.0. TO_KEY stays and
+    # is mail's key, so the two modules cannot disagree on the spelling.
+    assert not hasattr(helpdesk, "INTERIM_TO")
+    assert not hasattr(helpdesk, "PRODUCTION_TO")
+    assert helpdesk.TO_KEY == mail.HELPDESK_TO_KEY == "HELPDESK_TO"
 
 
 # ---- the digest -----------------------------------------------------------
@@ -283,12 +301,14 @@ def test_cli_record_then_send(ledger, outbox, tmp_path, monkeypatch, capsys):
     secrets = tmp_path / ".secrets.json"
     secrets.write_text(json.dumps({"smtp": {"host": "h", "port": 587},
                                    "HELPDESK_TO": "cli@example.org",
+                                   "MAIL_REPLY_TO": "replies@example.org",
                                    "HELPDESK_LEDGER": str(ledger)}), encoding="utf-8")
     assert helpdesk.main(["record", ID_A, "bad record", "--source", "ShortDOI",
                           "--ledger", str(ledger)]) == 0
     assert helpdesk.main(["send", "--secrets", str(secrets)]) == 0
     (msg,) = outbox
     assert msg["To"] == "cli@example.org"
+    assert msg["Reply-To"] == "replies@example.org"
     assert "bad record" in msg.get_content()
     assert "reported 1 ID(s)" in capsys.readouterr().out
     # Next run: nothing new.
@@ -302,6 +322,41 @@ def test_cli_send_without_mail_settings_fails(ledger, tmp_path):
     assert helpdesk.main(["send", "--secrets", str(secrets), "--ledger", str(ledger)]) == 1
 
 
+def _cli_secrets(tmp_path, ledger, **keys):
+    secrets = tmp_path / ".secrets.json"
+    secrets.write_text(json.dumps({"smtp": {"host": "h", "port": 587},
+                                   "HELPDESK_LEDGER": str(ledger), **keys}),
+                       encoding="utf-8")
+    return secrets
+
+
+@pytest.mark.parametrize("missing", ["HELPDESK_TO", "MAIL_REPLY_TO"])
+def test_cli_send_stops_on_a_missing_key_before_the_ledger(
+        ledger, outbox, tmp_path, monkeypatch, caplog, missing):
+    # Both keys are read at start-up; a missing one exits 1 naming it, sends
+    # nothing and leaves the ledger's errors for the next run. The
+    # environment variables of the same names are NOT a fallback.
+    keys = {"HELPDESK_TO": "cli@example.org", "MAIL_REPLY_TO": "replies@example.org"}
+    del keys[missing]
+    monkeypatch.setenv("HELPDESK_TO", "env@example.org")
+    monkeypatch.setenv("MAIL_REPLY_TO", "env@example.org")
+    _record(ledger, ID_A, "a", T0 - timedelta(hours=1))
+    secrets = _cli_secrets(tmp_path, ledger, **keys)
+    assert helpdesk.main(["send", "--secrets", str(secrets)]) == 1
+    assert not outbox
+    assert missing in caplog.text
+    assert not helpdesk.state_path(ledger).exists()
+
+
+def test_cli_send_flags_replace_the_keys(ledger, outbox, tmp_path):
+    _record(ledger, ID_A, "a", T0 - timedelta(hours=1))
+    secrets = _cli_secrets(tmp_path, ledger)
+    assert helpdesk.main(["send", "--secrets", str(secrets), "--to", "one@example.org",
+                          "--reply-to", "r@example.org"]) == 0
+    (msg,) = outbox
+    assert (msg["To"], msg["Reply-To"]) == ("one@example.org", "r@example.org")
+
+
 def test_cli_module_entry_point_dry_run(ledger, tmp_path):
     # The scheduled .bat runs `python -m eidr_core.helpdesk`; prove the module
     # form works end to end, with no secrets file and no mail sent.
@@ -312,12 +367,33 @@ def test_cli_module_entry_point_dry_run(ledger, tmp_path):
                          capture_output=True, text=True, timeout=120)
     assert rec.returncode == 0, rec.stderr
     out = subprocess.run(run + ["send", "--dry-run", "--ledger", env_ledger,
-                                "--secrets", str(tmp_path / "absent.json")],
+                                "--secrets", str(tmp_path / "absent.json"),
+                                "--to", "ops@example.org",
+                                "--reply-to", "replies@example.org"],
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     assert "would report 1 ID(s)" in out.stdout
     assert "multi" in out.stderr and "line error" in out.stderr
+    assert "Reply-To: replies@example.org" in out.stderr
     assert not helpdesk.state_path(ledger).exists()
+
+
+def test_the_digest_carries_the_reply_to(ledger, outbox):
+    # The Help Desk tells internal tickets apart by Reply-To (operator ruling
+    # 2026-12-08); a digest without it looks like a third party's mail.
+    _record(ledger, ID_A, "a", T0 - timedelta(hours=1))
+    assert _digest(ledger, T0) == 1
+    (msg,) = outbox
+    assert msg["To"] == "ops@example.org"
+    assert msg["Reply-To"] == "replies@example.org"
+
+
+def test_send_digest_requires_recipients_and_reply_to(ledger):
+    # No default: the only default there ever was is an address in code.
+    with pytest.raises(TypeError):
+        helpdesk.send_digest(ledger=ledger, reply_to="r@example.org", config=CFG)
+    with pytest.raises(TypeError):
+        helpdesk.send_digest(ledger=ledger, recipients=["a@example.org"], config=CFG)
 
 
 def test_send_digest_uses_mail_send(ledger, monkeypatch):
@@ -333,3 +409,4 @@ def test_send_digest_uses_mail_send(ledger, monkeypatch):
     assert _digest(ledger, T0) == 1
     assert seen["subject"] == "Record Validation Errors"
     assert seen["to"] == ["ops@example.org"]
+    assert seen["reply_to"] == "replies@example.org"

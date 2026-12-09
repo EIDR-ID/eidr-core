@@ -32,8 +32,26 @@ What this module deliberately does NOT carry:
 * eidr-dq's certificate diagnostics (fetching the presented leaf on a
   verification failure). The ``ssl.SSLCertVerificationError`` survives as
   the ``__cause__`` of the ``MailError``, so a caller can still add them.
-* recipients policy (eidr-dq's admin fallback, eidr-imdb's support address):
-  who gets a message is the caller's decision.
+* a recipients policy in code (eidr-dq's admin fallback, eidr-imdb's support
+  address). Which KIND of mail a message is stays the caller's decision; the
+  addresses for each kind live in the caller's secrets file (below).
+
+Who receives mail (operator ruling 2026-12-08). Every program keeps three
+top-level keys in its own secrets file, spelled the same everywhere:
+
+* ``HELPDESK_TO`` (``HELPDESK_TO_KEY``): mail that requires someone to act.
+  Expected value support@eidr.org, a list that opens a Jira ticket.
+* ``NOTIFY_TO`` (``NOTIFY_TO_KEY``): informational or advisory mail that
+  requires no action. Expected value alerts@eidr.org, which opens no ticket.
+* ``MAIL_REPLY_TO`` (``REPLY_TO_KEY``): the Reply-To on every mail of both
+  kinds. Expected value alerts@eidr.org. Why: the Help Desk's Jira credits
+  mail from support@eidr.org to the list rather than to the real sender, so
+  a ticket the portfolio sends from support@ looks like a third party's;
+  Reply-To alerts@ tells the Help Desk it is internal.
+
+``recipients(secrets, key)`` and ``reply_to(secrets)`` read them. There is no
+address in this module for either: eidr-core is public, and a built-in
+fallback would send mail somewhere nobody chose when a key is forgotten.
 
 Certificates are verified against the system trust store by default
 (``ssl.create_default_context``): on this portfolio's machine TLS is
@@ -46,6 +64,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import smtplib
 import ssl
 from collections.abc import Iterable, Mapping, Sequence
@@ -61,12 +80,17 @@ __all__ = [
     "DEFAULT_PORT",
     "DEFAULT_SECRET_NAME",
     "DEFAULT_TIMEOUT",
+    "HELPDESK_TO_KEY",
     "IMPLICIT_TLS_PORT",
+    "NOTIFY_TO_KEY",
+    "REPLY_TO_KEY",
     "SECRETS_SECTION",
     "MailConfig",
     "MailError",
     "build_message",
     "load_config",
+    "recipients",
+    "reply_to",
     "send",
 ]
 
@@ -87,6 +111,16 @@ IMPLICIT_TLS_PORT = 465
 # named. No program owns it yet; it is the name to create when the shared
 # senders (the help-desk digest first) move to AWS. AWS_SECRET_ID overrides.
 DEFAULT_SECRET_NAME = "EIDR_Mail_Secrets"
+# The three top-level secrets keys of the operator's ruling of 2026-12-08,
+# the same names in every program's file. Top level and upper case, like
+# HELPDESK_LEDGER, rather than inside "smtp": they say who, not how.
+HELPDESK_TO_KEY = "HELPDESK_TO"
+NOTIFY_TO_KEY = "NOTIFY_TO"
+REPLY_TO_KEY = "MAIL_REPLY_TO"
+# One "@" with text on both sides and no whitespace. Deliberately shallow:
+# it catches a name typed without its domain or two addresses run together;
+# the SMTP server is the authority on everything else.
+_ADDRESS = re.compile(r"[^@\s]+@[^@\s]+")
 
 
 class MailError(RuntimeError):
@@ -190,18 +224,97 @@ def _addresses(value: str | Sequence[str] | None) -> list[str]:
     return out
 
 
+def _key_addresses(secrets: Mapping[str, Any], key: str) -> list[str]:
+    # The one reader behind recipients() and reply_to(). It reads the mapping
+    # and nothing else: no environment variable, no case folding, no search
+    # inside "smtp" or "admin". A misspelled or misplaced key is reported
+    # missing, which is the fix the file needs (the portfolio's rule for
+    # inputs under our control: fix the producer, not the reader).
+    if key not in secrets:
+        found = ", ".join(sorted(str(k) for k in secrets)) or "(none)"
+        # Key names only, never values: the mapping also holds passwords.
+        raise MailError(f"secrets[{key!r}] is required but not present. "
+                        f"Top-level keys found: {found}")
+    value = secrets[key]
+    if isinstance(value, str):
+        items: list[str] = [value]
+    elif isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
+        items = list(value)
+    else:
+        raise MailError(f"secrets[{key!r}] must be a string or a list of strings, "
+                        f"not {type(value).__name__}")
+    out: list[str] = []
+    for address in _addresses(items):
+        if not _ADDRESS.fullmatch(address):
+            raise MailError(f"secrets[{key!r}]: not an email address: {address!r}")
+        if address not in out:  # file order kept, repeats dropped
+            out.append(address)
+    if not out:
+        raise MailError(f"secrets[{key!r}] is empty; it must hold at least one address")
+    return out
+
+
+def recipients(secrets: Mapping[str, Any], key: str) -> list[str]:
+    """The addresses under a top-level secrets key, in file order.
+
+    ``key`` is the KIND of mail, and choosing it is the caller's one
+    decision: ``HELPDESK_TO_KEY`` for mail that requires someone to act (it
+    opens a Help Desk ticket), ``NOTIFY_TO_KEY`` for informational mail that
+    requires no action. There is no default, so no call site can skip that
+    choice. Any other top-level key is read by the same rules.
+
+    The value is a string holding one address, or several separated by
+    commas or semicolons, or a JSON list of such strings. Blanks are
+    dropped, order is kept and repeats are removed.
+
+    Raises ``MailError``, naming the key, when the key is absent (the message
+    lists the top-level key names found, never values), when its value is
+    empty, or when it is not a string or list of strings, or holds something
+    that is not an address (one ``@``, text on both sides, no whitespace).
+    Nothing falls back to another key, an environment variable or an address
+    in code.
+
+    Call it ONCE at start-up, when the program loads its secrets, and stop
+    there if it raises. A lookup at send time fails after the work is done:
+    eidr-dq builds its monthly report for over an hour before it mails, and
+    a fatal-error path can only print a ``MailError``.
+    """
+    return _key_addresses(secrets, key)
+
+
+def reply_to(secrets: Mapping[str, Any]) -> str:
+    """The Reply-To for every portfolio mail: the ``MAIL_REPLY_TO`` key's address.
+
+    Read by the same rules as ``recipients`` (same errors, same value forms),
+    and it must hold exactly ONE address: the Reply-To is how the Help Desk
+    recognises a ticket as internal (operator ruling 2026-12-08), and a
+    second address there is far more likely a pasted recipient list than a
+    choice. Call it once at start-up, beside ``recipients``, and pass the
+    result as ``send(..., reply_to=...)`` on every message.
+    """
+    found = _key_addresses(secrets, REPLY_TO_KEY)
+    if len(found) != 1:
+        raise MailError(f"secrets[{REPLY_TO_KEY!r}] must hold exactly one address, "
+                        f"not {len(found)}")
+    return found[0]
+
+
 def build_message(to: str | Sequence[str], subject: str, body: str, *,
                   from_addr: str = DEFAULT_FROM_ADDR,
                   cc: str | Sequence[str] | None = None,
-                  attachments: Iterable[tuple[str, bytes, str]] = ()) -> EmailMessage:
+                  attachments: Iterable[tuple[str, bytes, str]] = (),
+                  reply_to: str | Sequence[str] | None = None) -> EmailMessage:
     """A plain-text message, with optional ``(filename, content, mimetype)``
-    attachments (eidr-dq's tuple form; its dict form stays in eidr-dq)."""
+    attachments (eidr-dq's tuple form; its dict form stays in eidr-dq).
+    ``reply_to`` sets the Reply-To header (normally ``reply_to(secrets)``)."""
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = from_addr
     msg["To"] = ", ".join(_addresses(to))
     if cc:
         msg["Cc"] = ", ".join(_addresses(cc))
+    if reply_to:
+        msg["Reply-To"] = ", ".join(_addresses(reply_to))
     msg.set_content(body or "")
     for filename, content, mimetype in attachments:
         maintype, _, subtype = mimetype.partition("/")
@@ -220,11 +333,19 @@ def send(message: EmailMessage | None = None, *,
          body: str | None = None,
          config: MailConfig | None = None,
          dry_run: bool = False,
-         context: ssl.SSLContext | None = None) -> str:
+         context: ssl.SSLContext | None = None,
+         reply_to: str | Sequence[str] | None = None) -> str:
     """Send one message and return it rendered as text.
 
     Pass either a prebuilt ``message`` or the fields ``to`` / ``subject`` /
     ``body`` (not both). A message without ``From`` gets ``config.from_addr``.
+
+    ``reply_to`` sets the Reply-To header, in either form. Every portfolio
+    mail should pass ``reply_to(secrets)`` (operator ruling 2026-12-08); it
+    is optional here only so that programs adopt it in their own cycle. A
+    prebuilt message that already has a Reply-To and is given ``reply_to``
+    as well raises ``TypeError``: two answers to one question is a
+    programming error, and silently picking one would hide it.
 
     ``config`` None loads it with ``load_config()``, except in a dry run,
     which never loads secrets or opens a connection: it renders the message,
@@ -243,13 +364,19 @@ def send(message: EmailMessage | None = None, *,
     """
     if message is not None and (to is not None or subject is not None or body is not None):
         raise TypeError("send() takes a message or to/subject/body, not both")
+    if message is not None and reply_to and message["Reply-To"] is not None:
+        raise TypeError("send(): the message already has a Reply-To; do not pass reply_to too")
     if config is None and not dry_run:
         config = load_config()
     from_addr = config.from_addr if config is not None else DEFAULT_FROM_ADDR
     if message is None:
-        message = build_message(to or [], subject or "", body or "", from_addr=from_addr)
-    elif message["From"] is None:
-        message["From"] = from_addr
+        message = build_message(to or [], subject or "", body or "", from_addr=from_addr,
+                                reply_to=reply_to)
+    else:
+        if message["From"] is None:
+            message["From"] = from_addr
+        if reply_to:
+            message["Reply-To"] = ", ".join(_addresses(reply_to))
 
     recipients = _addresses(message.get_all("To", [])) + \
         _addresses(message.get_all("Cc", [])) + _addresses(message.get_all("Bcc", []))

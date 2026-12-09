@@ -210,3 +210,101 @@ def test_dry_run_renders_and_never_connects(fake, monkeypatch, caplog):
     assert "Subject: Dry" in out and "the body" in out
     assert "From: support@eidr.org" in out
     assert "the body" in caplog.text
+
+
+# ---- who receives it (operator ruling 2026-12-08) ---------------------------
+# A wrong answer here is mail to the wrong person with no error, so every rule
+# of recipients() / reply_to() is pinned.
+
+def test_the_three_keys_are_named_once():
+    assert (mail.HELPDESK_TO_KEY, mail.NOTIFY_TO_KEY, mail.REPLY_TO_KEY) == \
+        ("HELPDESK_TO", "NOTIFY_TO", "MAIL_REPLY_TO")
+
+
+def test_recipients_a_string_or_a_list():
+    assert mail.recipients({"NOTIFY_TO": "a@x.org"}, mail.NOTIFY_TO_KEY) == ["a@x.org"]
+    # Commas or semicolons; blanks dropped; file order kept; repeats removed.
+    assert mail.recipients({"NOTIFY_TO": " b@x.org; a@x.org,, b@x.org "},
+                           mail.NOTIFY_TO_KEY) == ["b@x.org", "a@x.org"]
+    assert mail.recipients({"HELPDESK_TO": ["b@x.org", "a@x.org"]},
+                           mail.HELPDESK_TO_KEY) == ["b@x.org", "a@x.org"]
+
+
+def test_recipients_missing_key_names_it_and_lists_only_key_names():
+    secrets = {"smtp": {"password": "hunter2"}, "HELPDESK_TO": "h@x.org"}
+    with pytest.raises(MailError) as info:
+        mail.recipients(secrets, mail.NOTIFY_TO_KEY)
+    text = str(info.value)
+    assert "NOTIFY_TO" in text and "HELPDESK_TO, smtp" in text
+    assert "hunter2" not in text and "h@x.org" not in text
+
+
+def test_recipients_key_read_exactly_as_written():
+    # No case folding and no search inside a section: a misspelled or
+    # misplaced key is reported missing, which is the fix the file needs.
+    for secrets in ({"notify_to": "a@x.org"}, {"smtp": {"NOTIFY_TO": "a@x.org"}},
+                    {"NOTIFY_TO ": "a@x.org"}):
+        with pytest.raises(MailError, match="not present"):
+            mail.recipients(secrets, mail.NOTIFY_TO_KEY)
+
+
+@pytest.mark.parametrize("value", ["", "   ", " ; , ", [], [""]])
+def test_recipients_empty_is_an_error(value):
+    with pytest.raises(MailError, match="NOTIFY_TO.*empty"):
+        mail.recipients({"NOTIFY_TO": value}, mail.NOTIFY_TO_KEY)
+
+
+@pytest.mark.parametrize("value", ["rkroon", "a@b@c.org", "a b@c.org", "@x.org", "a@",
+                                   ["a@x.org", "nobody"], None, 5, {"to": "a@x.org"},
+                                   ["a@x.org", 3]])
+def test_recipients_malformed_is_an_error(value):
+    with pytest.raises(MailError, match="NOTIFY_TO"):
+        mail.recipients({"NOTIFY_TO": value}, mail.NOTIFY_TO_KEY)
+
+
+def test_no_environment_fallback(monkeypatch):
+    # The secrets file is the one home; same-named variables are never read.
+    for name in ("HELPDESK_TO", "NOTIFY_TO", "MAIL_REPLY_TO"):
+        monkeypatch.setenv(name, "env@x.org")
+    with pytest.raises(MailError, match="HELPDESK_TO"):
+        mail.recipients({}, mail.HELPDESK_TO_KEY)
+    with pytest.raises(MailError, match="NOTIFY_TO"):
+        mail.recipients({}, mail.NOTIFY_TO_KEY)
+    with pytest.raises(MailError, match="MAIL_REPLY_TO"):
+        mail.reply_to({})
+
+
+def test_recipients_takes_no_default_key():
+    # Choosing the kind of mail is the caller's one decision; no default.
+    with pytest.raises(TypeError):
+        mail.recipients({"NOTIFY_TO": "a@x.org"})  # type: ignore[call-arg]
+
+
+def test_reply_to_is_exactly_one_address():
+    assert mail.reply_to({"MAIL_REPLY_TO": " r@x.org "}) == "r@x.org"
+    assert mail.reply_to({"MAIL_REPLY_TO": ["r@x.org"]}) == "r@x.org"
+    with pytest.raises(MailError, match="exactly one"):
+        mail.reply_to({"MAIL_REPLY_TO": "r@x.org, s@x.org"})
+    with pytest.raises(MailError, match="empty"):
+        mail.reply_to({"MAIL_REPLY_TO": ""})
+    with pytest.raises(MailError, match="not an email address"):
+        mail.reply_to({"MAIL_REPLY_TO": "alerts"})
+
+
+def test_send_sets_reply_to_on_fields_and_on_a_prebuilt_message(fake):
+    mail.send(to="a@x", subject="s", body="b", config=_cfg(), reply_to="r@x")
+    assert fake[0].sent[0]["Reply-To"] == "r@x"
+    mail.send(mail.build_message("a@x", "s", "b"), config=_cfg(), reply_to="r@x")
+    assert fake[1].sent[0]["Reply-To"] == "r@x"
+    built = mail.build_message("a@x", "s", "b", reply_to=["r@x"])
+    assert built["Reply-To"] == "r@x"
+    # Without reply_to nothing is added: optional until every program adopts.
+    mail.send(to="a@x", subject="s", body="b", config=_cfg())
+    assert fake[2].sent[0]["Reply-To"] is None
+
+
+def test_a_second_reply_to_for_a_prebuilt_message_is_refused(fake):
+    msg = mail.build_message("a@x", "s", "b", reply_to="own@x")
+    with pytest.raises(TypeError, match="Reply-To"):
+        mail.send(msg, config=_cfg(), reply_to="r@x")
+    assert not fake

@@ -10,7 +10,10 @@ The operator's requirement (2026-12-02), verbatim:
     and it's full error message. We don't want to flood the Help Desk with
     support requests, so it should only send one aggregate email per day and
     should report a given EIDR ID not more than once per week. For interim
-    testing, send the email to rkroon@eidr.org.
+    testing, send the email to [the operator's own address].
+
+(The address in the last sentence is replaced by a description: eidr-core is
+public, and since 0.99.0 no address is written in its code.)
 
 Two halves, so that no program has to know when or how the ticket goes out:
 
@@ -50,10 +53,15 @@ environment variable is the setting that moves the ledger for EVERY program;
 the secrets key is for callers that pass their secrets, and for the AWS move,
 where the secrets are shared.
 
-Who gets the email (``default_recipients``): the ``HELPDESK_TO`` key, else the
-``HELPDESK_TO`` environment variable, else ``rkroon@eidr.org`` (interim
-testing, operator 2026-12-02). The production value is ``support@eidr.org``
-(``PRODUCTION_TO``); set ``HELPDESK_TO`` to it when the operator says so.
+Who gets the email (operator ruling 2026-12-08): the digest asks the Help
+Desk to act, so it goes to the ``HELPDESK_TO`` key of the secrets file
+(expected value support@eidr.org) with Reply-To from ``MAIL_REPLY_TO``
+(expected alerts@eidr.org), both read with ``eidr_core.mail.recipients`` and
+``eidr_core.mail.reply_to``. A missing key stops the send with a
+``MailError`` naming it. There is no environment variable and no built-in
+address: until 0.98.0 the ``HELPDESK_TO`` environment variable and a
+hard-coded interim address could send the ticket somewhere the file no
+longer said.
 """
 from __future__ import annotations
 
@@ -62,6 +70,7 @@ import json
 import logging
 import os
 import sys
+import warnings
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -74,9 +83,7 @@ from eidr_core import mail
 __all__ = [
     "DEFAULT_SUBJECT",
     "DEFAULT_SUPPRESS_DAYS",
-    "INTERIM_TO",
     "LEDGER_KEY",
-    "PRODUCTION_TO",
     "TO_KEY",
     "DueError",
     "default_ledger",
@@ -93,11 +100,9 @@ __all__ = [
 log = logging.getLogger("eidr_core.helpdesk")
 
 LEDGER_KEY = "HELPDESK_LEDGER"
-TO_KEY = "HELPDESK_TO"
-# Interim recipient (operator 2026-12-02): the digest goes to the operator
-# until the Help Desk is switched on by setting HELPDESK_TO=PRODUCTION_TO.
-INTERIM_TO = "rkroon@eidr.org"
-PRODUCTION_TO = "support@eidr.org"
+# Kept under its old name for callers that already pass it; the value is
+# eidr_core.mail's, so the two can never disagree.
+TO_KEY = mail.HELPDESK_TO_KEY
 DEFAULT_SUBJECT = "Record Validation Errors"
 DEFAULT_SUPPRESS_DAYS = 7
 
@@ -127,21 +132,20 @@ def state_path(ledger: Path) -> Path:
 
 
 def default_recipients(secrets: Mapping[str, Any] | None = None) -> list[str]:
-    """Digest recipients: secrets key, environment, then the interim address.
+    """Deprecated in 0.99.0, removed in the next release: use
+    ``eidr_core.mail.recipients(secrets, eidr_core.mail.HELPDESK_TO_KEY)``.
 
-    A value is a list of addresses or one string separated by commas or
-    semicolons.
+    Kept for one release so a caller can move in its own cycle. It now reads
+    only the secrets key, by ``mail.recipients``' rules: the environment
+    variable and the interim address it used to fall back to are gone, so a
+    missing key raises ``MailError`` instead of returning an address nobody
+    chose. None is read as an empty mapping (the key is then missing).
     """
-    value: Any = None
-    if secrets is not None:
-        value = secrets.get(TO_KEY)
-    if not value:
-        value = os.environ.get(TO_KEY)
-    if not value:
-        return [INTERIM_TO]
-    if isinstance(value, str):
-        value = value.replace(";", ",").split(",")
-    return [str(a).strip() for a in value if str(a).strip()]
+    warnings.warn("eidr_core.helpdesk.default_recipients is deprecated and will be "
+                  "removed in the next release; use eidr_core.mail.recipients("
+                  "secrets, eidr_core.mail.HELPDESK_TO_KEY)",
+                  DeprecationWarning, stacklevel=2)
+    return mail.recipients(secrets if secrets is not None else {}, TO_KEY)
 
 
 # --------------------------------------------------------------------------
@@ -420,8 +424,8 @@ def render_digest(due: Sequence[DueError], *,
     return "\n".join(lines)
 
 
-def send_digest(*, ledger: Path | None = None, state: Path | None = None,
-                recipients: Sequence[str] | None = None,
+def send_digest(*, recipients: Sequence[str], reply_to: str,
+                ledger: Path | None = None, state: Path | None = None,
                 subject: str = DEFAULT_SUBJECT,
                 suppress_days: int = DEFAULT_SUPPRESS_DAYS,
                 now: datetime | None = None,
@@ -429,10 +433,15 @@ def send_digest(*, ledger: Path | None = None, state: Path | None = None,
                 dry_run: bool = False) -> int:
     """Send one aggregate email of the due errors; return how many IDs it reported.
 
-    Nothing due: no email, returns 0. ``ledger`` None means
-    ``default_ledger()``; ``state`` None means ``state_path(ledger)``;
-    ``recipients`` None means ``default_recipients()``; ``config`` None
-    loads the mail config (``eidr_core.mail.load_config``).
+    Nothing due: no email, returns 0. ``recipients`` and ``reply_to`` are
+    required: read them once at start-up with
+    ``mail.recipients(secrets, mail.HELPDESK_TO_KEY)`` and
+    ``mail.reply_to(secrets)`` (the digest asks the Help Desk to act, so it
+    is ``HELPDESK_TO`` mail). They have no default because the only possible
+    default was an address in code (operator ruling 2026-12-08).
+    ``ledger`` None means ``default_ledger()``; ``state`` None means
+    ``state_path(ledger)``; ``config`` None loads the mail config
+    (``eidr_core.mail.load_config``).
 
     The state is updated only after the send succeeds, so a failed send
     (``mail.MailError``, raised) is retried in full by the next run. A dry
@@ -445,7 +454,7 @@ def send_digest(*, ledger: Path | None = None, state: Path | None = None,
     """
     ledger_path = ledger if ledger is not None else default_ledger()
     state_file = state if state is not None else state_path(ledger_path)
-    to = list(recipients) if recipients is not None else default_recipients()
+    to = list(recipients)
     at = _utc(now)
     state_file.parent.mkdir(parents=True, exist_ok=True)
     with _locked(_lock_for(state_file)):
@@ -455,7 +464,8 @@ def send_digest(*, ledger: Path | None = None, state: Path | None = None,
         if not due:
             return 0
         body = render_digest(due, suppress_days=suppress_days)
-        mail.send(to=to, subject=subject, body=body, config=config, dry_run=dry_run)
+        mail.send(to=to, subject=subject, body=body, config=config, dry_run=dry_run,
+                  reply_to=reply_to)
         if dry_run:
             return len(due)
         for d in due:
@@ -479,10 +489,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     """``python -m eidr_core.helpdesk send|record``. Returns the exit status.
 
     ``send`` loads secrets (``--secrets PATH``, else the portfolio's standard
-    resolution) for the mail config, ``HELPDESK_LEDGER`` and ``HELPDESK_TO``;
-    a dry run carries on without them. ``record`` appends one entry and
-    loads secrets only when ``--secrets`` is given. Exit 0 on success
-    (including nothing to send), 1 on failure.
+    resolution) for the mail config, ``HELPDESK_LEDGER``, ``HELPDESK_TO`` and
+    ``MAIL_REPLY_TO``, and reads the two addresses before it touches the
+    ledger, so a missing key stops the run at once (exit 1, the key named).
+    ``--to`` and ``--reply-to`` replace the keys for one run, since a person
+    typed them. A dry run carries on without the ``smtp`` section, and
+    without a loadable secrets file when both ``--to`` and ``--reply-to``
+    are given; it still needs both addresses, because who the email goes to
+    is part of what a dry run shows. ``record`` appends one entry and loads
+    secrets only when ``--secrets`` is given. Exit 0 on success (including
+    nothing to send), 1 on failure.
     """
     p = argparse.ArgumentParser(prog="python -m eidr_core.helpdesk",
                                 description="Shared record-validation-error ledger "
@@ -494,7 +510,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     s.add_argument("--ledger", type=Path)
     s.add_argument("--state", type=Path)
     s.add_argument("--to", action="append", help="recipient (repeatable); "
-                   "default HELPDESK_TO, else the interim address")
+                   "default: the HELPDESK_TO secrets key")
+    s.add_argument("--reply-to", help="Reply-To address; default: the MAIL_REPLY_TO "
+                   "secrets key")
     s.add_argument("--suppress-days", type=int, default=DEFAULT_SUPPRESS_DAYS)
     s.add_argument("--secrets", type=Path, help="local secrets file")
     r = sub.add_parser("record", help="append one validation error to the ledger")
@@ -512,8 +530,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                                      ledger=args.ledger or default_ledger(secrets))
         return 0 if ok else 1
 
-    secrets_map: dict[str, Any] | None
-    config: mail.MailConfig | None
+    secrets_map: dict[str, Any] | None = None
+    config: mail.MailConfig | None = None
     try:
         secrets_map = _load_secrets(args.secrets)
         config = mail.MailConfig.from_secrets(secrets_map)
@@ -522,11 +540,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             log.error("cannot send: %s", exc)
             return 1
         log.warning("dry run without mail settings (%s)", exc)
-        secrets_map, config = None, None
+    # Read the addresses at start-up, before the ledger: a forgotten key is
+    # reported now, with its name, rather than after the work is done.
+    try:
+        to = args.to or mail.recipients(secrets_map or {}, TO_KEY)
+        reply = args.reply_to or mail.reply_to(secrets_map or {})
+    except mail.MailError as exc:
+        log.error("cannot send: %s (or pass --to and --reply-to for this run)", exc)
+        return 1
     ledger = args.ledger or default_ledger(secrets_map)
     try:
-        n = send_digest(ledger=ledger, state=args.state,
-                        recipients=args.to or default_recipients(secrets_map),
+        n = send_digest(ledger=ledger, state=args.state, recipients=to, reply_to=reply,
                         suppress_days=args.suppress_days, config=config,
                         dry_run=args.dry_run)
     except (mail.MailError, OSError, ValueError) as exc:

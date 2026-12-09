@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.98.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.99.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,69 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.99.0 (2026-12-08)
+
+Who receives portfolio mail, by the operator's ruling of 2026-12-08: "a
+single email method with consistent keys, with the key values recorded
+locally in their individual secrets files". Mail that requires an action
+goes to support@eidr.org (it opens a Jira ticket), informational mail to
+alerts@eidr.org (no ticket), and every mail carries Reply-To
+alerts@eidr.org so the Help Desk sees that a ticket from support@ is
+internal. Design and per-program adoption:
+`D:\Software\eidr-core-ops\designs\notify-to-PROPOSAL.md`.
+
+* **Three top-level secrets keys, the same names in every program's own
+  file:** `HELPDESK_TO` (action required; expected support@eidr.org),
+  `NOTIFY_TO` (informational; expected alerts@eidr.org) and `MAIL_REPLY_TO`
+  (the Reply-To on both; expected alerts@eidr.org). Named
+  `mail.HELPDESK_TO_KEY`, `mail.NOTIFY_TO_KEY`, `mail.REPLY_TO_KEY`. No
+  address for any of them is in eidr-core's code.
+* **New `mail.recipients(secrets, key)`** (list of addresses, file order)
+  **and `mail.reply_to(secrets)`** (exactly one address). A string (commas or
+  semicolons between addresses) or a list of strings. A missing, empty or
+  malformed key raises `MailError` naming it; nothing falls back to another
+  key, an environment variable or a built-in address. Call both once at
+  start-up and stop if either raises.
+* **New `reply_to=` on `mail.send` and `mail.build_message`** (optional,
+  default None: nothing changes for a caller that does not pass it). On
+  `send` it also sets the header on a prebuilt message; a prebuilt message
+  that already has a Reply-To raises `TypeError` if `reply_to` is passed too.
+* **The Help Desk digest** (`helpdesk.send_digest`, `python -m
+  eidr_core.helpdesk send`) goes to the `HELPDESK_TO` key with Reply-To from
+  `MAIL_REPLY_TO`. Both keys are read before the ledger; a missing one exits 1
+  with the key named, and the ledger's errors wait for the next run. The
+  `HELPDESK_TO` environment variable is no longer read. `send_digest` now
+  requires `recipients=` and `reply_to=` (keyword-only); its only caller is
+  the module's own command line. New `--reply-to` beside `--to`. A dry run
+  without a loadable secrets file needs `--to` and `--reply-to`.
+  **Before this release is installed where `HelpdeskDigest.bat` runs, the
+  file it names (`D:\Software\LanguageTool\.secrets.json`) needs
+  `MAIL_REPLY_TO`**, and `HELPDESK_TO` there should hold support@eidr.org
+  under the ruling. Until then the daily digest exits 1 and sends nothing;
+  no error is lost.
+* **Removed: `helpdesk.INTERIM_TO` and `helpdesk.PRODUCTION_TO`.** The first
+  held a personal address in a public repository, the second an address in
+  code. No consumer imported either (scan of D:\Software, D:\MCP and
+  D:\eidr-dq).
+* **Deprecated: `helpdesk.default_recipients`**, removed in the next
+  release. It warns and returns `mail.recipients(secrets,
+  mail.HELPDESK_TO_KEY)`, so it no longer falls back to the environment
+  variable or the interim address: a missing key raises `MailError`.
+  `helpdesk.TO_KEY` stays, with `mail.HELPDESK_TO_KEY`'s value.
+* **What each mail-sending program adds to its secrets file before it
+  adopts** (adoption is each program's own later cycle, after this release
+  is announced; order: the operator adds the new keys and keeps the old
+  ones, the program switches its code, the operator removes the old keys):
+  * eidr-dq: `NOTIFY_TO`, `MAIL_REPLY_TO`, and `HELPDESK_TO` if any of its
+    mails is ruled to require an action; `admin.email` goes after its
+    switch. Reports to registrants are untouched.
+  * MCP (`D:\MCP\src\.secrets.json` and its AWS secret): `HELPDESK_TO`,
+    `NOTIFY_TO`, `MAIL_REPLY_TO`; `smtp.alert_recipient`,
+    `smtp.routine_recipient` and `smtp.admin_fallback` go after its switch.
+  * eidr-imdb: `HELPDESK_TO` and `MAIL_REPLY_TO` (its ticket requires an
+    action); it sends nothing informational.
+  * The digest: see above.
 
 ### 0.98.0 (2026-12-08)
 
@@ -780,7 +843,7 @@ decomposition) still wait for De-Dupe UI.
   new, unsuppressed IDs, and the state is written only after a successful
   send. `--dry-run` shows the email and suppresses nothing.
   * Recipients: `HELPDESK_TO` (secrets key or environment variable), else
-    the interim `rkroon@eidr.org`; the production address
+    an interim personal address (removed from the code in 0.99.0); the production address
     `support@eidr.org` is `PRODUCTION_TO`, switched on by setting
     `HELPDESK_TO` when the operator says so. The ledger path is
     `HELPDESK_LEDGER`, else `D:\Software\shared\validation_errors.jsonl` on
@@ -1328,6 +1391,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Load a program's secrets (`.secrets.json` or AWS) | `secrets_loader.load_secrets` (`load_local`, `load_aws`) | |
 | Read one section of the secrets with required keys and defaults | `secrets_loader.get_section` | keys are read exactly as written; one `SecretsError` names every missing key |
 | Send an email | `mail.send`, `mail.build_message`; settings from the `smtp` secrets section | every failure is one `mail.MailError` |
+| Decide who receives an email, and its Reply-To | `mail.recipients(secrets, mail.HELPDESK_TO_KEY or mail.NOTIFY_TO_KEY)`, `mail.reply_to(secrets)` | action required: `HELPDESK_TO`; informational: `NOTIFY_TO`; call once at start-up |
 | Report a record the registry refused for a validation error to the Help Desk | `helpdesk.record_validation_error` | the daily digest (`python -m eidr_core.helpdesk send`) sends the mail, never your program |
 | Call an external HTTP or SPARQL service with retries, Retry-After and failover | `external.call_with_failover`, `external.endpoint_chain`, `external.classify_sparql_error` | pass your own `cooldowns` and `outage_endpoints` across calls |
 | Cache facts fetched from an external source | `external.FactCache` and its implementations | |
@@ -1646,7 +1710,7 @@ edition's Changes entry.
 | [`eidr_core.external.wikimedia.SPARQL_SCOPE`](#sparql_scope-constant) | constant | the machine-wide SPARQL pacer scope every EIDR program shares. |
 | [`eidr_core.external.wikimedia.WDQS_ENDPOINT`](#wdqs_endpoint-constant) | constant | the Wikidata Query Service, the one default SPARQL endpoint (AC8; QLever is not cleared). |
 | [`eidr_core.helpdesk.default_ledger`](#default_ledger) | function | Resolves the shared ledger's path: the secrets key `HELPDESK_LEDGER`, else the `HELPDESK_LEDGER` environment variable, else `D:\Software\shared\validation_errors.jsonl` on Windows and `~/.eidr/validation_errors.jsonl` elsewhere. |
-| [`eidr_core.helpdesk.default_recipients`](#default_recipients) | function | Resolves the digest's recipients: the secrets key `HELPDESK_TO`, else the `HELPDESK_TO` environment variable, else `rkroon@eidr.org` (`INTERIM_TO`, interim testing, operator 2026-12-02). |
+| [`eidr_core.helpdesk.default_recipients`](#default_recipients) | function | Deprecated in 0.99.0 and removed in the next release: emits a `DeprecationWarning` and returns `mail.recipients(secrets, mail.HELPDESK_TO_KEY)`. |
 | [`eidr_core.helpdesk.due_errors`](#due_errors) | function | Picks the errors a digest at `now` would report and groups them by ID. |
 | [`eidr_core.helpdesk.main`](#main) | function | The command line, run as `python -m eidr_core.helpdesk`. |
 | [`eidr_core.helpdesk.read_ledger`](#read_ledger) | function | Reads the whole ledger under its `<ledger>.lock` and parses each JSON line. |
@@ -1657,10 +1721,8 @@ edition's Changes entry.
 | [`eidr_core.helpdesk.DueError`](#dueerror-class) | class | Holds one ID's due errors, grouped, as `due_errors` returns them and `render_digest` prints them. |
 | [`eidr_core.helpdesk.DEFAULT_SUBJECT`](#default_subject-constant) | constant | the digest's subject, as the operator named the ticket. |
 | [`eidr_core.helpdesk.DEFAULT_SUPPRESS_DAYS`](#default_suppress_days-constant) | constant | an ID is reported at most once per this many UTC calendar days (the operator's "not more than once per week"). |
-| [`eidr_core.helpdesk.INTERIM_TO`](#interim_to-constant) | constant | the recipient when `HELPDESK_TO` is not set, for interim testing (operator 2026-12-02). |
 | [`eidr_core.helpdesk.LEDGER_KEY`](#ledger_key-constant) | constant | the secrets key and the environment variable that name the ledger path. |
-| [`eidr_core.helpdesk.PRODUCTION_TO`](#production_to-constant) | constant | the Help Desk address; not used by default, set `HELPDESK_TO` to it when the operator switches the digest on. |
-| [`eidr_core.helpdesk.TO_KEY`](#to_key-constant) | constant | the secrets key and the environment variable that name the digest's recipients. |
+| [`eidr_core.helpdesk.TO_KEY`](#to_key-constant) | constant | `"HELPDESK_TO"`, the secrets key that names the digest's recipients; kept for callers that already pass it, with `mail.HELPDESK_TO_KEY`'s value, so the two cannot disagree. |
 | [`eidr_core.ids.category`](#category) | function | Classifies a DOI into its EIDR ID family by prefix alone. |
 | [`eidr_core.ids.check_character`](#check_character) | function | Computes the ISO 7064 Mod 37,36 check character for an EIDR suffix payload. |
 | [`eidr_core.ids.fault`](#fault) | function | Returns the reason a Content ID is unsound, or `None` when it is sound. |
@@ -1705,6 +1767,8 @@ edition's Changes entry.
 | [`eidr_core.lookup.OUTCOMES`](#outcomes-constant) | constant | why an alias chain stopped: only `live` names a usable record. |
 | [`eidr_core.mail.build_message`](#build_message) | function | Builds a plain-text `EmailMessage` with Subject, From, To, optional Cc and optional attachments. |
 | [`eidr_core.mail.load_config`](#load_config) | function | Loads secrets and returns their mail config. |
+| [`eidr_core.mail.recipients`](#recipients) | function | Reads the addresses under one top-level secrets key. |
+| [`eidr_core.mail.reply_to`](#reply_to) | function | Reads `MAIL_REPLY_TO` by the same rules and with the same errors as `recipients`, and raises `MailError` unless it holds exactly one address. |
 | [`eidr_core.mail.send`](#send) | function | Sends one message over SMTP and returns it rendered as text. |
 | [`eidr_core.mail.MailConfig`](#mailconfig-class) | class | Holds where and how to send. |
 | [`eidr_core.mail.MailError`](#mailerror-class) | class | Signals any failure to configure or send: secrets that cannot be loaded, a missing `smtp` section, a non-numeric port or timeout, a message without recipients, or any SMTP, network or TLS error. |
@@ -1713,7 +1777,10 @@ edition's Changes entry.
 | [`eidr_core.mail.DEFAULT_PORT`](#default_port-constant) | constant | the SMTP port when the section has no `port`: submission, upgraded by STARTTLS. |
 | [`eidr_core.mail.DEFAULT_SECRET_NAME`](#default_secret_name-constant) | constant | the AWS Secrets Manager name `load_config` asks for when no local file is named and `AWS_SECRET_ID` is unset; no program owns it yet, it is the name to create when the shared senders move to AWS. |
 | [`eidr_core.mail.DEFAULT_TIMEOUT`](#default_timeout-constant) | constant | the socket timeout in seconds when the section has no `timeout`. |
+| [`eidr_core.mail.HELPDESK_TO_KEY`](#helpdesk_to_key-constant) | constant | the top-level secrets key for mail that requires an action (it opens a Help Desk ticket); expected value support@eidr.org. |
 | [`eidr_core.mail.IMPLICIT_TLS_PORT`](#implicit_tls_port-constant) | constant | the SMTPS port: TLS from the first byte, no STARTTLS; every other port starts in clear text. |
+| [`eidr_core.mail.NOTIFY_TO_KEY`](#notify_to_key-constant) | constant | the top-level secrets key for informational or advisory mail that requires no action (no ticket); expected value alerts@eidr.org. |
+| [`eidr_core.mail.REPLY_TO_KEY`](#reply_to_key-constant) | constant | the top-level secrets key for the Reply-To on every mail of both kinds; expected value alerts@eidr.org. |
 | [`eidr_core.mail.SECRETS_SECTION`](#secrets_section-constant) | constant | the secrets section holding the mail keys, shared with eidr-dq and eidr-imdb. |
 | [`eidr_core.mddf_json.dumps`](#dumps) | function | `json.dumps` with the corpus's fixed settings, so two consumers produce identical bytes. |
 | [`eidr_core.mddf_json.eidr_schema`](#eidr_schema) | function | Loads common, api-common, api, service, md-v28-eidr, doi, doiavs and iso3166a2. |
@@ -4822,7 +4889,7 @@ Source `src/eidr_core/ids/__init__.py`. Public names: 8 functions, 11 constants 
 **Used by.**
 <!-- dict-usedby:eidr_core.ids -->
 Scan of 2026-12-08; regenerated at each release from the consumer trees.
-* **BMR-Review**: `category`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
+* **BMR-Review**: `category`, `check_character`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **BMRtoAltID**: `fault`
 * **De-Dupe UI**: `ALPHABET`, `check_character`, `EIDR_CONTENT_ID_RE`, `is_valid_eidr_id`
 * **eidr-dq**: `find_content_ids`
@@ -10332,10 +10399,10 @@ Defined in `src/eidr_core/merge/__init__.py`.
 ## `eidr_core.helpdesk`
 
 <!-- dict-module:eidr_core.helpdesk -->
-Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class, 6 constants (declared by `__all__`).
+Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class, 4 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The shared record-validation-error ledger and its daily Help Desk digest (operator requirement 2026-12-02). Programs that post modifications (LanguageTool and ShortDOI first) append each record the registry refuses for a validation error to ONE shared JSONL ledger; a scheduled `python -m eidr_core.helpdesk send` reads it and sends ONE "Record Validation Errors" email listing each due EIDR ID with its full error message, reporting any ID at most once per 7 days. The two halves are separate so that no recording program knows when or how the ticket goes out. Mail goes through `eidr_core.mail`. Stdlib only.
+**Purpose.** The shared record-validation-error ledger and its daily Help Desk digest (operator requirement 2026-12-02). Programs that post modifications (LanguageTool and ShortDOI first) append each record the registry refuses for a validation error to ONE shared JSONL ledger; a scheduled `python -m eidr_core.helpdesk send` reads it and sends ONE "Record Validation Errors" email listing each due EIDR ID with its full error message, reporting any ID at most once per 7 days. The two halves are separate so that no recording program knows when or how the ticket goes out. Mail goes through `eidr_core.mail`, to the secrets key `HELPDESK_TO` with Reply-To `MAIL_REPLY_TO` (operator ruling 2026-12-08). Stdlib only.
 
 **Use it when.**
 * Your program posts a modification and the registry rejects the record with a validation error: call `record_validation_error(eidr_id, message, source="<YourProgram>")` with the complete error text, and carry on. That one call is the whole of a recording program's part.
@@ -10387,14 +10454,14 @@ Defined in `src/eidr_core/helpdesk/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `secrets` | `Mapping[str, Any] \| None` | `None` | A loaded secrets mapping whose top-level `HELPDESK_TO` key, when non-empty, names the recipients. None: the key is not consulted. |
+| `secrets` | `Mapping[str, Any] \| None` | `None` | A loaded secrets mapping whose top-level `HELPDESK_TO` key names the recipients. None is read as an empty mapping, so the key is missing and `MailError` is raised. |
 
-**Returns** `list[str]` -- The recipient addresses, stripped, empties dropped; `[INTERIM_TO]` when nothing is set.
+**Returns** `list[str]` -- `mail.recipients(secrets, mail.HELPDESK_TO_KEY)`: the addresses in file order, blanks and repeats dropped.
 <!-- /dict -->
 
-**Does.** Resolves the digest's recipients: the secrets key `HELPDESK_TO`, else the `HELPDESK_TO` environment variable, else `rkroon@eidr.org` (`INTERIM_TO`, interim testing, operator 2026-12-02). A value is a list of addresses or one string separated by commas or semicolons.
+**Does.** Deprecated in 0.99.0 and removed in the next release: emits a `DeprecationWarning` and returns `mail.recipients(secrets, mail.HELPDESK_TO_KEY)`. Call that instead.
 
-**Notes.** The Help Desk is switched on by setting `HELPDESK_TO` to `support@eidr.org` (`PRODUCTION_TO`) when the operator says so; nothing in code changes.
+**Notes.** Behaviour changed with the deprecation (operator ruling 2026-12-08): it reads only the secrets key, by `mail.recipients`' rules. The `HELPDESK_TO` environment variable and the built-in interim address it used to fall back to are gone, so a missing, empty or malformed key raises `MailError` naming the key.
 
 ### `due_errors`
 
@@ -10437,7 +10504,7 @@ Defined in `src/eidr_core/helpdesk/__init__.py`.
 <!-- /dict -->
 
 **Does.** The command line, run as `python -m eidr_core.helpdesk`. Two subcommands:
-* `send [--dry-run] [--ledger PATH] [--state PATH] [--to ADDR ...] [--suppress-days N] [--secrets PATH]` loads secrets (`--secrets PATH`, else the portfolio's standard resolution with `EIDR_Mail_Secrets` as the AWS name) for the `smtp` section, `HELPDESK_LEDGER` and `HELPDESK_TO`, then runs `send_digest` and prints `reported N ID(s) from <ledger>` (`would report` for a dry run). Without usable mail settings it exits 1, except a dry run, which warns and carries on. A `MailError`, `OSError` or `ValueError` (a corrupt state file) is logged and exits 1. `--to` is repeatable and replaces `HELPDESK_TO`.
+* `send [--dry-run] [--ledger PATH] [--state PATH] [--to ADDR ...] [--reply-to ADDR] [--suppress-days N] [--secrets PATH]` loads secrets (`--secrets PATH`, else the portfolio's standard resolution with `EIDR_Mail_Secrets` as the AWS name) for the `smtp` section, `HELPDESK_LEDGER`, `HELPDESK_TO` and `MAIL_REPLY_TO`. It reads the two addresses (`mail.recipients`, `mail.reply_to`) before it touches the ledger; a missing, empty or malformed key exits 1 with the key named, and the ledger's errors wait for the next run. Then it runs `send_digest` and prints `reported N ID(s) from <ledger>` (`would report` for a dry run). Without usable mail settings it exits 1, except a dry run, which warns and carries on; a dry run still needs both addresses (from the file, or `--to` and `--reply-to`), since who the email goes to is part of what it shows. A `MailError`, `OSError` or `ValueError` (a corrupt state file) is logged and exits 1. `--to` (repeatable) and `--reply-to` replace the keys for one run. No environment variable is read for either address.
 * `record EIDR_ID MESSAGE --source NAME [--ledger PATH] [--secrets PATH]` appends one entry with `record_validation_error`, loading secrets only when `--secrets` is given (for `HELPDESK_LEDGER`); exit 1 when the write failed.
 
 **Notes.** It configures logging at INFO, so a dry run's email appears in the log. An argument error exits 2 through argparse. Schedule `python -m eidr_core.helpdesk send` once a day.
@@ -10507,16 +10574,17 @@ Defined in `src/eidr_core/helpdesk/__init__.py`.
 
 <!-- dict:eidr_core.helpdesk.send_digest -->
 ```python
-def send_digest(*, ledger: Path | None = None, state: Path | None = None, recipients: Sequence[str] | None = None, subject: str = DEFAULT_SUBJECT, suppress_days: int = DEFAULT_SUPPRESS_DAYS, now: datetime | None = None, config: mail.MailConfig | None = None, dry_run: bool = False) -> int
+def send_digest(*, recipients: Sequence[str], reply_to: str, ledger: Path | None = None, state: Path | None = None, subject: str = DEFAULT_SUBJECT, suppress_days: int = DEFAULT_SUPPRESS_DAYS, now: datetime | None = None, config: mail.MailConfig | None = None, dry_run: bool = False) -> int
 ```
 
 Defined in `src/eidr_core/helpdesk/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
+| `recipients` | `Sequence[str]` | required (keyword-only) | Who gets the email: `mail.recipients(secrets, mail.HELPDESK_TO_KEY)`, read once at start-up. The digest asks the Help Desk to act, so it is `HELPDESK_TO` mail. Required since 0.99.0: the only default there was is an address in code. |
+| `reply_to` | `str` | required (keyword-only) | The Reply-To header: `mail.reply_to(secrets)`, read once at start-up beside `recipients`. It tells the Help Desk the ticket is internal (operator ruling 2026-12-08). |
 | `ledger` | `Path \| None` | `None` (keyword-only) | The ledger to read. None: `default_ledger()` (no secrets; pass `default_ledger(secrets)` to honour the secrets key). |
 | `state` | `Path \| None` | `None` (keyword-only) | The state file recording when each ID was last reported. None: `state_path(ledger)`. |
-| `recipients` | `Sequence[str] \| None` | `None` (keyword-only) | Who gets the email. None: `default_recipients()` (`HELPDESK_TO` environment variable, else `INTERIM_TO`). |
 | `subject` | `str` | `DEFAULT_SUBJECT` (keyword-only) | The email subject, `"Record Validation Errors"` by the operator's requirement. |
 | `suppress_days` | `int` | `DEFAULT_SUPPRESS_DAYS` (keyword-only) | Minimum UTC calendar days between two reports of one ID; see `due_errors`. |
 | `now` | `datetime \| None` | `None` (keyword-only) | The digest's moment, recorded in the state for each reported ID. None: the current time. For tests. |
@@ -10587,14 +10655,6 @@ Defined in `src/eidr_core/helpdesk/__init__.py`.
 **Value** `DEFAULT_SUPPRESS_DAYS = 7` -- an ID is reported at most once per this many UTC calendar days (the operator's "not more than once per week").
 <!-- /dict -->
 
-### `INTERIM_TO` (constant)
-
-<!-- dict:eidr_core.helpdesk.INTERIM_TO -->
-Defined in `src/eidr_core/helpdesk/__init__.py`.
-
-**Value** `INTERIM_TO = "rkroon@eidr.org"` -- the recipient when `HELPDESK_TO` is not set, for interim testing (operator 2026-12-02).
-<!-- /dict -->
-
 ### `LEDGER_KEY` (constant)
 
 <!-- dict:eidr_core.helpdesk.LEDGER_KEY -->
@@ -10603,40 +10663,34 @@ Defined in `src/eidr_core/helpdesk/__init__.py`.
 **Value** `LEDGER_KEY = "HELPDESK_LEDGER"` -- the secrets key and the environment variable that name the ledger path.
 <!-- /dict -->
 
-### `PRODUCTION_TO` (constant)
-
-<!-- dict:eidr_core.helpdesk.PRODUCTION_TO -->
-Defined in `src/eidr_core/helpdesk/__init__.py`.
-
-**Value** `PRODUCTION_TO = "support@eidr.org"` -- the Help Desk address; not used by default, set `HELPDESK_TO` to it when the operator switches the digest on.
-<!-- /dict -->
-
 ### `TO_KEY` (constant)
 
 <!-- dict:eidr_core.helpdesk.TO_KEY -->
 Defined in `src/eidr_core/helpdesk/__init__.py`.
 
-**Value** `TO_KEY = "HELPDESK_TO"` -- the secrets key and the environment variable that name the digest's recipients.
+**Value** `TO_KEY = mail.HELPDESK_TO_KEY` -- `"HELPDESK_TO"`, the secrets key that names the digest's recipients; kept for callers that already pass it, with `mail.HELPDESK_TO_KEY`'s value, so the two cannot disagree. Since 0.99.0 it is no longer an environment variable.
 <!-- /dict -->
 
 ## `eidr_core.mail`
 
 <!-- dict-module:eidr_core.mail -->
-Source `src/eidr_core/mail.py`. Public names: 3 functions, 2 classes, 7 constants (declared by `__all__`).
+Source `src/eidr_core/mail.py`. Public names: 5 functions, 2 classes, 10 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** The portfolio's one SMTP sender (operator ruling 2026-12-02), extracted from the two programs that each carried a copy: eidr-dq's `dq.emailing.Mailer` and eidr-imdb's `helpdesk.send`. It keeps their connection rules (port 465 implicit TLS, otherwise plain SMTP upgraded by STARTTLS when `starttls` is set, login only with both credentials) and eidr-dq's defaults (Amazon SES us-west-2, port 587, STARTTLS on, From `support@eidr.org`), reads the `smtp` secrets section both already use, verifies certificates against the system trust store, and turns every failure into one `MailError`. Stdlib only; no import-time side effects and no module state.
+**Purpose.** The portfolio's one SMTP sender (operator ruling 2026-12-02), extracted from the two programs that each carried a copy: eidr-dq's `dq.emailing.Mailer` and eidr-imdb's `helpdesk.send`. It keeps their connection rules (port 465 implicit TLS, otherwise plain SMTP upgraded by STARTTLS when `starttls` is set, login only with both credentials) and eidr-dq's defaults (Amazon SES us-west-2, port 587, STARTTLS on, From `support@eidr.org`), reads the `smtp` secrets section both already use, verifies certificates against the system trust store, and turns every failure into one `MailError`. It also reads who receives mail (operator ruling 2026-12-08, "a single email method with consistent keys"): three top-level keys in each program's own secrets file, `HELPDESK_TO` for mail that requires an action (expected value support@eidr.org, a mailing list that opens a Jira ticket), `NOTIFY_TO` for informational or advisory mail (expected alerts@eidr.org, which opens no ticket) and `MAIL_REPLY_TO`, the Reply-To on every mail of both kinds (expected alerts@eidr.org, so the Help Desk sees a ticket from support@ is internal). No address for any of them is written in code. Stdlib only; no import-time side effects and no module state.
 
 **Use it when.**
 * A program sends email (a report, a notification, a ticket): `send(to=..., subject=..., body=...)`, or `send(build_message(..., attachments=...))` for attachments or Cc.
 * Your secrets file has the shared `smtp` section: let `send` load it, or call `load_config()` / `MailConfig.from_secrets(secrets)` once and pass `config=`.
 * You want to see a message without sending it: `send(..., dry_run=True)` renders and logs it without loading secrets or connecting.
+* You decide who receives a mail: classify it first (does it require someone to act? `HELPDESK_TO_KEY`; is it informational? `NOTIFY_TO_KEY`), then at start-up, when the program loads its secrets, call `recipients(secrets, key)` for each kind it sends and `reply_to(secrets)` once, and stop there if any raises (MCP: exit 99). Pass the results on every send: `send(..., to=to, reply_to=reply)`. A lookup at send time fails after the work is done.
 
 **Do not use it when.**
 * You want a Help Desk ticket for records that failed validation: record them with `eidr_core.helpdesk.record_validation_error`; the daily digest sends the mail.
 * Your settings live under other keys: build a `MailConfig` yourself and pass it as `config=`, rather than renaming your keys or copying the sender.
 * You need certificate verification off or certificate diagnostics: neither is here by design. Pass your own `context=` for a diagnosis, and read the `ssl.SSLCertVerificationError` from the `MailError`'s `__cause__`.
-* You want a recipients policy (an admin fallback, a default support address): who gets a message is the caller's decision.
+* You want a fallback address (an admin fallback, a default support address, an environment variable): there is none by design. A missing key is a `MailError`, and the fix is the secrets file.
+* The mail goes to a third party (eidr-dq's reports to registrants): their recipients live where the program keeps them, not in these keys. Whether such mail carries the same Reply-To is open with the operator.
 * EIDR MCP: it keeps its own sender by ruling.
 
 **Used by.**
@@ -10650,7 +10704,7 @@ Scan of 2026-12-08; regenerated at each release from the consumer trees.
 
 <!-- dict:eidr_core.mail.build_message -->
 ```python
-def build_message(to: str | Sequence[str], subject: str, body: str, *, from_addr: str = DEFAULT_FROM_ADDR, cc: str | Sequence[str] | None = None, attachments: Iterable[tuple[str, bytes, str]] = ()) -> EmailMessage
+def build_message(to: str | Sequence[str], subject: str, body: str, *, from_addr: str = DEFAULT_FROM_ADDR, cc: str | Sequence[str] | None = None, attachments: Iterable[tuple[str, bytes, str]] = (), reply_to: str | Sequence[str] | None = None) -> EmailMessage
 ```
 
 Defined in `src/eidr_core/mail.py`.
@@ -10663,6 +10717,7 @@ Defined in `src/eidr_core/mail.py`.
 | `from_addr` | `str` | `DEFAULT_FROM_ADDR` (keyword-only) | The From header. Pass `config.from_addr` to match the account you send through. |
 | `cc` | `str \| Sequence[str] \| None` | `None` (keyword-only) | Cc recipients, in the same forms as `to`. None or empty: no Cc header. |
 | `attachments` | `Iterable[tuple[str, bytes, str]]` | `()` (keyword-only) | `(filename, content, mimetype)` tuples, for example `("report.csv", data, "text/csv")`. A missing major or minor type falls back to `application` or `octet-stream`. |
+| `reply_to` | `str \| Sequence[str] \| None` | `None` (keyword-only) | The Reply-To header, in the same forms as `to`; normally `reply_to(secrets)`. None or empty: no Reply-To header. |
 
 **Returns** `EmailMessage` -- The message, ready for `send(message)`.
 <!-- /dict -->
@@ -10697,7 +10752,7 @@ Defined in `src/eidr_core/mail.py`.
 
 <!-- dict:eidr_core.mail.send -->
 ```python
-def send(message: EmailMessage | None = None, *, to: str | Sequence[str] | None = None, subject: str | None = None, body: str | None = None, config: MailConfig | None = None, dry_run: bool = False, context: ssl.SSLContext | None = None) -> str
+def send(message: EmailMessage | None = None, *, to: str | Sequence[str] | None = None, subject: str | None = None, body: str | None = None, config: MailConfig | None = None, dry_run: bool = False, context: ssl.SSLContext | None = None, reply_to: str | Sequence[str] | None = None) -> str
 ```
 
 Defined in `src/eidr_core/mail.py`.
@@ -10711,6 +10766,7 @@ Defined in `src/eidr_core/mail.py`.
 | `config` | `MailConfig \| None` | `None` (keyword-only) | Where and how to send. None: `load_config()`, except in a dry run, which loads nothing (From then defaults to `DEFAULT_FROM_ADDR`). |
 | `dry_run` | `bool` | `False` (keyword-only) | Render the message, log it at INFO and return it, without loading secrets or connecting. |
 | `context` | `ssl.SSLContext \| None` | `None` (keyword-only) | The TLS context to use instead of the default (system trust store, or `config.ca_bundle` when set). For a program's own diagnosis; there is no switch that turns verification off. |
+| `reply_to` | `str \| Sequence[str] \| None` | `None` (keyword-only) | The Reply-To header, set on the built message or on a prebuilt `message`; normally `reply_to(secrets)`. Every portfolio mail should pass it (operator ruling 2026-12-08); optional only so programs adopt it in their own cycle. A prebuilt message that already has a Reply-To raises `TypeError`. |
 
 **Returns** `str` -- The message rendered as text (`as_string()`), whether sent or a dry run.
 <!-- /dict -->
@@ -10816,6 +10872,71 @@ Defined in `src/eidr_core/mail.py`.
 Defined in `src/eidr_core/mail.py`.
 
 **Value** `SECRETS_SECTION = "smtp"` -- the secrets section holding the mail keys, shared with eidr-dq and eidr-imdb.
+<!-- /dict -->
+
+### `recipients`
+
+<!-- dict:eidr_core.mail.recipients -->
+```python
+def recipients(secrets: Mapping[str, Any], key: str) -> list[str]
+```
+
+Defined in `src/eidr_core/mail.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `secrets` | `Mapping[str, Any]` | required | The program's loaded secrets (its own `.secrets.json` or AWS secret). Only its top level is read. |
+| `key` | `str` | required | The kind of mail: `HELPDESK_TO_KEY` for mail that requires an action, `NOTIFY_TO_KEY` for informational mail. No default, so every call site makes the choice. Any other top-level key is read by the same rules. |
+
+**Returns** `list[str]` -- The addresses, in file order, stripped, blanks and repeats dropped; never empty.
+<!-- /dict -->
+
+**Does.** Reads the addresses under one top-level secrets key. The value is a string holding one address, or several separated by commas or semicolons, or a JSON list of such strings. Raises `MailError` naming the key when it is absent (the message lists the top-level key names found, never values), when the value is empty, when it is not a string or a list of strings, or when an entry is not an address (one `@`, text on both sides, no whitespace).
+
+**Notes.** Read exactly as written: no case folding, no search inside `smtp` or `admin`, no environment variable and no address in code to fall back to; a misspelled key is reported missing. Call it once at start-up and stop there if it raises: eidr-dq's monthly run builds its report for over an hour before it mails, and MCP's fatal-error path can only print a `MailError`. The address check is deliberately shallow; the SMTP server is the authority.
+
+### `reply_to`
+
+<!-- dict:eidr_core.mail.reply_to -->
+```python
+def reply_to(secrets: Mapping[str, Any]) -> str
+```
+
+Defined in `src/eidr_core/mail.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `secrets` | `Mapping[str, Any]` | required | The program's loaded secrets. Only the top-level `MAIL_REPLY_TO` key is read. |
+
+**Returns** `str` -- The one Reply-To address, stripped.
+<!-- /dict -->
+
+**Does.** Reads `MAIL_REPLY_TO` by the same rules and with the same errors as `recipients`, and raises `MailError` unless it holds exactly one address. Pass the result as `send(..., reply_to=...)` on every mail of both kinds.
+
+**Notes.** Exactly one, because the Reply-To is how the Help Desk recognises a ticket as internal (Jira credits mail from the support@ list to the list, not to the real sender), and a second address there is more likely a pasted recipient list than a choice. Call it once at start-up beside `recipients`.
+
+### `HELPDESK_TO_KEY` (constant)
+
+<!-- dict:eidr_core.mail.HELPDESK_TO_KEY -->
+Defined in `src/eidr_core/mail.py`.
+
+**Value** `HELPDESK_TO_KEY = "HELPDESK_TO"` -- the top-level secrets key for mail that requires an action (it opens a Help Desk ticket); expected value support@eidr.org.
+<!-- /dict -->
+
+### `NOTIFY_TO_KEY` (constant)
+
+<!-- dict:eidr_core.mail.NOTIFY_TO_KEY -->
+Defined in `src/eidr_core/mail.py`.
+
+**Value** `NOTIFY_TO_KEY = "NOTIFY_TO"` -- the top-level secrets key for informational or advisory mail that requires no action (no ticket); expected value alerts@eidr.org.
+<!-- /dict -->
+
+### `REPLY_TO_KEY` (constant)
+
+<!-- dict:eidr_core.mail.REPLY_TO_KEY -->
+Defined in `src/eidr_core/mail.py`.
+
+**Value** `REPLY_TO_KEY = "MAIL_REPLY_TO"` -- the top-level secrets key for the Reply-To on every mail of both kinds; expected value alerts@eidr.org.
 <!-- /dict -->
 
 ## Specs and data files

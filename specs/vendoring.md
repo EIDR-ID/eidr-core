@@ -1,6 +1,6 @@
 # Vendoring — one implementation inside a package that cannot depend on eidr-core
 
-**Version:** 1.1.3 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
+**Version:** 1.1.4 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
 **Proposed by:** python-tools (2026-09-08). **Accepted:** 2026-09-10.
 **First consumer shape:** python-sdk (2026-09-10). **Owner of the mechanism:** eidr-core.
 
@@ -140,6 +140,14 @@ every public function here fully annotated (`write_lines` was not, 0.33.0).
   then running `sync`. Never re-sync the old pin with a newer tool. python-sdk
   `b7f6ada` (2026-11-28) did, and its CI, which installs the tool from the
   pin, refused the manifest.
+* **The consumer's repository checks the target out byte for byte.** Declare
+  `<target>/** -text` in the consumer's `.gitattributes` (a rule that gives
+  every file there `eol=lf` also serves). `check` hashes the files as they
+  are on disk, and `sync` writes the commit's bytes (eidr-core 0.97.1).
+  Without the rule, a Windows checkout with `core.autocrlf=true` renders
+  vendored package data (schemas, CSV tables) with CRLF, so the same commit
+  passes `check` on one machine and fails on another (python-tools'
+  tree, measured 2026-12-08: index LF, working files CRLF).
 * Tests for vendored logic stay in eidr-core. The consumer runs `check` and
   its own conformance tests against `specs/`.
 * Extras are the consumer's problem: a vendored `bmr_io.read_sheet` still
@@ -217,4 +225,5 @@ nothing new, and a manifest it accepted before it still accepts.
 | 1.1.0 | 2026-11-28 | `check` also refuses a `vendor.toml` whose `package` differs from the one `MANIFEST.json` recorded (audit #134). Section 7 regenerated from a trial `sync` of every module (audit #138). Manifest format and generated files unchanged except the contract version they carry. | Re-run `sync` at the same pin: `check` refuses a 1.0.0 `MANIFEST.json` (section 8) until then. |
 | 1.1.1 | 2026-11-29 | Wording only; contract stays 1.1.0. The pin and the contract move together (section 3 step 1, section 6, section 8), and `sync` (so also `check --resync`) refuses a pin whose own tool implements another contract (eidr-core 0.85.0; python-sdk 2026-11-28). Section 7: closures with `altidtool_io` copy `altidtool_io/multi_form_kinds.json`. Section 8: wording-only changes bump this patch level, not the contract. | Nothing. A `MANIFEST.json` at contract 1.1.0 stays valid. |
 | 1.1.2 | 2026-12-07 | Wording only; contract stays 1.1.0. Section 7 loses its `altid_apply` row: the module was removed in eidr-core 0.97.0 (deprecated in 0.96.0; no tree imports it). | Nothing. |
-| 1.1.3 | 2026-12-08 | Wording only; contract stays 1.1.0. Section 3 step 1: `sync` reads module content from the pinned commit's objects, not from working files (eidr-core 0.97.1; python-sdk's finding: a Windows sync hashed CRLF package data that git stores as LF). Manifest format, generated files and what `check` refuses are unchanged. | Nothing, if `check` passes in your CI. If a `MANIFEST.json` was written on Windows and fails there on package data, re-run `sync` at the same pin with a tool at 0.97.1 or later. |
+| 1.1.3 | 2026-12-08 | Wording only; contract stays 1.1.0. Section 3 step 1: `sync` reads module content from the pinned commit's objects, not from working files (eidr-core 0.97.1; python-sdk's finding: a Windows sync hashed CRLF package data that git stores as LF). Manifest format, generated files and what `check` refuses are unchanged. | Nothing, if `check` passes in your CI. If a `MANIFEST.json` was written on Windows and fails there on package data, move the pin to 0.97.1 or later and re-run `sync`. |
+| 1.1.4 | 2026-12-08 | Wording only; contract stays 1.1.0. Section 6: the consumer's `.gitattributes` must check the target out byte for byte (`<target>/** -text`), because `check` hashes files as they are on disk. The tool is unchanged. | python-sdk: nothing (its rule already gives LF). python-tools: add the rule, move the pin to 0.97.1 or later, re-run `sync`. |

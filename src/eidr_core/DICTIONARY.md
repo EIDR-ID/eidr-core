@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.97.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.97.2<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -81,6 +81,19 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 
 Newest first. Each entry says what a consumer could notice.
 
+### 0.97.2 (2026-12-08)
+
+Documentation only; no code changes. `specs/vendoring.md` is 1.1.4
+(wording; the contract stays 1.1.0).
+
+* **A vendoring consumer declares `<target>/** -text` in its
+  `.gitattributes`.** `check` hashes the vendored files as they are on
+  disk, and since 0.97.1 `sync` writes the commit's bytes. Without the
+  rule a Windows checkout renders vendored schemas and CSV tables with
+  CRLF, and the same commit passes `check` on one machine and fails on
+  another. python-sdk already complies. python-tools adds the rule, moves
+  its pin to 0.97.1 or later and re-runs `sync`.
+
 ### 0.97.1 (2026-12-08)
 
 One fix to the vendoring tool, found by python-sdk. No library behaviour
@@ -96,7 +109,8 @@ move.
   files in a module directory are no longer copied. A consumer whose
   `check` passes in CI does nothing. One that vendors package data and
   syncs on Windows (python-sdk, python-tools) no longer needs an LF clone
-  as a workaround. `specs/vendoring.md` is 1.1.3, wording only.
+  as a workaround, and moves its pin to 0.97.1 or later before the next
+  `sync`. `specs/vendoring.md` is 1.1.3, wording only.
 
 ### 0.97.0 (2026-12-08)
 

@@ -57,3 +57,11 @@ def test_the_cli_prints_an_entry_and_fails_on_a_miss():
     miss = subprocess.run([sys.executable, "-m", "eidr_core.dictionary", "nope_nope"],
                           capture_output=True, text=True, encoding="utf-8")
     assert miss.returncode == 1
+
+
+def test_changes_since_compares_versions_as_numbers_not_text():
+    # 0.100.0 (2026-12-09) is the first release whose minor has three digits.
+    # As text "0.100.0" sorts before "0.99.0", so a string comparison would
+    # leave the newest entry out of "everything after 0.99.0".
+    newer = dictionary.changes("0.99.0")
+    assert "### 0.100.0" in newer and "### 0.99.0" not in newer

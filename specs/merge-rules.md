@@ -1,7 +1,7 @@
 # merge-rules — merging a supplied record into the current registry record
 
-**Status: LANDED 1.2.0 (2026-12-07, eidr-core 0.97.0).** Implemented by
-`eidr_core.merge` (S3, `merge.SPEC_VERSION` 1.2.0; a wording-only change
+**Status: LANDED 1.3.0 (2026-12-09, eidr-core 0.100.0).** Implemented by
+`eidr_core.merge` (S3, `merge.SPEC_VERSION` 1.3.0; a wording-only change
 bumps this document's patch level and never the engine's version, operator
 ruling 2026-11-29); golden fixtures under
 `src/eidr_core/specs/merge_pairs/` (section 7); values pin
@@ -15,7 +15,8 @@ the field-key ruling of 2026-11-26 (section 5.1) and the rulings of
 the open readings (sections 3.2, 3.3), and the operator's decisions of
 2026-12-06 for the Python BMR tool's Merge (OC-19 Approximate Length, OC-20
 inherited values, OC-21 the Registrant Extra separator, OC-22 the
-modification base; eidr-core-ops `designs/python-bmr-REQUIREMENTS.md`). From 1.0.0 it is
+modification base; eidr-core-ops `designs/python-bmr-REQUIREMENTS.md`), and his
+decision D67 of 2026-12-09 (OC-19's guard on an inherited length). From 1.0.0 it is
 versioned exactly like `compare-spec.md`: eidr-core assigns the version, a
 rule, knob or field-key change is a version bump with a new values-pin line
 and regenerated fixtures, and consumers' conformance tests are the
@@ -36,7 +37,7 @@ loses Alt IDs (section 6). This spec replaces it.
 
 | Piece | Home | State |
 |---|---|---|
-| The rules | this file | 1.2.0 (2026-12-07) |
+| The rules | this file | 1.3.0 (2026-12-09) |
 | Engine `eidr_core.merge` | eidr-core; pure (no I/O, SDK or registry), stdlib `xml.etree` only so it can be vendored (closure `merge`, `bmr_map`, `bmr_io`, `inheritance`, `ids`, `ordering`, `mddf_json`, `altidtool_io`, `normalize`, `codes`; tests/test_vendor.py) | built (S3, 2026-11-26) |
 | BMR row to supplied record (B5) | eidr-core, from XML_to_JSON; acceptance criteria are python-tools' interface (register, 2026-09-23) | built: `bmr_map.record_from_row` (0.49.0), families read sparsely on `bmr_io.family_layout` |
 | `MergeTool` (public CLI) | python-tools, vendoring `merge`, `bmr_io` and B5 through `vendor.toml` | not built (S4) |
@@ -161,7 +162,7 @@ strings: `1a` runs after `1` (its .NET position), `post.1` after `28`.
 | 13 | AddMissingActor | Credits/Actor | as rule 12 | add |
 | - | SetStructuralType | StructuralType | retired (1.1.0, section 5) | - |
 | 14 | SetPublicationStatus | Status | skipped: the registry will not allow it | - |
-| 15 | ReplaceApproxLength | ApproximateLength, RegistrantExtra, ReferentType | **Replace** (OC-19, 1.2.0): the supplied length replaces the record's own when the supplied record has one, the SUPPLIED RegistrantExtra does not contain `AL:Pro;`, and the supplied length is not a whole multiple of 10 minutes (a round figure is taken as an estimate); `AL:Pro;` then leaves the record's RegistrantExtra. Under `--replace` that is the rule. Add-only keeps the 2026-09-30 flagged replace (only a length the record flags `AL:Pro;` is replaced) under the same OC-19 guard. **Add:** a record with no length of its own takes the supplied one; one that inherits a length takes it only when it differs from the inherited one (section 4.2). Never brings in a supplied length flagged `AL:Pro;` (section 4). ReferentType is preserved, except `Movie` with resulting length < 45 min becomes `Short`, and `Short` with resulting length >= 45 min becomes `Movie` | add (+ replace: flagged in add-only, OC-19 under `--replace`) |
+| 15 | ReplaceApproxLength | ApproximateLength, RegistrantExtra, ReferentType | **Replace** (OC-19, 1.2.0): the supplied length replaces the record's own when the supplied record has one, the SUPPLIED RegistrantExtra does not contain `AL:Pro;`, and the supplied length is not a whole multiple of 10 minutes (a round figure is taken as an estimate); `AL:Pro;` then leaves the record's RegistrantExtra. Under `--replace` that is the rule. Add-only keeps the 2026-09-30 flagged replace (only a length the record flags `AL:Pro;` is replaced) under the same OC-19 guard. **Add:** a record with no length of its own takes the supplied one; one that inherits a length takes it only when it differs from the inherited one and passes OC-19's guard: a supplied length that is a whole multiple of 10 minutes never overrides an inherited length (1.3.0, D67; section 4.2). Never brings in a supplied length flagged `AL:Pro;` (section 4). ReferentType is preserved, except `Movie` with resulting length < 45 min becomes `Short`, and `Short` with resulting length >= 45 min becomes `Movie` | add (+ replace: flagged in add-only, OC-19 under `--replace`) |
 | 16 | AddMissingDescription | Description + DescriptionLanguage | supplied has a description and EIDR has none: add the description AND its language (one is invalid without the other) | add |
 | 17 | AddMissingRegistrantExtra | RegistrantExtra | parse both sides at `;` into `key:value` pairs (the final pair may lack its `;`, OC-21); every pair written ends with `;`; add supplied pairs whose key is absent in EIDR; honour removals other rules make (`AL:Pro;` by rule 15, `RD:Pro;` when a replace-class date rule replaces a provisional date). Never copies a supplied `RD:Pro;` or `AL:Pro;` (section 4) | add |
 | 18a | AddMissingMetadataAuthority | Administrators/MetadataAuthority | restored (was commented out): add party IDs not present, schema cap | add |
@@ -236,7 +237,7 @@ where it could, and this file governs where they differ. None is open.
 | 9, 10 | a supplied `und` is never added (`cond_OriginalLanguageMatch`); "drop `und`/`zxx` if anything else is present" is read **within one mode**, as the .NET `CleanOriginalLanguage` reads it, so a silent Audio track beside Visual intertitles keeps both. Where the .NET kept `zxx` and dropped the rest, this table drops `zxx` |
 | 11 | roles must agree (normalized-exact); then both party IDs present: they decide; otherwise both names present: fuzzy on `FUZZY_THRESHOLD_ORG` (the .NET used `FUZZY_THRESHOLD` when only the supplied org had an ID); a supplied org with neither is ignored |
 | 12, 13 | the .NET nickname steps verbatim: full names, then without the first quoted span, then from the first quote on |
-| 15 | the .NET round-figure replacement (EIDR 10, 15, 30, 60, 90 or 120 minutes replaced by a non-round supplied value) is not carried; OC-19 (1.2.0) looks at the SUPPLIED value instead: a supplied length that is a whole multiple of 10 minutes, or that cannot be read as a length, never replaces one on the record (reported as skipped when the replace would otherwise have run). **The 2026-09-30 flagged replace and OC-19:** a record flagged `AL:Pro;` with an unflagged supplied length that is a multiple of 10 used to be replaced; under 1.2.0 it is not, because the operator's newer rule wins, and its length and flag stay. In add-only mode an unflagged record length is still never replaced (OC-19 runs in full under `--replace`, the Python BMR tool's "adds and replaces", OC-9). The Movie/Short switch applies only when rule 15 changed the length; an inherited length identical to the supplied one adds nothing, a differing one is added as the record's own (since 1.2.0; until then it was reported as skipped); a record with a parent, no own length and no FullMetadata given is skipped ("unknown"), never filled |
+| 15 | the .NET round-figure replacement (EIDR 10, 15, 30, 60, 90 or 120 minutes replaced by a non-round supplied value) is not carried; OC-19 (1.2.0) looks at the SUPPLIED value instead: a supplied length that is a whole multiple of 10 minutes, or that cannot be read as a length, never replaces one on the record (reported as skipped when the replace would otherwise have run). **The 2026-09-30 flagged replace and OC-19:** a record flagged `AL:Pro;` with an unflagged supplied length that is a multiple of 10 used to be replaced; under 1.2.0 it is not, because the operator's newer rule wins, and its length and flag stay. In add-only mode an unflagged record length is still never replaced (OC-19 runs in full under `--replace`, the Python BMR tool's "adds and replaces", OC-9). The Movie/Short switch applies only when rule 15 changed the length; an inherited length identical to the supplied one adds nothing, a differing one is added as the record's own (since 1.2.0; until then it was reported as skipped) unless OC-19's guard stops it: since 1.3.0 (operator D67 "(a)", 2026-12-09) a supplied length that is a whole multiple of 10 minutes, or that cannot be read as a length, never overrides an inherited length either, in add-only mode and under `--replace` alike, and is reported as skipped. A non-round differing length is added as before, and a supplied `AL:Pro;` length is still never brought in. The guard protects a length that exists: a record that inherits none (a FullMetadata given without one) takes a round length as before; a record with a parent, no own length and no FullMetadata given is skipped ("unknown"), never filled |
 | 16 | a supplied description without a language is skipped (one is invalid without the other) |
 | 17 | tokens split at `;`, each `key:value` split at the first `:`; keys compare case-insensitively; a key present with another value is reported as skipped; the result is written `k:v; k:v;`. OC-21 (operator 2026-12-06): the `;` is required when a value is written and may be missing after the final pair of an existing value without that being an error, so `RT:Podcast` reads as one pair and a merge that adds to it writes `RT:Podcast; XY:Z;` (fixture `rx-final-pair-without-semicolon`). A RegistrantExtra no rule edits is not rewritten. `bmr_map.record_from_row` adds a missing final `;` to the row's value when it builds a record (0.97.0) |
 | 18 | C5's relation-aware rules (2026-11-24) on the supplied side too: an exact repeat is written once; one Kind+value offered under two relations withholds every copy (`ALT_ID_RELATION_CONFLICT`); two identity values of one single-form Kind offered together are both withheld (`SAME_KIND_CONFLICT`); a value under a non-identity relation never makes a rule-6 conflict. The helpers are C5's own (`altidtool_io.AltId`, `kind_key`, `is_audited`, `is_single_form`, `same_relation`, and since 1.1.0 `offered_once`, the one implementation of the repeat/two-relation rule, which C5 calls too), and tests/test_merge.py runs the same cases through both and compares |
@@ -280,6 +281,7 @@ The operator, 2026-09-30, verbatim (relayed by eidr-wikidata):
 |---|---|---|
 | 4, 5, 6 | `RD:Pro;` | do not fire; the existing date is retained (also under `--replace`) |
 | 15 | `AL:Pro;` | never brings in the supplied length; the existing length is retained |
+| 15 | no flag, a length that is a whole multiple of 10 minutes, the record inheriting a differing length | not added; the record keeps inheriting (1.3.0, operator D67, 2026-12-09; section 4.2) |
 | 15 | `AL:Pro;`, EIDR also flagged `AL:Pro;` | EIDR's value stays (and so does its flag) |
 | 15 | no flag, EIDR flagged `AL:Pro;` | replace and drop EIDR's flag, when the supplied length is not a multiple of 10 minutes (OC-19, 1.2.0); a round supplied length leaves both |
 | 17 | `RD:Pro;` or `AL:Pro;` | never copied onto the record: the flag describes the supplied value, which rules 4 to 6 and 15 declined, so copying it would mark the record's own retained value as an estimate |
@@ -303,7 +305,7 @@ For an inheritable field the record does not hold itself:
 
 | Rule | Field | 1.1.0 | 1.2.0 |
 |---|---|---|---|
-| 15 | ApproximateLength | an inherited length counted as present: nothing added, a differing one reported as skipped | identical: nothing (the record keeps inheriting); differing: added as the record's own (`AL:Pro;` on the supplied side still stops it) |
+| 15 | ApproximateLength | an inherited length counted as present: nothing added, a differing one reported as skipped | identical: nothing (the record keeps inheriting); differing: added as the record's own (`AL:Pro;` on the supplied side still stops it); since 1.3.0 a differing length that is a whole multiple of 10 minutes is not added either (below) |
 | 4, 5, 6 (`--replace`) | ReleaseDate | compared with the inherited date and never overridden (skipped) | compared with the inherited date; where the rule's condition holds, the supplied date is added as the record's own (action `add`); where it does not, nothing |
 | 2 (`--replace`) | Mode | a supplied Mode was written whenever the record had none of its own | a supplied Mode identical to the inherited one is not written |
 | 8, 9, 10, 11, 12+13 | CountryOfOrigin, OriginalLanguage, VersionLanguage, AssociatedOrg, Credits | compared with the record's own values only, so an inherited value was added as the record's own | see below |
@@ -324,6 +326,16 @@ rules 12 and 13 decide together. So, where the record inherits the field:
   the rule reports a skip naming what is lacking, because adding would stop
   the record inheriting that value, and Merge never removes a value because
   the row leaves it blank (R-MERGE-7).
+
+**1.3.0 (operator D67, 2026-12-09), the question and his answer "(a)":** "your rule says a row's Approximate Length replaces the record's when the row has no `AL:Pro;` and the value is not a multiple of 10. As built, that guard protects a length the record holds itself. For a child that only inherits its length (an Episode inheriting 30 minutes from its Series), a differing row value is added as the Episode's own length even when it is round (for example 40). Choice (a): apply the same guard there too: a round row value never overrides an inherited length." Adding a differing length as the record's own overrides the inherited one, so it takes the guard a replace of an own length takes. Rule 15, where the record inherits a length and the supplied one differs from it:
+
+| Supplied length | 1.2.0 | 1.3.0 |
+|---|---|---|
+| flagged `AL:Pro;` | skipped, not added | unchanged |
+| unflagged, not a multiple of 10 minutes | added as the record's own | unchanged |
+| unflagged, a multiple of 10 minutes, or unreadable | added as the record's own | skipped, not added (the record keeps inheriting) |
+
+In both modes (the add runs in add-only and under `--replace` alike). A length the record holds itself is unchanged by 1.3.0. A record that inherits no length (a FullMetadata given without one) is not overriding anything and takes a round length as before; an identical length adds nothing, as before.
 
 A record with a parent, none of its own in the field and no FullMetadata
 given is skipped ("unknown") by each rule whose field the supplied record
@@ -401,7 +413,7 @@ Each is a regression fixture (section 7).
 
 ## 7. Golden fixtures
 
-Landed with the engine (S3, 2026-11-26) with 90 fixtures; 117 in 1.1.0, 129 since 1.2.0, under
+Landed with the engine (S3, 2026-11-26) with 90 fixtures; 117 in 1.1.0, 129 in 1.2.0, 133 since 1.3.0, under
 `src/eidr_core/specs/merge_pairs/<set>/<id>/`, each `current.xml` (the
 registry's SelfDefinedMetadata) + `supplied.xml` (or `supplied_row.json`, a
 Template-22 row read by `bmr_map.record_from_row`), optionally `full.xml`
@@ -417,11 +429,11 @@ output, and disables each fixture's rule to prove the fixture then fails.
 
 | Set (directory) | Fixtures |
 |---|---|
-| `per_rule` | 82: every rule, firing and not firing where a condition exists, plus the identical pair; each replace-class rule also once without `--replace` (rule 2, `post.1`); 1.2.0 adds OC-19 under `--replace` (`r15-*`), OC-20 on list fields and Mode (`inh-*`) and OC-21 (`rx-final-pair-without-semicolon`) |
+| `per_rule` | 83: every rule, firing and not firing where a condition exists, plus the identical pair; each replace-class rule also once without `--replace` (rule 2, `post.1`); 1.2.0 adds OC-19 under `--replace` (`r15-*`), OC-20 on list fields and Mode (`inh-*`) and OC-21 (`rx-final-pair-without-semicolon`); 1.3.0 adds D67 under `--replace` (`r15-round-row-length-never-overrides-inherited`) |
 | `pre_process` | 8: every pre-process step (`pre.6` twice) |
 | `net_regression` | 11: every section 6 defect (the sheet-reading one three times: Alt ID gap, Country gap, blank Domain); the type-from-schema one now also shows a supplied ShortDOI refused |
 | `rule_18` | 15: 1.1.0 adds a relation outside the schema, the URI-safety check, and the AMG and ISAN corrections |
-| `pro_flags` | 15: the `RD:Pro;` cases run under `--replace` since 1.1.0; 1.2.0 renames the two inheritance fixtures (`pro-inherited-length-differing-added`, `pro-inherited-date-earlier-added`) and adds their identical/later counterparts and the round-length case |
+| `pro_flags` | 18: the `RD:Pro;` cases run under `--replace` since 1.1.0; 1.2.0 renames the two inheritance fixtures (`pro-inherited-length-differing-added`, `pro-inherited-date-earlier-added`) and adds their identical/later counterparts and the round-length case; 1.3.0 adds D67's inherited cases (`pro-inherited-length-round-not-added`, `pro-inherited-length-flagged-not-added`, `pro-nothing-inherited-round-length-added`) |
 
 The plan the sets were built to:
 
@@ -440,3 +452,4 @@ The plan the sets were built to:
 | 1.1.0 | 2026-11-28 | The operator's rulings of 2026-11-28. Held items: AddTitleClass shipped fixed as rule `1a` (add); the title swap shipped fixed as `post.1` (replace-class, OriginalLanguage signal); replace-class rules 2, 4, 5, 6, 7 shipped behind `--replace` with sections 4.1 and 4.2 (date rules report a skip when a flag or inheritance stops them, and drop the record's `RD:Pro;` when they replace its date); SetStructuralType retired; `HELD_RULES` empty. 3.2: a pre-process-only edit is a Modify (ruled). 18.7: a supplied ShortDOI and a relation outside the schema refused through `altidtool_io.emission_problem` (shared with C5 and BMRtoAltID); eidr-wikidata's URI-safety check and AMG/ISAN corrections extracted into `altidtool_io` and applied, corrections reported in `skipped`; the repeat/two-relation rule is `altidtool_io.offered_once`, shared with C5. 3.3 readings closed (9/10, 15). 1.1 documents `merged_xml`'s normal form. 117 fixtures |
 | 1.1.1 | 2026-11-29 | Wording only; `merge.SPEC_VERSION` and the values pin stay 1.1.0. 18.5 names the new home of `multi_form_kinds.json` (`altidtool_io`, eidr-core 0.85.0). No rule, fixture or value changed |
 | 1.2.0 | 2026-12-07 | The operator's decisions of 2026-12-06 (eidr-core 0.97.0). Rule 15: OC-19 (a supplied length that is a multiple of 10 minutes or flagged `AL:Pro;` never replaces; under `--replace` any other differing supplied length does; add-only keeps the flagged replace under the same guard). Section 4.2: OC-20 replaces "inherited counts as present" for the fill decision (rules 2, 4 to 6, 8 to 13, 15; table there). Rule 17: OC-21 (a final pair without `;` is read; every pair written ends with `;`). Section 1: OC-22 (the base is the modification base; FullMetadata for comparison only). The values pin's digest is unchanged (no knob, rule order, held item or field key moved), and the pin file gains the 1.2.0 line as every version does. Fixtures: 129. Moved: `net7-referent-type-preserved` and `pro-al-flagged-eidr-replaced` supply 95 minutes instead of the default 100 (OC-19 would now refuse 100, and both pin other lessons); `pro-inherited-length-counts-as-present` became `pro-inherited-length-differing-added` (now an add) and `pro-inherited-date-never-overridden` became `pro-inherited-date-earlier-added` (now an add). Twelve added |
+| 1.3.0 | 2026-12-09 | The operator's decision D67 "(a)" of 2026-12-09 (eidr-core 0.100.0). Rule 15: OC-19's guard now also protects an inherited length. Where the record inherits a length and the supplied one differs, a supplied length that is a whole multiple of 10 minutes (or unreadable) and not flagged `AL:Pro;` is no longer added as the record's own; it is reported as skipped, in add-only mode and under `--replace`. A non-round or flagged supplied length, an identical one, a length the record holds itself and a record that inherits no length behave as in 1.2.0 (sections 3.3, 4.1, 4.2). The values pin gains the 1.3.0 line with the same digest (no knob, rule order, held item or field key moved). Fixtures: 133; none moved; four added (`r15-round-row-length-never-overrides-inherited`, `pro-inherited-length-round-not-added`, `pro-inherited-length-flagged-not-added`, `pro-nothing-inherited-round-length-added`) |

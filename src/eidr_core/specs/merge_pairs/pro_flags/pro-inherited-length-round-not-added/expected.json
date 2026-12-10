@@ -1,0 +1,20 @@
+{
+ "id": "pro-inherited-length-round-not-added",
+ "set": "pro_flags",
+ "rule": "15",
+ "why": "Section 4.2 (1.3.0, D67): an Episode inherits 22 minutes; a differing row length that is a multiple of 10 minutes (40) is an estimate under OC-19 and never overrides the inherited length, so it is not added; reported.",
+ "mutation": "rule 15 adding a round length over an inherited one",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "15",
+    "approximate_length"
+   ]
+  ],
+  "merged": []
+ }
+}

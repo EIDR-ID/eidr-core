@@ -359,3 +359,42 @@ def test_registrant_extra_final_pair_may_lack_its_semicolon(extra):
     rep = merge(_xml(RegistrantExtra=extra), _xml(RegistrantExtra="XY:Z"))
     assert "<RegistrantExtra>RT:Podcast; XY:Z;</RegistrantExtra>" in (rep.merged_xml or "")
     assert not [s for s in rep.skipped if s.rule == "17"]
+
+
+# -- merge-rules 1.3.0 (0.100.0): operator D67 "(a)", 2026-12-09. OC-19's guard
+# (a row length that is a multiple of 10 minutes is an estimate) protected only
+# a length the record holds itself; an Episode inheriting 30 minutes took a
+# differing round row length (40) as its own. The fixtures pin each case once;
+# this table runs every case in BOTH modes, because the inherited add runs in
+# add-only and under --replace alike while the own-length replace does not, and
+# a guard placed on one branch only would pass the fixtures of the other.
+
+@pytest.mark.parametrize("replace", [False, True])
+@pytest.mark.parametrize("held, row, extra, want", [
+    # held: "own" = the record's own length; "inherited" = FullMetadata only;
+    # "none" = FullMetadata given without a length (nothing to override).
+    ("inherited", "PT40M", None, {False: "skip", True: "skip"}),        # round: D67, new
+    ("inherited", "PT45M", None, {False: "add", True: "add"}),          # non-round: as 1.2.0
+    ("inherited", "PT45M", "AL:Pro;", {False: "skip", True: "skip"}),   # flagged: as 1.2.0
+    ("inherited", "PT30M", None, {False: None, True: None}),            # identical: as 1.2.0
+    ("none", "PT40M", None, {False: "add", True: "add"}),               # nothing inherited
+    ("own", "PT40M", None, {False: None, True: "skip"}),                # self-held: unchanged
+    ("own", "PT45M", None, {False: None, True: "replace"}),             # self-held: unchanged
+])
+def test_round_row_length_never_overrides_an_inherited_length(held, row, extra, want, replace):
+    own = {"ApproximateLength": "PT30M"} if held == "own" else {}
+    full_len = {"ApproximateLength": "PT30M"} if held == "inherited" else {}
+    base = _episode("SelfDefinedMetadata", own)
+    full = _episode("FullMetadata", {**full_len, "ReleaseDate": "2010-01-01"})
+    sup = _episode("SelfDefinedMetadata", {"ApproximateLength": row,
+                                           **({"RegistrantExtra": extra} if extra else {})})
+    rep = merge(base, sup, MergeOptions(replace=replace), full=full)
+    actions = [c.action for c in rep.changes if c.field == "approximate_length"]
+    skips = [s for s in rep.skipped if s.rule == "15"]
+    expect = want[replace]
+    if expect == "skip":
+        assert not actions and len(skips) == 1
+    elif expect is None:
+        assert not actions and not skips
+    else:
+        assert actions == [expect] and not skips

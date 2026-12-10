@@ -1,4 +1,4 @@
-"""Merge a supplied record into the current registry record (S3, merge-rules 1.2.0).
+"""Merge a supplied record into the current registry record (S3, merge-rules 1.3.0).
 
 ``merge(current, supplied)`` compares the record a sheet row (or any other
 source) supplies with the record the registry holds, applies the rule table
@@ -48,6 +48,9 @@ replacing "inherited counts as present" of 2026-10-02 for the fill
 decision): for an inheritable field the record does not hold itself, a row
 value identical to the inherited one is not added, so the record keeps
 inheriting; a differing one is added as the record's own (_inherit_gate).
+A differing length is added only under OC-19's guard: a row length that is
+a multiple of 10 minutes never overrides an inherited length (merge-rules
+1.3.0, operator D67 "(a)", 2026-12-09).
 The title swap still reads an inherited OriginalLanguage. Pass the
 registry's ``FullMetadata`` (in the same document as the
 ``SelfDefinedMetadata``, as an API Shim message carries both, or as
@@ -106,7 +109,7 @@ __all__ = ["SPEC_VERSION", "FUZZY_THRESHOLD", "FUZZY_THRESHOLD_ORG", "RULES", "H
 # The merge-rules.md version this engine implements. eidr-core assigns it;
 # a rule, knob or field-key change is a version bump with a new values pin
 # (tests/merge_rules_values_pin.json), exactly as compare-spec is versioned.
-SPEC_VERSION = "1.2.0"
+SPEC_VERSION = "1.3.0"
 
 # The .NET constants, carried verbatim (CompareEidrRecord.cs lines 12-14).
 # Reviewable knobs, NOT rulings (merge-rules section 2): "different" means a
@@ -1305,7 +1308,7 @@ def _round_length(length: Any) -> bool | None:
 
 
 def _rule15(ctx: _Ctx) -> None:
-    """ReplaceApproxLength as ruled (merge-rules 1.2.0, sections 3 and 4).
+    """ReplaceApproxLength as ruled (merge-rules 1.3.0, sections 3 and 4).
 
     Replace (OC-19, operator 2026-12-06): the row's length replaces the
     record's own when the row has one, the ROW's RegistrantExtra does not
@@ -1321,7 +1324,10 @@ def _rule15(ctx: _Ctx) -> None:
     flags it ``AL:Pro;``; where the record inherits one (FullMetadata), an
     identical row length is not added and a differing one is added as the
     record's own (OC-20; before 1.2.0 an inherited length counted as
-    present and nothing was added). The .NET round-figure replacement (EIDR
+    present and nothing was added), but only under OC-19's guard: a row
+    length that is a multiple of 10 minutes (or unreadable) never overrides
+    an inherited length (1.3.0, operator D67 "(a)"). A record that inherits
+    no length takes a round one as before. The .NET round-figure replacement (EIDR
     10, 15, 30, 60, 90 or 120 replaced by a non-round row value) is not
     carried; OC-19 looks at the ROW's value instead."""
     s_len = ctx.s_bod.get("ApproximateLength")
@@ -1366,6 +1372,18 @@ def _rule15(ctx: _Ctx) -> None:
         return
     if s_pro:
         ctx.skip("15", key, "supplied length is flagged AL:Pro;: never brought in (section 4)")
+        return
+    if not is_absent(inherited) and _round_length(s_len) is not False:
+        # 1.3.0 (operator D67 "(a)", 2026-12-09): adding a differing row
+        # length as the record's own overrides the length it inherits, so it
+        # takes OC-19's guard exactly as a replace of an own length does. A
+        # round (or unreadable) row value is an estimate and never overrides
+        # an inherited length, in either mode. A record that inherits nothing
+        # (no parent, or a FullMetadata without a length) is unaffected: there
+        # is no value to override.
+        ctx.skip("15", key, "the row's length is a multiple of 10 minutes (taken as an "
+                            "estimate) or unreadable: it never overrides the inherited "
+                            "length (section 4.2)")
         return
     ctx.bod["ApproximateLength"] = s_len
     ctx.change("15", key, "add", None, s_len, s_len)
@@ -1829,7 +1847,7 @@ def merge(current: str | bytes | ET.Element,
           supplied: str | bytes | ET.Element | Mapping[str, Any],
           options: MergeOptions | None = None, *,
           full: str | bytes | ET.Element | None = None) -> ChangeReport:
-    """Merge ``supplied`` into ``current`` under merge-rules 1.2.0.
+    """Merge ``supplied`` into ``current`` under merge-rules 1.3.0.
 
     ``current`` is the registry's XML for the record: it must hold a
     ``SelfDefinedMetadata`` that is the record's MODIFICATION BASE, the

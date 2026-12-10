@@ -941,6 +941,31 @@ FIXTURES: list[dict[str, Any]] = [
       shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT22M"},
       full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
       changed=False),
+    # 1.3.0 (operator D67 "(a)", 2026-12-09): OC-19's guard on an inherited
+    # length. The non-round case is pro-inherited-length-differing-added above.
+    F("pro-inherited-length-round-not-added", "pro_flags", "15",
+      "Section 4.2 (1.3.0, D67): an Episode inherits 22 minutes; a differing row length that "
+      "is a multiple of 10 minutes (40) is an estimate under OC-19 and never overrides the "
+      "inherited length, so it is not added; reported.",
+      "rule 15 adding a round length over an inherited one",
+      shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT40M"},
+      full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      changed=False, skipped=[["15", "approximate_length"]]),
+    F("pro-inherited-length-flagged-not-added", "pro_flags", "15",
+      "Section 4.1 on an inherited length (unchanged by 1.3.0): a differing row length flagged "
+      "AL:Pro; is never brought in, and rule 17 does not copy the flag.",
+      "rule 15 ignoring the supplied flag over an inherited length",
+      shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT25M", "RegistrantExtra": "AL:Pro;"},
+      full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
+      changed=False, skipped=[["15", "approximate_length"], ["17", "registrant_extra:al"]]),
+    F("pro-nothing-inherited-round-length-added", "pro_flags", "15",
+      "Section 4.2 (1.3.0, D67): the guard protects a length that exists. An Episode whose "
+      "FullMetadata holds no length inherits none, so a round row length (40) fills it.",
+      "rule 15 applying OC-19's guard where nothing is inherited",
+      shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT40M"},
+      full={"ReleaseDate": "2010-01-01"},
+      changed=True, changes=[["15", "approximate_length", "add", None, "PT40M", "pt40m"]],
+      merged=[["BaseObjectData/ApproximateLength", "PT40M"]]),
     F("pro-parent-without-full-is-unknown", "pro_flags", "15",
       "Section 4.2: an Episode with no own length and no FullMetadata given cannot be judged; "
       "skipped with the reason, never added.", "rule 15 treating absent as none",
@@ -977,6 +1002,13 @@ FIXTURES: list[dict[str, Any]] = [
       "estimate and never replaces the record's, also under --replace; reported.",
       "rule 15 replacing with a round length",
       options={"replace": True}, cur={"ApproximateLength": "PT1H30M"},
+      changed=False, skipped=[["15", "approximate_length"]]),
+    F("r15-round-row-length-never-overrides-inherited", "per_rule", "15",
+      "D67 (1.3.0): OC-19's guard holds over an inherited length under --replace too: an "
+      "Episode inheriting 22 minutes does not take a round row length (40); reported.",
+      "rule 15 adding a round length over an inherited one under --replace",
+      options={"replace": True}, shape=(EPISODE, EPISODE_X), sup={"ApproximateLength": "PT40M"},
+      full={"ApproximateLength": "PT22M", "ReleaseDate": "2010-01-01"},
       changed=False, skipped=[["15", "approximate_length"]]),
     F("pro-al-flagged-eidr-round-row-kept", "pro_flags", "15",
       "OC-19 wins over the 2026-09-30 flagged replace (1.2.0): a record flagged AL:Pro; keeps "

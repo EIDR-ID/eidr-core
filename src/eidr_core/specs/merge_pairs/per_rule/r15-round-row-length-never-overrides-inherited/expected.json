@@ -1,0 +1,22 @@
+{
+ "id": "r15-round-row-length-never-overrides-inherited",
+ "set": "per_rule",
+ "rule": "15",
+ "why": "D67 (1.3.0): OC-19's guard holds over an inherited length under --replace too: an Episode inheriting 22 minutes does not take a round row length (40); reported.",
+ "mutation": "rule 15 adding a round length over an inherited one under --replace",
+ "options": {
+  "replace": true
+ },
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [
+   [
+    "15",
+    "approximate_length"
+   ]
+  ],
+  "merged": []
+ }
+}

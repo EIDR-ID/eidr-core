@@ -60,3 +60,9 @@ src/eidr_core/specs/mddf_json/*.xml text eol=lf
 src/eidr_core/specs/mddf_json/*.xsd text eol=lf
 # Not UTF-8 on purpose (the case tests re-encoding): never touch its bytes.
 src/eidr_core/specs/mddf_json/embed-utf8.xml -text
+
+# The pair_facts fixtures (section 3.6 of the OD-58 pair-file design) are
+# read by pair_facts.read, which refuses CR line ends by design: the format is
+# LF only. A Windows checkout under text=auto would give them CRLF and the
+# reader would rightly refuse them there while CI's Linux passed (0.100.0).
+tests/pair_facts/*.tsv text eol=lf

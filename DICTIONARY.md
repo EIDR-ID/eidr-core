@@ -84,6 +84,10 @@ Newest first. Each entry says what a consumer could notice.
 ### 0.100.0 (2026-12-09)
 
 * **`merge` (merge-rules 1.3.0, `merge.SPEC_VERSION` 1.3.0): a round row length never overrides an inherited length** (operator D67 "(a)", 2026-12-09). Which rows now behave differently: a record that holds no length of its own but inherits one (an Episode inheriting its Series' 30 minutes; the FullMetadata must be passed), where the row supplies a DIFFERENT length that is a whole multiple of 10 minutes (or unreadable) and is not flagged `AL:Pro;`. Until now that length was added as the record's own (an `add` of `approximate_length`, and the Movie/Short switch with it); now nothing is added and `skipped` carries a rule-15 entry on `approximate_length`. The same in add-only mode and under `replace=True`. Unchanged: a non-round differing length (still added as the record's own), a flagged one (still skipped), an identical one (still nothing), a length the record holds itself, and a record that inherits no length (a round length still fills it). Fixtures 129 -> 133, none moved. The values pin gains its 1.3.0 line with an unchanged digest. **python-tools** vendors `merge`, and its MergeTool test pins `spec_version`: that pin moves to 1.3.0 when it next re-vendors (its own cycle, after this release is announced); until then its vendored copy keeps 1.2.0's behaviour.
+* **New module `pair_facts`: the OD-58 pair file** (operator D22 "(a)"; D64, D65, D70, D71 and D81 applied; design eidr-core-ops `designs/od58-pair-tsv-PROPOSAL.md`). A TSV per source (`pair-facts.<wikidata|imdb>.<date>.tsv`) with one row per confirmed (EIDR ID, source ID) pair: how it was confirmed (`pair_basis` `rule`, `human`, `external` or `import`), and the source's release date, length, original languages, countries of origin and directors, each Wikidata value with the items its statement cites. `write` refuses anything outside the format and never repairs; `read` refuses what `write` refuses; `latest` finds the newest file; `verify_facts` feeds `verify`. **Languages are EIDR codes only** (D70: `cmn` is written `zh-cmn`). eidr-core has no copy of the Language API's table, so `write` requires `eidr_language=`, the writer's own language authority (each writer already asks lang.eidr.org). Additive; nothing existing changes. **Adoption waits for this release's announcement**, then each program in its own cycle:
+  * **eidr-wikidata** writes `out/pair-facts/pair-facts.wikidata.<date>.tsv` from its confirmed QID pairs (identity pairs only; `manual` as `human`, `BMR-Review` as `import`, `rule` as `rule` per D81) and its dump store, with lengths from `external.wikidata.duration_minutes` (D71), P364 languages mapped to EIDR codes by its language authority, asking the Language API's EIDR scheme (`/resolve/<code>?out=EIDR`: `cmn` -> `zh-cmn`, `yue` -> `zh-yue`); its `bmr/language.py` asks the bare endpoint today, which answers the native code (`cmn`) and calls `zh-yue` deprecated, and refs from P248 and P143. **No Wikidata file before its dump store keeps statement references**: an empty slot means unreferenced, and under D65 "(a)" that counts as independent of IMDb. Never an IMDb row.
+  * **eidr-imdb** writes `out/pair-facts/pair-facts.imdb.<date>.tsv` from its own confirmed IMDb pairs only (none until its first BMR-Review read-back or bulk load, so its first files are a header only), with the D21 picks, and IMDb language codes converted to EIDR codes by a language authority it does not have today (its sheets pass IMDb's codes through, e.g. `cmn`): `write` refuses them.
+  * **eidr-dq** reads with `latest` and `read` (missing file: a warning), follows aliases, compares per the design's section 4 with no source taken from the record's own Alt IDs, and applies D65 "(a)": a Wikidata value is independent of IMDb unless its slot cites `Q37312`. Whether `zh` on a record against `zh-cmn` from a source is a contradiction is still open with the operator; the file keeps both codes as given.
 
 ### 0.99.0 (2026-12-08)
 
@@ -1423,6 +1427,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Find which script a title or name is written in | `scripts.profile`, `scripts.char_script`, `scripts.is_non_latin` | needs the `scripts` extra; which LANGUAGE a script implies is not here |
 | Call TMDb: find by IMDb id, facts, full credits, BMR fields | `external.tmdb.TmdbClient` with `external.tmdb.credentials_from_secrets` | your own User-Agent; cut credits with `bmr_rows.cap_credits` for a sheet |
 | Check that a database has the tables and columns you read | `db_schemas.assert_tables` | |
+| Write or read the OD-58 pair file (one row of facts per confirmed pair, per source) | `pair_facts.write`, `pair_facts.latest`, `pair_facts.read`, `pair_facts.verify_facts` | EIDR language codes only (D70): pass your language authority as `eidr_language` |
 | Keep confirmed and rejected source-ID / EIDR-ID pairs as history, and ask what held when | `confirmed_pairs.record`, `confirmed_pairs.in_force`, `confirmed_pairs.is_confirmed`, `confirmed_pairs.is_rejected` | append-only: end a verdict with `end_pairs`, never edit a row |
 | List the values of an XSD enumeration (the Alt ID types, a relation type) | `mddf_json.eidr_schema().enumeration("{namespace}name")` (`SchemaSet.enumeration`) | never parse the bundled XSD files by path |
 | Carry eidr-core code into a package that cannot depend on it | `python -m eidr_core.vendor` (`sync`, `check`) | `specs/vendoring.md` |
@@ -1839,6 +1844,17 @@ edition's Changes entry.
 | [`eidr_core.ordering.is_shortdoi`](#is_shortdoi) | function | Tests whether an Alt ID is a ShortDOI, by its Type, or by its Domain when it has no Type (stripped and casefolded since 0.47.0, exact match). |
 | [`eidr_core.ordering.title_bucket`](#title_bucket) | function | Returns the three-bucket rank of a title: ResourceName, then non-Internal alternates, then Internal alternates. |
 | [`eidr_core.ordering.title_sort_key`](#title_sort_key) | function | Returns the full title sort key: the three-bucket rank, then the casefolded text. |
+| [`eidr_core.pair_facts.file_name`](#file_name) | function | Builds the one file name `write`, `read` and `latest` accept. |
+| [`eidr_core.pair_facts.latest`](#latest) | function | Picks the newest `pair-facts.<source>.<date>.tsv` by the date in its name, ignoring other files and names whose date is not a real date. |
+| [`eidr_core.pair_facts.read`](#read) | function | Reads and checks the whole file before returning anything, so a refusal never follows rows already used. |
+| [`eidr_core.pair_facts.verify_facts`](#verify_facts) | function | `release_date` as an ISO date with `release_date_precision` `year`, `month` or `day` (`1994` becomes `1994-01-01` at year precision, so `verify.compare_release_date` compares years, never a padded 1 January), and `runtime_minutes` as a one-item list. |
+| [`eidr_core.pair_facts.write`](#write) | function | Checks every row first and raises `PairFactsError` (file, row, column) on the first breach, so a refused write leaves nothing behind and the previous file stands; never repairs a value. |
+| [`eidr_core.pair_facts.PairFacts`](#pairfacts-class) | class | One row of the file. |
+| [`eidr_core.pair_facts.PairFactsError`](#pairfactserror-class) | class | A ValueError naming the file, row and column of the breach, so a reader can report it without parsing the message. |
+| [`eidr_core.pair_facts.COLUMNS`](#columns-constant) | constant | the 17 header names of version 1, in order; equal to `PairFacts._fields`. |
+| [`eidr_core.pair_facts.EidrLanguage`](#eidrlanguage-constant) | constant | the type of the language check `write` takes (`Callable[[str], str \| None]`): the EIDR code for a code, or None when there is none. |
+| [`eidr_core.pair_facts.PAIR_BASES`](#pair_bases-constant) | constant | how a pair was confirmed: `rule` (an automatic match confirmed by the BMR-Review audit; `Accept: sole match` counts, D81), `human` (a reviewer in BMR-Review), `external` (a human review outside BMR-Review, loaded in bulk, D64), `import` (one of the two BMR-Review routes, not recorded which). |
+| [`eidr_core.pair_facts.SOURCES`](#sources-constant) | constant | the two producers' source names, as `confirmed_pairs` spells them. |
 | [`eidr_core.registry.await_operation_statuses`](#await_operation_statuses) | function | Polls every token still without a verdict, in order, pass after pass, until each has one, the deadline passes, `stopped()` is true, the breaker trips, or a fatal error is raised. |
 | [`eidr_core.registry.build_registry_credentials`](#build_registry_credentials) | function | Builds SDK `Credentials` from a project secrets dict, falling back to the SDK's own credential discovery. |
 | [`eidr_core.registry.get_registry_client`](#get_registry_client) | function | Builds the configured SDK `Client` that every portfolio program must use for live registry calls. |
@@ -1951,7 +1967,7 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 c
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altidtool_io -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `AltIdRow`, `emission_problem`, `format_line`, `multi_form_domains`, `offered_once`
 * **eidr-dq**: `identity_relation_sql`
@@ -2372,7 +2388,7 @@ Source `src/eidr_core/bmr_io/__init__.py`. Public names: 24 functions, 9 classes
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_io -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `families_for`, `header_map`, `index_rows`, `read_headers`, `resolve_parent`, `template_for_creation_type`, `write_sheet`
 * **BMRtoAltID**: `ASSIGNED_ID_COLUMN`, `check_sheet`, `DATA_START`, `family_layout`, `fill_column`, `HEADER_ROW`, `open_sheet`, `required_headers`, `ROW_ID_COLUMN`, `SHEET_TO_TEMPLATE`, `subset_rows`, `TemplateMismatch`, `TEMPLATES`
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
@@ -3176,7 +3192,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.codes -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
 * **python-tools**: (vendors the module, pin `5b711d7`)
@@ -3257,9 +3273,9 @@ Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `cmp_alt_ids`, `COMPARATORS`, `FieldResult`, `set_params`
-* **De-Dupe UI**: `cmp_alt_ids`, `cmp_length`, `cmp_release_date`, `cmp_titles`, `FieldResult`, `fuzzy`
+* **De-Dupe UI**: `cmp_alt_ids`, `cmp_distribution_number`, `cmp_length`, `cmp_release_date`, `cmp_titles`, `FieldResult`, `fuzzy`
 <!-- /dict-usedby -->
 
 **Specs.**
@@ -3765,7 +3781,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `accumulate`, (the module)
 * **De-Dupe UI**: `accumulate`
 <!-- /dict-usedby -->
@@ -3812,7 +3828,7 @@ Source `src/eidr_core/compare/spec.py`. Public names: 2 functions (declared by `
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.spec -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_spec`, `spec_path`, (the module)
 <!-- /dict-usedby -->
 
@@ -3874,7 +3890,7 @@ Source `src/eidr_core/compare/states.py`. Public names: 5 functions (declared by
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.states -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `band`, `field_item_states`, `field_not_counted`, `field_states`, `ui_field_key`, (the module)
 * **De-Dupe UI**: `field_item_states`
 <!-- /dict-usedby -->
@@ -4007,7 +4023,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `date_tokens`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
@@ -4235,7 +4251,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 
 **Used by.**
 <!-- dict-usedby:eidr_core.db_schemas -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `assert_tables`, `contract_version`, `DATABASES`, `load_manifest`, `table_columns`
 * **eidr-dq**: `assert_tables`, `contract_version`, `load_manifest`, `table_columns`
 * **eidr-imdb**: `assert_tables`, `load_manifest`
@@ -4380,7 +4396,7 @@ needs no extra.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.dictionary -->
-No consumer imports it directly (scan of 2026-12-08).
+No consumer imports it directly (scan of 2026-12-09).
 <!-- /dict-usedby -->
 
 ### `changes`
@@ -4457,7 +4473,7 @@ Source `src/eidr_core/external/__init__.py`. Public names: 3 functions, 5 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-dq**: `call_with_failover`, `DictFactCache`, `endpoint_chain`, `Entry`, `FactCache`, `Key`, `NullFactCache`, `RequestPacer`, `RETRY`
 * **eidr-imdb**: `call_with_failover`, `endpoint_chain`, `FATAL`, `NEXT_ENDPOINT`, `OUTAGE`, `RETRY`
 * **eidr-wikidata**: `call_with_failover`, `classify_sparql_error`, `DictFactCache`, `endpoint_chain`, `FactCache`, `NEXT_ENDPOINT`, `NullFactCache`, `OUTAGE`, `RequestPacer`, `RETRY`
@@ -4698,7 +4714,7 @@ Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.failover -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DEFAULT_RATE_LIMIT_FLOOR`, `http_status`
 * **eidr-wikidata**: `is_bad_query_error`, `is_outage_error`
 * **LanguageTool**: `http_status`, `TRANSIENT_HTTP_STATUSES`, (the module)
@@ -4892,7 +4908,7 @@ Source `src/eidr_core/ids/__init__.py`. Public names: 8 functions, 11 constants 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ids -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `category`, `check_character`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **BMRtoAltID**: `fault`
 * **De-Dupe UI**: `ALPHABET`, `check_character`, `EIDR_CONTENT_ID_RE`, `is_valid_eidr_id`
@@ -5166,7 +5182,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.inheritance -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
 * **python-tools**: (vendors the module, pin `5b711d7`)
@@ -5408,7 +5424,7 @@ Source `src/eidr_core/normalize/__init__.py`. Public names: 15 functions (declar
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `ascii_fold`, `cmp_key`, `days_between`, `nfkc`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **De-Dupe UI**: `ascii_fold`, `cmp_key`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
@@ -5724,7 +5740,7 @@ Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize.aliases -->
-No consumer imports it directly (scan of 2026-12-08).
+No consumer imports it directly (scan of 2026-12-09).
 <!-- /dict-usedby -->
 
 ### `alias_name`
@@ -5797,7 +5813,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ordering -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
 * **python-tools**: (vendors the module, pin `5b711d7`)
 * **ShortDOI**: `is_shortdoi`
@@ -6046,7 +6062,7 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 6 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`
@@ -6301,7 +6317,7 @@ Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 4 functions, 1 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.secrets_loader -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_local`
 * **BMRtoAltID**: `load_secrets`, `SecretsError`
 * **eidr-dq**: `load_secrets`, `SecretsError`
@@ -6444,7 +6460,7 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.vendor -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **python-tools**: `check`, `load_manifest`, (the module)
 <!-- /dict-usedby -->
 
@@ -6607,7 +6623,7 @@ Source `src/eidr_core/verify/__init__.py`. Public names: 5 functions (declared b
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verify -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-dq**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 * **eidr-wikidata**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 <!-- /dict-usedby -->
@@ -6747,7 +6763,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_map -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
 * **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
@@ -6985,7 +7001,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verdicts -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
 <!-- /dict-usedby -->
 
@@ -7371,7 +7387,7 @@ Source `src/eidr_core/altid_audit/__init__.py`. Public names: 6 functions, 8 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altid_audit -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AliasResolution`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
 <!-- /dict-usedby -->
 
@@ -7745,7 +7761,7 @@ Source `src/eidr_core/lookup/__init__.py`. Public names: 6 functions, 2 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.lookup -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `resolve_alias`
 * **eidr-imdb**: `claimants_of`, `live_status`, `resolve_aliases`, `seasons_under`
 * **eidr-wikidata**: `resolve_aliases`
@@ -7940,7 +7956,7 @@ Source `src/eidr_core/swap/__init__.py`. Public names: 3 functions, 1 constant (
 
 **Used by.**
 <!-- dict-usedby:eidr_core.swap -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `abstraction_ancestors`, `plan_swaps`, `SWAP_NOTE`
 * **eidr-wikidata**: `abstraction_ancestors`
 <!-- /dict-usedby -->
@@ -8034,7 +8050,7 @@ Source `src/eidr_core/bmr_rows/__init__.py`. Public names: 8 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_rows -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `chunk_rows`, `IMDB_PARTY`, `join_notes`, `original_languages`, `registrant_party`, `registry_ids_cell`, `REGISTRY_IDS_COLUMN`, `title_language`, `UNCONFIRMED_ID_COLUMNS`, (the module)
 * **eidr-wikidata**: `EIDR_CATALOG_PARTY`, `original_languages`, `registrant_party`
 <!-- /dict-usedby -->
@@ -8280,7 +8296,7 @@ Source `src/eidr_core/external/wikimedia.py`. Public names: 8 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikimedia -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `user_agent`, (the module)
 * **eidr-dq**: `SPARQL_CHAIN`, `sparql_pacer`, `SPARQL_PREFIXES`, `sparql_request`, `sparql_select`
 * **eidr-wikidata**: `ACTION_API`, `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `sparql_pacer`, (the module)
@@ -8592,10 +8608,10 @@ Source `src/eidr_core/external/wikidata.py`. Public names: 11 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikidata -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **BMR-Review**: (the module)
 * **eidr-dq**: `imdb_qids`
-* **eidr-wikidata**: `RETIRED_ID_REASONS`
+* **eidr-wikidata**: `duration_minutes`, `RETIRED_ID_REASONS`
 <!-- /dict-usedby -->
 
 ### `alternate_titles`
@@ -8974,7 +8990,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mddf_json -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
 * **python-tools**: (vendors the module, pin `5b711d7`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
@@ -9191,7 +9207,7 @@ Source `src/eidr_core/confirmed_pairs/__init__.py`. Public names: 11 functions, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.confirmed_pairs -->
-No consumer imports it directly (scan of 2026-12-08).
+No consumer imports it directly (scan of 2026-12-09).
 <!-- /dict-usedby -->
 
 ### `ddl`
@@ -9696,7 +9712,7 @@ Source `src/eidr_core/uri_mapping/__init__.py`. Public names: 3 functions, 2 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.uri_mapping -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `UriMapping`
 <!-- /dict-usedby -->
 
@@ -9906,7 +9922,7 @@ Source `src/eidr_core/external/tmdb.py`. Public names: 2 functions, 3 classes, 8
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.tmdb -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-dq**: `credentials_from_secrets`, `TMDB_API`, `TmdbAuthError`, `TmdbClient`, `TmdbCredentials`
 <!-- /dict-usedby -->
 
@@ -10085,7 +10101,7 @@ Source `src/eidr_core/scripts.py`. Public names: 3 functions, 1 class, 1 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.scripts -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **LanguageTool**: `is_non_latin`, `profile`, `ScriptProfile`, `UNSPACED`
 <!-- /dict-usedby -->
 
@@ -10205,7 +10221,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `5b711d7`)
 <!-- /dict-usedby -->
 
@@ -10422,7 +10438,7 @@ Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.helpdesk -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **LanguageTool**: `record_validation_error`, (the module)
 * **ShortDOI**: `record_validation_error`, (the module)
 <!-- /dict-usedby -->
@@ -10699,7 +10715,7 @@ Source `src/eidr_core/mail.py`. Public names: 5 functions, 2 classes, 10 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mail -->
-Scan of 2026-12-08; regenerated at each release from the consumer trees.
+Scan of 2026-12-09; regenerated at each release from the consumer trees.
 * **eidr-dq**: `MailConfig`, `MailError`, `send`, (the module)
 * **eidr-imdb**: `MailConfig`, `MailError`, `send`, (the module)
 <!-- /dict-usedby -->
@@ -10941,6 +10957,204 @@ Defined in `src/eidr_core/mail.py`.
 Defined in `src/eidr_core/mail.py`.
 
 **Value** `REPLY_TO_KEY = "MAIL_REPLY_TO"` -- the top-level secrets key for the Reply-To on every mail of both kinds; expected value alerts@eidr.org.
+<!-- /dict -->
+
+## `eidr_core.pair_facts`
+
+<!-- dict-module:eidr_core.pair_facts -->
+Source `src/eidr_core/pair_facts/__init__.py`. Public names: 5 functions, 2 classes, 4 constants (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** One shape for the OD-58 pair file (operator D22 "(a)", 2026-12-04): a TSV with one row per confirmed (EIDR ID, source ID) pair and what that source says about five fields (release date, length, original languages, countries of origin, directors), each Wikidata value with the items its statement cites. eidr-wikidata and eidr-imdb write it with `write`; eidr-dq finds it with `latest`, reads it with `read` and compares it with `verify` and `normalize` itself (the comparison is eidr-dq's, never this module's). Holds the format only: version 1 is the 17-column header `COLUMNS`; UTF-8, LF, tabs, no quoting; lists joined by `|`; refs slots aligned with the values; empty means the source gives nothing usable (no placeholder). Languages are EIDR codes only (operator D70: `cmn` is written `zh-cmn`), checked through a language authority the writer passes in, because eidr-core holds no copy of the Language API's table. The EIDR code is the Language API's `EIDR` scheme (`/resolve/<code>?out=EIDR`), not its native `DOI` scheme, which answers `cmn` as itself (measured 2026-12-09). Pure: no database or network. Design: eidr-core-ops `designs/od58-pair-tsv-PROPOSAL.md`.
+
+**Use it when.** 
+* You write the OD-58 pair file for a source (eidr-wikidata, eidr-imdb): build `PairFacts` rows from your own confirmed pairs only, then `write(out_dir / file_name(source, date.today()), rows, eidr_language=...)`.
+* You read it for the contradiction report (eidr-dq): `latest(dir, source)`, then `read`; `verify_facts(row)` gives `verify.compare_release_date` and `compare_runtime` their facts.
+
+**Do not use it when.** 
+* You want to know whether a pair is confirmed: that is `confirmed_pairs` (the file only carries pairs a producer already took from its confirmed list).
+* You want the comparison itself or an independence test: eidr-dq's (D22). The refs slots carry what it needs; under the operator's D65 "(a)" only an explicit citation of IMDb (`Q37312`) disqualifies a Wikidata value.
+* Never write a Wikidata file from a store that dropped statement references: an empty slot means "unreferenced", which counts as independent of IMDb.
+* Never take a row from an identifier reached through another (an IMDb ID on a Wikidata item): `write` cannot see that, and it confirms nothing (D65).
+
+**Used by.**
+<!-- dict-usedby:eidr_core.pair_facts -->
+No consumer imports it directly (scan of 2026-12-09).
+<!-- /dict-usedby -->
+
+### `file_name`
+
+<!-- dict:eidr_core.pair_facts.file_name -->
+```python
+def file_name(source: str, written: date) -> str
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `source` | `str` | required | `wikidata` or `imdb` (`SOURCES`); anything else raises ValueError. |
+| `written` | `date` | required | The day the file is written. A `datetime` raises TypeError (its ISO form carries the time). |
+
+**Returns** `str` -- `pair-facts.<source>.<YYYY-MM-DD>.tsv`.
+<!-- /dict -->
+
+**Does.** Builds the one file name `write`, `read` and `latest` accept.
+
+### `latest`
+
+<!-- dict:eidr_core.pair_facts.latest -->
+```python
+def latest(directory: str | os.PathLike[str], source: str) -> Path | None
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `directory` | `str \| os.PathLike[str]` | required | The folder a producer writes to (its `out/pair-facts/`). |
+| `source` | `str` | required | `wikidata` or `imdb`; anything else raises ValueError. |
+
+**Returns** `Path | None` -- the newest file for the source, or None.
+<!-- /dict -->
+
+**Does.** Picks the newest `pair-facts.<source>.<date>.tsv` by the date in its name, ignoring other files and names whose date is not a real date. A folder that does not exist gives None, so a reader reports "missing" as a warning.
+
+### `read`
+
+<!-- dict:eidr_core.pair_facts.read -->
+```python
+def read(path: str | os.PathLike[str], *, eidr_language: EidrLanguage | None = None) -> Iterator[PairFacts]
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str]` | required | The file, named as `file_name` names it. |
+| `eidr_language` | `EidrLanguage \| None` | `None` (keyword-only) | Optional: the reader's own language authority, to check codes as `write` does. Without it only the form is checked. |
+
+**Returns** `Iterator[PairFacts]` -- the rows in file order, after the whole file was checked.
+<!-- /dict -->
+
+**Does.** Reads and checks the whole file before returning anything, so a refusal never follows rows already used. Raises `PairFactsError` for a file name that is not a pair-facts name, a byte-order mark, CR line ends, non-UTF-8 bytes, a missing final line end, a header other than `COLUMNS` (both named), a wrong field count, a row with no facts, and every row `write` refuses.
+
+### `verify_facts`
+
+<!-- dict:eidr_core.pair_facts.verify_facts -->
+```python
+def verify_facts(row: PairFacts) -> dict[str, Any]
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `row` | `PairFacts` | required | One row, as `read` returns it. |
+
+**Returns** `dict[str, Any]` -- the fact mapping `verify` reads; empty fields have no key.
+<!-- /dict -->
+
+**Does.** `release_date` as an ISO date with `release_date_precision` `year`, `month` or `day` (`1994` becomes `1994-01-01` at year precision, so `verify.compare_release_date` compares years, never a padded 1 January), and `runtime_minutes` as a one-item list.
+
+### `write`
+
+<!-- dict:eidr_core.pair_facts.write -->
+```python
+def write(path: str | os.PathLike[str], rows: Iterable[PairFacts], *, eidr_language: EidrLanguage) -> int
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str]` | required | The target file, named `file_name(source, date)`: the name gives the file's source, also for an empty file. |
+| `rows` | `Iterable[PairFacts]` | required | The pairs to write, each a `PairFacts` of the name's source. |
+| `eidr_language` | `EidrLanguage` | required (keyword-only) | Required: the writer's language authority. Called once per distinct code, it returns the EIDR code for a code (the code itself when it already is one; the Language API's `?out=EIDR` answer) or None when there is none; it must raise when it cannot answer, never return the code unchanged. |
+
+**Returns** `int` -- the number of rows written (rows with no facts are left out).
+<!-- /dict -->
+
+**Does.** Checks every row first and raises `PairFactsError` (file, row, column) on the first breach, so a refused write leaves nothing behind and the previous file stands; never repairs a value. Refuses: a file name that is not a pair-facts name; an EIDR ID that is invalid or not in canonical upper case; a row of another source than the name's; a source ID of the wrong form (`Q` + digits, `tt` + 7 or more digits); a `source_url` other than the source's page for that ID; a `source_as_of` or `pair_confirmed_at` that is not a real `YYYY-MM-DD` (the second may be empty); a `pair_basis` outside `PAIR_BASES`; a release date not `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; a length that is not a positive int; a language code that is not a BCP 47 shape, is a placeholder `normalize.norm_lang` drops (`und`, `xx`), or is not an EIDR code (`cmn`: "use 'zh-cmn'"; a code with none: "leave it out"); a country not in `codes.normalize_country_code` form or `XX`; a list given as anything but a tuple; an empty, space-padded or repeated list value, or one holding `|`; a tab, CR, LF or other control character in any value; refs on an IMDb row; a Wikidata refs field whose slot count differs from its value count; a slot item that is not a QID or slots not in ascending QID order; two rows for one (EIDR ID, source ID). Sorts by EIDR ID then source ID and writes through a temporary file renamed into place.
+
+### `PairFacts` (class)
+
+<!-- dict:eidr_core.pair_facts.PairFacts -->
+```python
+class PairFacts(NamedTuple)
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `eidr_id` | `str` | required | The EIDR content ID that was adjudicated, canonical upper case. eidr-dq follows aliases on read. |
+| `source` | `str` | required | `wikidata` or `imdb`; the same in every row of a file. |
+| `source_id` | `str` | required | The identifier that was itself confirmed: `Q` + digits, or `tt` + 7 or more digits. |
+| `source_url` | `str` | required | `https://www.wikidata.org/wiki/<QID>` or `https://www.imdb.com/title/<tt>/`, exactly. |
+| `source_as_of` | `str` | required | `YYYY-MM-DD`: the Wikidata dump date, or the date of the newest IMDb input that supplied a value in the row. |
+| `pair_basis` | `str` | required | How the pair was confirmed, one of `PAIR_BASES`. |
+| `pair_confirmed_at` | `str` | `""` | `YYYY-MM-DD` when the verdict took effect, or empty when the source list never kept it. |
+| `release_date` | `str` | `""` | `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; the form is the precision; empty when the source gives none usable (an estimate is empty). |
+| `release_date_refs` | `tuple[tuple[str, ...], ...]` | `()` | Wikidata: one slot, `((),)` when unreferenced; `()` when the date is empty or on an IMDb row. |
+| `length_minutes` | `int \| None` | `None` | Stated running time in whole minutes, above 0, or None. Wikidata: `external.wikidata.duration_minutes` (operator D71). |
+| `length_minutes_refs` | `tuple[tuple[str, ...], ...]` | `()` | As `release_date_refs`, for the length. |
+| `original_languages` | `tuple[str, ...]` | `()` | EIDR language codes in the source's order (D70: the Language API's EIDR code, `zh-cmn` for `cmn`). |
+| `original_languages_refs` | `tuple[tuple[str, ...], ...]` | `()` | One slot per language on a Wikidata row. |
+| `countries_of_origin` | `tuple[str, ...]` | `()` | EIDR country codes (`SUHH`, not `SU`), never `XX`; a country EIDR has no code for is left out. |
+| `countries_of_origin_refs` | `tuple[tuple[str, ...], ...]` | `()` | One slot per country on a Wikidata row. |
+| `directors` | `tuple[str, ...]` | `()` | Display names as the source gives them, every director, uncapped. |
+| `directors_refs` | `tuple[tuple[str, ...], ...]` | `()` | One slot per director on a Wikidata row. |
+<!-- /dict -->
+
+**Does.** One row of the file. Each `*_refs` slot holds the QIDs the value's statement cites under P248 or P143, ascending; an empty slot means unreferenced.
+
+### `PairFactsError` (class)
+
+<!-- dict:eidr_core.pair_facts.PairFactsError -->
+```python
+class PairFactsError(ValueError)
+```
+
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str, *, file: str \| None = None, row: int \| None = None, column: str \| None = None) -> None` | `message` and, where they apply, `file`, `row` (input position for `write`, line number for `read`) and `column`; all three are also attributes. |
+<!-- /dict -->
+
+**Does.** A ValueError naming the file, row and column of the breach, so a reader can report it without parsing the message.
+
+### `COLUMNS` (constant)
+
+<!-- dict:eidr_core.pair_facts.COLUMNS -->
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+**Value** `COLUMNS: tuple[str, ...] = ( "eidr_id", "source", "source_id", "source_url", "source_as_of", "pair_basis", "pair_c...` -- the 17 header names of version 1, in order; equal to `PairFacts._fields`. A reader refuses any other header.
+<!-- /dict -->
+
+### `EidrLanguage` (constant)
+
+<!-- dict:eidr_core.pair_facts.EidrLanguage -->
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+**Value** `EidrLanguage = Callable[[str], "str \| None"]` -- the type of the language check `write` takes (`Callable[[str], str | None]`): the EIDR code for a code, or None when there is none.
+<!-- /dict -->
+
+### `PAIR_BASES` (constant)
+
+<!-- dict:eidr_core.pair_facts.PAIR_BASES -->
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+**Value** `PAIR_BASES: tuple[str, ...] = ("rule", "human", "external", "import")` -- how a pair was confirmed: `rule` (an automatic match confirmed by the BMR-Review audit; `Accept: sole match` counts, D81), `human` (a reviewer in BMR-Review), `external` (a human review outside BMR-Review, loaded in bulk, D64), `import` (one of the two BMR-Review routes, not recorded which). `confirmed_pairs.DECIDERS` plus `external`.
+<!-- /dict -->
+
+### `SOURCES` (constant)
+
+<!-- dict:eidr_core.pair_facts.SOURCES -->
+Defined in `src/eidr_core/pair_facts/__init__.py`.
+
+**Value** `SOURCES: tuple[str, ...] = ("wikidata", "imdb")` -- the two producers' source names, as `confirmed_pairs` spells them.
 <!-- /dict -->
 
 ## Specs and data files

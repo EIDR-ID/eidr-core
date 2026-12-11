@@ -1,4 +1,4 @@
-# AltIDTool Input File Format (SPEC v1.7)
+# AltIDTool Input File Format (SPEC v1.8)
 
 **Status:** landed 2026-08-04 (register R9 / Phase 3 item 3). The reference
 implementation is **`eidr_core.altidtool_io`** (`format_line` / `write_lines`
@@ -83,7 +83,7 @@ strict so a feed generator can never produce a removal by accident. Added
 so that the tools can vendor this module (`specs/vendoring.md`) without
 losing their removal path.
 
-## Actions dialect (v1.7, 2026-12-04)
+## Actions dialect (v1.7, 2026-12-04; `CLEAR_RELATION` v1.8, 2026-12-11)
 
 A second input dialect for the same tool: a tab-separated file **with a
 header row**, one edit per row. The header is how a reader tells the two
@@ -107,7 +107,7 @@ without a word.
 
 | Column | Alias | Content |
 |---|---|---|
-| `Action` | | One of the six actions below, or an eidr-wikidata alias |
+| `Action` | | One of the seven actions below, or an eidr-wikidata alias |
 | `Content_ID` | `EIDR_ID` | The record edited |
 | `Id_Type` | `Type` | The Alt ID type (`IMDB`, `Proprietary`, ...) |
 | `Value` | | The Alt ID value (the target's, or the one ADD adds) |
@@ -115,7 +115,7 @@ without a word.
 | `Relation` | | OPTIONAL, not in the canonical header: narrows a target to that relation. Absent or blank: the target matches with any relation |
 | `New_Domain` | | RETYPE: the domain the target moves to |
 | `New_Value` | | RETYPE: the value the target takes. Optional: absent or blank, the value is unchanged |
-| `New_Relation` | | ADD: the added Alt ID's relation (blank is IsSameAs). SET_RELATION: the relation set |
+| `New_Relation` | | ADD: the added Alt ID's relation (blank is IsSameAs). SET_RELATION: the relation set, never blank. CLEAR_RELATION takes none |
 | `Note` | `Reason` | Free text, carried and never sent to the registry |
 
 The canonical header, which `write_actions` writes, is
@@ -125,7 +125,7 @@ The canonical header, which `write_actions` writes, is
 with `Relation` added after `Current_Domain` only when some row carries a
 target relation.
 
-**The six actions.** A *target* is `(Id_Type, Current_Domain, Value)`,
+**The seven actions.** A *target* is `(Id_Type, Current_Domain, Value)`,
 compared case-insensitively, and the target's relation when `Relation` is
 given. Every action needs `Content_ID`. "Takes no X" means a non-blank X is
 refused rather than ignored: an ignored column is a request silently not
@@ -139,6 +139,13 @@ carried out.
 | `REMOVE_DOMAIN` | Removes every Proprietary Alt ID of one domain | `Id_Type` Proprietary, `Current_Domain` | `Value`, `Relation`, `New_*` |
 | `RETYPE` | Moves the target to `New_Domain` and/or `New_Value` in one step, keeping its relation | the target, and `New_Domain` or `New_Value`; `New_Domain` only on Proprietary | `New_Relation` |
 | `SET_RELATION` | Sets the target's relation to `New_Relation` in place | the target, `New_Relation` | `New_Domain`, `New_Value` |
+| `CLEAR_RELATION` | Removes the target's relation in place: the Alt ID then has no relation. A target that already has none is nothing to change; a target not on the record is stale, not an error | the target | `New_Domain`, `New_Value`, `New_Relation` |
+
+`CLEAR_RELATION` (v1.8) is the one way to say "no relation" on an Alt ID
+already on the record: `SET_RELATION` with a blank `New_Relation` is still
+refused, and a blank `New_Relation` on ADD is the default relation of a NEW
+Alt ID. It has no alias, so a `SET_RELATION` row whose relation was lost
+is refused rather than read as a request to remove one.
 
 The v1.6 refusals hold here too: no action removes every Alt ID of a record
 (`REMOVE_TYPE` with no type), and no Proprietary removal is without a domain
@@ -169,22 +176,24 @@ so reading it again adds nothing.
 Aliases are read, never written.
 
 **Emission checks.** What an action WRITES must pass the checks every
-producer uses: ADD's new Alt ID, RETYPE's Alt ID after the move, and
-SET_RELATION's target with its new relation go through `emission_problem`
-(a missing type, a system-assigned type such as ShortDOI, a relation
-outside the schema's, non-ASCII), and a new Proprietary value through
-`value_uri_problem` (error class `ALT_ID_INVALID_VALUE`). A removal writes
-nothing and is not checked. The reader does not apply these checks, so a
-tool can withhold one record and go on; `action_problem` gives the verdict
-per row. The writer refuses a row they reject.
+producer uses: ADD's new Alt ID, RETYPE's Alt ID after the move,
+SET_RELATION's target with its new relation, and CLEAR_RELATION's target
+with no relation go through `emission_problem` (a missing type, a
+system-assigned type such as ShortDOI, a relation outside the schema's,
+non-ASCII), and a new Proprietary value through `value_uri_problem` (error
+class `ALT_ID_INVALID_VALUE`). A removal writes nothing and is not checked.
+The reader does not apply these checks, so a tool can withhold one record
+and go on; `action_problem` gives the verdict per row. The writer refuses a
+row they reject.
 
-**Reference.** `eidr_core.altidtool_io`: `AltIdAction` (fields `action`,
-`eidr_id`, `alt_type`, `value`, `domain`, `relation`, `new_domain`,
-`new_value`, `new_relation`, `note`), `parse_actions` (raises `ValueError`
-naming the line for every refusal above), `format_action` and
-`write_actions` (canonical header and columns; they refuse whatever the
-reader would refuse or read differently, so `parse_actions` returns exactly
-what was written), `action_problem` and `ACTION_COLUMNS`.
+**Reference.** `eidr_core.altidtool_io`: `AltIdAction` (`action` one of the
+seven canonical names; fields `action`, `eidr_id`, `alt_type`, `value`,
+`domain`, `relation`, `new_domain`, `new_value`, `new_relation`, `note`),
+`parse_actions` (raises `ValueError` naming the line for every refusal
+above), `format_action` and `write_actions` (canonical header and columns;
+they refuse whatever the reader would refuse or read differently, so
+`parse_actions` returns exactly what was written), `action_problem` and
+`ACTION_COLUMNS`.
 
 ## Identity, relation and what "already on the record" means (v1.2, 2026-09-23)
 
@@ -195,9 +204,14 @@ consumer a wrong answer.
 
 1. **An identity claim is `IsSameAs` OR an absent relation.** Required Data
    Fields v1.15: a blank Relation reads as `IsSameAs`. The two are one class
-   for every counting and lookup purpose. A reader that tests the literal
-   string alone undercounts identity claims by ~70% (403,410 of 579,621 IMDb
-   links carry no relation; eidr-imdb's crosswalk did this, 2026-09-23).
+   for every counting and lookup purpose. That is how to read what a record
+   holds, not what a blank writes: a blank relation on an input line states
+   none, and does not write a literal `IsSameAs`. A producer that means
+   `IsSameAs` writes it, and removing the relation from an Alt ID already on
+   the record is the action `CLEAR_RELATION` (v1.8). A reader that tests the
+   literal string alone undercounts identity claims by ~70% (403,410 of
+   579,621 IMDb links carry no relation; eidr-imdb's crosswalk did this,
+   2026-09-23).
    **In the mirror an absent relation is stored as `NULL` since 2026-09-23;
    before that day it was the empty string**, so a predicate must admit
    `NULL`, `''` and `'IsSameAs'` alike — every one of
@@ -281,6 +295,20 @@ Earlier versions are marked in the section headings they introduced (v1.1
 removal lines, v1.2 identity and relation rules, v1.3-v1.5 rule 6 and the
 multi-form Kinds).
 
+- **v1.8 (2026-12-11)** -- a seventh canonical action, `CLEAR_RELATION`
+  (ruled by eidr-core 2026-12-11 after eidr-imdb's request, operator D104:
+  a Deprecated IMDb ID found to resolve has its Deprecated relation removed,
+  and many such Alt IDs had no relation before). It removes the relation of
+  one Alt ID, the target, in place; requires the target as `SET_RELATION`
+  does, `Relation` narrowing it; takes no `New_Domain`, `New_Value` or
+  `New_Relation`; what it writes passes the emission checks with no
+  relation. An applier reports a target with no relation as nothing to
+  change and a target not on the record as stale. `SET_RELATION` still
+  refuses a blank `New_Relation`; no alias was added. Wording: rule 1 now
+  says that a blank relation on an input line states none and does not
+  write a literal `IsSameAs`; rule 1 itself is unchanged. Reference:
+  eidr-core 0.102.0. Every v1.7 actions file reads as before; the v1.6
+  line format, its readers and `multi_form_kinds.json` are unchanged.
 - **v1.7 (2026-12-04)** -- the actions dialect (ruled by eidr-core
   2026-12-04 after python-tools' design and eidr-wikidata's comments): a
   header-led TSV, columns mapped by name, eidr-wikidata's canonical column

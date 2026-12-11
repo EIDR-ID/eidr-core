@@ -1,5 +1,5 @@
-"""The actions dialect (altidtool-format v1.7): parse_actions, format_action,
-write_actions, action_problem.
+"""The actions dialect (altidtool-format v1.7; CLEAR_RELATION v1.8): parse_actions,
+format_action, write_actions, action_problem.
 
 A wrong reading is silent and lands on the registry: a column read under the
 wrong name moves an Alt ID to the wrong domain, a refusal missed removes more
@@ -180,6 +180,11 @@ ALL = [
                 new_domain="trakt.tv/shows", new_value="x", note="P8013 [RETYPE_VALUE]"),
     AltIdAction("SET_RELATION", ID, "Proprietary", "9", "old.example",
                 new_relation="Deprecated", note="AlloCiné"),
+    # v1.8: a named type narrowed to its Deprecated relation (D104's case),
+    # and a Proprietary target with its domain.
+    AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt0133093", relation="Deprecated",
+                note="resolves (D104)"),
+    AltIdAction("CLEAR_RELATION", ID, "Proprietary", "603", "themoviedb.org/movie"),
 ]
 
 
@@ -249,3 +254,107 @@ def test_action_problem_checks_what_the_action_writes():
     # A named type's value is held to its schema pattern elsewhere, not to the
     # URI-safety check (merge-rules 3.3): a SICI-style DOI may hold < and >.
     assert action_problem(AltIdAction("ADD", ID, "DOI", "10.1000/<x>")) is None
+
+
+# -- CLEAR_RELATION (v1.8, 2026-12-11; operator D104) -------------------------
+# The one way to say "no relation" on an existing Alt ID. Each test below
+# fails on 0.101.0, where CLEAR_RELATION was an unknown action.
+
+def test_clear_relation_reads_a_named_type_and_a_proprietary_target():
+    named, prop = _one(f"CLEAR_RELATION\t{ID}\tIMDB\ttt0133093\t\t\t\t\tresolves",
+                       f"CLEAR_RELATION\t{ID}\tProprietary\t603\tthemoviedb.org/movie")
+    assert named == AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt0133093", note="resolves")
+    assert prop == AltIdAction("CLEAR_RELATION", ID, "Proprietary", "603",
+                               "themoviedb.org/movie")
+
+
+def test_clear_relation_round_trips_through_a_file(tmp_path):
+    rows = [AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt0133093"),
+            AltIdAction("CLEAR_RELATION", ID, "Proprietary", "603", "themoviedb.org/movie")]
+    p = tmp_path / "clear.tsv"
+    assert write_actions(p, rows) == 2
+    # No target relation, so the header stays canonical.
+    assert p.read_text(encoding="utf-8").splitlines()[0] == HEADER
+    with p.open(encoding="utf-8") as fh:
+        assert list(parse_actions(fh)) == rows
+
+
+def test_clear_relation_narrowed_by_relation_round_trips(tmp_path):
+    header = HEADER.replace("Current_Domain", "Current_Domain\tRelation")
+    (a,) = _one(f"CLEAR_RELATION\t{ID}\tIMDB\ttt1\t\tDeprecated\t\t\t\t", header=header)
+    assert a == AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt1", relation="Deprecated")
+    p = tmp_path / "narrowed.tsv"
+    write_actions(p, [a])
+    assert p.read_text(encoding="utf-8").splitlines()[0] == header
+    with p.open(encoding="utf-8") as fh:
+        assert list(parse_actions(fh)) == [a]
+
+
+@pytest.mark.parametrize("row,match", [
+    (f"CLEAR_RELATION\t{ID}\tIMDB\ttt1\t\t\t\tIsSameAs", "CLEAR_RELATION takes no New_Relation"),
+    (f"CLEAR_RELATION\t{ID}\tIMDB\ttt1\t\t\t\tDeprecated", "CLEAR_RELATION takes no New_Relation"),
+    (f"CLEAR_RELATION\t{ID}\tProprietary\tv\td.example\tn.example",
+     "CLEAR_RELATION takes no New_Domain"),
+    (f"CLEAR_RELATION\t{ID}\tIMDB\ttt1\t\t\ttt2", "CLEAR_RELATION takes no New_Value"),
+    (f"CLEAR_RELATION\t{ID}\tIMDB", "CLEAR_RELATION needs the Alt ID's value"),
+    (f"CLEAR_RELATION\t{ID}\t\ttt1", "CLEAR_RELATION needs the Alt ID's type"),
+    (f"CLEAR_RELATION\t{ID}\tProprietary\tv", "a Proprietary CLEAR_RELATION needs its domain"),
+    ("CLEAR_RELATION\t\tIMDB\ttt1", "needs the record's EIDR ID"),
+])
+def test_clear_relation_refusals(row, match):
+    with pytest.raises(ValueError, match=match):
+        _one(row)
+
+
+@pytest.mark.parametrize("action,match", [
+    (AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt1", new_relation="IsSameAs"),
+     "CLEAR_RELATION takes no New_Relation"),
+    (AltIdAction("CLEAR_RELATION", ID, "Proprietary", "v"), "needs its domain"),
+    (AltIdAction("CLEAR_RELATION", ID, "ShortDOI", "10/abc"), "ALT_ID_SYSTEM_ASSIGNED"),
+])
+def test_the_writer_refuses_what_the_reader_refuses_for_clear_relation(action, match):
+    with pytest.raises(ValueError, match=match):
+        format_action(action)
+
+
+def test_action_problem_checks_the_cleared_alt_id():
+    # What CLEAR_RELATION writes is the target with no relation, judged as
+    # SET_RELATION's result is: a system-assigned type is still refused.
+    assert action_problem(AltIdAction("CLEAR_RELATION", ID, "ShortDOI", "10/x"))[0] \
+        == "ALT_ID_SYSTEM_ASSIGNED"
+    assert action_problem(AltIdAction("CLEAR_RELATION", ID, "IMDB", "tté1"))[0] \
+        == "NON_ASCII_VALUE"
+    assert action_problem(AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt1",
+                                      relation="Deprecated")) is None
+    # The relation judged is the empty one, whatever New_Relation holds; the
+    # refusal of a New_Relation is the reader's and the writer's.
+    assert action_problem(AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt1",
+                                      new_relation="Bogus")) is None
+
+
+def test_set_relation_with_a_blank_relation_is_still_refused_and_points_at_clear():
+    with pytest.raises(ValueError, match=r"SET_RELATION needs the relation to set "
+                                         r"\(New_Relation is empty\); to leave the Alt ID "
+                                         r"with no relation, use CLEAR_RELATION"):
+        _one(f"SET_RELATION\t{ID}\tIMDB\ttt1\t\t\t\t\t")
+    with pytest.raises(ValueError, match="use CLEAR_RELATION"):
+        format_action(AltIdAction("SET_RELATION", ID, "IMDB", "tt1"))
+
+
+def test_set_relation_deprecated_is_unchanged_beside_clear_relation():
+    # The alias still SETS Deprecated on a blank New_Relation, in a file that
+    # also clears one: a blank cell never turns one action into the other.
+    dep, clr = _one(f"SET_RELATION_DEPRECATED\t{ID}\tIMDB\ttt1\t\t\t\t\t",
+                    f"CLEAR_RELATION\t{ID}\tIMDB\ttt1\t\t\t\t\t")
+    assert dep == AltIdAction("SET_RELATION", ID, "IMDB", "tt1", new_relation="Deprecated",
+                              note="[SET_RELATION_DEPRECATED]")
+    assert clr == AltIdAction("CLEAR_RELATION", ID, "IMDB", "tt1")
+
+
+def test_an_unknown_action_lists_the_seven_canonical_ones():
+    with pytest.raises(ValueError, match=r"canonical: ADD, REMOVE, REMOVE_TYPE, REMOVE_DOMAIN, "
+                                         r"RETYPE, SET_RELATION, CLEAR_RELATION;"):
+        _one(f"FROB\t{ID}\tIMDB\ttt1")
+    # No alias reaches it: CLEAR is not a name for CLEAR_RELATION.
+    with pytest.raises(ValueError, match="unknown action 'CLEAR'"):
+        _one(f"CLEAR\t{ID}\tIMDB\ttt1")

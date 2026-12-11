@@ -56,10 +56,11 @@ The module holds three groups, not only the line format described above:
   vendored merge.
 * **The actions dialect** (``ACTION_COLUMNS``, ``AltIdAction``,
   ``parse_actions``, ``format_action``, ``write_actions``,
-  ``action_problem``; altidtool-format v1.7, 2026-12-04): the header-led TSV
-  of edits (add, remove one value, remove a type or a domain, retype, set a
-  relation) that python-tools' AltIDTool reads beside the v1.6 lines, and
-  in which eidr-wikidata's remediation files are already written.
+  ``action_problem``; altidtool-format v1.7, 2026-12-04; ``CLEAR_RELATION``
+  v1.8, 2026-12-11): the header-led TSV of edits (add, remove one value,
+  remove a type or a domain, retype, set a relation, clear a relation) that
+  python-tools' AltIDTool reads beside the v1.6 lines, and in which
+  eidr-wikidata's remediation files are already written.
 """
 from __future__ import annotations
 
@@ -757,8 +758,16 @@ _COLUMN_FOR = {v: k for k, v in _ACTION_FIELD.items()}
 _COLUMN_ALIASES = {"EIDR_ID": "Content_ID", "Type": "Id_Type",
                    "Domain": "Current_Domain", "Reason": "Note"}
 
+# CLEAR_RELATION joined in v1.8 (2026-12-11, eidr-imdb's request, operator
+# D104): a Deprecated IMDb ID found to resolve has its Deprecated relation
+# removed, and many such Alt IDs had no relation before. Nothing else could
+# say "no relation" on an existing Alt ID: SET_RELATION needs a relation, a
+# blank New_Relation on ADD means IsSameAs-by-default for a NEW Alt ID, and a
+# literal IsSameAs is reserved for confirmed matches. It is a separate action,
+# not a blank SET_RELATION, so a SET_RELATION row that lost its relation is
+# still refused rather than read as a request to clear it.
 _CANONICAL_ACTIONS = ("ADD", "REMOVE", "REMOVE_TYPE", "REMOVE_DOMAIN", "RETYPE",
-                      "SET_RELATION")
+                      "SET_RELATION", "CLEAR_RELATION")
 # eidr-wikidata's names (scripts/apply_registry_domain_remediation.py) that
 # are not canonical. Its RETYPE and SET_RELATION already are. The original
 # name survives in Note (see _note_with), so nothing its files said is lost.
@@ -771,14 +780,18 @@ _ACTION_ALIASES = {
 
 
 class AltIdAction(NamedTuple):
-    """One row of an actions file (altidtool-format v1.7): an edit of one
+    """One row of an actions file (altidtool-format v1.8): an edit of one
     record's Alt IDs. ``action`` is always canonical (``ADD``, ``REMOVE``,
-    ``REMOVE_TYPE``, ``REMOVE_DOMAIN``, ``RETYPE``, ``SET_RELATION``).
+    ``REMOVE_TYPE``, ``REMOVE_DOMAIN``, ``RETYPE``, ``SET_RELATION``,
+    ``CLEAR_RELATION``).
 
-    The TARGET of REMOVE, RETYPE and SET_RELATION is ``(alt_type, domain,
-    value)``, compared case-insensitively, narrowed to ``relation`` when that
-    is not blank (blank matches any relation). ADD adds ``(alt_type, value,
-    domain)`` with relation ``new_relation`` (blank is IsSameAs). Field order
+    The TARGET of REMOVE, RETYPE, SET_RELATION and CLEAR_RELATION is
+    ``(alt_type, domain, value)``, compared case-insensitively, narrowed to
+    ``relation`` when that is not blank (blank matches any relation). ADD
+    adds ``(alt_type, value, domain)`` with relation ``new_relation`` (blank
+    is IsSameAs). SET_RELATION sets the target's relation to
+    ``new_relation``, which must not be blank; CLEAR_RELATION (v1.8) leaves
+    the target with no relation and takes no ``new_relation``. Field order
     follows ``AltIdRow``: the record, the Alt ID, then what changes.
     """
     action: str
@@ -856,6 +869,11 @@ def _action_refusal(a: AltIdAction, present: frozenset[str] | None = None) -> st
         return refuse("relation", "new_domain", "new_value")
     if a.action == "REMOVE":
         return refuse("new_domain", "new_value", "new_relation")
+    if a.action == "CLEAR_RELATION":
+        # The target as SET_RELATION takes it (checked above), and nothing to
+        # set: a New_Relation here contradicts the action, and a New_Domain
+        # or New_Value would be a RETYPE the row does not name.
+        return refuse("new_domain", "new_value", "new_relation")
     if a.action == "RETYPE":
         if not (a.new_domain or a.new_value):
             col = ("New_Domain or New_Value" if present is None
@@ -866,8 +884,14 @@ def _action_refusal(a: AltIdAction, present: frozenset[str] | None = None) -> st
             return f"RETYPE cannot give a {a.alt_type} a domain; only Proprietary has one"
         return refuse("new_relation")
     # SET_RELATION
-    return (need("new_relation", "SET_RELATION needs the relation to set")
-            or refuse("new_domain", "new_value"))
+    problem = need("new_relation", "SET_RELATION needs the relation to set")
+    if problem:
+        # A blank New_Relation is most likely a producer that wants the
+        # relation gone; say which action does that (v1.8) rather than leave
+        # it to write a literal IsSameAs, which is reserved for confirmed
+        # matches.
+        return f"{problem}; to leave the Alt ID with no relation, use CLEAR_RELATION"
+    return refuse("new_domain", "new_value")
 
 
 def _read_action_header(body: str, lineno: int) -> list[str]:
@@ -931,8 +955,9 @@ def _action_from_cells(row: dict[str, str], lineno: int, raw: str) -> AltIdActio
 
 
 def parse_actions(lines: Iterable[str]) -> Iterator[AltIdAction]:
-    """Read an actions file (altidtool-format v1.7): a header, then one edit
-    per row. Yields one ``AltIdAction`` per non-blank row, in file order.
+    """Read an actions file (altidtool-format v1.7; ``CLEAR_RELATION`` since
+    v1.8): a header, then one edit per row. Yields one ``AltIdAction`` per
+    non-blank row, in file order.
 
     The first non-blank line is the header; columns are mapped by NAME, in
     any order (``ACTION_COLUMNS``, plus the optional ``Relation``; the
@@ -1050,8 +1075,10 @@ def action_problem(action: AltIdAction) -> tuple[str, str] | None:
 
     The emission checks applied to what the action WRITES: ADD the new Alt
     ID, RETYPE the Alt ID after the move (new domain and value, the target's
-    type), SET_RELATION the target with its new relation. A removal writes
-    nothing and is never refused here. ``emission_problem`` runs first (its
+    type), SET_RELATION the target with its new relation, CLEAR_RELATION the
+    target with no relation (so a ShortDOI target is refused as it is for
+    SET_RELATION). A removal writes nothing and is never refused here.
+    ``emission_problem`` runs first (its
     error classes: a missing type, a system-assigned type such as ShortDOI,
     an invalid relation, non-ASCII), then, on a Proprietary value,
     ``value_uri_problem`` as ``ALT_ID_INVALID_VALUE`` (merge's class for it).
@@ -1069,6 +1096,12 @@ def action_problem(action: AltIdAction) -> tuple[str, str] | None:
     elif action.action == "SET_RELATION":
         row = AltIdRow(action.eidr_id, action.alt_type, action.value, action.domain,
                        action.new_relation)
+        new_value = ""
+    elif action.action == "CLEAR_RELATION":
+        # The Alt ID rewritten in place with no relation. The relation is ""
+        # whatever new_relation holds: this judges what the action writes,
+        # and _action_refusal is what refuses a New_Relation on it.
+        row = AltIdRow(action.eidr_id, action.alt_type, action.value, action.domain, "")
         new_value = ""
     else:
         return None

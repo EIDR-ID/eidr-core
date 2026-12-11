@@ -1,0 +1,407 @@
+scheme	code	preferred
+BCP-47	mrd	mgp
+BCP-47	sh	bs|hr|sr
+BCP-47	sh-Cyrl	bs-Cyrl|sr-Cyrl
+BCP-47	shl	mrh
+CLDR	apc_SY	ar-SY
+CLDR	sh	bs|hr|sr
+DOI	aam	aas
+DOI	aay	
+DOI	acc	acr
+DOI	adp	dz
+DOI	aex	en
+DOI	agp	apf|prf
+DOI	ahe	knx
+DOI	ais	ami|szy
+DOI	aiz	aiw|gyl
+DOI	ajp	ar-apc
+DOI	ajt	ar-TN
+DOI	akn	
+DOI	amd	crp
+DOI	aoh	
+DOI	apc-SY	ar-SY
+DOI	arf	afd|afk|afp
+DOI	arq	ar-DZ
+DOI	ary	ar-MA
+DOI	arz	ar-EG
+DOI	asd	snz
+DOI	atf	
+DOI	aue	ktz
+DOI	auv	oc
+DOI	ayx	nun
+DOI	ayy	
+DOI	azr	adz|zsu|zsa
+DOI	baz	tvu|nvo
+DOI	bbz	
+DOI	bcx	pmf|zbt
+DOI	bgh	bbh
+DOI	bgm	bcg
+DOI	bh	bih
+DOI	bhk	ubl|lbl|rbl|fbl
+DOI	bic	bir
+DOI	bii	bzi|lwm
+DOI	bij	tyy|jbm|dkg
+DOI	bjd	drl
+DOI	bjq	bzc|tkg
+DOI	bkb	ebk|obk
+DOI	bke	pse
+DOI	blg	iba
+DOI	blu	hnj|cqd|hrm|sfm
+DOI	bmy	
+DOI	bnh	jaa
+DOI	boc	xkl
+DOI	bpb	
+DOI	bqe	eu
+DOI	bsd	bsb
+DOI	bsz	eu
+DOI	btb	beb
+DOI	btl	
+DOI	bvs	sfb|vgt
+DOI	bwv	
+DOI	bxt	bgk
+DOI	bxx	
+DOI	byu	yzg|yln|yha
+DOI	byy	
+DOI	ca-valencia	ca-ES-valencia
+DOI	cbe	
+DOI	cbh	
+DOI	cbm	cak
+DOI	cca	
+DOI	ccq	rki
+DOI	ccx	zgn|zlj|zqe|zgb|zyj|zch|zeh|zlq|zyb|zln
+DOI	ccy	zhn|zyg|zyn|zzj|zhd
+DOI	cdg	
+DOI	chs	
+DOI	cit	ctg
+DOI	cjr	mom
+DOI	cka	cmr
+DOI	ckc	cak
+DOI	ckd	cak
+DOI	cke	cak
+DOI	ckf	cak
+DOI	cki	cak
+DOI	ckj	cak
+DOI	ckk	cak
+DOI	ckw	cak
+DOI	cmk	xch
+DOI	cnm	cac
+DOI	coy	pij
+DOI	cqu	quh
+DOI	cru	bwi
+DOI	cti	ctu
+DOI	cug	cnq|bpc
+DOI	cum	
+DOI	cun	quc
+DOI	daf	dnj|lda
+DOI	dap	njz|tgj
+DOI	dat	mhu
+DOI	dek	sqm
+DOI	dgu	
+DOI	dha	
+DOI	dit	dif
+DOI	djl	dze|iin
+DOI	dkl	aqd|dmb
+DOI	drh	khk
+DOI	drr	kzk
+DOI	drw	prs
+DOI	dud	uth|uss
+DOI	duj	dwu|dwy
+DOI	dwl	dbw|dbt
+DOI	dyk	
+DOI	egy-x-late	egy
+DOI	ekc	
+DOI	elp	
+DOI	eml	egl|rgn
+DOI	emo	
+DOI	eni	pse
+DOI	eur	
+DOI	fiz	gne|izr
+DOI	flm	rnl|cfm
+DOI	fri	fy
+DOI	gav	dev
+DOI	gbc	wrk|wny
+DOI	gen	mxj
+DOI	gfx	vaj
+DOI	ggh	
+DOI	ggm	
+DOI	ggn	gvr
+DOI	ggo	esg|wsg
+DOI	ggr	gtu|ikr
+DOI	gio	gqu|aou
+DOI	gji	gyz|zbu
+DOI	gli	kzk
+DOI	gmo	gmv|gof|dwr
+DOI	gsc	oc
+DOI	gti	nyc
+DOI	guv	duz
+DOI	hrr	jal
+DOI	hsf	hus
+DOI	hva	hus
+DOI	iap	
+DOI	ibi	opa
+DOI	ill	ilp|ilm
+DOI	ilw	gal
+DOI	ime	
+DOI	itu	mzu
+DOI	ixi	ixl
+DOI	ixj	ixl
+DOI	izi	izz|eza|iqw|gmz
+DOI	jai	jac
+DOI	jap	jaa
+DOI	jar	jgk|jjr
+DOI	jeg	oyb
+DOI	kbf	
+DOI	kds	lkc|lhi
+DOI	kdv	zkd|zkn
+DOI	kgc	tdf
+DOI	kgd	ncq|sct
+DOI	kgh	kml
+DOI	kgm	plu
+DOI	kjf	
+DOI	knh	
+DOI	kob	xsu
+DOI	koj	kwv
+DOI	kox	
+DOI	kpp	jkp|jkm
+DOI	krg	khe
+DOI	krm	bmf
+DOI	krq	ljp
+DOI	ksa	rsw|izm
+DOI	ktr	dtp
+DOI	kvs	gdj
+DOI	kwq	yam
+DOI	kxe	tvd
+DOI	kxg	nij
+DOI	kxl	kru
+DOI	kxu	dwk|uki
+DOI	kzh	dgl|xnz
+DOI	kzj	dtp
+DOI	kzt	dtp
+DOI	lak	ksp
+DOI	lba	
+DOI	leg	enl|enx
+DOI	lii	raq
+DOI	llo	ngt
+DOI	lmm	rmx
+DOI	lms	oc
+DOI	lmt	mui
+DOI	lmz	
+DOI	lnc	oc
+DOI	lno	lgo|imt|lqr|oie
+DOI	lnt	pse
+DOI	lod	zbw|zbc|zbe
+DOI	lsg	
+DOI	mbg	apv|lkd|ltn|wmd|xtw|xyl
+DOI	mdo	gso|gmm
+DOI	meg	cir
+DOI	mgx	jbk|jmw
+DOI	mhh	
+DOI	mhv	rmz|rki
+DOI	miv	amj
+DOI	mja	
+DOI	mld	
+DOI	mly	zsm|hji|pmy|zlm
+DOI	mms	mam
+DOI	mnt	xyk|xyt|xyj|wnn
+DOI	mo	ro
+DOI	mob	cvg|lsh|kkf|twm|onp
+DOI	mof	xpq|xnt
+DOI	mol	ro
+DOI	mpf	mam
+DOI	mqd	xkl
+DOI	mrd	mgp
+DOI	mst	mry
+DOI	mtz	mam
+DOI	muw	unx|unr
+DOI	mvc	mam
+DOI	mvj	mam
+DOI	mvm	emq|wmg
+DOI	mwd	dmw
+DOI	mwj	vaj
+DOI	mwx	
+DOI	mwy	
+DOI	myd	aog
+DOI	myi	
+DOI	myq	
+DOI	myt	mry
+DOI	mzf	aag|yde|ygl|ymo
+DOI	nad	xny
+DOI	nbf	nxq|nru
+DOI	nbx	gll|xpt|xwk|jbi
+DOI	ncp	kdz
+DOI	nfg	nfd
+DOI	nfk	nfd
+DOI	ngo	xnj|xnq
+DOI	nhj	nhi
+DOI	nhs	nsu|npl
+DOI	nky	kix|pzn|jmn
+DOI	nln	azd|azn
+DOI	nlr	nrk|ywg
+DOI	nns	nbr
+DOI	nnx	ngv
+DOI	nom	cbr
+DOI	noo	dtd|nuk
+DOI	nte	eko
+DOI	nts	pij
+DOI	nxj	byd
+DOI	nxu	bpp
+DOI	occ	ie
+DOI	ogn	pse
+DOI	ome	
+DOI	ope	peo
+DOI	ork	okv|aez|hkk
+DOI	oun	vaj
+DOI	paj	kpc
+DOI	pat	kxr
+DOI	pbz	
+DOI	pcr	adx
+DOI	pec	ljp
+DOI	pen	mui
+DOI	pgy	
+DOI	pii	
+DOI	plj	pze|nzr|zlu|uly
+DOI	plm	mui
+DOI	plp	
+DOI	pmc	huw
+DOI	pmk	crr
+DOI	pmu	phr
+DOI	poa	poc
+DOI	pob	poh
+DOI	pod	
+DOI	poj	pkb
+DOI	pou	poc
+DOI	ppa	bfy
+DOI	ppr	lcq
+DOI	ppv	
+DOI	prb	
+DOI	prp	gu
+DOI	prv	oc
+DOI	pry	prt
+DOI	puk	
+DOI	pun	ljp
+DOI	puz	pub
+DOI	quj	quc
+DOI	qut	quc
+DOI	quu	quc
+DOI	qxi	quc
+DOI	rae	ljp
+DOI	rie	
+DOI	rjb	rkt|rjs
+DOI	rmr	rmq|emx
+DOI	rna	
+DOI	rsi	
+DOI	rws	mui
+DOI	sap	spn|aqt
+DOI	sca	hle
+DOI	scc	sr
+DOI	scr	hr
+DOI	sdd	pse
+DOI	sdi	liw
+DOI	sdm	sdq|ebc|gef
+DOI	sgl	sgy|isk
+DOI	sgo	
+DOI	sh	bs|hr|sr
+DOI	sh-Cyrl	bs-Cyrl|sr-Cyrl
+DOI	shl	mrh
+DOI	sic	keh|sdk
+DOI	skk	oyb
+DOI	skl	knx
+DOI	slb	loe
+DOI	slq	
+DOI	smd	kmb
+DOI	snb	iba
+DOI	snh	
+DOI	srj	pse
+DOI	stc	ntu|nlz
+DOI	suf	tpf|kbi
+DOI	suh	sxb|ssc
+DOI	sul	tgn|sgd
+DOI	sum	yan|ulw
+DOI	suu	ljp
+DOI	svr	
+DOI	szd	umi
+DOI	szk	ikz
+DOI	tbb	
+DOI	tdu	dtp
+DOI	tgg	bjp|hrc|hrw
+DOI	thc	tpo
+DOI	thw	ola
+DOI	thx	oyb
+DOI	tid	ntd|itd
+DOI	tie	ras
+DOI	tkk	twm
+DOI	tle	enb
+DOI	tlw	weo
+DOI	tlz	rob
+DOI	tmk	tdg
+DOI	tmp	tyj
+DOI	tmx	ybi
+DOI	tne	kak
+DOI	tnf	prs
+DOI	tnj	kxn
+DOI	toe	
+DOI	tot	tku|tcw
+DOI	tpw	tpn
+DOI	tsf	taj
+DOI	ttx	bsb
+DOI	tzb	tzh
+DOI	tzc	tzo
+DOI	tze	tzo
+DOI	tzs	tzo
+DOI	tzt	tzj
+DOI	tzu	tzo
+DOI	tzz	tzo
+DOI	ubm	
+DOI	unp	wro|xgu
+DOI	uok	ema
+DOI	uun	uon|pzh
+DOI	vki	vkn|vkz
+DOI	vky	kge
+DOI	vlr	vra|lrz
+DOI	vmo	min
+DOI	wgw	ylb|wgb
+DOI	wit	wnw|nol|pwi
+DOI	wiw	wgu|nwo
+DOI	wra	bpe|uni|suo
+DOI	wrd	
+DOI	wre	
+DOI	wya	wyn|wdt
+DOI	xah	nij
+DOI	xba	cax
+DOI	xbx	
+DOI	xia	acn
+DOI	xip	
+DOI	xkh	waw
+DOI	xkm	
+DOI	xmi	
+DOI	xrq	dmw
+DOI	xsk	kho
+DOI	xss	zko
+DOI	xst	wle|stv
+DOI	xtz	xpv|xph|xpb|xpd|xpf|xpx|xpw|xpl
+DOI	xuf	awn
+DOI	ybd	rki
+DOI	yds	
+DOI	yen	ynq|yot
+DOI	yib	en
+DOI	yio	lpo
+DOI	yiy	yyr|yrm
+DOI	yma	lrr
+DOI	ymj	ymc|ymi|ymq|ymx|ymz
+DOI	ymt	mtm
+DOI	ynh	
+DOI	yol	enm
+DOI	yos	zom
+DOI	ypl	ypg|ypa|ypo
+DOI	ypw	yhl|ypb|ypn
+DOI	yri	
+DOI	yus	yua
+DOI	yuu	yug
+DOI	ywm	ywu
+DOI	yym	nsd|nsv
+DOI	zir	scv
+DOI	zkb	kjh
+DOI	ztc	zty
+DOI	zua	tvi|dyr|dsk|cxh|zem
+ISO_639-3	hbs	bs|hr|sr
+LMT	sh	bs|hr|sr

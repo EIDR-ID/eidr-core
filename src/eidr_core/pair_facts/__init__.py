@@ -44,7 +44,21 @@ empty), then five facts, each with a ``_refs`` column:
 * ``original_languages`` EIDR language codes (operator D70, below);
 * ``countries_of_origin`` EIDR country codes: ``codes.normalize_country_code``
   form (``SUHH``, not ``SU``), never ``XX``;
-* ``directors`` display names as the source gives them.
+* ``directors`` display names as the source gives them;
+
+and last ``pair_reference`` (0.101.0), the review a person can look up
+behind the pair, ``<authority>:<reference>``: the authority before the first
+``:``, the reference after it, both non-empty and without surrounding
+spaces. **Required on ``external`` rows** (the confirmed-pair history's
+``basis``, for example ``jira:SUP-12345``), so eidr-dq's report can show
+which outside review made the pair without reading the owning program's
+database. Optional on ``human`` and ``rule`` rows, in the same shape (for
+example ``bmr-review:<sheet file name>#<row>``: a reader that wants the row
+splits on the LAST ``#``, since a file name may contain one; this module
+does not parse it). Empty on ``import`` rows, whose source export never
+recorded which review it was. It never contains ``|``, so it is never
+mistaken for a list (eidr-core's ruling of 2026-12-09, design section 10.7,
+the shape as eidr-imdb proposed it).
 
 Lists are joined by ``|``, in the source's order, without repeats.
 
@@ -73,23 +87,31 @@ preferred EIDR code for the EIDR registry ... The EIDR equivalent for cmn is
 zh-cmn." So the file carries EIDR language codes only, and ``write`` refuses
 any other, naming the EIDR code to use.
 
-The Language API names that code in its ``EIDR`` scheme, which is not its
-native ``DOI`` scheme: ``/resolve/<code>?out=EIDR`` (LanguageCode's
-``language_registry.code_mapping`` rows with scheme ``EIDR``). Measured on
-lang.eidr.org 2026-12-09: ``cmn`` -> ``zh-cmn``, ``yue`` -> ``zh-yue``,
-``zh`` -> ``zh``, ``en-US`` -> ``en-US``; the bare ``/resolve/cmn`` answers
-``cmn`` (native), and the bare ``/resolve/zh-cmn`` calls ``zh-cmn`` a
-deprecated BCP 47 tag with ``cmn`` preferred. A writer must ask the EIDR
-scheme, not the bare endpoint. eidr-core has no copy of that table, so the
-check is injected: ``write`` takes ``eidr_language``, a callable that
+That code is NOT what the Language API's ``/resolve/<code>?out=EIDR``
+answers (this docstring said so until 0.101.0, wrongly): ``out=EIDR`` is
+right only for the 477 of 8,912 languages with a row in the API's ``EIDR``
+scheme, and for the rest it trims to a different language (``aa-DJ`` ->
+``aa``) or answers 404 where D70 says the canonical code (LanguageCode's
+measurement, 2026-12-09). The bare ``/resolve`` is no better: it answers in
+the native ``DOI`` scheme (``/resolve/cmn`` gives ``cmn``). The answer D70
+names is LanguageCode's EIDR-code export, which eidr-core packages as
+``eidr_core.language_codes``: ``cmn`` -> ``zh-cmn``, ``yue`` -> ``zh-yue``,
+``zh`` -> ``zh``, ``en-US`` -> ``en-US``, ``aa-DJ`` -> ``aa-DJ``.
+
+The check is injected: ``write`` takes ``eidr_language``, a callable that
 answers with the EIDR code for a code (itself when it already is one) or
 None when there is none (for a deprecated code: its single successor's EIDR
-code, or None for a split, as the operator ruled on 2026-09-24). Each writer
-passes its own language authority. ``write`` also checks the form itself (a BCP 47 shape,
-never ``und``, ``xx`` or another code ``normalize.norm_lang`` drops), so a
-placeholder is refused whatever the authority says. Nothing here folds a
-code: ``zh-cmn`` stays ``zh-cmn``, so whether ``zh`` on a record against
-``zh-cmn`` from a source is a contradiction stays the comparison's question.
+code, or None for a split, as the operator ruled on 2026-09-24; also None
+for a string the schemes disagree on). A writer passes
+``eidr_language=eidr_core.language_codes.eidr_code``, which is exactly that
+callable; it stays a parameter so a test can inject answers and so this
+module keeps no dependency on the table. ``write`` also checks the form
+itself (a BCP 47 shape, never ``und``, ``xx`` or another code
+``normalize.norm_lang`` drops), so a placeholder is refused whatever the
+authority says (``und`` is in the table as a language, and is still
+refused). Nothing here folds a code: ``zh-cmn`` stays ``zh-cmn``, so
+whether ``zh`` on a record against ``zh-cmn`` from a source is a
+contradiction stays the comparison's question.
 
 What ``write`` cannot see
 -------------------------
@@ -132,6 +154,9 @@ __all__ = [
 
 # Version 1 of the header. A reader refuses any other header, so a column
 # added, dropped or moved is a new version that every reader notices.
+# pair_reference joined in place in 0.101.0 (17 -> 18 columns) without a
+# version 2: no file had been written and no program had adopted the module,
+# so the change reached nobody (design section 10.7).
 COLUMNS: tuple[str, ...] = (
     "eidr_id", "source", "source_id", "source_url", "source_as_of",
     "pair_basis", "pair_confirmed_at",
@@ -140,6 +165,7 @@ COLUMNS: tuple[str, ...] = (
     "original_languages", "original_languages_refs",
     "countries_of_origin", "countries_of_origin_refs",
     "directors", "directors_refs",
+    "pair_reference",
 )
 
 # The ``source`` names ``confirmed_pairs`` uses.
@@ -160,10 +186,18 @@ SOURCES: tuple[str, ...] = ("wikidata", "imdb")
 # pair reached through another identifier (D65).
 PAIR_BASES: tuple[str, ...] = ("rule", "human", "external", "import")
 
+# pair_reference by pair_basis (design 10.7): an outside confirmation with no
+# evidence cannot be audited, so external needs one; import rows come from an
+# export that never recorded which review it was, so a reference there would
+# be invented provenance; rule and human rows may carry BMR-Review's own.
+_REFERENCE_REQUIRED = frozenset({"external"})
+_REFERENCE_FORBIDDEN = frozenset({"import"})
+
 # The answer of a writer's language authority for one code: the EIDR code
 # (the code itself when it already is one), or None when it has none. An
 # authority that cannot answer must RAISE, never hand the code back: a file
 # written on a guess would carry a code the registry refuses.
+# eidr_core.language_codes.eidr_code is one (0.101.0); a writer passes it.
 EidrLanguage = Callable[[str], "str | None"]
 
 _FACTS = ("release_date", "length_minutes", "original_languages",
@@ -202,7 +236,8 @@ class PairFactsError(ValueError):
 
 
 class PairFacts(NamedTuple):
-    """One row: a confirmed pair and what the source says about five fields.
+    """One row: a confirmed pair, what the source says about five fields, and
+    the review behind the pair (``pair_reference``, last).
 
     Every list is a tuple, in the source's order. Each ``*_refs`` field of a
     Wikidata row holds one tuple of QIDs per value of its field (``((),)``
@@ -226,6 +261,7 @@ class PairFacts(NamedTuple):
     countries_of_origin_refs: tuple[tuple[str, ...], ...] = ()
     directors: tuple[str, ...] = ()
     directors_refs: tuple[tuple[str, ...], ...] = ()
+    pair_reference: str = ""
 
 
 def file_name(source: str, written: date) -> str:
@@ -325,11 +361,35 @@ class _Check:
             self.answers[code] = self.eidr_language(code) or None
         eidr = self.answers[code]
         if eidr is None:
-            raise self.fail(row, col, f"{code!r} has no EIDR language code (operator D70); "
-                                      "leave it out")
+            raise self.fail(row, col, f"{code!r} has no EIDR language code (unknown, "
+                                      "ambiguous, or deprecated without a single successor; "
+                                      "operator D70); leave it out")
         if eidr != code:
             raise self.fail(row, col, f"{code!r} is not an EIDR language code; use {eidr!r} "
                                       "(operator D70)")
+
+    def reference(self, row: int, basis: str, value: Any) -> None:
+        col = "pair_reference"
+        # text() refuses tab, CR, LF and every other control character.
+        ref = self.text(row, col, value)
+        if not ref:
+            if basis in _REFERENCE_REQUIRED:
+                raise self.fail(row, col, f"is required on a {basis!r} row: "
+                                          "<authority>:<reference>, e.g. jira:SUP-12345")
+            return
+        if basis in _REFERENCE_FORBIDDEN:
+            raise self.fail(row, col, f"must be empty on an {basis!r} row (the source export "
+                                      "never recorded which review it was)")
+        # '|' would make the cell read as a list of references.
+        if "|" in ref:
+            raise self.fail(row, col, f"{ref!r} contains '|', the list separator")
+        authority, colon, reference = ref.partition(":")
+        # A stray space would make "jira: SUP-1" and "jira:SUP-1" two
+        # references to one review in eidr-dq's report.
+        if not colon or not authority or not reference or authority != authority.strip() \
+                or reference != reference.strip():
+            raise self.fail(row, col, f"{ref!r} is not <authority>:<reference> (both "
+                                      "non-empty, without surrounding spaces)")
 
     def refs(self, row: int, field: str, count: int, value: Any) -> None:
         column = f"{field}_refs"
@@ -374,6 +434,7 @@ class _Check:
             raise self.fail(n, "source_as_of", f"{r.source_as_of!r} is not YYYY-MM-DD")
         if self.text(n, "pair_basis", r.pair_basis) not in PAIR_BASES:
             raise self.fail(n, "pair_basis", f"{r.pair_basis!r} is not one of {PAIR_BASES}")
+        self.reference(n, r.pair_basis, r.pair_reference)
         at = self.text(n, "pair_confirmed_at", r.pair_confirmed_at)
         if at and not _is_day(at):
             raise self.fail(n, "pair_confirmed_at", f"{at!r} is not YYYY-MM-DD or empty")
@@ -420,7 +481,8 @@ def _cells(r: PairFacts) -> list[str]:
             refs(r.length_minutes_refs),
             "|".join(r.original_languages), refs(r.original_languages_refs),
             "|".join(r.countries_of_origin), refs(r.countries_of_origin_refs),
-            "|".join(r.directors), refs(r.directors_refs)]
+            "|".join(r.directors), refs(r.directors_refs),
+            r.pair_reference]
 
 
 def write(path: str | os.PathLike[str], rows: Iterable[PairFacts], *,
@@ -527,7 +589,8 @@ def read(path: str | os.PathLike[str], *,
             countries_of_origin_refs=_parse_refs(c["countries_of_origin_refs"],
                                                  per_value * len(countries)),
             directors=directors,
-            directors_refs=_parse_refs(c["directors_refs"], per_value * len(directors)))
+            directors_refs=_parse_refs(c["directors_refs"], per_value * len(directors)),
+            pair_reference=c["pair_reference"])
         if not check.row(n, row):
             raise check.fail(n, None, "has no facts; write never writes such a row")
         out.append(row)

@@ -1,0 +1,65 @@
+{
+  "generated": "2026-12-11T10:13:11-08:00",
+  "registry_fingerprint": "sha256:cb6ab843a9d3fa51eb5f7b619c12d5233443162dfb7fafcb5934924cbc4ca36d",
+  "generator": "export_eidr_codes.py",
+  "generator_commit": "db77126d243a280bde80fec75bb615f08a4f039a",
+  "api_version": "0.7.3",
+  "schemes": [
+    "BCP-47",
+    "CLDR",
+    "ISO_639-1",
+    "ISO_639-2",
+    "ISO_639-2b",
+    "ISO_639-3",
+    "ISO_639-5",
+    "LMT"
+  ],
+  "rulings": [
+    {
+      "date": "2026-09-24",
+      "ruling": "a deprecated code reports its successor; one with none is never resolved to und"
+    },
+    {
+      "date": "2026-09-25",
+      "ruling": "successor sets are pipe-joined; a dialect not tied to one country takes the ar-<iso> form"
+    },
+    {
+      "date": "2026-09-28",
+      "ruling": "de-CH and nl-BE are distinct languages, not deprecated"
+    },
+    {
+      "date": "2026-12-05",
+      "ruling": "records reference successors, never deprecated codes (D51)"
+    },
+    {
+      "date": "2026-12-09",
+      "ruling": "the EIDR code, or the canonical code where there is none, is the preferred code (D70)"
+    },
+    {
+      "date": "2026-12-09",
+      "ruling": "nan's EIDR code is zh-nan and nan-TW's is zh-nan-TW (D89); hak and wuu keep only zh-hak and zh-wuu (D90)"
+    },
+    {
+      "date": "2026-12-09",
+      "ruling": "ca-ES-valencia and el-polyton are written with lower-case variant subtags (D91)"
+    }
+  ],
+  "derivations": {
+    "generic_eidr_code": "the EIDR code of the head of the language's group: the one live language whose code is the group tag or whose ISO_639-3, ISO_639-2, or ISO_639-5 code is the group tag; empty for the head itself, for a group that is an ISO 639-5 collection (a family, not a generic code), and for a group with no single live head",
+    "iso639_3": "the primary language subtag of the language's BCP-47 code: a three-letter subtag as it is, a two-letter subtag through the ISO_639-3 code of the registry language with that code (or with that ISO_639-1 code); empty when the language has no BCP-47 code, more than one primary subtag, or a subtag that does not resolve"
+  },
+  "files": {
+    "eidr-codes.tsv": {
+      "rows": 8912,
+      "sha256": "d908e2cf16d2944e8079745637f5aaaabcd234664724ff187a57c136ad1fa2b6"
+    },
+    "equivalents.tsv": {
+      "rows": 1518,
+      "sha256": "814a78a91b37c849b4fa3c24ce4a8a903613812da9fe1aabe807166722223386"
+    },
+    "deprecated.tsv": {
+      "rows": 406,
+      "sha256": "f551d0224cd6523115ad1a401ca82b955ab24794bc86a8715564f5944c565794"
+    }
+  }
+}

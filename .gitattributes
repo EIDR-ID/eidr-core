@@ -66,3 +66,9 @@ src/eidr_core/specs/mddf_json/embed-utf8.xml -text
 # LF only. A Windows checkout under text=auto would give them CRLF and the
 # reader would rightly refuse them there while CI's Linux passed (0.100.0).
 tests/pair_facts/*.tsv text eol=lf
+
+# LanguageCode's EIDR-code export, packaged byte for byte (0.101.0): the
+# manifest's sha256 values are over the LF bytes, and language_codes refuses
+# the whole table on a mismatch. -text means git never converts them, in
+# either direction, on any machine. Last, so it overrides *.json above.
+src/eidr_core/language_codes/data/** -text

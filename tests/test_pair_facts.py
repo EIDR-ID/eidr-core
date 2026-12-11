@@ -1,4 +1,4 @@
-"""eidr_core.pair_facts: the OD-58 pair file (0.100.0).
+"""eidr_core.pair_facts: the OD-58 pair file (0.100.0; pair_reference 0.101.0).
 
 Why these tests. The file has two writers (eidr-wikidata, eidr-imdb) and one
 reader (eidr-dq), and a wrong answer is SILENT: a refs slot shifted by one
@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from eidr_core import language_codes
 from eidr_core import pair_facts as pf
 from eidr_core.codes import normalize_country_code
 from eidr_core.confirmed_pairs import DECIDERS
@@ -45,18 +46,15 @@ E1 = "10.5240/7791-8534-2C23-9030-8610-5"
 E2 = "10.5240/0D7A-3B2C-1E5F-8A90-6C4D-A"
 IMDB_ITEM = "Q37312"   # IMDb's Wikidata item: the one citation that disqualifies (D65)
 
-# A stand-in for a writer's language authority. The real one is each
-# writer's; these answers are the Language API's EIDR scheme as measured on
-# lang.eidr.org 2026-12-09 (/resolve/<code>?out=EIDR), which is what the
-# operator's D70 names: cmn's EIDR code is zh-cmn, yue's zh-yue, zh is
-# undifferentiated Chinese; a split code (sh) has no single EIDR code.
-_AUTHORITY = {"en": "en", "fr": "fr", "zh": "zh", "zh-cmn": "zh-cmn", "cmn": "zh-cmn",
-              "yue": "zh-yue", "zh-yue": "zh-yue", "en-US": "en-US", "zxx": "zxx",
-              "sh": None}
-
-
-def eidr_language(code: str) -> str | None:
-    return _AUTHORITY.get(code)
+# The writers' language authority, the real one (0.101.0): LanguageCode's
+# EIDR-code export as eidr_core.language_codes packages it, which is what the
+# operator's D70 names (cmn's EIDR code is zh-cmn, yue's zh-yue, zh is
+# undifferentiated Chinese; a split code, sh, has no single EIDR code). Until
+# 0.101.0 this was a stand-in dict whose comment cited the Language API's
+# /resolve/<code>?out=EIDR, which is wrong for most languages (it trims aa-DJ
+# to aa). Using the table here means every test also checks that the two
+# modules agree on the codes it writes.
+eidr_language = language_codes.eidr_code
 
 
 def wd(**over) -> PairFacts:
@@ -89,22 +87,29 @@ FULL_WD = PairFacts(
     original_languages=("zh-cmn", "en", "zh"), original_languages_refs=((), ("Q9",), ("Q10",)),
     countries_of_origin=("SUHH", "US", "150"), countries_of_origin_refs=(("Q328",), (), ()),
     directors=("Frank Darabont", "Акира Куросава"), directors_refs=((IMDB_ITEM,), ()))
+# FULL_WD is an import row, which carries no reference; this human row
+# carries every column, pair_reference with a '#' in the sheet name too.
+FULL_HUMAN = FULL_WD._replace(
+    source_id="Q43", source_url="https://www.wikidata.org/wiki/Q43", pair_basis="human",
+    pair_confirmed_at="2026-12-01",
+    pair_reference="bmr-review:BMR #7 2026-12-01.xlsx#12")
 
 
 def test_round_trip_every_column(tmp_path):
-    rows = [wd(), FULL_WD, wd(source_id="Q7", source_url="https://www.wikidata.org/wiki/Q7",
+    rows = [wd(), FULL_WD, FULL_HUMAN, wd(source_id="Q7", source_url="https://www.wikidata.org/wiki/Q7",
                               release_date="1994", release_date_refs=((),),
-                              pair_basis="external", pair_confirmed_at="2026-12-01")]
+                              pair_basis="external", pair_confirmed_at="2026-12-01",
+                              pair_reference="jira:SUP-12345")]
     path = _path(tmp_path)
-    assert write(path, rows, eidr_language=eidr_language) == 3
+    assert write(path, rows, eidr_language=eidr_language) == 4
     back = list(read(path, eidr_language=eidr_language))
     # Sorted by eidr_id, then source_id, as text (E2 "0D7A..." < E1 "7791...";
     # "Q172241" < "Q7"), so two files diff cleanly.
     assert back == sorted(rows, key=lambda r: (r.eidr_id, r.source_id))
-    # Every column took part: each field of FULL_WD differs from its default.
-    full = next(r for r in back if r.eidr_id == E2)
+    # Every column took part: each field of FULL_HUMAN differs from its default.
+    full = next(r for r in back if r.source_id == "Q43")
     assert all(getattr(full, f) != PairFacts._field_defaults.get(f, object())
-               for f in PairFacts._fields if f != "pair_confirmed_at")
+               for f in PairFacts._fields)
     # Writing what was read gives the same bytes: the reader loses nothing.
     again = tmp_path / "again" / path.name
     again.parent.mkdir()
@@ -125,7 +130,10 @@ def test_round_trip_imdb_rows_have_empty_refs(tmp_path):
 def test_columns_are_the_namedtuple_fields():
     # The header and the record are one list: a field added to one only would
     # shift every column after it.
-    assert PairFacts._fields == COLUMNS and len(COLUMNS) == 17
+    assert PairFacts._fields == COLUMNS and len(COLUMNS) == 18
+    # pair_reference is last (design 10.7): the 17 columns before it are
+    # where version 1 had them.
+    assert COLUMNS[-1] == "pair_reference"
 
 
 def test_one_unreferenced_value_and_no_value_are_told_apart_by_the_value(tmp_path):
@@ -344,7 +352,7 @@ def _good_text() -> str:
     (lambda t: t.replace("\n", "\r\n"), "CR"),
     (lambda t: t[:-1], "line end"),
     (lambda t: t.replace("directors_refs", "directors_refs\tnotes", 1), "version 1 is"),
-    (lambda t: t.replace("\tFrank Darabont\t", "\tFrank Darabont\t\textra"), "18 fields"),
+    (lambda t: t.replace("\tFrank Darabont\t", "\tFrank Darabont\t\textra"), "19 fields"),
     (lambda t: t + "\n", "1 fields"),
     (lambda t: t.replace("\ten\t", "\tcmn\t"), "use 'zh-cmn'"),
     (lambda t: t.replace("\ten\t", "\tund\t"), "placeholder"),
@@ -380,7 +388,7 @@ def _read_text(text: str) -> list[PairFacts]:
 
 def test_read_refuses_a_row_with_no_facts(tmp_path):
     cells = ([E1, "wikidata", "Q1", "https://www.wikidata.org/wiki/Q1", "2026-11-30", "rule", ""]
-             + [""] * 10)
+             + [""] * 11)
     path = tmp_path / "pair-facts.wikidata.2026-12-07.tsv"
     path.write_text("\t".join(COLUMNS) + "\n" + "\t".join(cells) + "\n", encoding="utf-8",
                     newline="")
@@ -501,3 +509,115 @@ def test_module_surface():
     assert set(pf.__all__) == {"COLUMNS", "PAIR_BASES", "SOURCES", "EidrLanguage", "PairFacts",
                                "PairFactsError", "file_name", "latest", "read",
                                "verify_facts", "write"}
+
+
+# -- pair_reference (0.101.0; design section 10.7) ----------------------------
+
+@pytest.mark.parametrize("basis, ref", [
+    ("external", "jira:SUP-12345"),
+    ("human", ""), ("rule", ""), ("import", ""),
+    ("human", "bmr-review:BMR-Review 2026-12-01.xlsx#12"),
+    ("rule", "bmr-review:sheet#1.xlsx#3"),
+    # Only the first ':' separates: a reference may contain more.
+    ("external", "list:https://example.org/a:b"),
+])
+def test_pair_reference_accepted(tmp_path, basis, ref):
+    path = _path(tmp_path)
+    write(path, [wd(pair_basis=basis, pair_reference=ref)], eidr_language=eidr_language)
+    assert next(read(path)).pair_reference == ref
+
+
+REFERENCE_REFUSALS = [
+    (wd(pair_basis="external"), "is required on a 'external' row"),
+    (wd(pair_basis="import", pair_reference="jira:SUP-1"), "must be empty on an 'import' row"),
+    (wd(pair_reference="jira"), "not <authority>:<reference>"),
+    (wd(pair_reference=":SUP-1"), "not <authority>:<reference>"),
+    (wd(pair_reference="jira:"), "not <authority>:<reference>"),
+    (wd(pair_reference="jira: SUP-1"), "not <authority>:<reference>"),
+    (wd(pair_reference=" jira:SUP-1"), "not <authority>:<reference>"),
+    (wd(pair_reference="jira:SUP-1 "), "not <authority>:<reference>"),
+    (wd(pair_basis="external", pair_reference="jira:SUP-1|jira:SUP-2"), "list separator"),
+    (wd(pair_reference="jira:SUP\t1"), "control character"),
+    (wd(pair_reference="jira:SUP\r1"), "control character"),
+    (wd(pair_reference="jira:SUP\n1"), "control character"),
+    (wd(pair_reference=None), "must be a str"),
+]
+
+
+@pytest.mark.parametrize("row, said", REFERENCE_REFUSALS,
+                         ids=[f"ref-{i}" for i in range(len(REFERENCE_REFUSALS))])
+def test_write_refuses_a_bad_pair_reference(tmp_path, row, said):
+    path = _path(tmp_path)
+    with pytest.raises(PairFactsError) as info:
+        write(path, [row], eidr_language=eidr_language)
+    assert info.value.column == "pair_reference" and said in str(info.value), str(info.value)
+    assert info.value.row == 1 and "row 1" in str(info.value)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("row, said", [
+    (r, s) for r, s in REFERENCE_REFUSALS
+    # A tab or LF cannot survive in a cell, a CR is refused for the whole
+    # file, and None is not text: those three have no file form.
+    if isinstance(r.pair_reference, str) and not any(c in r.pair_reference for c in "\t\r\n")])
+def test_read_refuses_a_bad_pair_reference(tmp_path, row, said):
+    # read refuses what write refuses: the bad row is put in a file by hand.
+    good = tmp_path / "good" / "pair-facts.wikidata.2026-12-07.tsv"
+    good.parent.mkdir()
+    write(good, [wd()], eidr_language=eidr_language)
+    header, line = good.read_text(encoding="utf-8").split("\n")[:2]
+    cells = line.split("\t")
+    cells[COLUMNS.index("pair_basis")] = row.pair_basis
+    cells[COLUMNS.index("pair_reference")] = row.pair_reference
+    path = tmp_path / "pair-facts.wikidata.2026-12-07.tsv"
+    path.write_bytes((header + "\n" + "\t".join(cells) + "\n").encode())
+    with pytest.raises(PairFactsError) as info:
+        read(path)
+    assert info.value.column == "pair_reference" and info.value.row == 2
+    assert said in str(info.value), str(info.value)
+
+
+# -- agreement with language_codes (0.101.0) -----------------------------------
+
+def test_every_eidr_code_in_the_table_is_written(tmp_path):
+    # The two paths a language takes, the table's answer and write's own form
+    # check, must agree: an EIDR code the writer refused would be a value no
+    # producer could ever report. The one exception is a placeholder the form
+    # check drops on purpose (und); a new one in a later export is named here.
+    codes = sorted(set(language_codes.eidr_code_map().values()))
+    dropped = {c for c in codes if not norm_lang(c)}
+    assert dropped == {"und"}
+    kept = tuple(c for c in codes if c not in dropped)
+    assert len(kept) == language_codes.manifest()["files"]["eidr-codes.tsv"]["rows"] - 1
+    path = _path(tmp_path)
+    write(path, [wd(original_languages=kept, original_languages_refs=((),) * len(kept))],
+          eidr_language=language_codes.eidr_code)
+    assert next(read(path, eidr_language=language_codes.eidr_code)).original_languages == kept
+
+
+def test_every_other_code_in_the_table_is_refused_naming_its_eidr_code(tmp_path):
+    # A code whose EIDR code differs (cmn, en-us, de_CH) must be refused, and
+    # where it has the form of a language code the message names the code to
+    # use: that is how a writer learns the mapping it missed.
+    path = _path(tmp_path)
+    checked = 0
+    for code, answer in language_codes.eidr_code_map().items():
+        if answer == code:
+            continue
+        with pytest.raises(PairFactsError) as info:
+            write(path, [wd(original_languages=(code,), original_languages_refs=((),))],
+                  eidr_language=language_codes.eidr_code)
+        said = str(info.value)
+        assert f"use {answer!r}" in said or "not a language code" in said, said
+        checked += 1
+    assert checked > 1000
+
+
+@pytest.mark.parametrize("code", ["acm", "sh", "aay", "qqq"])
+def test_codes_without_one_eidr_code_are_refused(tmp_path, code):
+    # Ambiguous, split, deprecated without successor, unknown: eidr_code gives
+    # None and write refuses, whatever the reason.
+    assert language_codes.eidr_code(code) is None
+    with pytest.raises(PairFactsError, match="no EIDR language code"):
+        write(_path(tmp_path), [wd(original_languages=(code,), original_languages_refs=((),))],
+              eidr_language=language_codes.eidr_code)

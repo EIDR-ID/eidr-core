@@ -17,3 +17,9 @@ SESSION_BRIEF.md
 
 # Distribution copies of specs (renamed/copied for emailing) are not source
 specs/*.md.txt
+
+# Handoffs are internal records and this repository is public: they belong in
+# eidr-core-ops (handoffs-received/). One was committed here by mistake on
+# 2026-12-03 and sat in the tree until 2026-12-12; ignoring the pattern keeps a
+# misdelivered file from being staged again.
+/HANDOFF-*.md

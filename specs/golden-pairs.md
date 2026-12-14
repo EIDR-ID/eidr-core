@@ -125,7 +125,7 @@ confirms No Match, and the match stays in the registry.
   never makes a candidate: it confirms the best candidate when that scores
   Accept and passes the auto-match gates (compare-spec.md, history entry
   16). Under the strict-key rule (S-43) a loader that does not know the two
-  keys FAILS on the seven `stated-id-*` fixtures, which is the intended
+  keys FAILS on the six `stated-id-*` fixtures, which is the intended
   signal; a loader that reads and ignores them fails
   `stated-id-confirms-the-top-candidate` (the row would stay at Review).
 * **A `pair` or `case` fixture may carry a top-level `ancestry` block**

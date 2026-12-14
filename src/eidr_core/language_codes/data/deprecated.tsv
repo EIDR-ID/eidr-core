@@ -1,4 +1,6 @@
 scheme	code	preferred
+BCP-47	acm	ar-IQ
+BCP-47	mey	ar-MR
 BCP-47	mrd	mgp
 BCP-47	sh	bs|hr|sr
 BCP-47	sh-Cyrl	bs-Cyrl|sr-Cyrl
@@ -6,28 +8,54 @@ BCP-47	shl	mrh
 CLDR	apc_SY	ar-SY
 CLDR	sh	bs|hr|sr
 DOI	aam	aas
+DOI	aao	ar-aao
 DOI	aay	
+DOI	abh	ar-TJ
+DOI	abv	ar-BH
 DOI	acc	acr
+DOI	acm	ar-IQ
+DOI	acq	ar-acq
+DOI	acw	ar-acw
+DOI	acx	ar-OM
+DOI	acy	ar-CY
+DOI	adf	ar-adf
 DOI	adp	dz
+DOI	aeb	ar-TN
+DOI	aec	ar-aec
 DOI	aex	en
+DOI	afb	ar-afb
 DOI	agp	apf|prf
 DOI	ahe	knx
 DOI	ais	ami|szy
 DOI	aiz	aiw|gyl
 DOI	ajp	ar-apc
 DOI	ajt	ar-TN
+DOI	aju	ar-aju
 DOI	akn	
 DOI	amd	crp
 DOI	aoh	
+DOI	apc	ar-apc
 DOI	apc-SY	ar-SY
+DOI	apd	ar-SD
+DOI	ar-acm	ar-IQ
+DOI	ar-ES	ar-xaa
+DOI	ar-IT	ar-sqr
+DOI	arb	ar-arb
 DOI	arf	afd|afk|afp
 DOI	arq	ar-DZ
+DOI	ars	ar-ars
 DOI	ary	ar-MA
 DOI	arz	ar-EG
 DOI	asd	snz
 DOI	atf	
 DOI	aue	ktz
 DOI	auv	oc
+DOI	auz	ar-UZ
+DOI	avl	ar-avl
+DOI	ayh	ar-ayh
+DOI	ayl	ar-LY
+DOI	ayn	ar-ayn
+DOI	ayp	ar-ayp
 DOI	ayx	nun
 DOI	ayy	
 DOI	azr	adz|zsu|zsa
@@ -150,6 +178,8 @@ DOI	jai	jac
 DOI	jap	jaa
 DOI	jar	jgk|jjr
 DOI	jeg	oyb
+DOI	jrb	ar-jrb
+DOI	jye	ar-jye
 DOI	kbf	
 DOI	kds	lkc|lhi
 DOI	kdv	zkd|zkn
@@ -194,6 +224,7 @@ DOI	lsg
 DOI	mbg	apv|lkd|ltn|wmd|xtw|xyl
 DOI	mdo	gso|gmm
 DOI	meg	cir
+DOI	mey	ar-MR
 DOI	mgx	jbk|jmw
 DOI	mhh	
 DOI	mhv	rmz|rki
@@ -303,6 +334,7 @@ DOI	sgo
 DOI	sh	bs|hr|sr
 DOI	sh-Cyrl	bs-Cyrl|sr-Cyrl
 DOI	shl	mrh
+DOI	shu	ar-TD
 DOI	sic	keh|sdk
 DOI	skk	oyb
 DOI	skl	knx
@@ -311,7 +343,9 @@ DOI	slq
 DOI	smd	kmb
 DOI	snb	iba
 DOI	snh	
+DOI	sqr	ar-sqr
 DOI	srj	pse
+DOI	ssh	ar-ssh
 DOI	stc	ntu|nlz
 DOI	suf	tpf|kbi
 DOI	suh	sxb|ssc
@@ -366,6 +400,7 @@ DOI	wra	bpe|uni|suo
 DOI	wrd	
 DOI	wre	
 DOI	wya	wyn|wdt
+DOI	xaa	ar-xaa
 DOI	xah	nij
 DOI	xba	cax
 DOI	xbx	
@@ -383,6 +418,7 @@ DOI	xuf	awn
 DOI	ybd	rki
 DOI	yds	
 DOI	yen	ynq|yot
+DOI	yhd	ar-yhd
 DOI	yib	en
 DOI	yio	lpo
 DOI	yiy	yyr|yrm
@@ -395,6 +431,7 @@ DOI	yos	zom
 DOI	ypl	ypg|ypa|ypo
 DOI	ypw	yhl|ypb|ypn
 DOI	yri	
+DOI	yud	ar-yud
 DOI	yus	yua
 DOI	yuu	yug
 DOI	ywm	ywu

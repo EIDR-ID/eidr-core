@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-11T10:13:11-08:00",
-  "registry_fingerprint": "sha256:cb6ab843a9d3fa51eb5f7b619c12d5233443162dfb7fafcb5934924cbc4ca36d",
+  "generated": "2026-12-13T15:21:31-08:00",
+  "registry_fingerprint": "sha256:561726f3768325da3e0605dd4a058d3ef8849ffa6e7cd18ae677bf0d1728985c",
   "generator": "export_eidr_codes.py",
-  "generator_commit": "db77126d243a280bde80fec75bb615f08a4f039a",
+  "generator_commit": "27ffa77430343f9727b65630ef184b34df35cdd2",
   "api_version": "0.7.3",
   "schemes": [
     "BCP-47",
@@ -42,6 +42,14 @@
     {
       "date": "2026-12-09",
       "ruling": "ca-ES-valencia and el-polyton are written with lower-case variant subtags (D91)"
+    },
+    {
+      "date": "2026-12-11",
+      "ruling": "each of the 36 ISO 639-3 Arabic codes is replaced by the ar-<country> or ar-<iso> code of the operator's table (D94, D103)"
+    },
+    {
+      "date": "2026-12-11",
+      "ruling": "de-CH and gsw are both retained, and LMT's de-CH is de-CH, not gsw (D95)"
     }
   ],
   "derivations": {
@@ -50,16 +58,16 @@
   },
   "files": {
     "eidr-codes.tsv": {
-      "rows": 8912,
-      "sha256": "d908e2cf16d2944e8079745637f5aaaabcd234664724ff187a57c136ad1fa2b6"
+      "rows": 8910,
+      "sha256": "02804aaf4f79e3c00dfbdfa542c7cc31106df676cfc41daad121f241e3bf778a"
     },
     "equivalents.tsv": {
-      "rows": 1518,
-      "sha256": "814a78a91b37c849b4fa3c24ce4a8a903613812da9fe1aabe807166722223386"
+      "rows": 1516,
+      "sha256": "3dbf80ebf6acaff46b0d6e038a71ceba23707c9331f75cf62a38c36180ac75ef"
     },
     "deprecated.tsv": {
-      "rows": 406,
-      "sha256": "f551d0224cd6523115ad1a401ca82b955ab24794bc86a8715564f5944c565794"
+      "rows": 443,
+      "sha256": "967d1bf91cd8ab7ac7b9217403b60ac479e31bbd8a48db2ff14c8537b84131ff"
     }
   }
 }

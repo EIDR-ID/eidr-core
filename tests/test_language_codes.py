@@ -15,10 +15,10 @@ writers. So:
 * the single lookup and the bulk map are run against each other (CLAUDE.md:
   where two code paths must agree, test them against each other).
 
-The pins name the export of 2026-12-11 (fingerprint sha256:cb6ab843...). Two
-operator rulings are pending on the ambiguous Arabic codes and on LMT's
-de-CH; when a refreshed export lands, the pins below that move are the
-release note's list of what changed for consumers.
+The pins name the export of 2026-12-13 (fingerprint sha256:561726f3...), the
+first after the operator's Arabic table (D103, applied as A82) and the
+de-CH/gsw separation (D95). When a refreshed export lands, the pins below
+that move are the release note's list of what changed for consumers.
 """
 from __future__ import annotations
 
@@ -76,10 +76,10 @@ def test_packaged_bytes_match_the_manifest(name):
 
 
 def test_the_packaged_export_is_the_one_released():
-    assert fingerprint() == ("sha256:cb6ab843a9d3fa51eb5f7b619c12d5233443162dfb7fafcb5934924c"
-                             "bc4ca36d")
-    assert manifest()["generated"] == "2026-12-11T10:13:11-08:00"
-    assert (len(LANGS), len(EQUIVS), len(DEPS)) == (8912, 1518, 406)
+    assert fingerprint() == ("sha256:561726f3768325da3e0605dd4a058d3ef8849ffa6e7cd18ae677bf0d"
+                             "1728985c")
+    assert manifest()["generated"] == "2026-12-13T15:21:31-08:00"
+    assert (len(LANGS), len(EQUIVS), len(DEPS)) == (8910, 1516, 443)
 
 
 def test_manifest_is_read_only():
@@ -211,7 +211,7 @@ def test_deprecated_without_successor_is_never_und():
     assert (r.status, r.eidr_code, r.candidates) == ("deprecated", None, ())
 
 
-# -- the eight ambiguous strings --------------------------------------------
+# -- ambiguous strings, and the Arabic codes that no longer are --------------
 
 def _flagged(code: str) -> dict[str, str]:
     return {r["scheme"]: r["eidr_code"] for r in EQUIVS
@@ -219,38 +219,54 @@ def _flagged(code: str) -> dict[str, str]:
 
 
 def test_exactly_these_strings_are_marked_ambiguous():
-    assert {r["code"].lower() for r in EQUIVS if r["ambiguous"] == "1"} == {
-        "acm", "acq", "afb", "apc", "ars", "mey", "sr-me", "de-ch"}
+    # Eight in the 2026-12-11 export; the operator's Arabic table (D103) and
+    # the de-CH/gsw separation (D95) settled seven. A string reappearing here
+    # is a new disagreement between schemes and needs a ruling, not a pin.
+    assert {r["code"].lower() for r in EQUIVS if r["ambiguous"] == "1"} == {"sr-me"}
 
 
-@pytest.mark.parametrize("code, rows", [
-    # The 2026-12-11 export, scheme by scheme. BCP-47 (and CLDR) give the
-    # ar-<iso> dialect form, ISO_639-3 a country form: the schemes disagree,
-    # and an operator ruling is pending.
-    ("acm", {"BCP-47": "ar-acm", "ISO_639-3": "ar-IQ"}),
-    ("acq", {"BCP-47": "ar-acq", "ISO_639-3": "ar-DJ"}),
-    ("afb", {"BCP-47": "ar-afb", "ISO_639-3": "ar-AE"}),
-    ("apc", {"BCP-47": "ar-apc", "CLDR": "ar-apc", "ISO_639-3": "ar-LB"}),
-    ("ars", {"BCP-47": "ar-ars", "CLDR": "ar-ars", "ISO_639-3": "ar-SA"}),
+@pytest.mark.parametrize("code, status, target", [
+    # The operator's Arabic table (D103), as the 2026-12-13 export carries it.
+    # In the 2026-12-11 export the first six answered "ambiguous" (five) or
+    # themselves (mey), so a consumer that skipped them now gets an answer.
+    ("acm", "equivalent", "ar-IQ"),
+    ("acq", "equivalent", "ar-acq"),
+    ("afb", "equivalent", "ar-afb"),
+    ("apc", "equivalent", "ar-apc"),
+    ("ars", "equivalent", "ar-ars"),
+    ("mey", "equivalent", "ar-MR"),
+    # ISO retired ajp into apc; Siculo and Andalusian Arabic moved off the
+    # country forms that had held only them.
+    ("ajp", "deprecated", "ar-apc"),
+    ("ar-acm", "deprecated", "ar-IQ"),
+    ("ar-IT", "deprecated", "ar-sqr"),
+    ("ar-ES", "deprecated", "ar-xaa"),
 ])
-def test_ambiguous_strings_are_never_chosen(code, rows):
-    assert _flagged(code) == rows
-    assert code not in EIDR
-    r = resolve(code)
+def test_the_operators_arabic_table(code, status, target):
+    assert _flagged(code) == {}
+    assert resolve(code) == Resolution(code, status, target, (target,))
+    assert eidr_code(code) == target
+    assert target in EIDR and generic_code(target) == "ar"
+
+
+def test_an_ambiguous_string_is_never_chosen(monkeypatch):
+    # No string in the 2026-12-13 export is both ambiguous and not an EIDR
+    # code, so the refusal is exercised on a table with one flagged by hand:
+    # a wrong pick here is silent (a plausible code), which is why it stays
+    # tested after the data stopped providing the case.
+    t = lc._table()
+    monkeypatch.setattr(lc, "_table", lambda: lc._Table(**{
+        **{f: getattr(t, f) for f in t.__dataclass_fields__},
+        "ambiguous": t.ambiguous | {"arz"}}))
+    r = resolve("arz")
     assert (r.status, r.eidr_code) == ("ambiguous", None)
-    assert r.candidates == tuple(sorted(set(rows.values())))
-    assert eidr_code(code) is None
-    # With the scheme named, that scheme's own row answers.
-    for scheme, target in rows.items():
-        assert resolve(code, scheme=scheme) == Resolution(code, "equivalent", target, (target,))
+    assert eidr_code("arz") is None
 
 
 @pytest.mark.parametrize("code, scheme, other", [
     # Each is itself an EIDR code; one scheme's row points elsewhere. The
     # README: the record is already correct, the row is that scheme's outlier.
-    ("mey", "ISO_639-3", "ar-EH"),
     ("sr-ME", "LMT", "sr-Latn-ME"),
-    ("de-CH", "LMT", "gsw"),
 ])
 def test_ambiguous_strings_that_are_eidr_codes(code, scheme, other):
     assert _flagged(code) == {scheme: other}
@@ -261,6 +277,15 @@ def test_ambiguous_strings_that_are_eidr_codes(code, scheme, other):
     assert resolve(code, scheme=scheme) == Resolution(code, "equivalent", other, (other,))
     # Another scheme has no row, so the EIDR code answers.
     assert resolve(code, scheme="BCP-47").status == "eidr"
+
+
+def test_de_ch_and_gsw_are_kept_apart():
+    # D95: Swiss Standard German and Swiss German are different languages.
+    # LMT's de-CH row said gsw until 2026-12-11; no scheme may say so again.
+    for scheme in (None, "LMT"):
+        assert resolve("de-CH", scheme=scheme) == Resolution("de-CH", "eidr", "de-CH", ("de-CH",))
+        assert resolve("gsw", scheme=scheme) == Resolution("gsw", "eidr", "gsw", ("gsw",))
+    assert _flagged("de-CH") == {}
 
 
 # -- scheme ------------------------------------------------------------------
@@ -288,7 +313,7 @@ def test_a_code_with_no_row_in_the_scheme_is_unknown_unless_an_eidr_code():
 @pytest.mark.parametrize("code, generic", [
     ("zh-cmn", "zh"), ("zh-yue", "zh"), ("cmn-Hans", "zh"), ("ar-EG", "ar"), ("en-US", "en"),
     ("aa-DJ", "aa"), ("de-CH", "de"),
-    ("zh", None), ("ar", None), ("en", None), ("mey", None), ("sr-ME", None),
+    ("zh", None), ("ar", None), ("en", None), ("ar-MR", "ar"), ("sr-ME", None),
 ])
 def test_generic_code(code, generic):
     assert generic_code(code) == generic
@@ -444,7 +469,7 @@ def test_bulk_map_agrees_with_the_single_lookup():
     for key, answer in m.items():
         assert key == key.lower()
         assert eidr_code(key) == answer
-    for code in _all_strings() | {"EN-us", "qqq", "acm", "sh"}:
+    for code in _all_strings() | {"EN-us", "qqq", "acm", "sh", "sr-ME"}:
         assert m.get(code.lower()) == eidr_code(code), code
     assert set(m.values()) == EIDR
-    assert "acm" not in m and "sh" not in m and m["mrd"] == "mgp" and m["cmn"] == "zh-cmn"
+    assert m["acm"] == "ar-IQ" and "sh" not in m and m["mrd"] == "mgp" and m["cmn"] == "zh-cmn"

@@ -351,7 +351,6 @@ aqz			aqz
 ar			ara
 ar-001		ar	ara
 ar-aao		ar	aao
-ar-acm		ar	acm
 ar-acq		ar	acq
 ar-acw		ar	acw
 ar-adf		ar	adf
@@ -373,10 +372,8 @@ ar-DZ		ar	arq
 ar-EG		ar	arz
 ar-EH		ar	mey
 ar-ER		ar	apd
-ar-ES		ar	xaa
 ar-IL		ar	apc
 ar-IQ		ar	acm
-ar-IT		ar	sqr
 ar-JO		ar	apc
 ar-jrb		ar	jrb
 ar-jye		ar	jye
@@ -393,6 +390,7 @@ ar-QA		ar	afb
 ar-SA		ar	ars
 ar-SD		ar	apd
 ar-SO		ar	ayh
+ar-sqr		ar	sqr
 ar-SS		ar	ara
 ar-ssh		ar	ssh
 ar-SY		ar	apc
@@ -400,6 +398,7 @@ ar-TD		ar	shu
 ar-TJ		ar	abh
 ar-TN		ar	aeb
 ar-UZ		ar	auz
+ar-xaa		ar	xaa
 ar-YE		ar	ara
 ar-yhd		ar	yhd
 ar-yud		ar	yud
@@ -4563,7 +4562,6 @@ met			met
 meu			meu
 mev			mev
 mew			mew
-mey			mey
 mez			mez
 mfa		ms	mfa
 mfb		ms	mfb

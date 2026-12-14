@@ -5,7 +5,7 @@ different codes that are equivalent, the Language API identified EIDR code
 (or, lacking an EIDR code, the canonical code) is the preferred EIDR code for
 the EIDR registry ... The EIDR equivalent for cmn is zh-cmn." The Language
 API's own ``/resolve/<code>?out=EIDR`` does not give that code for most
-languages: it is right only for the 477 of 8,912 languages that have a row in
+languages: it is right only for the 477 of the then 8,912 languages that have a row in
 its ``EIDR`` scheme, and for the rest it trims to a different language
 (``aa-DJ`` -> ``aa``) or answers 404 where D70 says the canonical code
 (LanguageCode's measurement, 2026-12-09). LanguageCode therefore exports the
@@ -15,8 +15,8 @@ Consumers: eidr-dq (NON_EIDR_LANGUAGE_CODE, GENERIC_LANGUAGE_WITH_DIALECT),
 LanguageTool (a generic code beside one of its group members), eidr-wikidata
 and eidr-imdb (``pair_facts.write(..., eidr_language=eidr_code)``).
 
-What the table says (LanguageCode's export README, 2026-12-11)
--------------------------------------------------------------
+What the table says (LanguageCode's export README; data of 2026-12-13)
+---------------------------------------------------------------------
 * **EIDR code.** Every live language has one: its code in the registry's
   ``EIDR`` scheme where it has one, otherwise its canonical code (the code
   ``/resolve`` calls ``DOI``). Most languages have no separate EIDR code; the
@@ -38,7 +38,10 @@ What the table says (LanguageCode's export README, 2026-12-11)
   than one EIDR code across the schemes is marked in the file, and this
   module never chooses among the candidates. If the string is itself an EIDR
   code, it is already correct and the other rows are another scheme's
-  outliers (``de-CH`` is an EIDR code; LMT's ``de-CH`` row says ``gsw``).
+  outliers (``sr-ME`` is an EIDR code; LMT's ``sr-ME`` row says
+  ``sr-Latn-ME``). The 2026-12-13 export marks only that one: the operator's
+  Arabic table (D103) and the ``de-CH``/``gsw`` separation (D95) settled the
+  other seven of the first export.
 * **Generic code**: the EIDR code of the head of the language's group
   (``zh-cmn`` -> ``zh``, ``ar-EG`` -> ``ar``, ``en-US`` -> ``en``). None for a
   head, for a member of an ISO 639-5 collection (a family is not a generic
@@ -448,6 +451,6 @@ def generic_code(eidr_code: str) -> str | None:
 def iso639_3(eidr_code: str) -> str | None:
     """The ISO 639-3 code of ``eidr_code``'s primary language subtag (``en-US``
     -> ``eng``, ``ar-EG`` -> ``arz``, ``zh-cmn`` -> ``cmn``), or None when the
-    language has no BCP 47 code (four in the 2026-12-11 export). Raises
+    language has no BCP 47 code (four in the 2026-12-13 export). Raises
     ``ValueError`` for a string that is not an EIDR code, as ``generic_code``."""
     return _language(eidr_code).iso639_3

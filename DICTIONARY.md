@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.102.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.103.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,14 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.103.0 (2026-12-13)
+
+* **`language_codes`: the table is refreshed to LanguageCode's export of 2026-12-13** (commit `61b6c86`, fingerprint `sha256:561726f3768325da3e0605dd4a058d3ef8849ffa6e7cd18ae677bf0d1728985c`; before: `sha256:cb6ab843...`). It carries the operator's Arabic table (D103, applied to the Language registry on 2026-12-13) and the `de-CH`/`gsw` separation (D95). 8,910 EIDR codes (was 8,912), 1,516 equivalents (was 1,518), 443 deprecated codes (was 406). No function, signature or column changed.
+* **Six Arabic codes that answered nothing now answer.** `resolve` gave `ambiguous` for `acm`, `acq`, `afb`, `apc` and `ars`, and `mey` answered itself. Now: `acm` -> `ar-IQ`, `acq` -> `ar-acq`, `afb` -> `ar-afb`, `apc` -> `ar-apc`, `ars` -> `ar-ars`, `mey` -> `ar-MR`. A consumer that skipped these as ambiguous (eidr-dq skipped three uses of `apc` and `ars`) gets findings or replacements for them on its next run; re-count before comparing with an earlier report.
+* **`mey` is no longer an EIDR code.** `is_eidr_code("mey")` is False and `generic_code("mey")` raises `ValueError`, as for any string that is not an EIDR code; `ar-MR` is the code. `ar-acm` is deprecated to `ar-IQ`, `ar-IT` to the new `ar-sqr` (Siculo Arabic) and `ar-ES` to the new `ar-xaa` (Andalusian Arabic); `ajp` is deprecated to `ar-apc`.
+* **`de-CH` and `gsw` no longer meet in any scheme.** `resolve("de-CH", scheme="LMT")` gave `gsw`; it now gives `de-CH`. Until LMT publishes a record for Swiss German, `gsw` has no LMT row.
+* **Only `sr-ME` is still marked ambiguous** (LMT's row says `sr-Latn-ME`; `sr-ME` is itself an EIDR code, so `resolve("sr-ME")` answers `sr-ME` as before). No string in this export is both ambiguous and not an EIDR code, so `resolve` returns `ambiguous` for nothing today; the status stays in `STATUSES` and a later export may use it again, so keep handling it.
 
 ### 0.102.0 (2026-12-11)
 

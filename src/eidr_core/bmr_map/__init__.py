@@ -102,7 +102,7 @@ _COMMON = frozenset({
     "Alternate Title", "Alt Title Class", "Alt Title Language",
     "Associated Org", "Associated Org Role", "Associated Org Party ID",
     "Release Date", "Country of Origin", "Publication Status", "Approx Length",
-    "Alt ID", "Domain", "Relation", "IMDb", "IMDb Relation",
+    "Alt ID", "Domain", "Relation",
     "Registrant", "Metadata Authority Party ID",
     "Director", "Actor", "Registrant Extra", "Description", "Description Language",
     # Read from Series/Season/EpisodeInfo whatever the template, as the
@@ -113,6 +113,13 @@ _COMMON = frozenset({
     "Season No.", "Episode No.",
 })
 _ISAN = frozenset({"ISAN", "ISAN Relation"})
+# Only the Abstraction templates have an IMDb column. On Edit, Manifestation
+# and Clip an IMDb ID is an ordinary "Alt ID N" group with Domain IMDB, as
+# every other ID without a column of its own is; until the fix of 2026-12-13
+# it was written to "IMDb" there, which write_sheet dropped and reported.
+# row_from_blocks reads THIS declaration to decide, so the code and the
+# declaration cannot disagree.
+_IMDB = frozenset({"IMDb", "IMDb Relation"})
 _EPISODIC = frozenset({
     "Parent EIDR/Row ID", "End Date",
     "Distribution No.", "Dist. No. Domain", "House No.", "House No. Domain",
@@ -128,8 +135,8 @@ _MODE = frozenset({"Language Mode"})
 _ORIGINAL = frozenset({"Original Language"})
 _VERSION = frozenset({"Version Language"})
 PRODUCED_BASES: dict[str, frozenset[str]] = {
-    "non_episodic": _COMMON | _ISAN | _MODE | _ORIGINAL,
-    "episodic": _COMMON | _ISAN | _EPISODIC | _MODE | _ORIGINAL,
+    "non_episodic": _COMMON | _ISAN | _IMDB | _MODE | _ORIGINAL,
+    "episodic": _COMMON | _ISAN | _IMDB | _EPISODIC | _MODE | _ORIGINAL,
     "edit": _COMMON | _ISAN | _MODE | _VERSION | frozenset({
         "Parent EIDR/Row ID", "Edit Use", "Edit Class", "Made for Region",
         "Color Type", "In 3D", "Edit Details", "Edit Details Domain"}),
@@ -330,7 +337,11 @@ def row_from_blocks(base: Mapping[str, Any], extra: Mapping[str, Any], template:
     The documented defaults (condition 3), each the reference's behaviour:
 
     * Alt IDs: the sheet Domain is the ID's ``Domain`` if present, else its
-      ``Type``. ``IMDB`` goes to ``IMDb`` / ``IMDb Relation``; ``ISAN`` to
+      ``Type``. ``IMDB`` goes to ``IMDb`` / ``IMDb Relation`` on the
+      Abstraction templates, the only ones with that column; on Edit,
+      Manifestation and Clip it is an ``Alt ID N`` group with Domain ``IMDB``
+      like any other ID (until 2026-12-13 it went to the missing column and
+      was dropped); ``ISAN`` to
       ``ISAN`` / ``ISAN Relation``, except on the Clip template, where it is
       ``V-ISAN`` / ``V-ISAN Relation``; everything else to ``Alt ID N`` /
       ``Domain N`` / ``Relation N`` in record order, uncapped (``write_sheet``
@@ -520,7 +531,7 @@ def row_from_blocks(base: Mapping[str, Any], extra: Mapping[str, Any], template:
             # here before its exporter stops omitting ShortDOI.
             continue
         dom_out = dom if dom else typ
-        if dom_out == "IMDB":
+        if dom_out == "IMDB" and "IMDb" in PRODUCED_BASES[template]:
             named["IMDb"] = (aid, rel)
         elif dom_out == "ISAN":
             named["V-ISAN" if group == "Clip" else "ISAN"] = (aid, rel)
@@ -1039,21 +1050,39 @@ def _language(el: ET.Element) -> Any:
     return {"value": el.text, "_mode": mode} if mode else el.text
 
 
-def _languages_from_xml(bod: ET.Element, name: str) -> list[Any]:
+def _languages_from_xml(bod: ET.Element, name: str, with_type: bool = False) -> list[Any]:
     """A language family, one entry per (code, mode), in document order.
 
-    The ``type`` attribute is not read: it is being deprecated and is not
-    needed (operator, 2026-11-15). Without it, two entries that differed only
-    by type are the same value, and EIDR allows no duplicate values; the
+    The ``type`` attribute is not read by default: it is being deprecated and
+    is not needed (operator, 2026-11-15). Without it, two entries that differed
+    only by type are the same value, and EIDR allows no duplicate values; the
     registry holds 2,217 Full OriginalLanguage pairs of that kind (raw_records,
     2026-11-15). The same code with two modes (Audio and Visual) is two values
     and is kept: 5,404 registry records have one.
+
+    ``with_type`` (record_from_xml's ``language_type``) is for a reader whose
+    record is written back whole, which merge is: a Type it did not read
+    would be deleted from the registry (operator, 2026-12-13: "keep it if it
+    already exists in the record"; ~190,000 records carry one). An entry is
+    still identified by (code, mode) alone, so de-duplication is unchanged and
+    the Type rides on the entry as ``_type``. When copies of one (code, mode)
+    differ in Type, the surviving (first) entry takes the first Type any copy
+    states: the duplicate goes either way, and keeping a stated Type over an
+    absent one deletes the least.
     """
     out: list[Any] = []
+    seen: dict[tuple[str | None, str | None], int] = {}    # (code, mode) -> index in out
     for e in _kids(bod, name):
         lang = _language(e)
-        if lang not in out:
+        key = (lang["value"], lang["_mode"]) if isinstance(lang, dict) else (lang, None)
+        i = seen.setdefault(key, len(out))
+        if i == len(out):
             out.append(lang)
+        typ = _attr(e, "type") if with_type else None
+        held = out[i]
+        if typ and not (isinstance(held, dict) and held.get("_type")):
+            out[i] = {**held, "_type": typ} if isinstance(held, dict) else {"value": held,
+                                                                            "_type": typ}
     return out
 
 
@@ -1143,7 +1172,7 @@ def _info(el: ET.Element) -> dict[str, Any]:
     return out
 
 
-def _base_from_xml(bod: ET.Element) -> dict[str, Any]:
+def _base_from_xml(bod: ET.Element, language_type: bool = False) -> dict[str, Any]:
     titles: list[dict[str, Any]] = []
     alternates: list[dict[str, Any]] = []
     for t in _kids(bod, "ResourceName"):
@@ -1172,10 +1201,16 @@ def _base_from_xml(bod: ET.Element) -> dict[str, Any]:
     orgs = []
     for o in _kids(bod, "AssociatedOrg"):
         names = [n.text for n in _kids(o, "DisplayName") + _kids(o, "AlternateName") if n.text]
+        # md:OrgName-type is DisplayName, SortName?, AlternateName{0,32} plus
+        # the organizationID / idType / role attributes; every part is read.
+        # SortName was not (found 2026-12-13): merge writes the record back
+        # whole, so each merge that changed anything else deleted the org's
+        # SortName from the registry.
         orgs.append({"_idType": _attr(o, "idType"),
                      "_organizationID": _attr(o, "organizationID"),
                      "_role": _attr(o, "role"),
                      "DisplayName": names[0] if names else None,
+                     "SortName": _kid_text(o, "SortName"),
                      "AlternateName": names[1:]})
     alt_ids = [{"AltID": a.text, "Type": _attr(a, "type"), "Domain": _attr(a, "domain"),
                 "Relation": _attr(a, "relation")} for a in _kids(bod, "AlternateID")]
@@ -1198,8 +1233,8 @@ def _base_from_xml(bod: ET.Element) -> dict[str, Any]:
         "ReferentType": _kid_text(bod, "ReferentType"),
         "ResourceName": titles,
         "AlternateResourceName": alternates,
-        "OriginalLanguage": _languages_from_xml(bod, "OriginalLanguage"),
-        "VersionLanguage": _languages_from_xml(bod, "VersionLanguage"),
+        "OriginalLanguage": _languages_from_xml(bod, "OriginalLanguage", language_type),
+        "VersionLanguage": _languages_from_xml(bod, "VersionLanguage", language_type),
         "AssociatedOrg": orgs,
         "ReleaseDate": _kid_text(bod, "ReleaseDate"),
         "CountryOfOrigin": [e.text for e in _kids(bod, "CountryOfOrigin")],
@@ -1223,7 +1258,8 @@ _XMLNS = {"_xmlns": "http://www.eidr.org/schema",
           "_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance"}
 
 
-def record_from_xml(xml: str | bytes | ET.Element) -> dict[str, Any]:
+def record_from_xml(xml: str | bytes | ET.Element, *,
+                    language_type: bool = False) -> dict[str, Any]:
     """The standard record a piece of registry XML describes.
 
     ``xml`` is a ``SelfDefinedMetadata`` or ``FullMetadata`` element (a
@@ -1234,10 +1270,19 @@ def record_from_xml(xml: str | bytes | ET.Element) -> dict[str, Any]:
     mirror, absent values pruned. Values are as the XML states them, not
     normalised (``PT2H0M`` stays ``PT2H0M``), and nothing is filtered:
     ShortDOI Alt IDs are kept, as the export spec requires (``row_from_blocks``
-    leaves them out of a sheet row).
+    leaves them out of a sheet row). An AssociatedOrg carries its
+    ``SortName`` when the XML has one.
     No ``CreationType``, ``DisplayName`` or ``ProvenanceMetadata``: the
     blocks do not carry them, and routing is the caller's. Raises
     ``ValueError`` when the XML holds neither block.
+
+    ``language_type=True`` also reads the deprecated language ``type``
+    attribute, as ``_type`` on the language entry (a typed language without
+    a mode becomes ``{"value": code, "_type": t}``). It is for a caller that
+    writes the record back whole, as ``merge`` does, so a Type the record
+    holds is not deleted (operator, 2026-12-13). Off by default: the Type is
+    deprecated and nothing else needs it (operator, 2026-11-15), and reading
+    it would change the entries every other caller compares.
     """
     root = xml if isinstance(xml, ET.Element) else ET.fromstring(xml)
     found: dict[str, ET.Element] = {}
@@ -1261,7 +1306,8 @@ def record_from_xml(xml: str | bytes | ET.Element) -> dict[str, Any]:
                     extra.setdefault(key, []).append(_generic(info))
                 else:
                     extra[key] = _info(info)
-        out[name] = {**_XMLNS, "BaseObjectData": _base_from_xml(bod[0]) if bod else None,
+        out[name] = {**_XMLNS,
+                     "BaseObjectData": _base_from_xml(bod[0], language_type) if bod else None,
                      "ExtraObjectMetadata": extra or None}
     return cast(dict[str, Any], _prune(out))  # a dict in is a dict out (see record_from_row)
 

@@ -171,6 +171,24 @@ def test_alt_id_promotion_and_the_clip_v_isan_rule():
     assert clip["V-ISAN"] == "isan-1" and "ISAN" not in clip
 
 
+@pytest.mark.parametrize("template", ["edit", "manifestation", "clip"])
+def test_an_imdb_id_on_a_template_without_an_imdb_column_goes_to_an_alt_id_column(template):
+    """Edit, Manifestation and Clip have no IMDb column, so an IMDb ID written
+    there was dropped (write_sheet reported it, and the sheet lost it). It is
+    an Alt ID group like any other ID without its own column, Domain IMDB,
+    and it comes back as the same IMDb Alt ID through row -> record -> XML."""
+    alt_ids = [{"AltID": "x1", "Type": "Proprietary", "Domain": "example.org"},
+               {"AltID": "tt0042276", "Type": "IMDB", "Relation": "IsSameAs"}]
+    row = M.row_from_blocks({"AlternateID": alt_ids}, {}, template)
+    assert "IMDb" not in row and "IMDb Relation" not in row
+    assert (row["Alt ID 2"], row["Domain 2"], row["Relation 2"]) == (
+        "tt0042276", "IMDB", "IsSameAs")
+    columns = {M.header_base(h) for h in TEMPLATES[template].headers}
+    assert {M.header_base(h) for h, v in row.items() if v is not None} <= columns
+    back = M.record_from_xml(M.record_to_xml(M.record_from_row(row, template)))
+    assert back["SelfDefinedMetadata"]["BaseObjectData"]["AlternateID"] == alt_ids
+
+
 def test_metadata_authority_goes_to_the_party_id_column_only():
     row = M.row_from_blocks({}, {}, "edit", administrators={"MetadataAuthority": [PID, PID2]})
     assert row["Metadata Authority Party ID 2"] == PID2
@@ -791,10 +809,46 @@ def test_record_to_xml_inverts_record_from_xml_on_registry_xml(xml, view):
 
 def test_registry_xml_comes_back_as_the_registry_wrote_it():
     # The resolve document itself, less the deprecated language `type`
-    # attribute record_from_xml does not read (operator, 2026-11-15).
+    # attribute record_from_xml does not read by default (operator,
+    # 2026-11-15); with language_type=True (merge's reader, operator
+    # 2026-12-13) it comes back byte for byte.
     src = (_SPECS / "registry-edit-full.xml").read_text(encoding="utf-8")
     out = M.record_to_xml(M.record_from_xml(src), view="FullMetadata")
     assert out == src.replace(' type="primary"', "")
+    assert M.record_to_xml(M.record_from_xml(src, language_type=True),
+                           view="FullMetadata") == src
+
+
+def test_language_type_is_read_only_when_asked_and_one_entry_per_code_and_mode():
+    # The default shape is unchanged (a typed language without a mode stays a
+    # plain string), so no consumer comparing records sees a new key. With
+    # language_type=True, duplicates still collapse on (code, mode) and the
+    # surviving entry keeps the first Type any copy carried.
+    xml = _MSG.replace('<OriginalLanguage mode="Audio">en</OriginalLanguage>'
+                       '<OriginalLanguage>fr</OriginalLanguage>',
+                       '<OriginalLanguage mode="Audio">en</OriginalLanguage>'
+                       '<OriginalLanguage mode="Audio" type="primary">en</OriginalLanguage>'
+                       '<OriginalLanguage type="secondary">fr</OriginalLanguage>'
+                       '<OriginalLanguage type="primary">fr</OriginalLanguage>')
+    plain = M.record_from_xml(xml)["FullMetadata"]["BaseObjectData"]
+    assert plain["OriginalLanguage"] == [{"value": "en", "_mode": "Audio"}, "fr"]
+    typed = M.record_from_xml(xml, language_type=True)["FullMetadata"]["BaseObjectData"]
+    assert typed["OriginalLanguage"] == [{"value": "en", "_mode": "Audio", "_type": "primary"},
+                                         {"value": "fr", "_type": "secondary"}]
+
+
+def test_an_associated_org_keeps_its_sort_name_through_xml():
+    xml = _MSG.replace('<md:DisplayName>Org One</md:DisplayName>',
+                       '<md:DisplayName>Org One</md:DisplayName>'
+                       '<md:SortName>One, Org</md:SortName>')
+    rec = M.record_from_xml(xml)
+    assert rec["FullMetadata"]["BaseObjectData"]["AssociatedOrg"][0] == {
+        "_idType": "EIDRPartyID", "_organizationID": "10.5237/B03D-06E1",
+        "_role": "producer", "DisplayName": "Org One", "SortName": "One, Org",
+        "AlternateName": ["Org 1"]}
+    out = M.record_to_xml(rec, view="FullMetadata")
+    assert "<md:SortName>One, Org</md:SortName>" in out
+    assert M.record_from_xml(out) == {"FullMetadata": rec["FullMetadata"]}
 
 
 def test_a_digital_block_in_schema_order_round_trips():

@@ -1,0 +1,124 @@
+{
+  "id": "stated-id-confirms-the-top-candidate",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): two records score Accept, the registry's own duplicates. The top one is the EIDR ID the record's source (a Wikidata item) states, and no auto-match gate fires, so the row clears on it. The second Accept is still shown and still named in the notes as a likely duplicate.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Chance",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "1984",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "stated_eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "stated_id_source": "cited"
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Chance",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "1984-06-26",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+    },
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Chance",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "1984",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: stated match"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": true,
+    "notes_match": [
+      "2 candidates score Accept"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Accept: stated match",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0",
+      "2 candidates score Accept: likely registry duplicates of each other -- merge review, not a pick"
+    ],
+    "reason": "The top candidate scores Accept and is the EIDR ID that the record's own source states. Auto-accepted — no review needed."
+  }
+}

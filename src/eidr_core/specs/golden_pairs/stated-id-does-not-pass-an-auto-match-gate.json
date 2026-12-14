@@ -1,0 +1,104 @@
+{
+  "id": "stated-id-does-not-pass-an-auto-match-gate",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): a refusal. The sole candidate scores Accept and is the stated ID, but the two Episodes carry different full dates, which is an auto-match gate at any score. The statement passes no gate.",
+  "submitted": {
+    "creation_type": "Episode",
+    "titles": [
+      {
+        "text": "Martha Hears",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "2009-04-10",
+    "length_minutes": "30",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+    "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "distribution_number": "2",
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "stated_eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "stated_id_source": "cited"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "titles": [
+        {
+          "text": "Martha Hears",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2009-04-17",
+      "length_minutes": "30",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+      "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "distribution_number": "2",
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: other match"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": false,
+    "notes_match": [
+      "episode full dates differ"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Disagree: other match",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0"
+    ],
+    "reason": "Sole high-scoring candidate, but auto-match is gated: episode full dates differ (2009-04-10 vs 2009-04-17) — reported for manual review."
+  }
+}

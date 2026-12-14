@@ -1,0 +1,121 @@
+{
+  "id": "stated-id-from-a-confirmed-pair-is-no-evidence",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): a refusal. The sheet's source column says the ID came from a pair BMR-Review had confirmed, not from Wikidata (544 rows of the December 2026 batch). Counting it would count our own verdict twice, so the row stays with a person.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Chance",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "1984",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "stated_eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "stated_id_source": "confirmed"
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Chance",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "1984-06-26",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+    },
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Chance",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "1984",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "2 candidates score Accept: likely registry duplicates of each other -- merge review, not a pick"
+    ],
+    "reason": "Tamr returned candidates without auto-matching; 2 of them score Accept against this submission. Pick the correct record, or if the top candidates are duplicates of each other, flag them for de-duplication."
+  }
+}

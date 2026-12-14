@@ -2,10 +2,11 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 36 `case`, 1 `recovery_pool` (84) at compare-spec 2.31.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 51 `case`, 1 `recovery_pool` (99) at compare-spec 2.32.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
-the operator's rulings of 2026-12-08).
+the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
+submitted record, `stated_eidr_id` and `stated_id_source`, the operator's rulings of 2026-12-13).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -112,6 +113,21 @@ confirms No Match, and the match stays in the registry.
   every comparison before scoring (`relationship-target-is-never-a-candidate`).
   A loader that ignores the field makes that fixture fail loudly (the vendor's
   match to the target reads `Agree` at 100), not pass.
+* **A submitted record may carry `stated_eidr_id` and `stated_id_source`**
+  (2.32.0, 2026-12-13): the EIDR ID the record's own SOURCE states (a
+  Wikidata item's EIDR statement) and where the sheet says that ID came
+  from. Both are optional strings, on the submitted record only; a candidate
+  never carries them. The ID counts only when `stated_id_source`, trimmed
+  and case folded, is one of compare-spec's `STATED_ID_SOURCES` (`cited`,
+  `alias`); any other origin, or none, is no evidence
+  (`stated-id-from-a-confirmed-pair-is-no-evidence`,
+  `stated-id-of-unknown-origin-is-no-evidence`). It is never scored and
+  never makes a candidate: it confirms the best candidate when that scores
+  Accept and passes the auto-match gates (compare-spec.md, history entry
+  16). Under the strict-key rule (S-43) a loader that does not know the two
+  keys FAILS on the seven `stated-id-*` fixtures, which is the intended
+  signal; a loader that reads and ignores them fails
+  `stated-id-confirms-the-top-candidate` (the row would stay at Review).
 * **A `pair` or `case` fixture may carry a top-level `ancestry` block**
   (defined at 2.17.0, 2026-09-30; De-Dupe UI S-32):
   `"ancestry": [ { "eidr_id": "...", <rendered view> }, ... ]` -- the parent

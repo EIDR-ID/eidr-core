@@ -272,7 +272,8 @@ BMR-Review.
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
    Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 at 2.29.0, which
    added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13; unchanged
-   at 2.31.0, entry 15). Each case gives the submitted record, the
+   at 2.31.0, entry 15, and at 2.32.0, entry 16, whose rules 6 and 7 have no
+   vectors yet). Each case gives the submitted record, the
    context resolved from its parent (Season number, Series titles), the
    candidates, and the expected kept and discarded candidates and answer.
    Since 2.29.0 a candidate under another parent may carry its own `context`
@@ -637,6 +638,92 @@ yet carries the shape).
   share a content word ("Legacy" against "Legacy West", "Ludovico Einaudi -
   Le Onde" against "Le Onde") keep their score. A non-bool value is refused.
   No meta key or detail text is added.
+
+16. **The family line, another work, and the source's own EIDR ID (2.32.0,
+    2026-12-13; the operator's rulings of 2026-12-13 from BMR-Review's branch
+    `family-line-2026-12-13` at `b373435`; number and execution by eidr-core,
+    0.104.0).** Six values are NEW and no existing value moves:
+    `DIFFERENT_WORK_ANCHOR_MIN` 99.0, `DIFFERENT_WORK_YEAR_GAP` 2,
+    `DIFFERENT_WORK_NAME_MAX` 0.70, `DIFFERENT_WORK_TITLE_MAX` 0.85,
+    `STATED_ID_ACCEPT` true, `STATED_ID_SOURCES` (`cited`, `alias`); 71 -> 77
+    values, so the values digest moves and the pin has its own 2.32.0 line.
+    Corpus 84 -> 99: fifteen `case` fixtures, each failing under its own
+    mutant in BMR-Review (rule 6: `family-line-descendant-of-the-match-is-not-a-rival`,
+    `family-line-own-parent-is-never-a-match`,
+    `family-line-with-no-accept-presents-both`,
+    `own-parent-of-the-same-type-is-held`; rule 7: the five
+    `different-work-*`; the stated ID: the six `stated-id-*`). Every one of
+    the 84 existing snapshots changes its `spec_version` stamp only. Two new
+    optional keys on a fixture's submitted record (golden-pairs.md section
+    2). The discard vectors are unchanged (58): rules 6 and 7 have no
+    language-neutral vectors yet, and a later version ships them when
+    BMR-Review writes them for the API Shim's set. Measured by BMR-Review on
+    the 6,707 held rows of its Wikidata batch of 2026-12: 243 clear as a sole
+    match, 2,406 as a stated match, 4,058 stay held, no proposal changes.
+    Porting requirements:
+    * **Discard rule 6, the family line** (operator, 2026-12-13: "A record
+      cannot be a match to its own Parent ID or Family ID ... The fact that
+      someone has said that Record A is a child of record B is their
+      assertion that they are different things."). The ancestors of a record
+      are its Parent ID, that record's parent and so on, then its Family ID
+      (child creation types only), checksum-valid EIDR IDs only. Two halves.
+      Submission against candidate: a candidate that is an ancestor of the
+      submitted record, or a descendant of it, is discarded. Candidate
+      against candidate: once ONE candidate scores Accept, every other
+      candidate that is its ancestor or its descendant is left out; with no
+      Accept both stay, and two Accepts in one line stay. **A shared identity
+      Alt ID does NOT override this rule** (it overrides rules 1 to 5): a
+      registrant often repeats the work's IMDb ID on its Edit, and the parent
+      link still says they are two things. Rule 6 runs first.
+    * **Rule 6's hold: a DEFAULT, pending the operator's D123 answer.** When
+      the submission's own parent is of the SAME creation type and would
+      otherwise have scored Accept or Review, the row is held as Review with
+      NO MATCH proposed and a reason that names the parent
+      (`own-parent-of-the-same-type-is-held`). The parent is still never
+      shown or proposed. A parent of another type (a Season's Series) closes
+      as before. Why a hold: a member may have named the existing record as
+      its parent by mistake, and closing the row in an audit round leads to
+      registration, the one step that cannot be undone. If the operator
+      answers that such a row is simply No Match, the hold comes out as a
+      stated change in a later version.
+    * **Discard rule 7, another work** (operator, 2026-12-13, from his notes
+      on 63 pairs of tied candidates). Once a candidate scores Accept AND
+      shares an identity Alt ID with the submission (the match), a
+      REVIEW-band candidate that shares no identity Alt ID with the
+      submission or with the match is left out when one of these holds: it
+      states another IMDb or Wikidata ID where the submission and the match
+      share theirs, and the match scores `DIFFERENT_WORK_ANCHOR_MIN` or more;
+      it is not a child record, its title is the match's with another part
+      number or a number the match lacks, and its year differs; both are
+      Episodes of one parent with different Distribution Numbers
+      (`same_number`) and every title pair below `DIFFERENT_WORK_TITLE_MAX`;
+      it is not a child record and differs from the submission AND from the
+      match on director (every name pair below `DIFFERENT_WORK_NAME_MAX`),
+      country (no country in common) AND year (`DIFFERENT_WORK_YEAR_GAP` or
+      more apart), all three, each side stating all three
+      (`different-work-director-and-country-alone-is-shown`). A candidate that
+      scores Accept is never left out: two Accepts are how the registry's own
+      duplicates look, and those are a reviewer's question.
+    * **The source's own EIDR ID** (operator, 2026-12-13: "Yes, accept the
+      Wikidata ID rule and re-run with both"). When `STATED_ID_ACCEPT` is
+      true, the best candidate scores Accept, no auto-match gate fires (the
+      gates a sole Accept must pass), and that candidate IS the EIDR ID the
+      record's own source states, the row clears with the NEW label
+      `Accept: stated match`, even beside other candidates. The label is
+      distinct from `Accept: sole match` so the basis can always be told; a
+      consumer that tests the `Accept:` prefix clears it without change, one
+      that enumerates labels must add it. The stated ID counts only when its
+      origin is in `STATED_ID_SOURCES`: `cited` (the source states this ID)
+      or `alias` (it states an ID that now points to this one; the alias is
+      followed before the comparison). Never: an ID from a pair this engine
+      confirmed itself (circular), an untraced origin, a blank, or a sheet
+      with no origin column. It only CONFIRMS: it never adds, raises,
+      reorders or chooses a candidate, and it does not lift a Review-band
+      candidate. Under the operator's D65 this is his ruling on what the
+      audit confirms; BMR-Review's verdict export names the basis `stated`
+      in `Confirmed by` (precedence `human`, `rule`, `stated`; a reviewer's
+      rejection outranks it). Evidence: on his reviews of 1,154 Wikidata rows
+      in August 2026, 629 of 629 rows of this shape were the same work.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

@@ -1,0 +1,122 @@
+{
+  "id": "different-work-numbered-sequel-is-not-shown",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-13 (rule 7, different work; from the notes on his list of tied candidates): 'a numbered sequel released the next year.' The candidate's title is the match's with a number, its year differs, and it shares no Alt ID.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "Zoo Wars",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "2018",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "Zoo Wars",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2018-04-20",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+    },
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "Zoo Wars 2",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2019",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (different work rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0",
+      "1 candidate(s) not shown (different work rule): a different work from the match 10.5240/FA11-0000-0000-0000-00F1-0: its title carries another part number, and its year differs -- 10.5240/FA11-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

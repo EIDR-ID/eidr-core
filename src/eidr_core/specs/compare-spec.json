@@ -1,8 +1,8 @@
 {
  "$spec": {
   "name": "compare-spec",
-  "version": "2.31.0",
-  "updated": "2026-12-08",
+  "version": "2.32.0",
+  "updated": "2026-12-13",
   "doc": "Versioned runtime configuration of the unified match-candidate evaluation engine (eidr-core/specs/unified-scoring.md). THE portfolio's cross-tool tuning artifact, GENERATED from BMR-Review eidr_dedup_score/config.py by that repo's regen_compare_spec.py — config.py is the authoring surface (tune THERE, bump COMPARE_SPEC_VERSION, regenerate; direction inverted 2026-08-05). A version change is the cross-tool signal to regenerate golden-pair expectations. Curated rationale in compare-spec.md; full inline annotations live in config.py itself.",
   "loader": "eidr_core.compare.spec.load_spec",
   "consumers": [
@@ -19,7 +19,8 @@
   "GATE_EPISODE_CROSS_BASIC_CLASSES": "set",
   "GATE_MINI_LIMITED_CLASSES": "set",
   "INHERITED_STATES": "set",
-  "OUTPUT_KNOTS": "tuple"
+  "OUTPUT_KNOTS": "tuple",
+  "STATED_ID_SOURCES": "tuple"
  },
  "weights": {
   "Basic": {
@@ -203,6 +204,10 @@
   },
   "DATE_YEAR_HALFLIFE_YEARS": 4.0,
   "DATE_YEAR_HALFLIFE_YEARS_EPISODE": 6.0,
+  "DIFFERENT_WORK_ANCHOR_MIN": 99.0,
+  "DIFFERENT_WORK_NAME_MAX": 0.7,
+  "DIFFERENT_WORK_TITLE_MAX": 0.85,
+  "DIFFERENT_WORK_YEAR_GAP": 2,
   "DUR_ABS_HALFLIFE_MIN": 12.0,
   "DUR_ESTIMATED_LENIENCY": 2.0,
   "EARLY_CINEMA_MAX_MINUTES": 15,
@@ -264,6 +269,11 @@
   "REVIEW_TOP": 79.0,
   "SERIES_REQUIRE_COUNTRY_MATCH": true,
   "SHARED_TITLE_SIM": 0.5,
+  "STATED_ID_ACCEPT": true,
+  "STATED_ID_SOURCES": [
+   "cited",
+   "alias"
+  ],
   "SUPPLEMENTAL_SHORT_RATIO": 0.5,
   "SUPPLEMENTAL_TRAILER_CEILING": 20.0,
   "TITLE_BONUS_MIN_BEST": 0.85,

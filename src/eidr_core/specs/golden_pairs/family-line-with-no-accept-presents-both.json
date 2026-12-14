@@ -1,0 +1,133 @@
+{
+  "id": "family-line-with-no-accept-presents-both",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line), the other direction. A film against a mini-series and that mini-series' own Episode, each a cross-type candidate at Review. They are two different things, but nothing says which of them the film is, so the rule leaves both for the reviewer. Only a candidate that scores Accept removes its ancestors and descendants.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Crossing",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "release_date": "1992-04-17",
+    "length_minutes": "101",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Series",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "series_class": "Mini-series",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    },
+    {
+      "creation_type": "Episode",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-0053-2",
+      "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "distribution_number": "1",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "clears_without_review": false,
+    "notes_not_match": [
+      "family line"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "series<->basic: mini/limited series - review only (no auto-accept)"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

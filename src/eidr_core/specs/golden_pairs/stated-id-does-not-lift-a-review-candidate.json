@@ -1,0 +1,78 @@
+{
+  "id": "stated-id-does-not-lift-a-review-candidate",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): a refusal. The only candidate is the stated ID but scores in the Review band. The statement never raises a candidate.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Chance",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "1984",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "alt_ids": [],
+    "stated_eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "stated_id_source": "cited"
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Chance",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "1990",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Karl Muster"
+        }
+      ],
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 69.7,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

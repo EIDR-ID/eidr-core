@@ -1,0 +1,87 @@
+{
+  "id": "own-parent-of-the-same-type-is-held",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, rule 6 (operator 2026-12-13; D123 item 3, the cautious default until the operator rules). Audit round 8-9: a member submitted an Edit whose Parent ID is an Edit that matches it in every respect, and the reviewer named that parent as the match. The parent is never proposed and never shown, but closing the row as a no match leads to registering a duplicate, so the row is held.",
+  "submitted": {
+    "creation_type": "Edit",
+    "titles": [
+      {
+        "text": "The Yellow Kite",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "2026",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "parent_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+    "family_id": "10.5240/FA11-0000-0000-0000-0053-2",
+    "edit_use": "Theatrical"
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "titles": [
+        {
+          "text": "The Yellow Kite",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2026",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "parent_id": "10.5240/FA11-0000-0000-0000-0053-2",
+      "family_id": "10.5240/FA11-0000-0000-0000-0053-2",
+      "edit_use": "Theatrical",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "NO MATCH",
+    "clears_without_review": false,
+    "notes_match": [
+      "not shown (family line rule)",
+      "as its parent"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Review",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": false,
+    "notes": [
+      "1 candidate(s) not shown (family line rule): the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-00E1-3"
+    ],
+    "reason": "The submitted record names 10.5240/FA11-0000-0000-0000-00E1-3 as its parent, and that record is of the same type and would otherwise be a likely match. A record is never its own parent: confirm No Match, or name it if the parent was given by mistake."
+  }
+}

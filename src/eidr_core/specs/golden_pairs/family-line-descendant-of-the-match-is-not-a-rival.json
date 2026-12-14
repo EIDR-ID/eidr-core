@@ -1,0 +1,132 @@
+{
+  "id": "family-line-descendant-of-the-match-is-not-a-rival",
+  "added": "2026-12-13",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line; eidr_dedup_score/discard.py): 'The fact that someone has said that Record A is a child of record B is their assertion that they are different things.' A film, its registry record and that record's own Edit, which repeats the film's IMDb ID. The film scores Accept. The shared IMDb ID makes the Edit a cross-type candidate at Review, and that held the row. Once the film scores Accept its descendants are not rivals. The shared Alt ID does not override this rule: here it is exactly what brought the Edit in.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Crossing",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "release_date": "1992-04-17",
+    "length_minutes": "101",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    },
+    {
+      "creation_type": "Edit",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+      "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (family line rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.32.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0",
+      "1 candidate(s) not shown (family line rule): a descendant of candidate 10.5240/FA11-0000-0000-0000-00F1-0, which scores Accept -- 10.5240/FA11-0000-0000-0000-00E1-3"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

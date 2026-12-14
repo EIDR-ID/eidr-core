@@ -115,6 +115,11 @@ IMDB = {"AltID": "tt0133093", "Type": "IMDB"}
 TMDB = {"AltID": "603", "Type": "Proprietary", "Domain": "themoviedb.org/movie"}
 ORG = {"_idType": "EIDRPartyID", "_organizationID": "10.5237/1234-5678", "_role": "producer",
        "DisplayName": "Acme Pictures"}
+# 1.4.0: a typed language entry and an org with every name part, as the
+# modification base reads them (record_from_xml(..., language_type=True)).
+LANG_EN_PRIMARY = {"value": "en", "_mode": "Audio", "_type": "primary"}
+ORG_NAMED = dict(ORG, SortName="Pictures, Acme",
+                 AlternateName=["Acme", "Acme Pictures Incorporated"])
 
 FIXTURES: list[dict[str, Any]] = [
     # ---------------------------------------------------------------- per rule
@@ -1080,6 +1085,80 @@ FIXTURES: list[dict[str, Any]] = [
       cur={"RegistrantExtra": "RT:Podcast"}, sup={"RegistrantExtra": "XY:Z"},
       changed=True, changes=[["17", "registrant_extra:xy", "add", None, "XY:Z;", "z"]],
       merged=[["BaseObjectData/RegistrantExtra", "RT:Podcast; XY:Z;"]]),
+    # ------------------------------------------------------------- kept data
+    # 1.4.0 (operator, 2026-12-13): "For Merge, keep it if it already exists in
+    # the record (Merge does not silently delete data)." merged_xml is the whole
+    # base written back, so what the base holds and no rule addresses must ride
+    # through: a deprecated language Type on its (code, mode) entry, and every
+    # part of an Associated Org's name. Each fixture makes some rule change
+    # something else, so the loss would reach merged_xml (section 1.1).
+    F("kept-original-language-types-row-reorders-and-adds", "kept_data", "9",
+      "Section 1.1 (1.4.0): a sheet row lists the record's Original Languages in another "
+      "order and adds one. Each Type stays on its (code, mode) entry, the added language has "
+      "none, and the VersionLanguage the row has no column for keeps its Type.",
+      "the base read without language Types, or entries matched by position",
+      cur={"OriginalLanguage": [LANG_EN_PRIMARY, {"value": "de", "_mode": "Audio",
+                                                  "_type": "secondary"}],
+           "VersionLanguage": [LANG_EN_PRIMARY]},
+      row={"template": "non_episodic", "cells": {
+          "Title": "Example Film", "Title Language": "en", "Structural Type": "Abstraction",
+          "Mode": "AudioVisual", "Referent Type": "Movie", "Release Date": "2001-05-04",
+          "Country of Origin": "US", "Approx Length": "PT1H40M", "Registrant": PARTY,
+          "Original Language 1": "fr", "Language Mode 1": "Audio",
+          "Original Language 2": "de", "Language Mode 2": "Audio",
+          "Original Language 3": "en", "Language Mode 3": "Audio"}},
+      changed=True, changes=[["9", "original_language", "add", None, "fr (Audio)", "fr|audio"]],
+      merged=[["BaseObjectData/OriginalLanguage",
+               [LANG_EN_PRIMARY, {"value": "de", "_mode": "Audio", "_type": "secondary"},
+                {"value": "fr", "_mode": "Audio"}]],
+              ["BaseObjectData/VersionLanguage", [LANG_EN_PRIMARY]]]),
+    F("kept-version-language-types-supplied-reorders-and-adds", "kept_data", "10",
+      "Section 1.1 (1.4.0), for VersionLanguage from a supplied record: reordered and with one "
+      "language more; the Types stay on their entries and the added language has none.",
+      "the base read without language Types, or entries matched by position",
+      cur={"VersionLanguage": [LANG_EN_PRIMARY, {"value": "ja", "_mode": "Audio",
+                                                 "_type": "secondary"}]},
+      sup={"VersionLanguage": [{"value": "ja", "_mode": "Audio"},
+                               {"value": "fr", "_mode": "Audio"},
+                               {"value": "en", "_mode": "Audio"}]},
+      changed=True, changes=[["10", "version_language", "add", None, "fr (Audio)", "fr|audio"]],
+      merged=[["BaseObjectData/VersionLanguage",
+               [LANG_EN_PRIMARY, {"value": "ja", "_mode": "Audio", "_type": "secondary"},
+                {"value": "fr", "_mode": "Audio"}]]]),
+    F("kept-supplied-language-type-never-written", "kept_data", "10",
+      "Section 1.1 (1.4.0): a supplied Type is never written. The record's en keeps primary "
+      "against a supplied secondary, and the fr the merge adds carries no Type although the "
+      "supplied record states one.",
+      "the supplied record read with language Types",
+      cur={"VersionLanguage": [LANG_EN_PRIMARY]},
+      sup={"VersionLanguage": [{"value": "en", "_mode": "Audio", "_type": "secondary"},
+                               {"value": "fr", "_mode": "Audio", "_type": "primary"}]},
+      changed=True, changes=[["10", "version_language", "add", None, "fr (Audio)", "fr|audio"]],
+      merged=[["BaseObjectData/VersionLanguage",
+               [LANG_EN_PRIMARY, {"value": "fr", "_mode": "Audio"}]]]),
+    F("kept-first-stated-type-of-a-duplicate", "kept_data", "8",
+      "Section 1.1 (1.4.0): two copies of en (Audio), the first untyped and the second primary, "
+      "are one value; the surviving first entry keeps the first Type any copy states. A "
+      "country added beside it makes the Modify.",
+      "the duplicate's Type dropped with the duplicate",
+      cur={"OriginalLanguage": [{"value": "en", "_mode": "Audio"}, LANG_EN_PRIMARY]},
+      sup={"CountryOfOrigin": ["US", "FR"]},
+      changed=True, changes=[["8", "country_of_origin", "add", None, "FR", "fr"]],
+      merged=[["BaseObjectData/OriginalLanguage", [LANG_EN_PRIMARY]]]),
+    F("kept-org-sort-name-and-alternate-names", "kept_data", "8",
+      "Section 1.1 (1.4.0): an Associated Org keeps its DisplayName, SortName, AlternateNames "
+      "and attributes through a merge that changes something else (a country added). Until "
+      "1.4.0 the SortName was not read, so the merge deleted it.",
+      "the base read without an org's SortName or AlternateNames",
+      cur={"AssociatedOrg": [ORG_NAMED]}, sup={"CountryOfOrigin": ["US", "FR"]},
+      changed=True, changes=[["8", "country_of_origin", "add", None, "FR", "fr"]],
+      merged=[["BaseObjectData/AssociatedOrg", [ORG_NAMED]]]),
+    F("kept-language-type-alone-changes-nothing", "kept_data", None,
+      "Section 1.1 (1.4.0): a Type is not a field and no Change names it, so a supplied record "
+      "equal to the registry's apart from the Type on its language changes nothing.",
+      "a Type compared as part of a language, or its loss reported as a change",
+      cur={"OriginalLanguage": [LANG_EN_PRIMARY]},
+      changed=False),
 ]
 
 

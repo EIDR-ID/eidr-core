@@ -1,7 +1,7 @@
 # merge-rules — merging a supplied record into the current registry record
 
-**Status: LANDED 1.3.0 (2026-12-09, eidr-core 0.100.0).** Implemented by
-`eidr_core.merge` (S3, `merge.SPEC_VERSION` 1.3.0; a wording-only change
+**Status: LANDED 1.4.0 (2026-12-13, eidr-core 0.103.0).** Implemented by
+`eidr_core.merge` (S3, `merge.SPEC_VERSION` 1.4.0; a wording-only change
 bumps this document's patch level and never the engine's version, operator
 ruling 2026-11-29); golden fixtures under
 `src/eidr_core/specs/merge_pairs/` (section 7); values pin
@@ -15,8 +15,9 @@ the field-key ruling of 2026-11-26 (section 5.1) and the rulings of
 the open readings (sections 3.2, 3.3), and the operator's decisions of
 2026-12-06 for the Python BMR tool's Merge (OC-19 Approximate Length, OC-20
 inherited values, OC-21 the Registrant Extra separator, OC-22 the
-modification base; eidr-core-ops `designs/python-bmr-REQUIREMENTS.md`), and his
-decision D67 of 2026-12-09 (OC-19's guard on an inherited length). From 1.0.0 it is
+modification base; eidr-core-ops `designs/python-bmr-REQUIREMENTS.md`), his
+decision D67 of 2026-12-09 (OC-19's guard on an inherited length), and his
+ruling of 2026-12-13 that Merge keeps what the record holds (section 1.1). From 1.0.0 it is
 versioned exactly like `compare-spec.md`: eidr-core assigns the version, a
 rule, knob or field-key change is a version bump with a new values-pin line
 and regenerated fixtures, and consumers' conformance tests are the
@@ -37,7 +38,7 @@ loses Alt IDs (section 6). This spec replaces it.
 
 | Piece | Home | State |
 |---|---|---|
-| The rules | this file | 1.3.0 (2026-12-09) |
+| The rules | this file | 1.4.0 (2026-12-13) |
 | Engine `eidr_core.merge` | eidr-core; pure (no I/O, SDK or registry), stdlib `xml.etree` only so it can be vendored (closure `merge`, `bmr_map`, `bmr_io`, `inheritance`, `ids`, `ordering`, `mddf_json`, `altidtool_io`, `normalize`, `codes`; tests/test_vendor.py) | built (S3, 2026-11-26) |
 | BMR row to supplied record (B5) | eidr-core, from XML_to_JSON; acceptance criteria are python-tools' interface (register, 2026-09-23) | built: `bmr_map.record_from_row` (0.49.0), families read sparsely on `bmr_io.family_layout` |
 | `MergeTool` (public CLI) | python-tools, vendoring `merge`, `bmr_io` and B5 through `vendor.toml` | not built (S4) |
@@ -80,12 +81,33 @@ FullMetadata and submitted it, baking inherited values into the record.
 
 `merged_xml` is written in `bmr_map.record_from_xml`'s normal form, and that
 is intended: a Modify carries the registry's canonical form. Reading the
-modification base drops a deprecated language `@type`, a duplicate
-language (same code and mode) and empty elements, and writing it puts every
-element in schema order. Those normalisations are not rule edits and no
-`Change` reports them; they reach the registry only when some rule's edit
-makes `changed` True (a record whose only defect is one of them is not
-submitted).
+modification base drops a duplicate language (same code and mode) and empty
+elements, and writing it puts every element in schema order. Those
+normalisations are not rule edits and no `Change` reports them; they reach
+the registry only when some rule's edit makes `changed` True (a record whose
+only defect is one of them is not submitted).
+
+Merge never silently deletes what the record holds (1.4.0, operator
+2026-12-13: "We're deprecating the language type, so it's OK if it does not
+appear in the templates. For Merge, keep it if it already exists in the
+record (Merge does not silently delete data)."). The modification base is
+read with `record_from_xml(..., language_type=True)`, so:
+
+* A deprecated language `@type` on the base stays on its entry. An entry is
+  identified by (code, mode): the Type stays with it wherever the supplied
+  record lists that language, and through rule 2's change of mode to
+  `Visual` (the same entry). When copies of one (code, mode) differ in Type,
+  the surviving entry (the first) keeps the first Type any copy states.
+* A supplied Type is never written. The supplied record is read without it,
+  so a language rule 9 or 10 adds has none, and no rule sets or changes a
+  Type. A Type is not a field of section 5.1 and no `Change` names it; a
+  record whose only difference from the supplied one is a Type is not
+  changed.
+* An Associated Org keeps every part of `md:OrgName-type` it holds:
+  `DisplayName`, `SortName`, each `AlternateName`, and the `organizationID`,
+  `idType` and `role` attributes. Until 1.4.0 the reader dropped the
+  language `@type` and the org's `SortName`, so any merge that changed
+  something else deleted them from the registry.
 
 The report is a contract from v1 (ruled 2026-09-23): MergeTool's `-f json`
 output (`ChangeReport.as_dict()`) and eidr-wikidata's two-phase contribution
@@ -413,7 +435,7 @@ Each is a regression fixture (section 7).
 
 ## 7. Golden fixtures
 
-Landed with the engine (S3, 2026-11-26) with 90 fixtures; 117 in 1.1.0, 129 in 1.2.0, 133 since 1.3.0, under
+Landed with the engine (S3, 2026-11-26) with 90 fixtures; 117 in 1.1.0, 129 in 1.2.0, 133 in 1.3.0, 139 since 1.4.0, under
 `src/eidr_core/specs/merge_pairs/<set>/<id>/`, each `current.xml` (the
 registry's SelfDefinedMetadata) + `supplied.xml` (or `supplied_row.json`, a
 Template-22 row read by `bmr_map.record_from_row`), optionally `full.xml`
@@ -422,7 +444,9 @@ and the version-independent invariants of `golden-pairs.md` section 6 --
 `changed`, every `changes` entry in order, the `conflicts` codes and
 `skipped` keys (never the prose), named values of the merged record,
 `altid_lines` where it matters, and the schema order of every merged
-element. `tools/gen_merge_pairs.py` authors them (each expectation stated by
+element. Named values are read from `merged_xml` with
+`bmr_map.record_from_xml(..., language_type=True)` (1.4.0), so a language
+entry's `_type` is part of the value a fixture states. `tools/gen_merge_pairs.py` authors them (each expectation stated by
 hand, never computed by the engine); eidr-core's `tests/test_merge_pairs.py`
 checks the engine against them, checks the files equal the generator's
 output, and disables each fixture's rule to prove the fixture then fails.
@@ -433,6 +457,7 @@ output, and disables each fixture's rule to prove the fixture then fails.
 | `pre_process` | 8: every pre-process step (`pre.6` twice) |
 | `net_regression` | 11: every section 6 defect (the sheet-reading one three times: Alt ID gap, Country gap, blank Domain); the type-from-schema one now also shows a supplied ShortDOI refused |
 | `rule_18` | 15: 1.1.0 adds a relation outside the schema, the URI-safety check, and the AMG and ISAN corrections |
+| `kept_data` | 6 (1.4.0): what the modification base holds and no rule addresses survives a merge: language Types kept on their (code, mode) entries when a sheet row reorders and adds languages (`kept-original-language-types-row-reorders-and-adds`) and when a supplied record does (`kept-version-language-types-supplied-reorders-and-adds`); a supplied Type never written (`kept-supplied-language-type-never-written`); the first stated Type of a duplicate (`kept-first-stated-type-of-a-duplicate`); an Associated Org's SortName and AlternateNames (`kept-org-sort-name-and-alternate-names`); a Type alone changes nothing (`kept-language-type-alone-changes-nothing`) |
 | `pro_flags` | 18: the `RD:Pro;` cases run under `--replace` since 1.1.0; 1.2.0 renames the two inheritance fixtures (`pro-inherited-length-differing-added`, `pro-inherited-date-earlier-added`) and adds their identical/later counterparts and the round-length case; 1.3.0 adds D67's inherited cases (`pro-inherited-length-round-not-added`, `pro-inherited-length-flagged-not-added`, `pro-nothing-inherited-round-length-added`) |
 
 The plan the sets were built to:
@@ -453,3 +478,4 @@ The plan the sets were built to:
 | 1.1.1 | 2026-11-29 | Wording only; `merge.SPEC_VERSION` and the values pin stay 1.1.0. 18.5 names the new home of `multi_form_kinds.json` (`altidtool_io`, eidr-core 0.85.0). No rule, fixture or value changed |
 | 1.2.0 | 2026-12-07 | The operator's decisions of 2026-12-06 (eidr-core 0.97.0). Rule 15: OC-19 (a supplied length that is a multiple of 10 minutes or flagged `AL:Pro;` never replaces; under `--replace` any other differing supplied length does; add-only keeps the flagged replace under the same guard). Section 4.2: OC-20 replaces "inherited counts as present" for the fill decision (rules 2, 4 to 6, 8 to 13, 15; table there). Rule 17: OC-21 (a final pair without `;` is read; every pair written ends with `;`). Section 1: OC-22 (the base is the modification base; FullMetadata for comparison only). The values pin's digest is unchanged (no knob, rule order, held item or field key moved), and the pin file gains the 1.2.0 line as every version does. Fixtures: 129. Moved: `net7-referent-type-preserved` and `pro-al-flagged-eidr-replaced` supply 95 minutes instead of the default 100 (OC-19 would now refuse 100, and both pin other lessons); `pro-inherited-length-counts-as-present` became `pro-inherited-length-differing-added` (now an add) and `pro-inherited-date-never-overridden` became `pro-inherited-date-earlier-added` (now an add). Twelve added |
 | 1.3.0 | 2026-12-09 | The operator's decision D67 "(a)" of 2026-12-09 (eidr-core 0.100.0). Rule 15: OC-19's guard now also protects an inherited length. Where the record inherits a length and the supplied one differs, a supplied length that is a whole multiple of 10 minutes (or unreadable) and not flagged `AL:Pro;` is no longer added as the record's own; it is reported as skipped, in add-only mode and under `--replace`. A non-round or flagged supplied length, an identical one, a length the record holds itself and a record that inherits no length behave as in 1.2.0 (sections 3.3, 4.1, 4.2). The values pin gains the 1.3.0 line with the same digest (no knob, rule order, held item or field key moved). Fixtures: 133; none moved; four added (`r15-round-row-length-never-overrides-inherited`, `pro-inherited-length-round-not-added`, `pro-inherited-length-flagged-not-added`, `pro-nothing-inherited-round-length-added`) |
+| 1.4.0 | 2026-12-13 | The operator's ruling of 2026-12-13 (eidr-core 0.103.0): "We're deprecating the language type, so it's OK if it does not appear in the templates. For Merge, keep it if it already exists in the record (Merge does not silently delete data)." Section 1.1: the modification base keeps a language `@type` on its (code, mode) entry, through rule 2's Visual re-mode too, and an Associated Org's `SortName` (both were dropped on reading, so a merge that changed anything else deleted them); a supplied Type is never written, so an added language has none; duplicate languages and empty elements are still dropped; when copies of one (code, mode) differ in Type, the first stated Type stays. Section 7: named merged values are read with `language_type=True`. No rule, knob, held item or field key moved: the values pin gains the 1.4.0 line with the same digest. Fixtures: 139; none moved; six added in the new set `kept_data` (`kept-original-language-types-row-reorders-and-adds`, `kept-version-language-types-supplied-reorders-and-adds`, `kept-supplied-language-type-never-written`, `kept-first-stated-type-of-a-duplicate`, `kept-org-sort-name-and-alternate-names`, `kept-language-type-alone-changes-nothing`) |

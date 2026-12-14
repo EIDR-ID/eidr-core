@@ -1,0 +1,15 @@
+{
+ "id": "kept-language-type-alone-changes-nothing",
+ "set": "kept_data",
+ "rule": null,
+ "why": "Section 1.1 (1.4.0): a Type is not a field and no Change names it, so a supplied record equal to the registry's apart from the Type on its language changes nothing.",
+ "mutation": "a Type compared as part of a language, or its loss reported as a change",
+ "options": {},
+ "invariants": {
+  "changed": false,
+  "changes": [],
+  "conflicts": [],
+  "skipped": [],
+  "merged": []
+ }
+}

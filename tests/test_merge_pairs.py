@@ -69,7 +69,10 @@ def _problems(exp: dict[str, Any], rep: merge_mod.ChangeReport) -> list[str]:
     if (rep.merged_xml is None) == rep.changed:
         out.append("merged_xml must be set exactly when changed")
     if rep.merged_xml is not None:
-        merged = record_from_xml(rep.merged_xml)["SelfDefinedMetadata"]
+        # With language Types (merge-rules 1.4.0, section 7): the kept_data
+        # fixtures state each entry's _type, and a reader that dropped it
+        # could not tell a kept Type from a deleted one.
+        merged = record_from_xml(rep.merged_xml, language_type=True)["SelfDefinedMetadata"]
         for path, want in inv["merged"]:
             if _at(merged, path) != want:
                 out.append(f"merged {path} = {_at(merged, path)!r}, want {want!r}")

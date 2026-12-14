@@ -613,10 +613,13 @@ def test_every_other_code_in_the_table_is_refused_naming_its_eidr_code(tmp_path)
     assert checked > 1000
 
 
-@pytest.mark.parametrize("code", ["acm", "sh", "aay", "qqq"])
+@pytest.mark.parametrize("code", ["sh", "aay", "qqq"])
 def test_codes_without_one_eidr_code_are_refused(tmp_path, code):
-    # Ambiguous, split, deprecated without successor, unknown: eidr_code gives
-    # None and write refuses, whatever the reason.
+    # Split, deprecated without successor, unknown: eidr_code gives None and
+    # write refuses, whatever the reason. No shipped string is both ambiguous
+    # and without an EIDR code any more ("acm" was, until the 2026-12-13 table
+    # refresh resolved it to ar-IQ), so the ambiguous refusal is pinned in
+    # tests/test_language_codes.py on a hand-flagged table instead.
     assert language_codes.eidr_code(code) is None
     with pytest.raises(PairFactsError, match="no EIDR language code"):
         write(_path(tmp_path), [wd(original_languages=(code,), original_languages_refs=((),))],

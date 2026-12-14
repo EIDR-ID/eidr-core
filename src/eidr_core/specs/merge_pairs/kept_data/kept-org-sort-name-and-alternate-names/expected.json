@@ -1,0 +1,41 @@
+{
+ "id": "kept-org-sort-name-and-alternate-names",
+ "set": "kept_data",
+ "rule": "8",
+ "why": "Section 1.1 (1.4.0): an Associated Org keeps its DisplayName, SortName, AlternateNames and attributes through a merge that changes something else (a country added). Until 1.4.0 the SortName was not read, so the merge deleted it.",
+ "mutation": "the base read without an org's SortName or AlternateNames",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "FR",
+    "fr"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/AssociatedOrg",
+    [
+     {
+      "_idType": "EIDRPartyID",
+      "_organizationID": "10.5237/1234-5678",
+      "_role": "producer",
+      "DisplayName": "Acme Pictures",
+      "SortName": "Pictures, Acme",
+      "AlternateName": [
+       "Acme",
+       "Acme Pictures Incorporated"
+      ]
+     }
+    ]
+   ]
+  ]
+ }
+}

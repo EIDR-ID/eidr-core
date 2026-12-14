@@ -1,0 +1,35 @@
+{
+ "id": "kept-first-stated-type-of-a-duplicate",
+ "set": "kept_data",
+ "rule": "8",
+ "why": "Section 1.1 (1.4.0): two copies of en (Audio), the first untyped and the second primary, are one value; the surviving first entry keeps the first Type any copy states. A country added beside it makes the Modify.",
+ "mutation": "the duplicate's Type dropped with the duplicate",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "8",
+    "country_of_origin",
+    "add",
+    null,
+    "FR",
+    "fr"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/OriginalLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Audio",
+      "_type": "primary"
+     }
+    ]
+   ]
+  ]
+ }
+}

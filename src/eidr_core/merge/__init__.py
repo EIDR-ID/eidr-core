@@ -1,4 +1,4 @@
-"""Merge a supplied record into the current registry record (S3, merge-rules 1.3.0).
+"""Merge a supplied record into the current registry record (S3, merge-rules 1.4.0).
 
 ``merge(current, supplied)`` compares the record a sheet row (or any other
 source) supplies with the record the registry holds, applies the rule table
@@ -61,6 +61,12 @@ field is absent is skipped with a reason rather than guessed at.
 **The base record** is the modification base (OC-22): the registry's own
 editable form of the record, which python-tools fetches with GetModBaseTool,
 not a resolve of the self-defined view.
+
+**What the base holds is kept** (operator, 2026-12-13, merge-rules 1.4.0):
+the base is read with ``record_from_xml(..., language_type=True)``, so a
+deprecated language Type stays on its (code, mode) entry and an Associated
+Org keeps its SortName; a supplied Type is never written (_read_current,
+_read_supplied).
 """
 from __future__ import annotations
 
@@ -109,7 +115,7 @@ __all__ = ["SPEC_VERSION", "FUZZY_THRESHOLD", "FUZZY_THRESHOLD_ORG", "RULES", "H
 # The merge-rules.md version this engine implements. eidr-core assigns it;
 # a rule, knob or field-key change is a version bump with a new values pin
 # (tests/merge_rules_values_pin.json), exactly as compare-spec is versioned.
-SPEC_VERSION = "1.3.0"
+SPEC_VERSION = "1.4.0"
 
 # The .NET constants, carried verbatim (CompareEidrRecord.cs lines 12-14).
 # Reviewable knobs, NOT rulings (merge-rules section 2): "different" means a
@@ -1865,7 +1871,7 @@ def merge(current: str | bytes | ET.Element,
           supplied: str | bytes | ET.Element | Mapping[str, Any],
           options: MergeOptions | None = None, *,
           full: str | bytes | ET.Element | None = None) -> ChangeReport:
-    """Merge ``supplied`` into ``current`` under merge-rules 1.3.0.
+    """Merge ``supplied`` into ``current`` under merge-rules 1.4.0.
 
     ``current`` is the registry's XML for the record: it must hold a
     ``SelfDefinedMetadata`` that is the record's MODIFICATION BASE, the

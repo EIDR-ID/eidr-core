@@ -1,0 +1,54 @@
+{
+ "id": "kept-original-language-types-row-reorders-and-adds",
+ "set": "kept_data",
+ "rule": "9",
+ "why": "Section 1.1 (1.4.0): a sheet row lists the record's Original Languages in another order and adds one. Each Type stays on its (code, mode) entry, the added language has none, and the VersionLanguage the row has no column for keeps its Type.",
+ "mutation": "the base read without language Types, or entries matched by position",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "9",
+    "original_language",
+    "add",
+    null,
+    "fr (Audio)",
+    "fr|audio"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/OriginalLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Audio",
+      "_type": "primary"
+     },
+     {
+      "value": "de",
+      "_mode": "Audio",
+      "_type": "secondary"
+     },
+     {
+      "value": "fr",
+      "_mode": "Audio"
+     }
+    ]
+   ],
+   [
+    "BaseObjectData/VersionLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Audio",
+      "_type": "primary"
+     }
+    ]
+   ]
+  ]
+ }
+}

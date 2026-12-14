@@ -1,0 +1,39 @@
+{
+ "id": "kept-supplied-language-type-never-written",
+ "set": "kept_data",
+ "rule": "10",
+ "why": "Section 1.1 (1.4.0): a supplied Type is never written. The record's en keeps primary against a supplied secondary, and the fr the merge adds carries no Type although the supplied record states one.",
+ "mutation": "the supplied record read with language Types",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "10",
+    "version_language",
+    "add",
+    null,
+    "fr (Audio)",
+    "fr|audio"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/VersionLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Audio",
+      "_type": "primary"
+     },
+     {
+      "value": "fr",
+      "_mode": "Audio"
+     }
+    ]
+   ]
+  ]
+ }
+}

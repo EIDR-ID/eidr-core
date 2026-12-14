@@ -1,0 +1,44 @@
+{
+ "id": "kept-version-language-types-supplied-reorders-and-adds",
+ "set": "kept_data",
+ "rule": "10",
+ "why": "Section 1.1 (1.4.0), for VersionLanguage from a supplied record: reordered and with one language more; the Types stay on their entries and the added language has none.",
+ "mutation": "the base read without language Types, or entries matched by position",
+ "options": {},
+ "invariants": {
+  "changed": true,
+  "changes": [
+   [
+    "10",
+    "version_language",
+    "add",
+    null,
+    "fr (Audio)",
+    "fr|audio"
+   ]
+  ],
+  "conflicts": [],
+  "skipped": [],
+  "merged": [
+   [
+    "BaseObjectData/VersionLanguage",
+    [
+     {
+      "value": "en",
+      "_mode": "Audio",
+      "_type": "primary"
+     },
+     {
+      "value": "ja",
+      "_mode": "Audio",
+      "_type": "secondary"
+     },
+     {
+      "value": "fr",
+      "_mode": "Audio"
+     }
+    ]
+   ]
+  ]
+ }
+}

@@ -20,13 +20,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
 from eidr_core.altid_audit import AltId, AuditRow, audit_rows
 from eidr_core.bmr_io import SCHEMA_MAX
-from eidr_core.bmr_map import record_to_xml
+from eidr_core.bmr_map import record_from_row, record_to_xml
 from eidr_core.merge import (
     FUZZY_THRESHOLD,
     FUZZY_THRESHOLD_ORG,
@@ -398,3 +399,99 @@ def test_round_row_length_never_overrides_an_inherited_length(held, row, extra, 
         assert not actions and not skips
     else:
         assert actions == [expect] and not skips
+
+
+# -- data the record holds and the sheet does not address survives a merge
+# (operator, 2026-12-13: "For Merge, keep it if it already exists in the record
+# (Merge does not silently delete data)"). merge() writes the WHOLE record back,
+# so a value its reader drops is deleted from the registry by any merge that
+# changes something else; the output stays a plausible record, so only a test
+# sees the loss. Each case below reads registry-shaped XML, merges a sheet row
+# that changes something unrelated, and compares the result with the input.
+
+_EIDR_NS = "{http://www.eidr.org/schema}"
+_MD_NS = "{http://www.movielabs.com/schema/md/v2.8/md}"
+
+
+def _registry_self(langs: str, orgs: str = "", mode: str = "AudioVisual") -> str:
+    """A SelfDefinedMetadata as the registry writes it (attribute order and
+    the md: names of the 2.7.0 schema), with the given language and org
+    elements."""
+    return ('<SelfDefinedMetadata xmlns="http://www.eidr.org/schema" '
+            'xmlns:md="http://www.movielabs.com/schema/md/v2.8/md">'
+            f'<BaseObjectData><ID>{E1}</ID><StructuralType>Abstraction</StructuralType>'
+            f'<Mode>{mode}</Mode><ReferentType>Movie</ReferentType>'
+            '<ResourceName lang="en" titleClass="release">Example Film</ResourceName>'
+            f'{langs}{orgs}<ReleaseDate>2001</ReleaseDate><CountryOfOrigin>US</CountryOfOrigin>'
+            '<ApproximateLength>PT90M</ApproximateLength>'
+            '<Administrators><Registrant>10.5237/A1B2-C3D4</Registrant></Administrators>'
+            '</BaseObjectData></SelfDefinedMetadata>')
+
+
+def _langs(xml: str, name: str) -> list[tuple[str | None, str | None, str | None]]:
+    """(code, mode, type) per language element, in document order."""
+    bod = ET.fromstring(xml).find(f"{_EIDR_NS}BaseObjectData")
+    assert bod is not None
+    return [(e.text, e.get("mode"), e.get("type")) for e in bod.findall(f"{_EIDR_NS}{name}")]
+
+
+def test_a_merge_keeps_each_language_type_on_its_own_entry():
+    """A Type stays on the entry with the same code and mode, wherever the sheet
+    lists that language; a language the sheet adds gets none."""
+    cur = _registry_self('<OriginalLanguage mode="Audio" type="primary">en</OriginalLanguage>'
+                         '<OriginalLanguage mode="Audio" type="secondary">de</OriginalLanguage>'
+                         '<OriginalLanguage mode="Visual">en</OriginalLanguage>')
+    # The sheet lists the record's languages in another order, plus a new one.
+    row = {"Structural Type": "Abstraction", "Referent Type": "Movie", "Title": "Example Film",
+           "Original Language 1": "fr", "Language Mode 1": "Audio",
+           "Original Language 2": "de", "Language Mode 2": "Audio",
+           "Original Language 3": "en", "Language Mode 3": "Audio"}
+    rep = merge(cur, record_from_row(row, "non_episodic", order="sheet"))
+    assert rep.changed and rep.merged_xml is not None
+    assert _langs(rep.merged_xml, "OriginalLanguage") == [
+        ("en", "Audio", "primary"), ("de", "Audio", "secondary"), ("en", "Visual", None),
+        ("fr", "Audio", None)]
+
+
+def test_a_supplied_language_type_is_never_written():
+    """No code path sets or changes a Type: a supplied XML record that states
+    one neither adds it to a new entry nor replaces the record's own."""
+    cur = _registry_self('<VersionLanguage mode="Audio" type="primary">en</VersionLanguage>')
+    sup = _registry_self('<VersionLanguage mode="Audio" type="secondary">en</VersionLanguage>'
+                         '<VersionLanguage mode="Audio" type="primary">fr</VersionLanguage>')
+    rep = merge(cur, sup)
+    assert rep.merged_xml is not None
+    assert _langs(rep.merged_xml, "VersionLanguage") == [("en", "Audio", "primary"),
+                                                         ("fr", "Audio", None)]
+
+
+def test_rule_2_visual_keeps_the_type_of_the_entry_it_re_modes():
+    """ReplaceMode's Visual pass changes an entry's mode, not its Type, and the
+    duplicate it makes goes (the first copy, with its Type, stays)."""
+    cur = _registry_self('<OriginalLanguage mode="Audio" type="primary">en</OriginalLanguage>'
+                         '<OriginalLanguage mode="Visual">en</OriginalLanguage>')
+    sup = _registry_self("", mode="Visual")
+    rep = merge(cur, sup, MergeOptions(replace=True))
+    assert rep.merged_xml is not None
+    assert _langs(rep.merged_xml, "OriginalLanguage") == [("en", "Visual", "primary")]
+
+
+def test_a_merge_keeps_every_name_part_of_an_associated_org():
+    org = ('<AssociatedOrg idType="EIDRPartyID" organizationID="10.5237/2FE2-24F2" '
+           'role="producer"><md:DisplayName>20th Century Fox Film Corporation</md:DisplayName>'
+           '<md:SortName>Twentieth Century Fox</md:SortName>'
+           '<md:AlternateName>Twentieth Century-Fox</md:AlternateName>'
+           '<md:AlternateName>Fox</md:AlternateName></AssociatedOrg>')
+    cur = _registry_self("", org)
+    rep = merge(cur, _xml(CountryOfOrigin=["US", "GB"]))   # an unrelated change
+    assert rep.changed and rep.merged_xml is not None
+    bod = ET.fromstring(rep.merged_xml).find(f"{_EIDR_NS}BaseObjectData")
+    assert bod is not None
+    (out,) = bod.findall(f"{_EIDR_NS}AssociatedOrg")
+    assert dict(out.attrib) == {"idType": "EIDRPartyID", "organizationID": "10.5237/2FE2-24F2",
+                                "role": "producer"}
+    assert [(c.tag, c.text) for c in out] == [
+        (f"{_MD_NS}DisplayName", "20th Century Fox Film Corporation"),
+        (f"{_MD_NS}SortName", "Twentieth Century Fox"),
+        (f"{_MD_NS}AlternateName", "Twentieth Century-Fox"),
+        (f"{_MD_NS}AlternateName", "Fox")]

@@ -551,6 +551,11 @@ def _read_supplied(supplied: str | bytes | ET.Element | Mapping[str, Any]) -> di
     and read back, so its Alt IDs get their schema Type and both sides share
     one shape. XML may also be a creation element (``Basic``, ``Episode``...),
     whose children are those of a self-defined block.
+
+    Read without the deprecated language Type (record_from_xml's default):
+    a supplied record never sets one (operator, 2026-12-13), and a language
+    rule 9 or 10 copies from here therefore carries none. _read_current is
+    the only reader that keeps it.
     """
     if isinstance(supplied, Mapping):
         view = next((b for b in _BLOCKS if isinstance(supplied.get(b), Mapping)), None)
@@ -574,7 +579,20 @@ def _read_supplied(supplied: str | bytes | ET.Element | Mapping[str, Any]) -> di
 
 def _read_current(current: str | bytes | ET.Element, full: str | bytes | ET.Element | None
                   ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    rec = record_from_xml(_parse(current))
+    # language_type=True: merged_xml is the WHOLE modification base written
+    # back, so a deprecated language Type the base holds must ride through or
+    # every merge deletes it (operator, 2026-12-13: "keep it if it already
+    # exists in the record"). The rule, as implemented: a language entry is
+    # identified by (code, mode); its Type stays on that entry wherever the
+    # sheet lists the language, and survives rule 2 changing its mode to
+    # Visual (same entry). Rules 9 and 10 only add (a code+mode not on the
+    # record) and remove (und/zxx), never rebuild the list from the sheet,
+    # so an entry is never replaced by a supplied one. The supplied side is
+    # read WITHOUT the Type (_read_supplied), so a language the sheet adds has
+    # none and no rule can set or change one. A FullMetadata in the same
+    # document comes along typed, which is harmless: it is compared on
+    # (code, mode) only and never written (OC-22).
+    rec = record_from_xml(_parse(current), language_type=True)
     base = rec.get("SelfDefinedMetadata")
     if not isinstance(base, Mapping):
         # A FullMetadata base would bake inherited values into the record (the

@@ -1,8 +1,8 @@
 {
   "database": "eidr_mirror_db",
   "owner": "EIDR MCP",
-  "version": "2026.12.04",
-  "generated_at": "2026-12-04T23:23:28+00:00",
+  "version": "2026.12.15",
+  "generated_at": "2026-12-15T23:16:00+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
   "excluded_tables": [
     "temp"
@@ -368,6 +368,11 @@
           "name": "order_index",
           "type": "integer",
           "nullable": false
+        },
+        {
+          "name": "sort_name",
+          "type": "text",
+          "nullable": true
         }
       ]
     },
@@ -397,6 +402,11 @@
           "name": "order_index",
           "type": "integer",
           "nullable": false
+        },
+        {
+          "name": "sort_name",
+          "type": "text",
+          "nullable": true
         }
       ]
     },
@@ -1253,6 +1263,11 @@
           "name": "created_at",
           "type": "timestamp without time zone",
           "nullable": true
+        },
+        {
+          "name": "organization_id",
+          "type": "text",
+          "nullable": true
         }
       ]
     },
@@ -1547,6 +1562,11 @@
         {
           "name": "created_at",
           "type": "timestamp without time zone",
+          "nullable": true
+        },
+        {
+          "name": "region",
+          "type": "text",
           "nullable": true
         }
       ]

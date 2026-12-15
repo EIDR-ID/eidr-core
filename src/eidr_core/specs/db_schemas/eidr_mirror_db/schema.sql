@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ednxEbvgJXzhK3vyHw9X2KiblcEtCtvMlUf2b0cwHMaAnqKZApZ89CG5f6fvApr
+\restrict khbFmQWfDsoHgB0OG9etw3gKmoDlxbg95MjJcPKJMWfKgCF2Ny4xVRwWKKfb5Mz
 
 
 SET statement_timeout = 0;
@@ -289,9 +289,17 @@ CREATE TABLE public.content_associated_orgs (
     party_id text,
     display_name text,
     role text,
-    order_index integer NOT NULL
+    order_index integer NOT NULL,
+    sort_name text
 )
 WITH (autovacuum_vacuum_scale_factor='0.02', autovacuum_analyze_scale_factor='0.01', autovacuum_vacuum_threshold='5000', autovacuum_analyze_threshold='5000');
+
+
+--
+-- Name: COLUMN content_associated_orgs.sort_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.content_associated_orgs.sort_name IS 'AssociatedOrg/md:SortName, Full view (D129)';
 
 
 --
@@ -303,9 +311,17 @@ CREATE TABLE public.content_associated_orgs_self (
     party_id text,
     display_name text,
     role text,
-    order_index integer NOT NULL
+    order_index integer NOT NULL,
+    sort_name text
 )
 WITH (autovacuum_vacuum_scale_factor='0.02', autovacuum_analyze_scale_factor='0.01', autovacuum_vacuum_threshold='5000', autovacuum_analyze_threshold='5000');
+
+
+--
+-- Name: COLUMN content_associated_orgs_self.sort_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.content_associated_orgs_self.sort_name IS 'AssociatedOrg/md:SortName, self-defined view (D129)';
 
 
 --
@@ -720,8 +736,16 @@ CREATE TABLE public.party_core (
     allowed_roles text[],
     status text,
     target_id text,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    organization_id text
 );
+
+
+--
+-- Name: COLUMN party_core.organization_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.party_core.organization_id IS 'PartyName/@organizationID as registered: free text, mostly not an identifier (D129)';
 
 
 --
@@ -872,8 +896,16 @@ CREATE TABLE public.service_core (
     parent_id text,
     status text,
     target_id text,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    region text
 );
+
+
+--
+-- Name: COLUMN service_core.region; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.service_core.region IS 'Service/Region, free text (D129)';
 
 
 --
@@ -1981,4 +2013,4 @@ ALTER TABLE ONLY public.party_names
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ednxEbvgJXzhK3vyHw9X2KiblcEtCtvMlUf2b0cwHMaAnqKZApZ89CG5f6fvApr
+\unrestrict khbFmQWfDsoHgB0OG9etw3gKmoDlxbg95MjJcPKJMWfKgCF2Ny4xVRwWKKfb5Mz

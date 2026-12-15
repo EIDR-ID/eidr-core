@@ -50,7 +50,7 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from eidr_core.bmr_io import ASSIGNED_ID_COLUMN, ROW_ID_COLUMN, open_sheet
 from eidr_core.ids import fault as _eidr_fault
@@ -352,7 +352,7 @@ def _classify_value(value: str, *, source: str, sheet_row: int, row_id: str,
 _ROLES = ("member", "proposal")
 
 
-def resolve_row(row: dict, sheet_row: int, *, require_human: bool = False,
+def resolve_row(row: dict[str, Any], sheet_row: int, *, require_human: bool = False,
                 assigned_id_role: str = "member",
                 no_id_sentinels: Collection[str] = NO_ID_SENTINELS,
                 ) -> Resolution:
@@ -392,7 +392,7 @@ def resolve_row(row: dict, sheet_row: int, *, require_human: bool = False,
     return _with_reviewer_relation(got, row)
 
 
-def _with_reviewer_relation(got: Resolution, row: dict) -> Resolution:
+def _with_reviewer_relation(got: Resolution, row: dict[str, Any]) -> Resolution:
     """Carry a reviewer's `RELATION:` line, and refuse an inconsistent one.
 
     BMR-Review's Relation control (their CONTRACT section 4) says the
@@ -421,7 +421,7 @@ def _with_reviewer_relation(got: Resolution, row: dict) -> Resolution:
     return got._replace(relation=rel)
 
 
-def _resolve_without_relation(row: dict, sheet_row: int, *,
+def _resolve_without_relation(row: dict[str, Any], sheet_row: int, *,
                               require_human: bool,
                               sentinels: Collection[str] = NO_ID_SENTINELS) -> Resolution:
     row_id = trim(row.get(ROW_ID_COLUMN))
@@ -534,7 +534,7 @@ def _resolve_without_relation(row: dict, sheet_row: int, *,
     return got
 
 
-def _check_against_assertion(got: Resolution, row: dict,
+def _check_against_assertion(got: Resolution, row: dict[str, Any],
                              sentinels: Collection[str] = NO_ID_SENTINELS) -> Resolution:
     """Never silently overwrite a member's own Assigned EIDR ID.
 

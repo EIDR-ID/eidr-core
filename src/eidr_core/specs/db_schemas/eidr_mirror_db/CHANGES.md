@@ -1,5 +1,12 @@
 # eidr_mirror_db schema changes
 
+## 2026.12.15 — 2026-12-15T23:16:00+00:00
+(from 2026.12.04)
+* content_associated_orgs: added column sort_name
+* content_associated_orgs_self: added column sort_name
+* party_core: added column organization_id
+* service_core: added column region
+
 ## 2026.12.04 — 2026-12-04T23:23:28+00:00
 (from 2026.08.03-1)
 * EXCLUDED table temp (operator scratch table; no longer in the contract)

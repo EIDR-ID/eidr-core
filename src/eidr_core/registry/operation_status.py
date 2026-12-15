@@ -96,11 +96,18 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
+# The reading itself lives in the top-level ``registry_fault`` module, so a
+# consumer that vendors (python-tools: these tools run with only the SDK
+# installed, and ``registry`` cannot be vendored for its client factory) gets
+# the same function. The package re-exports it: for everyone else nothing moved.
+# ``_is_read_only_type`` is shared with the parse below so that "what is
+# read-only" has one definition.
+from ..registry_fault import _is_read_only_type, is_registry_fault
+
 __all__ = [
     "CODE_PENDING",
     "CODE_SUCCESS",
     "OperationStatus",
-    "is_registry_fault",
     "parse_operation_status",
     "parse_operation_statuses",
     "token_operation_status",
@@ -135,63 +142,6 @@ CODE_SUCCESS = 0
 # sandbox1: Code 2 / Type pending). Not a verdict: skipped by the parse.
 CODE_PENDING = 2
 _PENDING_TYPES = frozenset({"pending"})
-
-# The registry's own faults: the write was sound and the registry could not
-# take it. Every form here was captured from production, and each cleared on
-# a later try of the same write:
-#   * 2 / "registry in read-only error", no details. 120 writes in
-#     LanguageTool on 2026-11-28 (all 120 applied on one re-run) and 237 in
-#     eidr-wikidata since 2026-09-04. So far only ever raised by the modify
-#     call itself, never seen inside an OperationStatus block.
-#   * 5 / "other error" / "net.cnri.eidr.SystemException: system error".
-#     Two in eidr-wikidata in October (both applied on the next run) and the
-#     production outage of 2026-12-14. Always a verdict on a token.
-# Code 2 is shared with "pending", so the read-only form is told apart by
-# its type; code 5 "other error" is the registry's catch-all, so that form
-# is told apart by its details.
-_CODE_READ_ONLY = 2
-_CODE_OTHER_ERROR = 5
-_READ_ONLY_RE = re.compile(r"read[- ]only", re.I)
-_SYSTEM_ERROR_RE = re.compile(r"SystemException|system error", re.I)
-
-
-def _is_read_only_type(type_: str) -> bool:
-    return bool(_READ_ONLY_RE.search(type_))
-
-
-def is_registry_fault(answer: Any) -> bool:
-    """True when a registry answer is the REGISTRY's fault, not the record's.
-
-    ``answer`` is an ``OperationStatus`` or an SDK exception raised by a
-    write call: anything carrying ``code``, ``type`` and ``details``. Both
-    occur (see the table above), and a caller that meets both must read
-    them the same way, hence one function and not only a property.
-
-    True means: the write was not applied, nothing is wrong with the record,
-    and the same write should be tried again later. It does NOT say how
-    soon; a caller keeps its own limit, and should stop a run on a streak of
-    these, since each further write is a wasted request to a registry
-    already in trouble.
-
-    False for success, for a record fault, and for anything not recognised
-    (including an object without a usable ``code``): an unknown answer has
-    to reach a person, and "retry" would hide it.
-    """
-    raw = getattr(answer, "code", None)
-    if raw is None:
-        return False
-    try:
-        code = int(raw)  # the SDK's exceptions may keep the code as a string
-    except (TypeError, ValueError):
-        return False
-    type_ = str(getattr(answer, "type", "") or "")
-    details = str(getattr(answer, "details", "") or "")
-    if code == _CODE_READ_ONLY:
-        return _is_read_only_type(type_)
-    if code == _CODE_OTHER_ERROR:
-        return type_.strip().lower() == "other error" and bool(_SYSTEM_ERROR_RE.search(details))
-    return False
-
 
 @dataclass(frozen=True)
 class OperationStatus:

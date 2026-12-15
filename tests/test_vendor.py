@@ -646,6 +646,44 @@ def test_real_verdicts_closure_vendors_and_works_without_eidr_core(tmp_path, sou
     assert r.stdout.strip() == "ok"
 
 
+
+def test_real_registry_fault_vendors_alone_and_agrees_with_the_package(tmp_path, source):
+    """0.106.0: python-tools vendors the reading without the registry package.
+
+    The vendored copy and the installed property are two ways to the same
+    answer, so they are asserted against each other on the answers of record.
+    """
+    import shutil
+
+    from eidr_core.registry import OperationStatus
+    pkg = source / "src" / "eidr_core"
+    shutil.copy(_SRC / "registry_fault.py", pkg / "registry_fault.py")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fault", cwd=source)
+    m = _manifest(tmp_path, source, ["registry_fault"])
+    sync(m, source_path=source)
+    answers = [
+        (0, "success", ""),
+        ("2", "registry in read-only error", ""),
+        (2, "pending", ""),
+        (4, "validation error", "Duplicate Director"),
+        ("5", "other error", "net.cnri.eidr.SystemException: system error"),
+        (5, "other error", "something new"),
+    ]
+    code = (
+        "import sys, types\n"
+        "sys.modules['eidr_core'] = None\n"
+        f"sys.path.insert(0, {str(tmp_path / 'consumer' / 'src')!r})\n"
+        "from eidr._core.registry_fault import is_registry_fault\n"
+        f"for c, t, d in {answers!r}:\n"
+        "    print(int(is_registry_fault(types.SimpleNamespace(code=c, type=t, details=d))))\n")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    vendored = [bool(int(x)) for x in r.stdout.split()]
+    installed = [OperationStatus(int(c), t, d).is_registry_fault for c, t, d in answers]
+    assert vendored == installed == [False, True, False, False, True, False]
+
+
 # -- every manifest or tree error is a VendorError, exit 2 (0.68.0) ----------
 # Dictionary audit 2026-10-02: a missing vendor.toml, a TOML syntax error, an
 # unparseable MANIFEST.json and a missing git each escaped as a raw traceback

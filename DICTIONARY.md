@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.105.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.106.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.106.0 (2026-12-14)
+
+* **`is_registry_fault` can be vendored alone.** It now lives in a new top-level module, `eidr_core.registry_fault` (standard library only, one public name), and `eidr_core.registry` re-exports it. A vendoring consumer lists `registry_fault` in its `vendor.toml`; the `registry` package itself is not vendorable, because of its client factory (python-tools' request of 2026-12-14).
+* **Nothing changes for a consumer that installs the package.** `from eidr_core.registry import is_registry_fault` and the two `OperationStatus` properties are as in 0.105.0, with the same answers; a test compares the vendored copy with the installed property. The vendoring contract is unchanged (`vendor.SPEC_VERSION` does not move).
+* `is_registry_fault` is no longer in `eidr_core.registry.operation_status.__all__`, where 0.105.0 had put it for a few hours; import it from `eidr_core.registry`.
 
 ### 0.105.0 (2026-12-14)
 
@@ -6096,7 +6102,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 ## `eidr_core.registry`
 
 <!-- dict-module:eidr_core.registry -->
-Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`.
+Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`, `src/eidr_core/registry_fault.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice) and the superparty gate live here (TLS trust is the SDK's `trust="auto"` default since 0.96.0, which the `registry` extra makes system trust by installing `eidr[trust]`), so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only. Since 0.94.0 it also holds the verdict poller `await_operation_statuses` and the Ctrl-C handler `Stopper` (FCR sdoiA-03, sdoiA-02(b); ruled into this module, not `eidr_core.scripts`, which is the writing-systems detector), both stdlib only.
@@ -6122,9 +6128,9 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classe
 Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
-* **eidr-imdb**: `get_registry_client`
-* **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `token_operation_status`
-* **LanguageTool**: `get_registry_client`, `OperationStatus`, `parse_operation_status`, `token_operation_status`
+* **eidr-imdb**: `get_registry_client`, `is_registry_fault`
+* **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `token_operation_status`
+* **LanguageTool**: `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `token_operation_status`
 * **ShortDOI**: `get_registry_client`, `OperationStatus`, `token_operation_status`
 <!-- /dict-usedby -->
 
@@ -6359,7 +6365,7 @@ Defined in `src/eidr_core/registry/waiting.py`.
 def is_registry_fault(answer: Any) -> bool
 ```
 
-Defined in `src/eidr_core/registry/operation_status.py`.
+Defined in `src/eidr_core/registry_fault.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
@@ -6373,6 +6379,8 @@ Defined in `src/eidr_core/registry/operation_status.py`.
 **Use it** before deciding what a failed write means: a registry fault goes on a retry list, a record fault goes to a person. On a verdict use the `OperationStatus.is_registry_fault` property; in an `except` around a write call use this function on the exception. Both read the same three fields, so they cannot disagree.
 
 **It does not** say how soon to try again or how often; a consumer keeps its own limit. A run should stop on a streak of these: each further write is a wasted request to a registry already in trouble (eidr-wikidata, 2026-12-14: 48 in 80 seconds, with 13,401 records still to go). It does not look at HTTP status or transport errors; those never reach a verdict.
+
+**Vendoring.** The function is defined in the top-level module `eidr_core.registry_fault` (0.106.0), which has no import but the standard library. A consumer that vendors lists `registry_fault` and imports it from its own vendored package; everyone else imports it from `eidr_core.registry`.
 
 **Notes.** The test is narrow on purpose. Code 5 `other error` is the registry's catch-all, so only the system-error details count, and an unrecognised answer stays a record fault so that it is shown to a person, not retried for ever. Tell eidr-core when a new registry-side answer turns up; it is added here, not matched locally.
 

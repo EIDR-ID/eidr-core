@@ -91,6 +91,11 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
+# The reading of a registry-side fault lives in the top-level registry_fault
+# module so that it can be vendored alone (0.106.0); this is its public path
+# for every consumer that installs the package.
+from ..registry_fault import is_registry_fault
+
 # Re-exported so callers get the factory and the verdict reader from one
 # import. Stdlib-only, so this costs nothing to consumers that never write
 # — unlike the SDK itself, which stays lazily imported below.
@@ -98,7 +103,6 @@ from .operation_status import (
     CODE_PENDING,
     CODE_SUCCESS,
     OperationStatus,
-    is_registry_fault,
     parse_operation_status,
     parse_operation_statuses,
     token_operation_status,

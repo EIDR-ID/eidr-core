@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.104.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.105.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.105.0 (2026-12-14)
+
+* **`eidr_core.registry.is_registry_fault(answer)`, and two properties on `OperationStatus`: `is_registry_fault` and `is_record_fault`.** A failed write is now one of two things. A registry fault (`5 / other error / net.cnri.eidr.SystemException: system error`, as production answered from 2026-12-14T19:01:37Z, or `2 / registry in read-only error`) means the record is sound and the same write goes through later. A record fault is everything else that is not success. `is_failure` is unchanged and still covers both.
+* **What a consumer should change, in its own cycle:** wherever a failed verdict is reported as a rejected record (a Help Desk file, a "faulty record" list, a never-retry mark), test `is_record_fault` instead of `is_failure`, and put a registry fault on the retry path. In an `except` around a write call, use the function on the exception: the read-only answer arrives that way. A consumer with its own text match for this (LanguageTool's `runner.is_registry_fault`) replaces it with the shared one. Stop a run on a streak of registry faults; the limit is the consumer's.
+* **One parse change, for a shape not yet seen:** an `<OperationStatus>` block with code 2 and a read-only type is now a verdict (a registry fault). It used to be skipped as pending, because code 2 is also the pending code, and would have read as "no verdict yet" until the caller's deadline. `Code 2 / pending`, and code 2 with any other type, are still no verdict.
+* No other behaviour changes. An answer the function does not recognise is a record fault, as every failure was before.
 
 ### 0.104.0 (2026-12-13)
 
@@ -1907,6 +1914,7 @@ edition's Changes entry.
 | [`eidr_core.registry.await_operation_statuses`](#await_operation_statuses) | function | Polls every token still without a verdict, in order, pass after pass, until each has one, the deadline passes, `stopped()` is true, the breaker trips, or a fatal error is raised. |
 | [`eidr_core.registry.build_registry_credentials`](#build_registry_credentials) | function | Builds SDK `Credentials` from a project secrets dict, falling back to the SDK's own credential discovery. |
 | [`eidr_core.registry.get_registry_client`](#get_registry_client) | function | Builds the configured SDK `Client` that every portfolio program must use for live registry calls. |
+| [`eidr_core.registry.is_registry_fault`](#is_registry_fault) | function | Separates "the registry could not take a sound write" from "the registry rejected the record". |
 | [`eidr_core.registry.parse_operation_status`](#parse_operation_status) | function | Extracts the registry's verdict on one write from a status-lookup body; None means no verdict yet. |
 | [`eidr_core.registry.parse_operation_statuses`](#parse_operation_statuses) | function | Extracts every operation verdict from a paged status-lookup body, skipping blocks that still say pending. |
 | [`eidr_core.registry.token_operation_status`](#token_operation_status) | function | Polls a live SDK write token and returns the registry's real verdict, or None when there is none yet. |
@@ -2016,7 +2024,7 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 c
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altidtool_io -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `AltIdRow`, `emission_problem`, `format_line`, `multi_form_domains`, `offered_once`
 * **eidr-dq**: `identity_relation_sql`
@@ -2437,7 +2445,7 @@ Source `src/eidr_core/bmr_io/__init__.py`. Public names: 24 functions, 9 classes
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_io -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `families_for`, `header_map`, `index_rows`, `read_headers`, `resolve_parent`, `template_for_creation_type`, `write_sheet`
 * **BMRtoAltID**: `ASSIGNED_ID_COLUMN`, `check_sheet`, `DATA_START`, `family_layout`, `fill_column`, `HEADER_ROW`, `open_sheet`, `required_headers`, `ROW_ID_COLUMN`, `SHEET_TO_TEMPLATE`, `subset_rows`, `TemplateMismatch`, `TEMPLATES`
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
@@ -3241,7 +3249,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.codes -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
 * **python-tools**: (vendors the module, pin `79a724f`)
@@ -3322,7 +3330,7 @@ Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `cmp_alt_ids`, `COMPARATORS`, `FieldResult`, `set_params`
 * **De-Dupe UI**: `cmp_alt_ids`, `cmp_distribution_number`, `cmp_length`, `cmp_release_date`, `cmp_titles`, `FieldResult`, `fuzzy`
 <!-- /dict-usedby -->
@@ -3830,7 +3838,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `accumulate`, (the module)
 * **De-Dupe UI**: `accumulate`
 <!-- /dict-usedby -->
@@ -3877,7 +3885,7 @@ Source `src/eidr_core/compare/spec.py`. Public names: 2 functions (declared by `
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.spec -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_spec`, `spec_path`, (the module)
 <!-- /dict-usedby -->
 
@@ -3939,7 +3947,7 @@ Source `src/eidr_core/compare/states.py`. Public names: 5 functions (declared by
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.states -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `band`, `field_item_states`, `field_not_counted`, `field_states`, `ui_field_key`, (the module)
 * **De-Dupe UI**: `field_item_states`
 <!-- /dict-usedby -->
@@ -4072,7 +4080,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `date_tokens`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
@@ -4300,7 +4308,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 
 **Used by.**
 <!-- dict-usedby:eidr_core.db_schemas -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `assert_tables`, `contract_version`, `DATABASES`, `load_manifest`, `table_columns`
 * **eidr-dq**: `assert_tables`, `contract_version`, `load_manifest`, `table_columns`
 * **eidr-imdb**: `assert_tables`, `load_manifest`
@@ -4445,7 +4453,7 @@ needs no extra.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.dictionary -->
-No consumer imports it directly (scan of 2026-12-13).
+No consumer imports it directly (scan of 2026-12-14).
 <!-- /dict-usedby -->
 
 ### `changes`
@@ -4522,7 +4530,7 @@ Source `src/eidr_core/external/__init__.py`. Public names: 3 functions, 5 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-dq**: `call_with_failover`, `DictFactCache`, `endpoint_chain`, `Entry`, `FactCache`, `Key`, `NullFactCache`, `RequestPacer`, `RETRY`
 * **eidr-imdb**: `call_with_failover`, `endpoint_chain`, `FATAL`, `NEXT_ENDPOINT`, `OUTAGE`, `RETRY`
 * **eidr-wikidata**: `call_with_failover`, `classify_sparql_error`, `DictFactCache`, `endpoint_chain`, `FactCache`, `NEXT_ENDPOINT`, `NullFactCache`, `OUTAGE`, `RequestPacer`, `RETRY`
@@ -4763,7 +4771,7 @@ Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.failover -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DEFAULT_RATE_LIMIT_FLOOR`, `http_status`
 * **eidr-wikidata**: `is_bad_query_error`, `is_outage_error`
 * **LanguageTool**: `http_status`, `TRANSIENT_HTTP_STATUSES`, (the module)
@@ -4957,7 +4965,7 @@ Source `src/eidr_core/ids/__init__.py`. Public names: 8 functions, 11 constants 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ids -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `category`, `check_character`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **BMRtoAltID**: `fault`
 * **De-Dupe UI**: `ALPHABET`, `check_character`, `EIDR_CONTENT_ID_RE`, `is_valid_eidr_id`
@@ -5231,7 +5239,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.inheritance -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
 * **python-tools**: (vendors the module, pin `79a724f`)
@@ -5473,7 +5481,7 @@ Source `src/eidr_core/normalize/__init__.py`. Public names: 15 functions (declar
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `ascii_fold`, `cmp_key`, `days_between`, `nfkc`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **De-Dupe UI**: `ascii_fold`, `cmp_key`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
@@ -5789,7 +5797,7 @@ Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize.aliases -->
-No consumer imports it directly (scan of 2026-12-13).
+No consumer imports it directly (scan of 2026-12-14).
 <!-- /dict-usedby -->
 
 ### `alias_name`
@@ -5862,7 +5870,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ordering -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
 * **python-tools**: (vendors the module, pin `79a724f`)
 * **ShortDOI**: `is_shortdoi`
@@ -6088,7 +6096,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 ## `eidr_core.registry`
 
 <!-- dict-module:eidr_core.registry -->
-Source `src/eidr_core/registry/__init__.py`. Public names: 6 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`.
+Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice) and the superparty gate live here (TLS trust is the SDK's `trust="auto"` default since 0.96.0, which the `registry` extra makes system trust by installing `eidr[trust]`), so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only. Since 0.94.0 it also holds the verdict poller `await_operation_statuses` and the Ctrl-C handler `Stopper` (FCR sdoiA-03, sdoiA-02(b); ruled into this module, not `eidr_core.scripts`, which is the writing-systems detector), both stdlib only.
@@ -6111,12 +6119,12 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 6 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`
 * **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `token_operation_status`
-* **LanguageTool**: `get_registry_client`, `parse_operation_status`, `token_operation_status`
+* **LanguageTool**: `get_registry_client`, `OperationStatus`, `parse_operation_status`, `token_operation_status`
 * **ShortDOI**: `get_registry_client`, `OperationStatus`, `token_operation_status`
 <!-- /dict-usedby -->
 
@@ -6244,7 +6252,9 @@ Defined in `src/eidr_core/registry/operation_status.py`.
 | Method | Signature | Purpose |
 |---|---|---|
 | `is_success` | `def is_success() -> bool` (property) | True when `code` is 0. |
-| `is_failure` | `def is_failure() -> bool` (property) | True when `code` is not 0: the registry REJECTED the write. Safe only because an instance never means pending; with `OperationStatus \| None`, branch on None first. |
+| `is_failure` | `def is_failure() -> bool` (property) | True when `code` is not 0: the write was not applied. It covers a fault in the record AND a fault in the registry; use the two properties below to tell them apart. Safe only because an instance never means pending; with `OperationStatus \| None`, branch on None first. |
+| `is_registry_fault` | `def is_registry_fault() -> bool` (property) | True when the failure is the registry's own fault (`5 / other error / ...SystemException: system error`, or the read-only error): nothing is wrong with the record, try the same write again later. New in 0.105.0. |
+| `is_record_fault` | `def is_record_fault() -> bool` (property) | `is_failure and not is_registry_fault`: the registry rejected the record and a person has to look. This, not `is_failure`, is the test for a Help Desk report. New in 0.105.0. |
 <!-- /dict -->
 
 **Does.** Holds the registry's reached verdict on one submitted write: code, type, details and token. It is a frozen dataclass (immutable and hashable), and `str()` gives `code=4 type=validation error details=...`, leaving out details when empty. `type` and `details` are decoded text: XML character references are resolved (`&amp;` becomes `&`, numeric references such as `&#38;` too; since 0.89.0), while `token` is kept as sent. There is deliberately no `is_pending`: "no verdict yet" is None from the parse functions, never an instance, so do not build one with code 2 yourself.
@@ -6342,6 +6352,30 @@ Defined in `src/eidr_core/registry/waiting.py`.
 
 **Notes.** It replaces the class ShortDOI (`shortdoi.Stopper`) and LanguageTool (`runner.Stopper`) each carried. Neither copy restored the previous handler when installed by the constructor (ShortDOI added `restore()` since), so after one run inside pytest a Ctrl-C logged a message instead of stopping the session. A program that installs it in one place and calls `restore()` in a `finally` (ShortDOI's shape) uses `stopper = Stopper().install()`.
 
+### `is_registry_fault`
+
+<!-- dict:eidr_core.registry.is_registry_fault -->
+```python
+def is_registry_fault(answer: Any) -> bool
+```
+
+Defined in `src/eidr_core/registry/operation_status.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `answer` | `Any` | required | An `OperationStatus`, or an exception the SDK raised from a write call: anything with `code`, `type` and `details` attributes. `code` may be an int or a numeric string. |
+
+**Returns** `bool` -- True for the registry's own fault. False for success, a record fault, an answer not recognised, and an object without a usable `code`.
+<!-- /dict -->
+
+**Does.** Separates "the registry could not take a sound write" from "the registry rejected the record". Two forms count, both captured from production and both seen to clear on a later try of the same write: code 2 with a type naming read-only (`registry in read-only error`, so far only raised by the modify call, with no token), and code 5, type `other error`, with details naming `SystemException` or `system error` (always a verdict on a token; the production outage of 2026-12-14). New in 0.105.0.
+
+**Use it** before deciding what a failed write means: a registry fault goes on a retry list, a record fault goes to a person. On a verdict use the `OperationStatus.is_registry_fault` property; in an `except` around a write call use this function on the exception. Both read the same three fields, so they cannot disagree.
+
+**It does not** say how soon to try again or how often; a consumer keeps its own limit. A run should stop on a streak of these: each further write is a wasted request to a registry already in trouble (eidr-wikidata, 2026-12-14: 48 in 80 seconds, with 13,401 records still to go). It does not look at HTTP status or transport errors; those never reach a verdict.
+
+**Notes.** The test is narrow on purpose. Code 5 `other error` is the registry's catch-all, so only the system-error details count, and an unrecognised answer stays a record fault so that it is shown to a person, not retried for ever. Tell eidr-core when a new registry-side answer turns up; it is added here, not matched locally.
+
 ## `eidr_core.secrets_loader`
 
 <!-- dict-module:eidr_core.secrets_loader -->
@@ -6366,7 +6400,7 @@ Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 4 functions, 1 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.secrets_loader -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_local`
 * **BMRtoAltID**: `load_secrets`, `SecretsError`
 * **eidr-dq**: `load_secrets`, `SecretsError`
@@ -6509,7 +6543,7 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.vendor -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **python-tools**: `check`, `load_manifest`, (the module)
 <!-- /dict-usedby -->
 
@@ -6672,7 +6706,7 @@ Source `src/eidr_core/verify/__init__.py`. Public names: 5 functions (declared b
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verify -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-dq**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 * **eidr-wikidata**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 <!-- /dict-usedby -->
@@ -6812,7 +6846,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_map -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
 * **python-tools**: (vendors the module, pin `79a724f`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
@@ -7051,7 +7085,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verdicts -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
 <!-- /dict-usedby -->
 
@@ -7437,7 +7471,7 @@ Source `src/eidr_core/altid_audit/__init__.py`. Public names: 6 functions, 8 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altid_audit -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AliasResolution`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
 <!-- /dict-usedby -->
 
@@ -7811,7 +7845,7 @@ Source `src/eidr_core/lookup/__init__.py`. Public names: 6 functions, 2 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.lookup -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `resolve_alias`
 * **eidr-imdb**: `claimants_of`, `live_status`, `resolve_aliases`, `seasons_under`
 * **eidr-wikidata**: `resolve_aliases`
@@ -8006,7 +8040,7 @@ Source `src/eidr_core/swap/__init__.py`. Public names: 3 functions, 1 constant (
 
 **Used by.**
 <!-- dict-usedby:eidr_core.swap -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `abstraction_ancestors`, `plan_swaps`, `SWAP_NOTE`
 * **eidr-wikidata**: `abstraction_ancestors`
 <!-- /dict-usedby -->
@@ -8100,7 +8134,7 @@ Source `src/eidr_core/bmr_rows/__init__.py`. Public names: 8 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_rows -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `chunk_rows`, `IMDB_PARTY`, `join_notes`, `original_languages`, `registrant_party`, `registry_ids_cell`, `REGISTRY_IDS_COLUMN`, `title_language`, `UNCONFIRMED_ID_COLUMNS`, (the module)
 * **eidr-wikidata**: `EIDR_CATALOG_PARTY`, `original_languages`, `registrant_party`
 <!-- /dict-usedby -->
@@ -8346,7 +8380,7 @@ Source `src/eidr_core/external/wikimedia.py`. Public names: 8 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikimedia -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `user_agent`, (the module)
 * **eidr-dq**: `SPARQL_CHAIN`, `sparql_pacer`, `SPARQL_PREFIXES`, `sparql_request`, `sparql_select`
 * **eidr-wikidata**: `ACTION_API`, `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `sparql_pacer`, (the module)
@@ -8658,7 +8692,7 @@ Source `src/eidr_core/external/wikidata.py`. Public names: 11 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikidata -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **BMR-Review**: (the module)
 * **eidr-dq**: `imdb_qids`
 * **eidr-wikidata**: `duration_minutes`, `RETIRED_ID_REASONS`
@@ -9040,7 +9074,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mddf_json -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
 * **python-tools**: (vendors the module, pin `79a724f`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
@@ -9257,7 +9291,7 @@ Source `src/eidr_core/confirmed_pairs/__init__.py`. Public names: 11 functions, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.confirmed_pairs -->
-No consumer imports it directly (scan of 2026-12-13).
+No consumer imports it directly (scan of 2026-12-14).
 <!-- /dict-usedby -->
 
 ### `ddl`
@@ -9762,7 +9796,7 @@ Source `src/eidr_core/uri_mapping/__init__.py`. Public names: 3 functions, 2 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.uri_mapping -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `UriMapping`
 <!-- /dict-usedby -->
 
@@ -9972,7 +10006,7 @@ Source `src/eidr_core/external/tmdb.py`. Public names: 2 functions, 3 classes, 8
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.tmdb -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-dq**: `credentials_from_secrets`, `TMDB_API`, `TmdbAuthError`, `TmdbClient`, `TmdbCredentials`
 * **eidr-wikidata**: `credentials_from_secrets`, `TmdbAuthError`, `TmdbClient`
 <!-- /dict-usedby -->
@@ -10152,7 +10186,7 @@ Source `src/eidr_core/scripts.py`. Public names: 3 functions, 1 class, 1 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.scripts -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **LanguageTool**: `is_non_latin`, `profile`, `ScriptProfile`, `UNSPACED`
 <!-- /dict-usedby -->
 
@@ -10272,7 +10306,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `79a724f`)
 <!-- /dict-usedby -->
 
@@ -10489,7 +10523,7 @@ Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.helpdesk -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **LanguageTool**: `record_validation_error`, (the module)
 * **ShortDOI**: `record_validation_error`, (the module)
 <!-- /dict-usedby -->
@@ -10766,7 +10800,7 @@ Source `src/eidr_core/mail.py`. Public names: 5 functions, 2 classes, 10 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mail -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-dq**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
 * **eidr-imdb**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `recipients`, `reply_to`, `send`, (the module)
 * **MCP**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
@@ -11031,7 +11065,7 @@ Source `src/eidr_core/pair_facts/__init__.py`. Public names: 5 functions, 2 clas
 
 **Used by.**
 <!-- dict-usedby:eidr_core.pair_facts -->
-No consumer imports it directly (scan of 2026-12-13).
+No consumer imports it directly (scan of 2026-12-14).
 <!-- /dict-usedby -->
 
 ### `file_name`
@@ -11234,7 +11268,7 @@ Source `src/eidr_core/language_codes/__init__.py`. Public names: 8 functions, 2 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.language_codes -->
-Scan of 2026-12-13; regenerated at each release from the consumer trees.
+Scan of 2026-12-14; regenerated at each release from the consumer trees.
 * **eidr-dq**: `eidr_code`, `fingerprint`, `generic_code`, `Resolution`, `resolve`, (the module)
 * **eidr-wikidata**: `eidr_code`, `resolve`
 * **LanguageTool**: `eidr_code_map`, `fingerprint`, (the module)

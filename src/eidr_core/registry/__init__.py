@@ -46,6 +46,9 @@ Usage (Phase 4+ pattern)
         status = token_operation_status(token)
         if status is None:
             ...   # no verdict yet — poll again later, do not assume success
+        elif status.is_registry_fault:
+            ...   # the registry's own fault (0.105.0): same write, later;
+                  # stop the run if these come in a row
         elif status.is_failure:
             log.error("registry rejected %s: %s", token.value, status)
 
@@ -95,6 +98,7 @@ from .operation_status import (
     CODE_PENDING,
     CODE_SUCCESS,
     OperationStatus,
+    is_registry_fault,
     parse_operation_status,
     parse_operation_statuses,
     token_operation_status,
@@ -114,6 +118,7 @@ __all__ = [
     "await_operation_statuses",
     "build_registry_credentials",
     "get_registry_client",
+    "is_registry_fault",
     "parse_operation_status",
     "parse_operation_statuses",
     "token_operation_status",

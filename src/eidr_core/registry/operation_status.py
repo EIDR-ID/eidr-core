@@ -61,6 +61,27 @@ inverted -- successes reported as rejections, and a caller that retries on
 verdict, so the parse skips it: "no verdict yet" again has exactly one
 representation, ``None`` (or absence from the batch list).
 
+The registry's own fault (2026-12-14)
+-------------------------------------
+"Not success" is two different things, and since 2026-08-09 this module
+gave them one name. A verdict of ``4 / validation error`` is a fault in the
+RECORD: sending it again changes nothing, and a person has to look. A
+verdict of ``5 / other error / net.cnri.eidr.SystemException: system
+error`` is a fault in the REGISTRY: the same write goes through later,
+unchanged. From 2026-12-14T19:01:37Z production answered writes that way,
+for every user, and each consumer had decided alone what it meant:
+LanguageTool would have filed every refused record with the Help Desk as a
+faulty record and never tried it again, ShortDOI still did, and
+eidr-wikidata's applier would have run through 13,401 records collecting
+refusals. ``is_registry_fault`` is the one reading, on a verdict or on an
+exception from the call (the read-only answer arrives that way).
+
+It tests the code and type, and for code 5 the details as well, because
+"other error" is the registry's catch-all and only the system-error form
+has ever been seen to clear on a retry. An answer it does not recognise
+stays a plain failure, so that it is shown to a person, not retried for
+ever.
+
 The parse is deliberately regex-over-raw-XML rather than ElementTree:
 ``raw_body`` is the one field the SDK hands over untouched, so this keeps
 working even if the SDK's own parsing changes underneath us.
@@ -79,6 +100,7 @@ __all__ = [
     "CODE_PENDING",
     "CODE_SUCCESS",
     "OperationStatus",
+    "is_registry_fault",
     "parse_operation_status",
     "parse_operation_statuses",
     "token_operation_status",
@@ -114,6 +136,62 @@ CODE_SUCCESS = 0
 CODE_PENDING = 2
 _PENDING_TYPES = frozenset({"pending"})
 
+# The registry's own faults: the write was sound and the registry could not
+# take it. Every form here was captured from production, and each cleared on
+# a later try of the same write:
+#   * 2 / "registry in read-only error", no details. 120 writes in
+#     LanguageTool on 2026-11-28 (all 120 applied on one re-run) and 237 in
+#     eidr-wikidata since 2026-09-04. So far only ever raised by the modify
+#     call itself, never seen inside an OperationStatus block.
+#   * 5 / "other error" / "net.cnri.eidr.SystemException: system error".
+#     Two in eidr-wikidata in October (both applied on the next run) and the
+#     production outage of 2026-12-14. Always a verdict on a token.
+# Code 2 is shared with "pending", so the read-only form is told apart by
+# its type; code 5 "other error" is the registry's catch-all, so that form
+# is told apart by its details.
+_CODE_READ_ONLY = 2
+_CODE_OTHER_ERROR = 5
+_READ_ONLY_RE = re.compile(r"read[- ]only", re.I)
+_SYSTEM_ERROR_RE = re.compile(r"SystemException|system error", re.I)
+
+
+def _is_read_only_type(type_: str) -> bool:
+    return bool(_READ_ONLY_RE.search(type_))
+
+
+def is_registry_fault(answer: Any) -> bool:
+    """True when a registry answer is the REGISTRY's fault, not the record's.
+
+    ``answer`` is an ``OperationStatus`` or an SDK exception raised by a
+    write call: anything carrying ``code``, ``type`` and ``details``. Both
+    occur (see the table above), and a caller that meets both must read
+    them the same way, hence one function and not only a property.
+
+    True means: the write was not applied, nothing is wrong with the record,
+    and the same write should be tried again later. It does NOT say how
+    soon; a caller keeps its own limit, and should stop a run on a streak of
+    these, since each further write is a wasted request to a registry
+    already in trouble.
+
+    False for success, for a record fault, and for anything not recognised
+    (including an object without a usable ``code``): an unknown answer has
+    to reach a person, and "retry" would hide it.
+    """
+    raw = getattr(answer, "code", None)
+    if raw is None:
+        return False
+    try:
+        code = int(raw)  # the SDK's exceptions may keep the code as a string
+    except (TypeError, ValueError):
+        return False
+    type_ = str(getattr(answer, "type", "") or "")
+    details = str(getattr(answer, "details", "") or "")
+    if code == _CODE_READ_ONLY:
+        return _is_read_only_type(type_)
+    if code == _CODE_OTHER_ERROR:
+        return type_.strip().lower() == "other error" and bool(_SYSTEM_ERROR_RE.search(details))
+    return False
+
 
 @dataclass(frozen=True)
 class OperationStatus:
@@ -148,6 +226,24 @@ class OperationStatus:
         """
         return not self.is_success
 
+    @property
+    def is_registry_fault(self) -> bool:
+        """True when this failure is the registry's own fault: try again later.
+
+        A subset of ``is_failure``. See the module-level ``is_registry_fault``,
+        which this calls, for what counts and why the test is narrow.
+        """
+        return is_registry_fault(self)
+
+    @property
+    def is_record_fault(self) -> bool:
+        """True when the registry rejected the RECORD: a person has to look.
+
+        ``is_failure and not is_registry_fault``. This, not ``is_failure``,
+        is the test for "report it to the Help Desk".
+        """
+        return self.is_failure and not self.is_registry_fault
+
     def __str__(self) -> str:
         base = f"code={self.code} type={self.type or '?'}"
         return f"{base} details={self.details}" if self.details else base
@@ -169,7 +265,13 @@ def _iter_matches(raw_body: str | bytes | None) -> Iterator[OperationStatus]:
         # A pending block is the registry saying "no verdict yet" in-band.
         # Yielding it would make is_failure true for a write that may still
         # succeed (see the module docstring, 2026-10-01).
-        if code == CODE_PENDING or type_.lower() in _PENDING_TYPES:
+        # Code 2 is also the read-only error. It has only been seen raised by
+        # the call, but inside a block it would otherwise read as "no verdict
+        # yet" until the caller's deadline, for a write the registry has
+        # already refused. So the type decides for code 2.
+        if type_.lower() in _PENDING_TYPES or (
+            code == CODE_PENDING and not _is_read_only_type(type_)
+        ):
             continue
         yield OperationStatus(
             code=code,

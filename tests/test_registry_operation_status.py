@@ -21,6 +21,7 @@ import pytest
 
 from eidr_core.registry import (
     OperationStatus,
+    is_registry_fault,
     parse_operation_status,
     parse_operation_statuses,
     token_operation_status,
@@ -457,3 +458,108 @@ def test_details_and_type_are_decoded_text():
     numeric = REJECTED.replace("comcast.com", "a &#x26; b &lt;c&gt;")
     got = parse_operation_status(numeric)
     assert got is not None and got.details.endswith("a & b <c>")
+
+
+# --- 2026-12-14: the registry's own fault -------------------------------------
+# From 2026-12-14T19:01:37Z production answered writes with a verdict of
+# 5 / other error / "net.cnri.eidr.SystemException: system error". The strings
+# are the ones eidr-wikidata logged for all 50 such verdicts it holds (token
+# 1797301014082019627 is one of them); the body around them is the REJECTED
+# capture's shape, because no raw body of this verdict was kept.
+
+SYSTEM_ERROR = """<Response>
+  <Status><Code>0</Code><Type>success</Type></Status>
+  <RequestStatusResults>
+    <OperationStatus>
+      <Token>1797301014082019627</Token>
+      <Status><Code>5</Code><Type>other error</Type>
+        <Details>net.cnri.eidr.SystemException: system error</Details></Status>
+    </OperationStatus>
+  </RequestStatusResults>
+</Response>"""
+
+
+def test_a_system_error_is_the_registrys_fault_not_the_records():
+    status = parse_operation_status(SYSTEM_ERROR)
+    assert status is not None
+    assert (status.code, status.type) == (5, "other error")
+    assert status.is_failure
+    assert status.is_registry_fault
+    assert not status.is_record_fault
+
+
+def test_a_rejected_record_is_not_the_registrys_fault():
+    # The record faults the consumers hold: LanguageTool's 18 rejections
+    # (code 4), ShortDOI's syntax error (9) and bad id (8).
+    assert parse_operation_status(REJECTED).is_record_fault
+    for code, type_, details in [
+        (4, "validation error", "Resource names must be unique"),
+        (4, "validation error", "Duplicate Director"),
+        (9, "syntax error", "cvc-complex-type.2.4.a"),
+        (8, "bad id error", ""),
+    ]:
+        status = OperationStatus(code, type_, details)
+        assert status.is_record_fault and not status.is_registry_fault, status
+
+
+def test_success_is_neither_fault():
+    status = OperationStatus(0, "success", "")
+    assert not status.is_registry_fault and not status.is_record_fault
+
+
+def test_an_unrecognised_code_5_stays_a_record_fault():
+    # "other error" is the registry's catch-all. Only the system-error form
+    # has been seen to clear on a retry; anything else must reach a person.
+    assert OperationStatus(5, "other error", "something new").is_record_fault
+    assert OperationStatus(5, "other error", "").is_record_fault
+    assert OperationStatus(5, "validation error", "system error").is_record_fault
+    # The words in a record fault's details do not make it the registry's.
+    quoted = OperationStatus(4, "validation error", "Title 'system error' is read-only")
+    assert quoted.is_record_fault
+
+
+class _Raised(Exception):
+    # Stands for the SDK's EIDRRegistryError: code, type and details as
+    # attributes. The read-only answer arrives this way, raised by the
+    # modify call with no token (LanguageTool 2026-11-28, 120 writes).
+    def __init__(self, code, type_, details=None):
+        super().__init__(type_)
+        self.code, self.type, self.details = code, type_, details
+
+
+def test_the_read_only_answer_is_the_registrys_fault_as_an_exception():
+    assert is_registry_fault(_Raised(2, "registry in read-only error"))
+    assert is_registry_fault(_Raised("2", "registry in read-only error"))  # SDK keeps a str code
+    assert not is_registry_fault(_Raised(4, "validation error", "Duplicate Director"))
+    assert not is_registry_fault(_Raised(None, "registry in read-only error"))
+    assert not is_registry_fault(RuntimeError("system error"))  # no code: not recognised
+    assert not is_registry_fault(None)
+
+
+def test_the_function_and_the_property_agree():
+    # Two ways in, one answer: a status and an exception carrying the same
+    # code, type and details must be read the same.
+    for code, type_, details in [
+        (0, "success", ""),
+        (2, "registry in read-only error", ""),
+        (4, "validation error", "Duplicate Director"),
+        (5, "other error", "net.cnri.eidr.SystemException: system error"),
+        (5, "other error", "something new"),
+    ]:
+        status = OperationStatus(code, type_, details)
+        assert status.is_registry_fault == is_registry_fault(status)
+        assert status.is_registry_fault == is_registry_fault(_Raised(code, type_, details))
+
+
+def test_read_only_inside_a_block_is_a_verdict_not_pending():
+    # Code 2 is shared with "pending". Never seen in a block so far, but
+    # skipped as pending it would hold a refused write as "no verdict yet"
+    # until the caller's deadline.
+    body = PENDING_IN_BLOCK.replace("<Type>pending</Type>",
+                                    "<Type>registry in read-only error</Type>")
+    status = parse_operation_status(body)
+    assert status is not None and status.is_registry_fault
+    assert [s.token for s in parse_operation_statuses(body)] == ["1790870733251057671"]
+    # Plain pending, and code 2 with an empty or unknown type, are still no verdict.
+    assert parse_operation_status(PENDING_IN_BLOCK) is None
+    assert parse_operation_status(PENDING_IN_BLOCK.replace("pending", "")) is None

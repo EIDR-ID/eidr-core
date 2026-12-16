@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.111.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.112.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.112.0 (2026-12-16)
+
+* **New module `registry_hold`: the hold file that keeps two programs from writing whole registry records at once** (design agreed with the four writing programs on 2026-12-15; the operator's scheduled sweep, D134 and D149). `acquire`, `update`, `release`, `current`, the context manager `holding`, the errors `Held` and `HoldError`, and `EXIT_HELD` (4). Standard library only and one file, so a vendoring consumer copies `registry_hold.py` alone. Default file `D:\Software\shared\registry-writes.hold`; `EIDR_REGISTRY_HOLD` or a `path` argument moves it.
+* **The rules a consumer relies on:** the file is created in one exclusive step; a live holder is never replaced, by anyone; a program replaces only its OWN dead hold; a holder that cannot be checked (another host, an unreadable or half-written file) counts as alive; `release` removes only the caller's own hold. A dead hold of another program still holds, and `current()` shows it with `alive` False so the sweep can mail about it.
+* **It is not an approval.** It says nothing about whether a run may write to production. The approval record of the same design (`write_approval`) is NOT built: it waits on the operator's answer to D153 (his D150 answer of 2026-12-16 says tools carry no approval checks).
+* **What a consumer could notice:** nothing until it adopts the module. Additive.
 
 ### 0.111.0 (2026-12-16)
 
@@ -1972,6 +1979,18 @@ edition's Changes entry.
 | [`eidr_core.registry.CODE_PENDING`](#code_pending-constant) | constant | The registry's in-block "still processing" code (observed 2026-10-01 on sandbox1 as Code 2 / Type pending). |
 | [`eidr_core.registry.CODE_SUCCESS`](#code_success-constant) | constant | The registry's only success code. |
 | [`eidr_core.registry.DEFAULT_REGISTRY`](#default_registry-constant) | constant | Default `registry` for `get_registry_client`: Sandbox 2, which mirrors the production schema and is safe to write to. |
+| [`eidr_core.registry_hold.acquire`](#acquire) | function | Creates the file in one exclusive step, so two programs cannot both find it absent. |
+| [`eidr_core.registry_hold.current`](#current) | function | Reads the file and looks up the holder's process. |
+| [`eidr_core.registry_hold.hold_path`](#hold_path) | function | The caller's path wins, then `EIDR_REGISTRY_HOLD`, then `DEFAULT_PATH`. |
+| [`eidr_core.registry_hold.holding`](#holding) | function | Use it around the part of a run that writes. |
+| [`eidr_core.registry_hold.release`](#release) | function | Removes the file only when this process wrote it, so a run that never got the hold can call it on its way out. |
+| [`eidr_core.registry_hold.update`](#update) | function | Rewrites only `expected_end`, through a file beside the hold and a rename, so a reader never sees half a file. |
+| [`eidr_core.registry_hold.Held`](#held-class) | class | Raised by `acquire` and `holding`. |
+| [`eidr_core.registry_hold.Hold`](#hold-class) | class | A frozen record of the file plus what was found about its writer. |
+| [`eidr_core.registry_hold.HoldError`](#holderror-class) | class | Catch it to treat every hold failure alike; `Held` is the subclass for "someone else has it". |
+| [`eidr_core.registry_hold.DEFAULT_PATH`](#default_path-constant) | constant | Where the portfolio's programs meet. |
+| [`eidr_core.registry_hold.ENV_VAR`](#env_var-constant) | constant | Set it to move the hold file for every program at once, for example in a test. |
+| [`eidr_core.registry_hold.EXIT_HELD`](#exit_held-constant) | constant | Agreed with LanguageTool on 2026-12-15 for programs run by the sweep: 0 fine, 1 some records failed, 2 fatal, 3 stopped early on a failing registry or network, 4 held. |
 | [`eidr_core.scripts.char_script`](#char_script) | function | Returns the Unicode script of one letter (`str.isalpha()`); digits, punctuation, symbols, spaces and combining marks are `None`. |
 | [`eidr_core.scripts.is_non_latin`](#is_non_latin) | function | Tests whether most of a string's letters are in a script other than Latin, through `profile` (so NFKC first: full-width `ＡＫＩＲＡ` is Latin). |
 | [`eidr_core.scripts.profile`](#profile) | function | Profiles the scripts of a string after NFKC normalisation, counting each letter by `char_script` and merging Hiragana and Katakana as `'Kana'`. |
@@ -11503,6 +11522,224 @@ Defined in `src/eidr_core/language_codes/__init__.py`.
 Defined in `src/eidr_core/language_codes/__init__.py`.
 
 **Value** `STATUSES: tuple[str, ...] = ("eidr", "case", "equivalent", "deprecated", "ambiguous", "unknown")` -- `eidr`: an EIDR code in EIDR's spelling; `case`: differs from its EIDR code only in case (eidr-dq does not report it); `equivalent`: a different code for the same language; `deprecated`: see `candidates` for the successors; `ambiguous`: the schemes disagree, never chosen (skip with a warning); `unknown`: in no file.
+<!-- /dict -->
+
+## `eidr_core.registry_hold`
+
+<!-- dict-module:eidr_core.registry_hold -->
+Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3 constants (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** One writer of whole records at a time on a machine. Several programs change a record by reading it whole and writing it whole back; when two reach one record in the same seconds the later write undoes the earlier and both report success. Every applied production run takes this hold while it writes, and a run that finds another's hold writes nothing. Standard library only, one file, vendorable alone. Design: eidr-core-ops `designs/write-approval-DESIGN.md`, section 5 (agreed with eidr-wikidata, LanguageTool, eidr-imdb and python-tools, 2026-12-15).
+
+**Use it when.** A run is about to write to the production registry: `with holding(program, reason, expected_end=...)` around the writing part, short runs too. A scheduled run that gets `Held` logs `str(exc)` and exits with `EXIT_HELD`. A long run calls `update` as it learns its pace.
+
+**Do not use it when.** You want to know whether a run is allowed: this is not an approval and not a security measure, and any process can delete the file. Do not use it for dry runs or reads, which hold nothing. Do not delete another program's hold from code, dead or alive; that is for a person. It does not protect against a writer that does not take it (the Java and .NET tools, a member's own system).
+
+**Used by.**
+<!-- dict-usedby:eidr_core.registry_hold -->
+No consumer imports it directly (scan of 2026-12-16).
+<!-- /dict-usedby -->
+
+### `acquire`
+
+<!-- dict:eidr_core.registry_hold.acquire -->
+```python
+def acquire(program: str, reason: str, *, expected_end: str | None = None, run_id: str | None = None, path: str | os.PathLike[str] | None = None) -> Hold
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `program` | `str` | required | The program's name as the portfolio writes it (`LanguageTool`, `eidr-wikidata`). It decides whose dead hold may be replaced: only the same name's. |
+| `reason` | `str` | required | What is being written, for the person or program that finds the file. |
+| `expected_end` | `str \| None` | `None` (keyword-only) | The caller's estimate of when it ends, an ISO time, or `None`. The sweep mails when a live holder is an hour past it. |
+| `run_id` | `str \| None` | `None` (keyword-only) | The run's own identifier, if it has one; written to the file and not interpreted. |
+| `path` | `str \| os.PathLike[str] \| None` | `None` (keyword-only) | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `Hold` -- The hold as written, read back from the file.
+<!-- /dict -->
+
+**Does.** Creates the file in one exclusive step, so two programs cannot both find it absent. Raises `Held` when any other run holds the registry: a live one always, another program's dead one too, and a holder that cannot be checked (another host, an unreadable file). Replaces only this program's own dead hold, where the process that wrote it is gone or its pid now belongs to a later process. A second call from the same process returns the hold it has. Raises `HoldError` when `program` or `reason` is empty or the file cannot be created.
+
+### `current`
+
+<!-- dict:eidr_core.registry_hold.current -->
+```python
+def current(path: str | os.PathLike[str] | None = None) -> Hold | None
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str] \| None` | `None` | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `Hold | None` -- The hold, dead or alive, or `None` when no file exists. An unreadable file gives a `Hold` with `readable` False.
+<!-- /dict -->
+
+**Does.** Reads the file and looks up the holder's process. A dead hold is returned, not hidden: for the scheduled sweep it means skip and tell someone, because an unfinished long list is usually to be resumed. Never writes or deletes.
+
+### `hold_path`
+
+<!-- dict:eidr_core.registry_hold.hold_path -->
+```python
+def hold_path(path: str | os.PathLike[str] | None = None) -> Path
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str] \| None` | `None` | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `Path` -- The path, not checked for existence.
+<!-- /dict -->
+
+**Does.** The caller's path wins, then `EIDR_REGISTRY_HOLD`, then `DEFAULT_PATH`. Vendored code should pass a path or rely on the variable, not on the default.
+
+### `holding`
+
+<!-- dict:eidr_core.registry_hold.holding -->
+```python
+def holding(program: str, reason: str, *, expected_end: str | None = None, run_id: str | None = None, path: str | os.PathLike[str] | None = None) -> Iterator[Hold]
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `program` | `str` | required | The program's name as the portfolio writes it (`LanguageTool`, `eidr-wikidata`). It decides whose dead hold may be replaced: only the same name's. |
+| `reason` | `str` | required | What is being written, for the person or program that finds the file. |
+| `expected_end` | `str \| None` | `None` (keyword-only) | The caller's estimate of when it ends, an ISO time, or `None`. The sweep mails when a live holder is an hour past it. |
+| `run_id` | `str \| None` | `None` (keyword-only) | The run's own identifier, if it has one; written to the file and not interpreted. |
+| `path` | `str \| os.PathLike[str] \| None` | `None` (keyword-only) | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `Iterator[Hold]` -- Yields the `Hold`.
+<!-- /dict -->
+
+**Does.** Use it around the part of a run that writes. Raises `Held` before the body runs; releases when the body ends, raises or stops early. Do not nest two in one process: the inner one's exit removes the hold.
+
+### `release`
+
+<!-- dict:eidr_core.registry_hold.release -->
+```python
+def release(path: str | os.PathLike[str] | None = None) -> bool
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str] \| None` | `None` | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `bool` -- True when this process's hold was removed; False when there was none or it is another run's.
+<!-- /dict -->
+
+**Does.** Removes the file only when this process wrote it, so a run that never got the hold can call it on its way out. Call it on every way out, an early stop included; a hold left behind keeps the sweep off until someone looks.
+
+### `update`
+
+<!-- dict:eidr_core.registry_hold.update -->
+```python
+def update(*, expected_end: str | None, path: str | os.PathLike[str] | None = None) -> Hold
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `expected_end` | `str \| None` | required (keyword-only) | The caller's estimate of when it ends, an ISO time, or `None`. The sweep mails when a live holder is an hour past it. |
+| `path` | `str \| os.PathLike[str] \| None` | `None` (keyword-only) | The hold file. `None` takes `EIDR_REGISTRY_HOLD`, else `DEFAULT_PATH`. |
+
+**Returns** `Hold` -- The hold as rewritten.
+<!-- /dict -->
+
+**Does.** Rewrites only `expected_end`, through a file beside the hold and a rename, so a reader never sees half a file. Raises `HoldError` when this process does not hold.
+
+### `Held` (class)
+
+<!-- dict:eidr_core.registry_hold.Held -->
+```python
+class Held(HoldError)
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(hold: Hold) -> None` | Keeps the `Hold` that was found as `hold`. |
+<!-- /dict -->
+
+**Does.** Raised by `acquire` and `holding`. `hold` is the `Hold` found; `str()` is its `describe()` line. A program run by the scheduled sweep catches it, logs the line and exits with `EXIT_HELD`.
+
+### `Hold` (class)
+
+<!-- dict:eidr_core.registry_hold.Hold -->
+```python
+@dataclass(frozen=True)
+class Hold
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `program` | `str` | required | The holder's name; empty when the file could not be read. |
+| `reason` | `str` | required | What the holder said it is writing. |
+| `since` | `str` | required | When the hold was taken, ISO, UTC. |
+| `expected_end` | `str \| None` | required | The holder's estimate of its end, or `None`. |
+| `pid` | `int \| None` | required | The holder's process ID. |
+| `process_started` | `str \| None` | required | The holder process's start time as the operating system gives it; it tells the holder from a later process with the same pid. |
+| `host` | `str` | required | The machine the holder runs on. |
+| `run_id` | `str \| None` | required | The holder's run identifier, or `None`. |
+| `path` | `Path` | required | The file this was read from. |
+| `alive` | `bool` | required | False only when the holder was checked and is not running. True also when it could not be checked. |
+| `checked` | `bool` | required | True when the holder's process could be looked up on this machine. |
+| `readable` | `bool` | `True` | False for a file that exists and cannot be read or parsed; it still counts as a hold. |
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `describe` | `def describe() -> str` | One line for a log or a mail. |
+<!-- /dict -->
+
+**Does.** A frozen record of the file plus what was found about its writer. `describe()` gives one line for a log or a mail: who holds, since when, why, and whether the holder is running, not running, or could not be checked.
+
+### `HoldError` (class)
+
+<!-- dict:eidr_core.registry_hold.HoldError -->
+```python
+class HoldError(Exception)
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+<!-- /dict -->
+
+**Does.** Catch it to treat every hold failure alike; `Held` is the subclass for "someone else has it".
+
+### `DEFAULT_PATH` (constant)
+
+<!-- dict:eidr_core.registry_hold.DEFAULT_PATH -->
+Defined in `src/eidr_core/registry_hold.py`.
+
+**Value** `DEFAULT_PATH = Path(r"D:\Software\shared\registry-writes.hold")` -- Where the portfolio's programs meet. Another machine passes its own path or sets `EIDR_REGISTRY_HOLD`.
+<!-- /dict -->
+
+### `ENV_VAR` (constant)
+
+<!-- dict:eidr_core.registry_hold.ENV_VAR -->
+Defined in `src/eidr_core/registry_hold.py`.
+
+**Value** `ENV_VAR = "EIDR_REGISTRY_HOLD"` -- Set it to move the hold file for every program at once, for example in a test.
+<!-- /dict -->
+
+### `EXIT_HELD` (constant)
+
+<!-- dict:eidr_core.registry_hold.EXIT_HELD -->
+Defined in `src/eidr_core/registry_hold.py`.
+
+**Value** `EXIT_HELD = 4` -- Agreed with LanguageTool on 2026-12-15 for programs run by the sweep: 0 fine, 1 some records failed, 2 fatal, 3 stopped early on a failing registry or network, 4 held.
 <!-- /dict -->
 
 ## Specs and data files

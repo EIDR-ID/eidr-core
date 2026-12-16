@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.113.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.114.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.114.0 (2026-12-16)
+
+* **`altidtool_io`: a declared list of equivalent Alt ID domains, and three accessors** (operator, 2026-12-16: "Treat wbd.com/MPM as equivalent to warnerbros.com/MPM. They are two different ways of expressing the same Alt ID [domain]."). `domain_key(domain)` is the key to compare by; `canonical_domain(domain)` the spelling to show (`warnerbros.com/MPM`); `equivalent_domains(domain)` every spelling, case-folded, for a SQL probe. The list is package data, `altidtool_io/equivalent_domains.json`, each group with its ruling; a vendored `altidtool_io` carries it.
+* **Nothing compares differently yet.** This release adds the list and the accessors only. No function of eidr-core calls them: `compare.alt_source`, `kind_key` and the audits still compare the domain as stated. The scorer's fold ships with the compare-spec version that BMR-Review requests after adopting the accessors in its own comparisons (measured by it with a prototype: 29 of 1,801 audit rows with an MPM number change). A consumer that compares Alt ID domains itself (eidr-dq's duplicate checks, eidr-imdb, eidr-wikidata, De-Dupe UI) should plan to compare by `domain_key`, and adopt when that version is announced, so that every program changes together.
+* **Rules that come with it:** compare as equal, rewrite no record; two different values under the two spellings are a conflict, as inside one domain; in a merge, a value the target already carries under an equivalent domain is not transferred again. Domains were and are compared trimmed and case-folded, so spellings that differ only in case need no entry.
+* **What a consumer could notice:** nothing until it adopts. Additive.
 
 ### 0.113.0 (2026-12-16)
 
@@ -1571,7 +1578,10 @@ edition's Changes entry.
 | [`eidr_core.altid_audit.MIRROR_NEEDS`](#mirror_needs-constant) | constant | the mirror tables and columns the client reads, for `db_schemas.assert_tables`. |
 | [`eidr_core.altidtool_io.action_problem`](#action_problem) | function | Applies the emission checks to what the action WRITES: ADD the new Alt ID, RETYPE the Alt ID after the move (its type, `new_value` or `value`, `new_domain` or `domain`, its target relation), SET_RELATION the target with `new_relation`, CLEAR_RELATION the target with no relation (0.102.0; a ShortDOI target is refused). |
 | [`eidr_core.altidtool_io.apply_altid_corrections`](#apply_altid_corrections) | function | Applies eidr-wikidata's corrections, verbatim (extracted 2026-11-28 from its `bmr/validator.py`): `AMG` gets its first character upper-cased (`v123` -> `V123`; the schema pattern `[VE]\d{1,9}` is case-sensitive), and an `ISAN` that is twelve characters once dashes and spaces are removed (a serial, which the ISAN type cannot hold) becomes `Proprietary` in domain `isan.org/serial`. |
+| [`eidr_core.altidtool_io.canonical_domain`](#canonical_domain) | function | For display and for writing a NEW Alt ID. |
+| [`eidr_core.altidtool_io.domain_key`](#domain_key) | function | Use it wherever two Alt IDs' domains are compared: `domain_key(a) == domain_key(b)`. |
 | [`eidr_core.altidtool_io.emission_problem`](#emission_problem) | function | Checks a line against what the registry will take, in this order: `MISSING_ALT_ID_TYPE` (AltIDTool needs a Type), `ALT_ID_SYSTEM_ASSIGNED` (a `ShortDOI`, in any case: the registry assigns it and it must never be supplied; operator, 2026-11-28), `ALT_ID_INVALID_RELATION` (a non-blank relation, trimmed, that is not exactly one of `ALT_ID_RELATIONS`: `isSameAs` and a stray QID are both refused; 2026-11-28), then `NON_ASCII_VALUE` (its input is ASCII), naming the first offending field. |
+| [`eidr_core.altidtool_io.equivalent_domains`](#equivalent_domains) | function | For a query that must find the domain as the registry stores it, for example `lower("domain") IN (...)`. |
 | [`eidr_core.altidtool_io.format_action`](#format_action) | function | Composes one actions-file row and refuses (`ValueError`) anything the reader would refuse or read differently: an alias or unknown action, every refusal `parse_actions` makes, a non-blank field with no column in `columns` (a target `relation` needs `Relation`), a tab or line break inside a field, surrounding whitespace (the reader trims it), non-canonical or repeated column names, and an Alt ID `action_problem` rejects. |
 | [`eidr_core.altidtool_io.format_line`](#format_line) | function | Composes one AltIDTool input line from its fields under the canonical variable-width rules. |
 | [`eidr_core.altidtool_io.format_removal`](#format_removal) | function | Composes one removal line for an AltIDTool edit file, in one of the two forms spec v1.6 accepts, and raises ValueError for every other. |
@@ -2072,7 +2082,7 @@ edition's Changes entry.
 ## `eidr_core.altidtool_io`
 
 <!-- dict-module:eidr_core.altidtool_io -->
-Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 classes, 2 constants (declared by `__all__`).
+Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 19 functions, 3 classes, 2 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The one implementation of the EIDR AltIDTool input-file line format: tab-separated `EIDR_ID, Type, Value[, Domain][, Relation]`, UTF-8, no header, 3 to 5 columns wide. It was extracted on 2026-08-04 from eidr-wikidata `bmr/altidtool.py` (the production feed generator) so that every producer composes lines the same way and every reader parses them the same way. Since spec v1.1 it also reads AltIDTool edit files (removal lines and `//` comments). Since v1.4 it also hosts the declared list of Proprietary domains exempt from rule 6 (`multi_form_domains`). Since v1.7 (0.94.0) it also reads and writes the actions dialect, a header-led TSV of edits (`AltIdAction`, `parse_actions`, `format_action`, `write_actions`, `action_problem`, `ACTION_COLUMNS`); v1.8 (0.102.0) adds the seventh action, `CLEAR_RELATION`.
@@ -2494,6 +2504,60 @@ Defined in `src/eidr_core/altidtool_io/__init__.py`.
 
 **Value** `ACTION_COLUMNS: tuple[str, ...] = ( "Action", "Content_ID", "Id_Type", "Value", "Current_Domain", "New_Domain", "New_Valu...` -- the canonical header of the actions dialect, in order: `Action`, `Content_ID`, `Id_Type`, `Value`, `Current_Domain`, `New_Domain`, `New_Value`, `New_Relation`, `Note` (ruled 2026-12-04; eidr-wikidata's names). The optional `Relation` column is not in it; `write_actions` adds it after `Current_Domain` when needed.
 <!-- /dict -->
+
+### `canonical_domain`
+
+<!-- dict:eidr_core.altidtool_io.canonical_domain -->
+```python
+def canonical_domain(domain: object) -> str
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `domain` | `object` | required | An Alt ID domain as the registry or a sheet states it. `None` and blank are accepted. |
+
+**Returns** `str` -- The canonical spelling of the domain's group (`warnerbros.com/MPM`), or the input trimmed and otherwise unchanged.
+<!-- /dict -->
+
+**Does.** For display and for writing a NEW Alt ID. It keeps case, so it is not a comparison key; compare with `domain_key`. It does not mean existing records should be rewritten: the ruling is "compare as equal".
+
+### `domain_key`
+
+<!-- dict:eidr_core.altidtool_io.domain_key -->
+```python
+def domain_key(domain: object) -> str
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `domain` | `object` | required | An Alt ID domain as the registry or a sheet states it. `None` and blank are accepted. |
+
+**Returns** `str` -- The comparison key. `""` for `None` or blank.
+<!-- /dict -->
+
+**Does.** Use it wherever two Alt IDs' domains are compared: `domain_key(a) == domain_key(b)`. A domain in no group gives its own trimmed, case-folded form, which is how the portfolio compared domains before, so adopting it changes nothing for any other domain. The groups are declared in `equivalent_domains.json` beside the module, each with the operator's ruling; today there is one, `wbd.com/MPM` = `warnerbros.com/MPM` (operator, 2026-12-16). Fold at comparison, not when a record is normalized: a record keeps the domain the registry states, because the review page shows it and a merge writes it. With the fold, two different values under the two spellings disagree as two values under one domain do.
+
+### `equivalent_domains`
+
+<!-- dict:eidr_core.altidtool_io.equivalent_domains -->
+```python
+def equivalent_domains(domain: object) -> tuple[str, ...]
+```
+
+Defined in `src/eidr_core/altidtool_io/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `domain` | `object` | required | An Alt ID domain as the registry or a sheet states it. `None` and blank are accepted. |
+
+**Returns** `tuple[str, ...]` -- The group's spellings, case-folded, canonical first; a 1-tuple for a domain in no group; `()` for blank.
+<!-- /dict -->
+
+**Does.** For a query that must find the domain as the registry stores it, for example `lower("domain") IN (...)`. A probe by the canonical form alone would miss every record registered under the other spelling (about 9,900 under `wbd.com/MPM` on 2026-12-15).
 
 ## `eidr_core.bmr_io`
 

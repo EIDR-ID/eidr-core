@@ -1,6 +1,6 @@
 # Vendoring — one implementation inside a package that cannot depend on eidr-core
 
-**Version:** 1.1.4 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
+**Version:** 1.1.5 (contract 1.1.0; history in section 9). 1.0.0 LANDED 2026-09-11 (eidr-core 0.31.0, `eidr_core.vendor`).
 **Proposed by:** python-tools (2026-09-08). **Accepted:** 2026-09-10.
 **First consumer shape:** python-sdk (2026-09-10). **Owner of the mechanism:** eidr-core.
 
@@ -177,7 +177,7 @@ rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 | `verify` | `verify` | none | vendors |
 | `secrets_loader` | `secrets_loader` | none | vendors |
 | `uri_mapping` | `uri_mapping` | none | vendors |
-| `altidtool_io` | `altidtool_io` | `altidtool_io/multi_form_kinds.json` | vendors |
+| `altidtool_io` | `altidtool_io` | `altidtool_io/multi_form_kinds.json`, `altidtool_io/equivalent_domains.json` | vendors |
 | `normalize` | + `codes` | `normalize/data/*.csv` | vendors |
 | `mddf_json` | `mddf_json` | `mddf_json/schemas/` (the EIDR XSDs) | vendors |
 | `bmr_io` | + `ids` | none | vendors |
@@ -185,8 +185,8 @@ rapidfuzz, the `bmr_io` sheet reader openpyxl, `registry` the SDK.
 | `bmr_rows` | + `swap` | none | vendors |
 | `verdicts` | + `bmr_io`, `ids` | none | vendors |
 | `bmr_map` | + `bmr_io`, `inheritance`, `mddf_json`, `ordering`, `ids` | `mddf_json/schemas/` | vendors |
-| `confirmed_pairs` | + `altidtool_io`, `bmr_rows`, `ids`, `lookup`, `verdicts`, `swap`, `bmr_io` | `altidtool_io/multi_form_kinds.json` | vendors |
-| `merge` | + `altidtool_io`, `bmr_map`, `inheritance`, `mddf_json`, `normalize`, `bmr_io`, `ordering`, `codes`, `ids` | `normalize/data/`, `mddf_json/schemas/`, `altidtool_io/multi_form_kinds.json` | vendors |
+| `confirmed_pairs` | + `altidtool_io`, `bmr_rows`, `ids`, `lookup`, `verdicts`, `swap`, `bmr_io` | `altidtool_io/multi_form_kinds.json`, `altidtool_io/equivalent_domains.json` | vendors |
+| `merge` | + `altidtool_io`, `bmr_map`, `inheritance`, `mddf_json`, `normalize`, `bmr_io`, `ordering`, `codes`, `ids` | `normalize/data/`, `mddf_json/schemas/`, `altidtool_io/multi_form_kinds.json`, `altidtool_io/equivalent_domains.json` | vendors |
 | `external` | + `codes` | none | **refused**, step 4: `eidr_core.` named in docstrings of `external/__init__.py` and `external/tmdb.py` (prose only; no runtime reference, so rewording is the whole seam) |
 | `registry` | `registry` | none | **refused**, step 4: a runtime string in `registry/__init__.py` (`"Configured via eidr_core.registry.get_registry_client"`) |
 | `db_schemas` | `db_schemas` | none | **refused**, step 4: `files("eidr_core")` reads its manifests by package name |
@@ -227,3 +227,4 @@ nothing new, and a manifest it accepted before it still accepts.
 | 1.1.2 | 2026-12-07 | Wording only; contract stays 1.1.0. Section 7 loses its `altid_apply` row: the module was removed in eidr-core 0.97.0 (deprecated in 0.96.0; no tree imports it). | Nothing. |
 | 1.1.3 | 2026-12-08 | Wording only; contract stays 1.1.0. Section 3 step 1: `sync` reads module content from the pinned commit's objects, not from working files (eidr-core 0.97.1; python-sdk's finding: a Windows sync hashed CRLF package data that git stores as LF). Manifest format, generated files and what `check` refuses are unchanged. | Nothing, if `check` passes in your CI. If a `MANIFEST.json` was written on Windows and fails there on package data, move the pin to 0.97.1 or later and re-run `sync`. |
 | 1.1.4 | 2026-12-08 | Wording only; contract stays 1.1.0. Section 6: the consumer's `.gitattributes` must check the target out byte for byte (`<target>/** -text`), because `check` hashes files as they are on disk. The tool is unchanged. | python-sdk: nothing (its rule already gives LF). python-tools: add the rule, move the pin to 0.97.1 or later, re-run `sync`. |
+| 1.1.5 | 2026-12-16 | Wording only; contract stays 1.1.0. Section 7: `altidtool_io` has a second data file, `altidtool_io/equivalent_domains.json` (eidr-core 0.114.0; the declared list of equivalent Alt ID domains). `sync` copies a module's own directory, so the tool is unchanged. | A consumer that vendors `altidtool_io` gets the file at its next `sync` from a pin at 0.114.0 or later; nothing until it wants the new accessors. |

@@ -1,0 +1,13 @@
+{
+  "_doc": "Alt ID domains that are one domain written two ways. Read through eidr_core.altidtool_io.domain_key(), canonical_domain() and equivalent_domains(). Declared, never derived: two domains are equivalent only when the operator has said so, because nothing in the registry distinguishes 'two spellings of one identifier space' from 'two spaces that happen to reuse numbers' (themoviedb.org/movie and themoviedb.org/tv reuse numbers and are NOT equivalent). Compare as equal; no registry record is rewritten because of this list. Domains are compared trimmed and case-folded, so spellings that differ only in case need no entry.",
+  "version": "1.0",
+  "groups": [
+    {
+      "canonical": "warnerbros.com/MPM",
+      "equivalents": ["wbd.com/MPM"],
+      "basis": "ruled",
+      "ruling": "Operator, 2026-12-16 (to eidr-wikidata and to BMR-Review): \"Treat wbd.com/MPM as equivalent to warnerbros.com/MPM. They are two different ways of expressing the same Alt ID comain.\" [domain]",
+      "measured": "Mirror of 2026-12-15: about 187,400 Alt IDs under warnerbros.com/MPM and about 9,900 under wbd.com/MPM; 38 pairs of valid records hold the same MPM number, one under each (eidr-wikidata)."
+    }
+  ]
+}

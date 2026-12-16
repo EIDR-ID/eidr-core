@@ -72,6 +72,7 @@ from typing import NamedTuple
 
 __all__ = ["AltIdRow", "AltIdRemoval", "format_line", "write_lines", "parse_line",
            "multi_form_domains",
+           "domain_key", "canonical_domain", "equivalent_domains",
            "parse_edit_line", "format_removal",
            "is_identity_relation", "identity_relation_sql",
            "emission_problem", "ALT_ID_RELATIONS",
@@ -386,6 +387,99 @@ def multi_form_domains() -> frozenset[str]:
             "re-sync the vendored copy")
     raw = json.loads(data.read_text(encoding="utf-8"))
     return frozenset(str(e["domain"]).strip().lower() for e in raw["domains"])
+
+
+# -- equivalent domains (0.114.0; operator, 2026-12-16) ----------------------
+# Some Alt ID domains are one domain written two ways: Warner's MPM number is
+# registered under warnerbros.com/MPM and, since the company's renaming, under
+# wbd.com/MPM. The portfolio compares Kinds exactly, so the same number under
+# the two counted as two different IDs, and 38 pairs of valid records that are
+# most likely duplicates shared "no" Alt ID. The pairs are DECLARED in
+# equivalent_domains.json beside this module, each with the operator's ruling,
+# for the reason multi_form_kinds.json is declared: it cannot be derived.
+#
+# Three accessors, because the consumers need three things (BMR-Review's
+# answer of 2026-12-16): a key to compare by, the name to show, and every
+# spelling for a SQL probe that never sees a normalized record. The fold
+# belongs AT COMPARISON: a record keeps the domain the registry states, since
+# the review page shows it and a merge writes it.
+
+
+@functools.lru_cache(maxsize=1)
+def _domain_groups() -> tuple[dict[str, str], dict[str, tuple[str, ...]], dict[str, str]]:
+    """(key -> canonical key, canonical key -> every key, canonical key ->
+    canonical spelling), keys trimmed and case-folded. Read once per process,
+    as multi_form_domains is and for the same reason."""
+    import json
+    from importlib.resources import files
+
+    # Found through __name__, never a literal package name: see multi_form_domains.
+    data = files(__name__) / "equivalent_domains.json"
+    if not data.is_file():
+        raise RuntimeError(
+            "the equivalent-domain accessors read equivalent_domains.json beside the "
+            "altidtool_io module, and it is missing; reinstall eidr-core, or "
+            "re-sync the vendored copy")
+    raw = json.loads(data.read_text(encoding="utf-8"))
+    to_canonical: dict[str, str] = {}
+    members: dict[str, tuple[str, ...]] = {}
+    spelling: dict[str, str] = {}
+    for group in raw["groups"]:
+        shown = str(group["canonical"]).strip()
+        canon = shown.casefold()
+        keys = (canon, *(str(e).strip().casefold() for e in group["equivalents"]))
+        for key in keys:
+            # A domain in two groups, or listed twice, would make the answer
+            # depend on file order; refuse the file instead.
+            if not key or key in to_canonical:
+                raise RuntimeError(
+                    f"equivalent_domains.json lists {key!r} twice or empty; "
+                    "each domain belongs to one group")
+            to_canonical[key] = canon
+        members[canon] = keys
+        spelling[canon] = shown
+    return to_canonical, members, spelling
+
+
+def domain_key(domain: object) -> str:
+    """The key to compare an Alt ID's domain by: trimmed, case-folded, and
+    folded to its group's canonical domain when it has one.
+
+    ``domain_key("WBD.com/MPM") == domain_key("warnerbros.com/MPM")``. A
+    domain in no group gives its own trimmed, case-folded form, which is how
+    the portfolio compared domains before, so adopting this changes nothing
+    for any other domain. ``None`` and blank give ``""``.
+    """
+    key = "" if domain is None else str(domain).strip().casefold()
+    return _domain_groups()[0].get(key, key)
+
+
+def canonical_domain(domain: object) -> str:
+    """The domain as it should be SHOWN or written anew: the group's
+    canonical spelling (``warnerbros.com/MPM``), or the input trimmed and
+    otherwise untouched when it is in no group. Not a comparison key (it
+    keeps case); use ``domain_key`` to compare.
+    """
+    text = "" if domain is None else str(domain).strip()
+    to_canonical, _members, spelling = _domain_groups()
+    canon = to_canonical.get(text.casefold())
+    return text if canon is None else spelling[canon]
+
+
+def equivalent_domains(domain: object) -> tuple[str, ...]:
+    """Every spelling that means this domain, case-folded, canonical first.
+
+    For a query that must find the domain as the registry stores it, such as
+    ``lower("domain") IN (...)``: a probe by the canonical form alone would
+    miss every record registered under the other spelling. A domain in no
+    group gives a 1-tuple of its own case-folded form; blank gives ``()``.
+    """
+    key = "" if domain is None else str(domain).strip().casefold()
+    if not key:
+        return ()
+    to_canonical, members, _spelling = _domain_groups()
+    canon = to_canonical.get(key)
+    return (key,) if canon is None else members[canon]
 
 
 # -- the identity relation (0.47.0, BMR-Review's proposal) -------------------

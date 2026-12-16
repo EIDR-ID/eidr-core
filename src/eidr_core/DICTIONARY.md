@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.112.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.113.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,14 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.113.0 (2026-12-16)
+
+* **compare-spec 2.35.0** (the operator's ruling of 2026-12-16 on date titles, and De-Dupe UI's S-58; from BMR-Review's branch `s58-2026-12-16`; numbered and executed by eidr-core). `$spec.version` 2.35.0. No Python function, value (77) or vector changed. `specs/compare-spec.md` history entry 20 has the rules.
+* **Rule 2's hold reaches a pair of date titles.** Two same-parent Episodes titled only by the same date, with different Distribution Numbers, are capped at 79.0 and never clear the row, with a common Alt ID or without one. This closes the case 2.34.0 left open (with a common Alt ID such a pair cleared at 94.7). Without a common Alt ID the assessment was already `Review`; it gains a note ending "shown for review, never an auto-match". Rules 3 and 5, pairs with the same number, and pairs with different date titles are untouched.
+* **S-58: a row the registry search scored again keeps what the vendor said** (`tamr_kind`, `tamr_match_id`, `tamr_result`), and its reason begins with what is true: "Tamr found no match", "Nothing that Tamr offered is a credible match" or "Tamr offered no candidate". For a record the registry created, an offered ID that is now an alias of that same record is left out, with a note.
+* **Golden corpus 110 -> 112.** New: `episode-same-date-title-other-number-common-alt-id-is-held`, `episode-same-date-title-other-number-is-held`. `episode-date-titles-same-date-different-number-presented` gains the note; every other snapshot changes its `spec_version` stamp only.
+* **What a consumer could notice:** on measured data no assessment, proposal or candidate moves (BMR-Review: 83,597 labelled and drift rows, 6,974 audit rows, 1,653 live rows); 272 live rows get the vendor's kind back and 260 a corrected reason. A port must hold the date-title pair and may no longer report "Tamr found no match" for a row where Tamr answered.
 
 ### 0.112.0 (2026-12-16)
 
@@ -11538,7 +11546,11 @@ Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry_hold -->
-No consumer imports it directly (scan of 2026-12-16).
+Scan of 2026-12-16; regenerated at each release from the consumer trees.
+* **eidr-imdb**: `acquire`, `current`, `HoldError`, `release`, (the module)
+* **eidr-wikidata**: `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
+* **LanguageTool**: `current`, `EXIT_HELD`, `Held`, `Hold`, `HoldError`, `holding`, `update`, (the module)
+* **ShortDOI**: `acquire`, `current`, `EXIT_HELD`, `Held`, `HoldError`, `release`, (the module)
 <!-- /dict-usedby -->
 
 ### `acquire`
@@ -11756,7 +11768,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.33.0 on 2026-12-15 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 110 fixtures at compare-spec 2.34.0 (47 `pair`, 62 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases since 2.30.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 112 fixtures at compare-spec 2.35.0 (47 `pair`, 64 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases since 2.30.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |

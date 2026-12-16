@@ -915,9 +915,9 @@ yet carries the shape).
       rule 2 and must still not cap rules 3 to 5.
     * Rules 3, 4 and 5 are NOT changed: a candidate a common Alt ID keeps
       under them is still scored normally. The operator's words name the
-      episode number only. One case is open and has been put to him: two
-      Episodes titled only by the same release date, with different numbers
-      and common Alt IDs, are rule 4's and still clear (94.7).
+      episode number only. One case was open here and is closed by 2.35.0
+      (entry 20): two Episodes titled only by the same release date, with
+      different numbers and common Alt IDs, cleared at 94.7 until then.
     * Note on the row: "episode number: same parent, different Distribution
       Number (683 vs 684) and no title to tell them apart -- <ID>; shown for
       review only because they have a common Alt ID".
@@ -971,6 +971,66 @@ yet carries the shape).
     identical before and after; of 6,974 audit rows one moves, from
     `Unresolved` to `Review` (round 11, token 1795220130043015069), by the
     full search of point 2.
+
+20. **Rule 2's hold reaches a pair of date titles; and a row scored again
+    keeps what the vendor said (2.35.0, 2026-12-16; BMR-Review's branch
+    `s58-2026-12-16`, numbered and executed by eidr-core).** No value is added
+    or moved (77; the digest is 2.32.0's).
+
+    **(a) Date titles.** This closes the case entry 19 left open. Operator,
+    2026-12-16, asked about two Episodes of one parent titled only by their
+    release date, with different numbers and common Alt IDs: "Yes, send
+    date-titled pairs to a reviewer too" (to De-Dupe UI); and to BMR-Review's
+    question "Should two episodes titled only by the same date, with
+    different numbers, be held for your review even when they share Alt
+    IDs?": "Yes."
+    * The hold of entry 19 no longer leaves a pair of date titles out: two
+      same-parent Episodes titled only by the SAME date, with different
+      Distribution Numbers, are capped at 79.0 and never clear the row.
+    * It applies with a common Alt ID or without one; his "even when" covers
+      both. Without a common Alt ID such a pair is shown by rule 4, and the
+      hold changes its note, not its assessment (it was `Review` at 68.9).
+      With a common Alt ID it was `Accept: sole match` at 94.7 and is now
+      `Review`.
+    * Rules 3 and 5, and pairs with the same number, are not touched. Two
+      Episodes with DIFFERENT date titles are rule 4's discard, as before.
+    * The note has a second ending for a pair with no common Alt ID:
+      "episode number: same parent, different Distribution Number (683 vs
+      684) and no title to tell them apart -- <ID>; shown for review, never
+      an auto-match". With a common Alt ID the ending of entry 19 stands
+      ("shown for review only because they have a common Alt ID").
+    * Reference: BMR-Review `discard.number_hold`.
+
+    **(b) S-58, found by De-Dupe UI.** Rules of the row around the registry
+    search; scoring and gates are unchanged.
+    1. A row that the registry search scored again reported the vendor's
+       answer as "no match" even when the vendor had matched a record or
+       offered candidates. It now keeps `tamr_kind`, `tamr_match_id` and
+       `tamr_result` as they came.
+    2. The four reasons that began "Tamr found no match" now begin with what
+       is true of the row: "Tamr found no match", "Nothing that Tamr offered
+       is a credible match", or "Tamr offered no candidate".
+    3. For a record the registry created, an offered ID that is now an alias
+       of that same record was scored against it (100) and left the proposal
+       blank. It is left out, with a note. 4 of 4,017 registry-created audit
+       rows have this shape.
+
+    Corpus 110 -> 112. NEW (2):
+    `episode-same-date-title-other-number-common-alt-id-is-held` (`Review`;
+    without the hold it is `Accept: sole match` at 94.7) and
+    `episode-same-date-title-other-number-is-held` (the same pair without
+    Alt IDs: `Review` and the note; only the note pins it). One existing
+    snapshot gains the note,
+    `episode-date-titles-same-date-different-number-presented`. Every other
+    snapshot changes its `spec_version` stamp only. No fixture for S-58:
+    the vendor's answer and the registry search are outside the fixture
+    format. The vectors are unchanged (58 and 27).
+
+    Measured by BMR-Review: no row moves in 83,597 labelled and drift rows,
+    6,974 audit rows (saved views) or 1,653 live December rows; none has the
+    date-title shape with a common Alt ID. S-58 on the 1,653 live rows: 272
+    get the vendor's kind back and 260 a corrected reason; no assessment,
+    proposal or candidate moves.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

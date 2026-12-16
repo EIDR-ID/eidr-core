@@ -1,0 +1,101 @@
+{
+  "id": "episode-same-date-title-other-number-is-held",
+  "added": "2026-12-16",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-16. Asked whether two Episodes titled only by the same date, with different numbers, are held for review even when they share Alt IDs: 'Yes.' Only the numbers tell them apart, as under rule 2. The same pair with no Alt IDs. Rule 4 shows it, and the number holds it.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "2026-11-17",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "actors": [
+      {
+        "display": "Alex Sample"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "2026-11-17",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "actors": [
+        {
+          "display": "Alex Sample"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "clears_without_review": false,
+    "notes_match": [
+      "episode number:"
+    ],
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.35.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 68.9,
+    "clears_without_review": false,
+    "notes": [
+      "episode number: same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3; shown for review, never an auto-match"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

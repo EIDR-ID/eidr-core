@@ -63,12 +63,14 @@
     ]
   },
   "expected": {
-    "spec_version": "2.34.0",
+    "spec_version": "2.35.0",
     "assessment": "Review",
     "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
     "confidence": 66.1,
     "clears_without_review": false,
-    "notes": [],
+    "notes": [
+      "episode number: same parent, different Distribution Number (5 vs 6) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3; shown for review, never an auto-match"
+    ],
     "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
   }
 }

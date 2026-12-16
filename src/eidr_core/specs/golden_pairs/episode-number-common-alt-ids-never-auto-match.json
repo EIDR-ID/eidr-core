@@ -1,0 +1,129 @@
+{
+  "id": "episode-number-common-alt-ids-never-auto-match",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-15 (rule 2): 'If they don't have user-supplied titles (they have system-generated titles or Episode E# type titles that reduce to nothing), then the numbers are how you tell them apart and mismatched numbers, no matter how many Alt IDs in common, would not be auto-matched.' 'Episode 683' and 'Episode 684' of one parent, with one IMDb ID and one AMG ID in common and the same date, length, director and actor. They scored Accept and cleared at 2.33.0. The candidate stays shown, at Review at most.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026-11-17",
+    "length_minutes": "60",
+    "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+    "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+    "distribution_number": "683",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "titles": [
+      {
+        "text": "Episode 683",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7654321",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      },
+      {
+        "value": "V9000001",
+        "id_type": "AMG",
+        "domain": "AMG",
+        "relation": "IsSameAs"
+      }
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "actors": [
+      {
+        "display": "Alex Sample"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026-11-17",
+      "length_minutes": "60",
+      "parent_id": "10.5240/D15C-0000-0000-0000-0001-Q",
+      "family_id": "10.5240/D15C-0000-0000-0000-00A1-J",
+      "distribution_number": "684",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "titles": [
+        {
+          "text": "Episode 684",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "eidr_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "tt7654321",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        },
+        {
+          "value": "V9000001",
+          "id_type": "AMG",
+          "domain": "AMG",
+          "relation": "IsSameAs"
+        }
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "actors": [
+        {
+          "display": "Alex Sample"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "clears_without_review": false,
+    "notes_match": [
+      "have a common Alt ID"
+    ],
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.34.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +14.0",
+      "alt-id corroboration across 2 sources (0 conflicts): bonus allowed to confirm Accept",
+      "episode number: same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3; shown for review only because they have a common Alt ID"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

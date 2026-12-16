@@ -258,7 +258,9 @@ BMR-Review.
    record's own numbers are dropped; S-46b: a Series or Season title is not
    a real title), and the numbers differ; otherwise the pair is scored on its
    real titles only. A shared identity Alt ID overrides both (S-48): the
-   candidate is presented, and a family-rule pair is held at Review. Porting
+   candidate is presented, and a family-rule pair is held at Review. Since
+   2.34.0 an episode-number pair is held at Review too (history entry 19).
+   Porting
    requirements:
    * A discarded candidate is never scored or shown.
    * Rule (b) needs the parent Season's Sequence Number and every Series
@@ -773,7 +775,8 @@ yet carries the shape).
       auto-matched (`own-parent-with-a-common-alt-id-is-never-auto-matched`);
       a score below the Review band stays a Reject and is shown as one. One
       brought back for rules 2 to 5 is scored normally, as before 2.33.0,
-      and can clear a row (corrected at document 2.33.1, entry 18). He calls it
+      and can clear a row (corrected at document 2.33.1, entry 18; rule 2
+      left that list at 2.34.0, entry 19). He calls it
       "a potential match", and the parent link is still the registrant's
       statement that the two are different things.
     * **Rule 6 without a common Alt ID.** The submission's own ancestor or
@@ -873,13 +876,101 @@ yet carries the shape).
     to 5. There the exception is older than 2.33.0 (rule 2's dates from
     S-48), and a candidate it keeps is scored normally: two Episodes of one
     parent, Distribution Numbers 5 and 6, with one IMDb ID and one AMG ID in
-    common, give `Accept: sole match` at 94.7. That is intended, because a
-    true duplicate with a mistyped Distribution Number has exactly that
-    shape. BMR-Review measured no Accept for rules 3 and 4 in the same test
+    common, give `Accept: sole match` at 94.7. BMR-Review and eidr-core
+    called that intended, because a true duplicate with a mistyped
+    Distribution Number has exactly that shape; the operator overruled it
+    the same day, and 2.34.0 (entry 19) holds such a pair at Review.
+    BMR-Review measured no Accept for rules 3 and 4 in the same test
     (79.0 and 60.7), but no rule caps them. A port that capped every
     candidate with a common Alt ID at Review would be wrong for rules 2 to
     5; the fixtures and vectors never said so, only the sentence did. The
     error was in BMR-Review's handoff and eidr-core repeated it.
+
+19. **Rule 2: mismatched numbers without real titles never auto-match,
+    whatever Alt IDs are common; and an ID that cannot be loaded never hides
+    a candidate (2.34.0, 2026-12-16; BMR-Review's branches
+    `rule2-cap-2026-12-15` and `s57-2026-12-15`, numbered and executed by
+    eidr-core).** No value is added or moved (77; the digest is 2.32.0's).
+
+    **(a) The rule-2 hold.** Operator, 2026-12-15, on the example in entry
+    18: "that assumes the episodes have titles that match exactly. If they
+    don't have user-supplied titles (they have system-generated titles or
+    Episode E# type titles that reduce to nothing), then the numbers are how
+    you tell them apart and mismatched numbers, no matter how many Alt IDs
+    in common, would not be auto-matched."
+    * A candidate that rule 2 (`episode number`) would discard, and that a
+      common Alt ID keeps shown, is capped at 79.0 (the top of the Review
+      band) and never clears the row: the same treatment as rule 6 and a
+      relationship target since 2.33.0. It is still SHOWN (D139 stands).
+    * It applies exactly when rule 2 applies: same-parent Episodes that both
+      carry a Distribution Number, the numbers differ, and at most one has a
+      real title. So it also holds when only ONE of the two has a real
+      title. A pair of date titles is left to rule 4, as in the discard
+      order.
+    * Two Episodes with real titles on both sides and different numbers are
+      not rule 2's case and are scored on their titles as before
+      (`episode-real-title-other-number-still-auto-matches`).
+    * This reverses entry 18 for rule 2. Entry 18 says a port that caps
+      rules 2 to 5 at Review would be wrong; from 2.34.0 a port MUST cap
+      rule 2 and must still not cap rules 3 to 5.
+    * Rules 3, 4 and 5 are NOT changed: a candidate a common Alt ID keeps
+      under them is still scored normally. The operator's words name the
+      episode number only. One case is open and has been put to him: two
+      Episodes titled only by the same release date, with different numbers
+      and common Alt IDs, are rule 4's and still clear (94.7).
+    * Note on the row: "episode number: same parent, different Distribution
+      Number (683 vs 684) and no title to tell them apart -- <ID>; shown for
+      review only because they have a common Alt ID".
+    * Reference: BMR-Review `discard.number_hold` (rule 2's own test read
+      without the Alt ID exception, `discard.told_apart_by_number`), applied
+      in `report.evaluate_case` on the code path of the rule-6 cap.
+
+    **(b) S-57, found by De-Dupe UI while porting 2.33.0.** These are rules
+    of the row assessment around the registry search and the lookup by Alt
+    ID.
+    1. On a row scored a second time with the registry search's finds, one
+       candidate ID that could not be loaded closed the row as a no-match,
+       although the search had found a Review-band candidate (since
+       2.14.0). The Review cases are now tested first.
+    2. A row whose only candidate could not be loaded (`Unresolved:
+       candidate unavailable`) is now looked up by Alt ID like every other
+       row a reviewer sees, and gets the full registry search as well: with
+       no usable candidate it is no closer to a match than a row with none.
+    3. The second scoring starts from the IDs as they were given, so it
+       keeps a followed alias (`resolved_from` and its note) and the note on
+       an excluded relationship target; the `alias followed:` notes on the
+       submission's own Parent ID, Family ID and relationship targets are
+       kept too. This holds for the full registry search as well.
+    4. An Edit rejected on its details that has a common Alt ID has its own
+       reason, in place of "No candidate scores high enough" beside a score
+       of 100: "<ID> agrees with the submission on the base data and is
+       rejected on its details (see the notes), but the two have a common
+       Alt ID, so it is shown — confirm that it is another record, or match
+       it."
+
+    Corpus 108 -> 110. NEW (2):
+    `episode-number-common-alt-ids-never-auto-match` ("Episode 683" /
+    "Episode 684", an IMDb ID and an AMG ID in common: shown, `Review`, does
+    not clear) and `episode-real-title-other-number-still-auto-matches` (the
+    control: both titled "The Glass Harbour", clears). One existing snapshot
+    gains the new note, `episode-number-shared-altid-is-presented`; its
+    assessment, confidence and invariants do not change. Every other
+    snapshot changes its `spec_version` stamp only. No fixture for S-57: the
+    fixture format cannot say that a candidate ID cannot be loaded
+    (BMR-Review suggests a key `unloadable_ids`; not decided), and points 2
+    and 3 need a registry. The vectors are unchanged (58 and 27): the hold
+    is in the assessment, not in the discard.
+
+    Measured by BMR-Review. No row clears today through a rule-2 candidate
+    kept by a common Alt ID, and no candidate of that shape exists, held or
+    cleared, in the December batch on 2.33.0 (15,112 Episode rows), audit
+    rounds 1 to 14 (4,834) or the labelled and drift sets (25,496). The
+    December batch has 1,388 candidates with the same parent, a common Alt
+    ID and different numbers; every one has a real title on both sides.
+    S-57: 1,653 live December rows and 83,597 labelled and drift rows are
+    identical before and after; of 6,974 audit rows one moves, from
+    `Unresolved` to `Review` (round 11, token 1795220130043015069), by the
+    full search of point 2.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

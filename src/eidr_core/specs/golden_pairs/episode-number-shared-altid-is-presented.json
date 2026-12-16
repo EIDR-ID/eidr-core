@@ -79,13 +79,14 @@
     ]
   },
   "expected": {
-    "spec_version": "2.33.0",
+    "spec_version": "2.34.0",
     "assessment": "Review",
     "proposed_id": "10.5240/D15C-0000-0000-0000-00E1-3",
     "confidence": 79.4,
     "clears_without_review": false,
     "notes": [
-      "alt-id match: +8.0"
+      "alt-id match: +8.0",
+      "episode number: same parent, different Distribution Number (683 vs 684) and no title to tell them apart -- 10.5240/D15C-0000-0000-0000-00E1-3; shown for review only because they have a common Alt ID"
     ],
     "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
   }

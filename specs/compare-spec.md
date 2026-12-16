@@ -766,12 +766,14 @@ yet carries the shape).
       | The low threshold: a Reject found by the registry search is dropped from the list | no | kept |
       | The registry is not searched when something credible was offered | no | a lookup by Alt ID on every row a reviewer sees (below) |
 
-    * **"Shown" means shown for review.** A candidate that only this
-      exception brings back never clears a row by itself: an ancestor or
-      descendant of the submission, or a relationship target, is capped at
-      79.0 (the top of the Review band) and is never auto-matched
-      (`own-parent-with-a-common-alt-id-is-never-auto-matched`); a score
-      below the Review band stays a Reject and is shown as one. He calls it
+    * **"Shown" means shown for review.** A candidate brought back for
+      rule 1, rule 6, a relationship or a low score never clears a row by
+      itself: an ancestor or descendant of the submission, or a relationship
+      target, is capped at 79.0 (the top of the Review band) and is never
+      auto-matched (`own-parent-with-a-common-alt-id-is-never-auto-matched`);
+      a score below the Review band stays a Reject and is shown as one. One
+      brought back for rules 2 to 5 is scored normally, as before 2.33.0,
+      and can clear a row (corrected at document 2.33.1, entry 18). He calls it
       "a potential match", and the parent link is still the registrant's
       statement that the two are different things.
     * **Rule 6 without a common Alt ID.** The submission's own ancestor or
@@ -860,6 +862,24 @@ yet carries the shape).
     2 stop clearing. Labelled and drift sets, 83,597 rows from saved views
     (which do not run the registry search): 3 move. Audit rounds 3 to 14,
     6,974 rows from saved views: 2 move.
+
+18. **Wording only (document 2.33.1, 2026-12-15; BMR-Review's acceptance of
+    eidr-core 0.108.0).** The `$spec` version stays 2.33.0: no value, rule,
+    format, fixture or vector moved, and there is nothing new to port. Entry
+    17 said that a candidate "that only this exception brings back never
+    clears a row by itself". That is true where 2.33.0 added the exception
+    (rule 6, the explicit-relationship exclusion, the low threshold) and for
+    rule 1, where the scorer holds the candidate. It is NOT true for rules 2
+    to 5. There the exception is older than 2.33.0 (rule 2's dates from
+    S-48), and a candidate it keeps is scored normally: two Episodes of one
+    parent, Distribution Numbers 5 and 6, with one IMDb ID and one AMG ID in
+    common, give `Accept: sole match` at 94.7. That is intended, because a
+    true duplicate with a mistyped Distribution Number has exactly that
+    shape. BMR-Review measured no Accept for rules 3 and 4 in the same test
+    (79.0 and 60.7), but no rule caps them. A port that capped every
+    candidate with a common Alt ID at Review would be wrong for rules 2 to
+    5; the fixtures and vectors never said so, only the sentence did. The
+    error was in BMR-Review's handoff and eidr-core repeated it.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

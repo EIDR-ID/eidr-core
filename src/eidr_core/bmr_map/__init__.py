@@ -514,7 +514,15 @@ def row_from_blocks(base: Mapping[str, Any], extra: Mapping[str, Any], template:
     if isinstance(altids, dict):
         altids = [altids]
     generic: list[tuple[str | None, str | None, str | None]] = []
-    named: dict[str, tuple[str | None, str | None]] = {}
+    # A named column (IMDb, ISAN, V-ISAN) holds ONE ID, and a record can hold
+    # several of a kind: 2,154 Stand-Alone and Episodic records carry more
+    # than one IMDb ID and 1,391 more than one ISAN (XML_to_JSON, mirror,
+    # 2026-12-15). Each new one used to overwrite the last, so the row kept
+    # only the final ID and said nothing, and a Modify from such a sheet would
+    # have removed the others from the record. Every candidate is collected,
+    # one is chosen for the named column, and the rest go to Alt ID groups
+    # with their domain, as an IMDb ID on an Edit already does.
+    candidates: dict[str, list[tuple[str, str | None, str]]] = {}
     for a in altids:
         if not isinstance(a, dict):
             continue
@@ -532,19 +540,29 @@ def row_from_blocks(base: Mapping[str, Any], extra: Mapping[str, Any], template:
             continue
         dom_out = dom if dom else typ
         if dom_out == "IMDB" and "IMDb" in PRODUCED_BASES[template]:
-            named["IMDb"] = (aid, rel)
+            column = "IMDb"
         elif dom_out == "ISAN":
-            named["V-ISAN" if group == "Clip" else "ISAN"] = (aid, rel)
+            column = "V-ISAN" if group == "Clip" else "ISAN"
         else:
             generic.append((aid, dom_out, rel))
+            continue
+        if aid:  # an ISAN/IMDb entry with no value writes neither column
+            candidates.setdefault(column, []).append((aid, rel, dom_out))
+    named: dict[str, tuple[str, str | None]] = {}
+    for column, found in candidates.items():
+        chosen = min(range(len(found)), key=lambda i: (_named_rank(found[i][1]), i))
+        named[column] = found[chosen][:2]
+        # After the record's other Alt IDs, in the record's own order, so the
+        # groups a single-ID record gets are unchanged.
+        generic.extend((aid, dom_out, rel)
+                       for i, (aid, rel, dom_out) in enumerate(found) if i != chosen)
     for i, (aid, dom_out, rel) in enumerate(generic, start=1):
         row[f"Alt ID {i}"] = aid
         row[f"Domain {i}"] = dom_out
         row[f"Relation {i}"] = rel
     for column, (aid, rel) in named.items():
-        if aid:  # an ISAN/IMDb entry with no value writes neither column
-            row[column] = aid
-            row[f"{column} Relation"] = rel
+        row[column] = aid
+        row[f"{column} Relation"] = rel
 
     row["Registrant"] = _text(admins.get("Registrant"))
     for i, v in enumerate(_as_list(admins.get("MetadataAuthority"), (str, int, float)), start=1):
@@ -656,6 +674,20 @@ def _manifestation_tail(row: dict[str, str | None], mi: Any) -> None:
     if isinstance(digital, str) and digital.strip():
         row["Operator's Notes"] = _single_line_xml(digital)
     _details(row, mi, "Manif Details")
+
+
+def _named_rank(relation: str | None) -> int:
+    """Order the candidates for a named Alt ID column: lower is preferred.
+
+    The named column should hold the ID that identifies the record: one with
+    no relation or ``IsSameAs`` first, any other relation next, and a
+    ``Deprecated`` one last, since that is the ID the registry has stopped
+    vouching for. Ties keep the record's order.
+    """
+    rel = (relation or "").strip().lower()
+    if rel in ("", "issameas"):
+        return 0
+    return 2 if rel == "deprecated" else 1
 
 
 def row_from_record(record: Mapping[str, Any], template: str, *, source: str = "self",

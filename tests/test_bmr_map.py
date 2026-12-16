@@ -171,6 +171,66 @@ def test_alt_id_promotion_and_the_clip_v_isan_rule():
     assert clip["V-ISAN"] == "isan-1" and "ISAN" not in clip
 
 
+def test_a_second_imdb_id_or_isan_goes_to_an_alt_id_group_not_nowhere():
+    """A named column holds one ID. Each further ID of that kind used to
+    overwrite it, so the row kept the LAST and said nothing: for
+    10.5240/F183-7C2F-AABC-64A9-D4BE-Y (tt0205996, and tt5212982 Deprecated)
+    the sheet carried only the Deprecated one, and a Modify from that sheet
+    would have removed the live one (XML_to_JSON, python-tools, 2026-12-15)."""
+    alt_ids = [{"AltID": "x1", "Type": "Proprietary", "Domain": "example.org"},
+               {"AltID": "tt0205996", "Type": "IMDB"},
+               {"AltID": "tt5212982", "Type": "IMDB", "Relation": "Deprecated"},
+               {"AltID": "0000-0001-AAAA", "Type": "ISAN", "Relation": "IsSameAs"},
+               {"AltID": "0000-0002-BBBB", "Type": "ISAN", "Relation": "IsSameAs"}]
+    row = M.row_from_blocks({"AlternateID": alt_ids}, {}, "non_episodic")
+    assert (row["IMDb"], row["IMDb Relation"]) == ("tt0205996", None)
+    assert (row["ISAN"], row["ISAN Relation"]) == ("0000-0001-AAAA", "IsSameAs")
+    groups = {(row[f"Alt ID {i}"], row[f"Domain {i}"], row[f"Relation {i}"]) for i in (1, 2, 3)}
+    assert groups == {("x1", "example.org", None), ("tt5212982", "IMDB", "Deprecated"),
+                      ("0000-0002-BBBB", "ISAN", "IsSameAs")}
+    assert "Alt ID 4" not in row
+    # Nothing is lost on the way back: the same five IDs, each with its type
+    # and relation. (The order differs; the registry's Alt IDs are a set.)
+    back = M.record_from_xml(M.record_to_xml(M.record_from_row(row, "non_episodic")))
+    got = back["SelfDefinedMetadata"]["BaseObjectData"]["AlternateID"]
+    def key(a):
+        return (a["AltID"], a.get("Type"), a.get("Domain"), a.get("Relation"))
+    assert sorted(map(key, got), key=str) == sorted(map(key, alt_ids), key=str)
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_the_named_column_prefers_the_id_that_identifies_the_record(order):
+    # Whichever comes first in the record, the Deprecated one does not take
+    # the named column; a relation other than IsSameAs ranks between.
+    ids = [{"AltID": "tt-live", "Type": "IMDB", "Relation": "IsSameAs"},
+           {"AltID": "tt-old", "Type": "IMDB", "Relation": "Deprecated"}]
+    row = M.row_from_blocks({"AlternateID": [ids[i] for i in order]}, {}, "episodic")
+    assert row["IMDb"] == "tt-live"
+    assert (row["Alt ID 1"], row["Domain 1"], row["Relation 1"]) == ("tt-old", "IMDB", "Deprecated")
+    derived = [{"AltID": "tt-old", "Type": "IMDB", "Relation": "Deprecated"},
+               {"AltID": "tt-src", "Type": "IMDB", "Relation": "IsDerivedFrom"}]
+    assert M.row_from_blocks({"AlternateID": derived}, {}, "episodic")["IMDb"] == "tt-src"
+
+
+def test_an_empty_named_id_neither_takes_the_column_nor_displaces_a_real_one():
+    ids = [{"AltID": "tt1", "Type": "IMDB"}, {"AltID": "", "Type": "IMDB"},
+           {"AltID": None, "Type": "ISAN"}]
+    row = M.row_from_blocks({"AlternateID": ids}, {}, "non_episodic")
+    assert row["IMDb"] == "tt1"
+    assert "ISAN" not in row or row["ISAN"] is None
+    assert "Alt ID 1" not in row
+
+
+def test_a_single_imdb_id_and_isan_give_the_same_row_as_before():
+    # The common case must not move: one of each, no extra Alt ID group.
+    ids = [{"AltID": "tt1", "Type": "IMDB", "Relation": "Deprecated"},
+           {"AltID": "isan-1", "Type": "ISAN"},
+           {"AltID": "x1", "Type": "Proprietary", "Domain": "example.org"}]
+    row = M.row_from_blocks({"AlternateID": ids}, {}, "non_episodic")
+    assert (row["IMDb"], row["IMDb Relation"], row["ISAN"]) == ("tt1", "Deprecated", "isan-1")
+    assert (row["Alt ID 1"], row["Domain 1"]) == ("x1", "example.org") and "Alt ID 2" not in row
+
+
 @pytest.mark.parametrize("template", ["edit", "manifestation", "clip"])
 def test_an_imdb_id_on_a_template_without_an_imdb_column_goes_to_an_alt_id_column(template):
     """Edit, Manifestation and Clip have no IMDb column, so an IMDb ID written

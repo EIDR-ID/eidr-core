@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.114.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.115.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,14 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.115.0 (2026-12-16)
+
+* **compare-spec 2.36.0: Alt ID domains that are declared equivalent are one Kind** (operator, 2026-12-16: "Treat wbd.com/MPM as equivalent to warnerbros.com/MPM"; from BMR-Review's branch `mpm-domains-2026-12-16`; numbered and executed by eidr-core). `$spec.version` 2.36.0; no value changed (77). `specs/compare-spec.md` history entry 21 has the rules.
+* **BEHAVIOUR CHANGE in `compare.alt_source`** (and so in `cmp_alt_ids`, the per-item Alt ID marks and every caller that keys an Alt ID's Kind by it): the domain is keyed by `altidtool_io.domain_key`. The same value under `wbd.com/MPM` and `warnerbros.com/MPM` is now a common Alt ID, and two different values under them are a conflict, as inside one domain. A domain written as the Type with no Domain takes the same fold. Every other domain keys exactly as before.
+* **For a program that compares Alt ID domains itself** (eidr-dq's duplicate checks, eidr-imdb, eidr-wikidata, De-Dupe UI): this is the release to adopt `domain_key` with, so that every program agrees. Compare by `domain_key(a) == domain_key(b)`; query the registry or the mirror with `equivalent_domains(domain)`, which gives every spelling; show `canonical_domain(domain)`. Rewrite no record.
+* **Golden corpus 112 -> 115** (`alt-id-equivalent-domains-are-one-source`, `alt-id-equivalent-domains-other-number-conflicts`, `alt-id-equivalent-domains-are-a-common-alt-id`). **Discard vectors 58 -> 61** in `discard-rules.json` (its `version` is now 2.36.0): `family-equivalent-domain-shares-an-alt-id`, `family-equivalent-domain-other-number-is-not-shared`, `family-another-path-of-the-host-is-not-equivalent`. Line-and-work vectors unchanged (27).
+* **What a consumer could notice:** rows with an MPM number. Measured by BMR-Review: 29 of 1,801 live audit rows with an MPM number move (4 no-matches become reviews, 1 row now clears, 8 propose another record), and of the 13 with a reviewer's answer none gets worse; 83,597 labelled rows do not move. Records without an MPM number are unaffected.
 
 ### 0.114.0 (2026-12-16)
 
@@ -3497,6 +3505,8 @@ Defined in `src/eidr_core/compare/__init__.py`.
 <!-- /dict -->
 
 **Does.** Returns the namespace key under which an Alt ID's value is compared: its casefolded domain, else its casefolded type. Opaque types (Proprietary, Baseline, Other, EIDR, empty) without a domain give `None`: they are not cross-source identifiers. Beyond trimming and casefolding nothing is canonicalised, so `themoviedb.org/movie` and `themoviedb.org/tv` are different keys and a bare `themoviedb.org` matches neither. When a domain is present the type is ignored, so `IMDB` + `imdb.com` and `Proprietary` + `imdb.com` share one key.
+
+**Since 0.115.0** (compare-spec 2.36.0) the key is `altidtool_io.domain_key` of the domain, or of the type when the type names the source: a domain on the declared list of equivalent domains keys as its group, so `wbd.com/MPM` and `warnerbros.com/MPM` give `warnerbros.com/mpm`. Nothing off that list is folded.
 
 **Notes.** It does not skip ShortDOIs; `cmp_alt_ids` does that itself. BMR-Review's `scorer._shares_any_alt_id` reuses this function for its relation-agnostic test; reuse it rather than writing a second key function.
 
@@ -11832,7 +11842,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.33.0 on 2026-12-15 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 112 fixtures at compare-spec 2.35.0 (47 `pair`, 64 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases since 2.30.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 115 fixtures at compare-spec 2.36.0 (49 `pair`, 65 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 61 cases since 2.36.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |

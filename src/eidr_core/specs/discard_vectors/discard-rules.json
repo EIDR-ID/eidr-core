@@ -1,7 +1,7 @@
 {
   "about": "Test vectors for tickets 2, 3, 5 and 6. Each case: the submitted record, the context the Shim resolves from its parent, the candidates (a candidate under another parent may carry its own context), and the expected kept / discarded candidates and the answer.",
   "generated_by": "the EIDR de-duplication audit engine (BMR-Review), which applies the same rules",
-  "version": "2.30.0",
+  "version": "2.36.0",
   "cases": [
     {
       "id": "family-different-family-no-alt-id",
@@ -4412,6 +4412,186 @@
         "kept": [],
         "discarded": {
           "10.5240/D15C-0000-0000-0000-00E1-3": "episode number"
+        },
+        "answer": "No Match"
+      }
+    },
+    {
+      "id": "family-equivalent-domain-shares-an-alt-id",
+      "source": "synthetic",
+      "why": "Equivalent Alt ID domains are listed in eidr_core altidtool_io/equivalent_domains.json (operator, 2026-12-16). The same MPM number under wbd.com/MPM and warnerbros.com/MPM is a common Alt ID, so the family rule keeps the candidate.",
+      "submitted": {
+        "id": null,
+        "creation_type": "Episode",
+        "parent_id": "10.5240/D0AE-0000-0000-0000-0031-I",
+        "family_id": "10.5240/D0AE-0000-0000-0000-0030-K",
+        "distribution_number": "4",
+        "titles": [
+          {
+            "text": "The Long Tide",
+            "system_generated": false
+          }
+        ],
+        "alt_ids": [
+          {
+            "value": "4248214",
+            "type": "Proprietary",
+            "domain": "wbd.com/MPM",
+            "relation": "IsSameAs"
+          }
+        ]
+      },
+      "context": {
+        "season_number": null,
+        "series_titles": []
+      },
+      "candidates": [
+        {
+          "id": "10.5240/D0AE-0000-0000-0000-0042-C",
+          "creation_type": "Episode",
+          "parent_id": "10.5240/D0AE-0000-0000-0000-0041-E",
+          "family_id": "10.5240/D0AE-0000-0000-0000-0040-G",
+          "distribution_number": "4",
+          "titles": [
+            {
+              "text": "The Long Tide",
+              "system_generated": false
+            }
+          ],
+          "alt_ids": [
+            {
+              "value": "4248214",
+              "type": "Proprietary",
+              "domain": "warnerbros.com/MPM",
+              "relation": "IsSameAs"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "kept": [
+          "10.5240/D0AE-0000-0000-0000-0042-C"
+        ],
+        "discarded": {},
+        "answer": "single match"
+      }
+    },
+    {
+      "id": "family-equivalent-domain-other-number-is-not-shared",
+      "source": "synthetic",
+      "why": "Equivalent Alt ID domains are listed in eidr_core altidtool_io/equivalent_domains.json (operator, 2026-12-16). Another number under the equivalent domain is not a common Alt ID.",
+      "submitted": {
+        "id": null,
+        "creation_type": "Episode",
+        "parent_id": "10.5240/D0AE-0000-0000-0000-0031-I",
+        "family_id": "10.5240/D0AE-0000-0000-0000-0030-K",
+        "distribution_number": "4",
+        "titles": [
+          {
+            "text": "The Long Tide",
+            "system_generated": false
+          }
+        ],
+        "alt_ids": [
+          {
+            "value": "4248214",
+            "type": "Proprietary",
+            "domain": "wbd.com/MPM",
+            "relation": "IsSameAs"
+          }
+        ]
+      },
+      "context": {
+        "season_number": null,
+        "series_titles": []
+      },
+      "candidates": [
+        {
+          "id": "10.5240/D0AE-0000-0000-0000-0042-C",
+          "creation_type": "Episode",
+          "parent_id": "10.5240/D0AE-0000-0000-0000-0041-E",
+          "family_id": "10.5240/D0AE-0000-0000-0000-0040-G",
+          "distribution_number": "4",
+          "titles": [
+            {
+              "text": "The Long Tide",
+              "system_generated": false
+            }
+          ],
+          "alt_ids": [
+            {
+              "value": "4248377",
+              "type": "Proprietary",
+              "domain": "warnerbros.com/MPM",
+              "relation": "IsSameAs"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "kept": [],
+        "discarded": {
+          "10.5240/D0AE-0000-0000-0000-0042-C": "family"
+        },
+        "answer": "No Match"
+      }
+    },
+    {
+      "id": "family-another-path-of-the-host-is-not-equivalent",
+      "source": "synthetic",
+      "why": "Equivalent Alt ID domains are listed in eidr_core altidtool_io/equivalent_domains.json (operator, 2026-12-16). Only the listed domains are equivalent: wbd.com/PROPID is another identifier that can reuse the number.",
+      "submitted": {
+        "id": null,
+        "creation_type": "Episode",
+        "parent_id": "10.5240/D0AE-0000-0000-0000-0031-I",
+        "family_id": "10.5240/D0AE-0000-0000-0000-0030-K",
+        "distribution_number": "4",
+        "titles": [
+          {
+            "text": "The Long Tide",
+            "system_generated": false
+          }
+        ],
+        "alt_ids": [
+          {
+            "value": "4248214",
+            "type": "Proprietary",
+            "domain": "wbd.com/PROPID",
+            "relation": "IsSameAs"
+          }
+        ]
+      },
+      "context": {
+        "season_number": null,
+        "series_titles": []
+      },
+      "candidates": [
+        {
+          "id": "10.5240/D0AE-0000-0000-0000-0042-C",
+          "creation_type": "Episode",
+          "parent_id": "10.5240/D0AE-0000-0000-0000-0041-E",
+          "family_id": "10.5240/D0AE-0000-0000-0000-0040-G",
+          "distribution_number": "4",
+          "titles": [
+            {
+              "text": "The Long Tide",
+              "system_generated": false
+            }
+          ],
+          "alt_ids": [
+            {
+              "value": "4248214",
+              "type": "Proprietary",
+              "domain": "warnerbros.com/MPM",
+              "relation": "IsSameAs"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "kept": [],
+        "discarded": {
+          "10.5240/D0AE-0000-0000-0000-0042-C": "family"
         },
         "answer": "No Match"
       }

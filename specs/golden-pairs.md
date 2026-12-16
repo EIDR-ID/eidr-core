@@ -2,7 +2,7 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 64 `case`, 1 `recovery_pool` (112) at compare-spec 2.35.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 49 `pair`, 65 `case`, 1 `recovery_pool` (115) at compare-spec 2.36.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a

@@ -1032,6 +1032,77 @@ yet carries the shape).
     get the vendor's kind back and 260 a corrected reason; no assessment,
     proposal or candidate moves.
 
+21. **Alt ID domains that are declared equivalent are one Kind (2.36.0,
+    2026-12-16; BMR-Review's branch `mpm-domains-2026-12-16`, with
+    eidr-core's fold of `compare.alt_source`; numbered and executed by
+    eidr-core).** No value is added or moved (77; the digest is 2.32.0's).
+    Operator, 2026-12-16, to eidr-wikidata and to BMR-Review: "Treat
+    wbd.com/MPM as equivalent to warnerbros.com/MPM. They are two different
+    ways of expressing the same Alt ID comain." (domain)
+    * **The list is data, not a rule of this document.** It is
+      `altidtool_io/equivalent_domains.json` in eidr-core (0.114.0), one
+      group today, each group with the ruling it rests on. A group added
+      later needs no version of this spec, only a release of eidr-core that
+      says so; a port must read the list, not copy today's pair.
+    * **Compare by the folded key.** The Kind of an Alt ID is
+      `domain_key(domain)`: trimmed, case-folded, and folded to the group's
+      canonical domain. The same value under two equivalent domains is a
+      common Alt ID in every sense of this document: the scorer's match and
+      bonus, the per-item marks, the common-Alt-ID exception of the discard
+      rules (entry 17), the cross-type candidates, the rank key.
+    * **A conflict counts across the two.** Two different values under two
+      equivalent domains disagree exactly as two values under one domain do
+      (`alt-id-equivalent-domains-other-number-conflicts`).
+    * **A domain written in the Type column takes the same fold.** Some
+      submissions carry `wbd.com/MPM` as the type with no Domain; the type
+      is then the namespace. A type on no list keeps its own form, and an
+      opaque type with no domain still has no source.
+    * **Fold at comparison, not when a record is read.** A record keeps the
+      domain the registry states: the review page shows it and a merge
+      writes it. A search of the registry by Alt ID asks for EVERY spelling
+      (`equivalent_domains(domain)`), because a probe by the canonical form
+      alone misses the records registered under the other.
+    * **Nothing else is equivalent.** `wbd.com/PROPID` and
+      `warnerbros.com/MPM` are not one domain; `themoviedb.org/movie` and
+      `themoviedb.org/tv` stay two sources. The one malformed
+      `warnerbros./MPM` in the registry is not folded; it is a data-quality
+      matter.
+    * **No record is rewritten.** The ruling is "compare as equal". In a
+      merge, a value the surviving record already carries under an
+      equivalent domain is not transferred again (ruled by eidr-core,
+      stated to the operator; BMR-Review's merge tool changes separately,
+      after its Sandbox 2 test).
+    * Reference: `eidr_core.compare.alt_source`; BMR-Review
+      `gate._identity_alt_keys`, `recover._alt_keys`.
+
+    Corpus 112 -> 115. NEW (3): `alt-id-equivalent-domains-are-one-source`
+    (the same number under the two domains: `alt_id` 1.0),
+    `alt-id-equivalent-domains-other-number-conflicts` (one conflict), and
+    the case `alt-id-equivalent-domains-are-a-common-alt-id` (Episodes of
+    two families with the same number are shown for review; it fails when
+    the gate compares the domain as written). Every other snapshot changes
+    its `spec_version` stamp only. Discard vectors 58 -> 61
+    (`discard-rules.json`, its `version` now 2.36.0):
+    `family-equivalent-domain-shares-an-alt-id`,
+    `family-equivalent-domain-other-number-is-not-shared`,
+    `family-another-path-of-the-host-is-not-equivalent`. The line-and-work
+    vectors are unchanged (27).
+
+    Measured by BMR-Review. Nine labelled sets and the drift set, 83,597
+    rows: none moves (no MPM numbers). Audit rounds 3 to 14 from recorded
+    views, 6,974 rows: 8 move; right clears 212 -> 213, wrong clears 3 -> 3
+    (the same three rows). The 1,801 audit rows with an MPM number, live: 29
+    move. 4 that closed as no-match are held for review, because the search
+    now finds the record with the same number; 4 go from `Review` to
+    `Disagree: Tamr missed` with the same proposal and 1 to `Accept: sole
+    match`, the reviewer having chosen that record in all five; 4 more
+    change proposal; 16 change only in score or in the candidates shown. Of
+    the 13 rows with a reviewer's answer none gets worse: nine propose the
+    chosen record, against eight before, and the four where the reviewer
+    said no match are still held. The December Wikidata batch has no MPM
+    number. Mirror of 2026-12-15: about 187,400 Alt IDs under
+    `warnerbros.com/MPM`, about 9,900 under `wbd.com/MPM`.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type
@@ -1216,6 +1287,12 @@ system") wherever it is not reproducing an emitted value.
     domain-first form reproduces this engine, so prefer it.
     `themoviedb.org/movie` and `themoviedb.org/tv` are different sources and
     may legitimately reuse the same number.
+    **Since 2.36.0 the key is folded by the DECLARED list of equivalent
+    domains** (`src/eidr_core/altidtool_io/equivalent_domains.json`;
+    `altidtool_io.domain_key`): `wbd.com/MPM` and `warnerbros.com/MPM` are
+    one Kind (operator ruling 2026-12-16; history entry 21). Only a domain
+    on that list is folded; a port reads the list and does not infer
+    equivalence from a shared host or a shared number.
   * the **Value** matches, compared case-insensitively.
   * the **relation** is identity: missing, null, empty, or `IsSameAs`. Any
     other relation (`IsDerivedFrom`, `IsPartOf`, `Deprecated`, ...) says the

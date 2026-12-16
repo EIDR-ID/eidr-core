@@ -1,0 +1,83 @@
+{
+  "id": "alt-id-equivalent-domains-are-a-common-alt-id",
+  "added": "2026-12-16",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "Operator, 2026-12-16: \"Treat wbd.com/MPM as equivalent to warnerbros.com/MPM. They are two different ways of expressing the same Alt ID [domain].\" The list of equivalent domains is eidr_core altidtool_io/equivalent_domains.json; an engine reads it and never derives one. The common Alt ID exception reads the same list. Two Episodes of different families are not a match (the family rule), unless they have a common Alt ID; the same MPM number under the two spellings is one, so the candidate is shown to a reviewer. With the domain compared as written, the candidate is discarded and the row closes with nothing to look at.",
+  "submitted": {
+    "creation_type": "Episode",
+    "release_date": "2026",
+    "length_minutes": "30",
+    "titles": [
+      {
+        "text": "Pilot",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "original_languages": [
+      "en"
+    ],
+    "parent_id": "10.5240/D0AE-0000-0000-0000-0011-Q",
+    "family_id": "10.5240/D0AE-0000-0000-0000-0010-S",
+    "alt_ids": [
+      {
+        "value": "4248214",
+        "id_type": "Proprietary",
+        "domain": "wbd.com/MPM",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "release_date": "2026",
+      "length_minutes": "30",
+      "titles": [
+        {
+          "text": "Pilot",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "original_languages": [
+        "en"
+      ],
+      "parent_id": "10.5240/D0AE-0000-0000-0000-0021-M",
+      "family_id": "10.5240/D0AE-0000-0000-0000-0020-O",
+      "alt_ids": [
+        {
+          "value": "4248214",
+          "id_type": "Proprietary",
+          "domain": "warnerbros.com/MPM",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/D0AE-0000-0000-0000-0022-K"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "clears_without_review": false,
+    "notes_not_match": [
+      "not shown"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.36.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D0AE-0000-0000-0000-0022-K",
+    "confidence": 30.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "ineligible match: episodes: different Family ID (not the same series)",
+      "different Family ID but a shared identity alt-id: possible misassigned season/series -- held for manual review, may not Accept"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

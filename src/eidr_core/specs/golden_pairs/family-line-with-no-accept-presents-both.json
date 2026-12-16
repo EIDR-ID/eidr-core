@@ -114,7 +114,7 @@
   },
   "amended": "2026-12-15",
   "expected": {
-    "spec_version": "2.35.0",
+    "spec_version": "2.36.0",
     "assessment": "Review",
     "proposed_id": "10.5240/FA11-0000-0000-0000-0051-6",
     "confidence": 79.0,

@@ -1,0 +1,102 @@
+{
+  "id": "alt-id-equivalent-domains-are-one-source",
+  "added": "2026-12-16",
+  "why": "Operator, 2026-12-16: \"Treat wbd.com/MPM as equivalent to warnerbros.com/MPM. They are two different ways of expressing the same Alt ID [domain].\" The list of equivalent domains is eidr_core altidtool_io/equivalent_domains.json; an engine reads it and never derives one. One record carries MPM 4248214 under wbd.com/MPM, the other the same number under warnerbros.com/MPM: one identifier, so the pair has a matching Alt ID. Compared by the domain as written, the two are unrelated sources and the Alt ID is neutral.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "Lanterns on the Quay",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2021-06-04",
+    "directors": [
+      "Iris Holloway"
+    ],
+    "countries": [
+      "US"
+    ],
+    "original_languages": [
+      "en"
+    ],
+    "length_minutes": "101",
+    "alt_ids": [
+      {
+        "value": "4248214",
+        "id_type": "Proprietary",
+        "domain": "wbd.com/MPM",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidate": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "Lanterns on the Quay",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2021-06-04",
+    "directors": [
+      "Iris Holloway"
+    ],
+    "countries": [
+      "US"
+    ],
+    "original_languages": [
+      "en"
+    ],
+    "length_minutes": "101",
+    "alt_ids": [
+      {
+        "value": "4248214",
+        "id_type": "Proprietary",
+        "domain": "warnerbros.com/MPM",
+        "relation": "IsSameAs"
+      }
+    ],
+    "eidr_id": "10.5240/D0AE-0000-0000-0000-0001-U"
+  },
+  "invariants": {
+    "verdict_in": [
+      "Accept"
+    ],
+    "field_quality_min": {
+      "alt_id": 1.0
+    }
+  },
+  "expected": {
+    "spec_version": "2.36.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 1.0,
+      "director": 1.0,
+      "actor": null,
+      "country": 1.0,
+      "assoc_org": null,
+      "length": 1.0,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": 1.0
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "identical",
+      "director": "identical",
+      "actor": "neutral",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "duration": "identical",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "identical"
+    },
+    "alt_id_conflicts": 0
+  }
+}

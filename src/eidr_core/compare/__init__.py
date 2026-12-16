@@ -33,6 +33,8 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
+from eidr_core.altidtool_io import domain_key
+
 # The shared Alt-ID predicates (0.47.0), not private copies: these two tests
 # were written out across the portfolio and had already diverged once.
 # Imported at the top since FCR core-AA-14: altidtool_io, inheritance and
@@ -1315,19 +1317,27 @@ _ALT_OPAQUE = {"proprietary", "baseline", "other", "eidr", ""}
 
 
 def alt_source(a: Any) -> str | None:
-    """Namespace key for an Alt-ID: the domain exactly as presented, or the
-    id_type when the type itself names the source. Nothing is stripped or
-    canonicalised -- the FULL domain identifies the namespace, so
-    'themoviedb.org/movie' and 'themoviedb.org/tv' are different sources and
-    may reuse the same number. Comparison is case-insensitive only.
-    Malformed or non-standard domains are a data-quality matter handled by the
-    DQ review, not corrected here. Returns None for opaque registry ids that
-    carry no domain (not a cross-source identifier)."""
+    """Namespace key for an Alt-ID: the domain as presented, or the id_type
+    when the type itself names the source. Nothing is stripped or guessed --
+    the FULL domain identifies the namespace, so 'themoviedb.org/movie' and
+    'themoviedb.org/tv' are different sources and may reuse the same number.
+    Comparison is case-insensitive, and a domain on the DECLARED list of
+    equivalent domains keys as its group (``altidtool_io.domain_key``;
+    operator, 2026-12-16: wbd.com/MPM and warnerbros.com/MPM are one domain),
+    so the same value under the two spellings is a common Alt ID and two
+    different values are a conflict, as inside one domain. Nothing else is
+    folded: malformed or non-standard domains are a data-quality matter
+    handled by the DQ review, not corrected here. Returns None for opaque
+    registry ids that carry no domain (not a cross-source identifier)."""
     t = (a.id_type or "").strip().casefold()
-    d = (a.domain or "").strip().casefold()
+    d = domain_key(a.domain)
     if t in _ALT_OPAQUE:
         return d or None
-    return d or t or None
+    # Some submissions write the domain in the Type column ("wbd.com/MPM" as
+    # the type, no Domain). The type then IS the namespace, so it takes the
+    # same fold; a type in no group keeps its own form (BMR-Review, 2026-12-16:
+    # its gate and its registry probe fold it, and the scorer must agree).
+    return d or domain_key(t) or None
 
 
 def _alt_value(x):

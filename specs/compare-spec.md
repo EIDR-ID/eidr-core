@@ -272,8 +272,9 @@ BMR-Review.
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
    Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 at 2.29.0, which
    added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13; unchanged
-   at 2.31.0, entry 15, and at 2.32.0, entry 16, whose rules 6 and 7 have no
-   vectors yet). Each case gives the submitted record, the
+   at 2.31.0, entry 15, at 2.32.0, entry 16, and at 2.33.0, entry 17, which
+   ships rules 6 and 7 in their own file, `line-and-work-rules.json`, 27
+   cases). Each case gives the submitted record, the
    context resolved from its parent (Season number, Series titles), the
    candidates, and the expected kept and discarded candidates and answer.
    Since 2.29.0 a candidate under another parent may carry its own `context`
@@ -724,6 +725,141 @@ yet carries the shape).
       in `Confirmed by` (precedence `human`, `rule`, `stated`; a reviewer's
       rejection outranks it). Evidence: on his reviews of 1,154 Wikidata rows
       in August 2026, 629 of 629 rows of this shape were the same work.
+
+17. **A common Alt ID shows a candidate whatever rule or score would hide it
+    (2.33.0, 2026-12-15; the operator's rulings of 2026-12-15 from
+    BMR-Review's branch `family-line-alt-id-2026-12-15` at `ddb674c`; number
+    and execution by eidr-core, 0.108.0).** No value is added or moved (77
+    values; the values digest is 2.32.0's). It WITHDRAWS two statements of
+    entry 16: rule 6's hold of a same-type parent, and "a shared identity Alt
+    ID does NOT override this rule". A port that took either from 2.32.0
+    takes it out. The operator's words:
+    * On a record and its own ancestor (work list v18, D123 point 1): "A
+      direct ancestor is never presented as a potential match for a
+      descendant (and vice versa) unless they have a common Alt ID. Match
+      candidates are generally siblings, cousins, etc."
+    * On how far the exception reaches (work list v19, D139): "(b) "unless
+      they have a common Alt ID" is a common exception to all rules that
+      might otherwise prevent a candidate from being shown. The record may
+      have a very low match score (potentially 0, well below the low
+      threshold), but it would still appear due to the matching Alt ID."
+
+    Porting requirements:
+    * **A common Alt ID is identity only.** The submission and the candidate
+      carry an Alt ID of the same Kind and value, with the relation
+      `IsSameAs` or empty on BOTH. A relation such as `IsDerivedFrom` says
+      the ID belongs to another work and is not common
+      (`family-line-related-alt-id-is-not-common`,
+      `related-alt-id-does-not-show-a-low-score`).
+    * **Test the common Alt ID first. It overrides every rule that hides a
+      candidate.** Rule by rule:
+
+      | What can hide a candidate | Shown with a common Alt ID at 2.32.0? | At 2.33.0 |
+      |---|---|---|
+      | Rules 1 to 4 (family, episode number, other parent, release date) | yes | unchanged |
+      | Rule 5 (episode number match) | yes | unchanged |
+      | Rule 6, the submission's own ancestor or descendant | no | shown; Review at most |
+      | Rule 6, an ancestor or descendant of the match | no | shown |
+      | Rule 7 (another work) | yes (it already skips such a candidate) | unchanged |
+      | The explicit-relationship exclusion (entry 3: the film a trailer promotes) | no | shown; Review at most |
+      | The low threshold: every candidate is a Reject, so the row closes as a no-match | no | the row goes to Review and proposes the candidate that has the common Alt ID |
+      | The low threshold: a Reject found by the registry search is dropped from the list | no | kept |
+      | The registry is not searched when something credible was offered | no | a lookup by Alt ID on every row a reviewer sees (below) |
+
+    * **"Shown" means shown for review.** A candidate that only this
+      exception brings back never clears a row by itself: an ancestor or
+      descendant of the submission, or a relationship target, is capped at
+      79.0 (the top of the Review band) and is never auto-matched
+      (`own-parent-with-a-common-alt-id-is-never-auto-matched`); a score
+      below the Review band stays a Reject and is shown as one. He calls it
+      "a potential match", and the parent link is still the registrant's
+      statement that the two are different things.
+    * **Rule 6 without a common Alt ID.** The submission's own ancestor or
+      descendant is not a candidate, of the same creation type or another,
+      and the row is assessed on what remains. 2.32.0's hold is gone: the
+      input that was held now closes as `Disagree: all candidates rejected`,
+      NO MATCH, and clears (`own-parent-of-the-same-type-is-not-a-candidate`).
+      Such a row goes on to registration; that is the consequence of his
+      ruling, stated to him.
+    * **Rule 6 between two candidates.** Once one candidate scores Accept,
+      its ancestors and descendants are still left out, EXCEPT one that has a
+      common Alt ID with the submission: that one is shown beside the match
+      (`family-line-edit-of-the-match-with-a-common-alt-id-is-shown`, a film
+      and its Edit that repeats the film's IMDb ID).
+    * **Beside an Accept, a Reject with a common Alt ID is shown and the row
+      still clears** (`common-alt-id-at-a-low-score-does-not-hold-the-match`).
+      This rests on the operator's ruling of 2026-09-26 ("A single Accept on
+      its own or accompanied only by Rejects should be processed as an
+      auto-match decision"); it is BMR-Review's reading, accepted by
+      eidr-core, and he has not been asked about this case by itself.
+    * **A row can be `Review` while its proposed candidate's own verdict is
+      `Reject`** (`common-alt-id-is-shown-whatever-its-score`). The reason
+      text: "No candidate scores high enough to be a match, but <ID> has a
+      common Alt ID with the submission, so it is shown whatever its score —
+      confirm it is the same work, or reject it."
+    * **The lookup by Alt ID.** Until 2.33.0 the registry search ran only on
+      a row with no credible candidate, so on a held row a record carrying
+      the submission's own Alt ID was never found. Now every row that goes
+      to a reviewer is looked up once by the submission's Alt IDs (the first
+      probe of the existing search, unchanged), and the row is scored again
+      as the same kind with the offered candidates first; all gates apply. A
+      row that clears is NOT looked up. Notes: "registry looked up by Alt
+      ID: N more candidate(s) with a common Alt ID", and "registry lookup by
+      Alt ID FAILED, ..." when the query fails
+      (`common-alt-id-found-by-the-search-is-shown`). A port with no registry
+      search of its own takes the candidates it is given; the rule it must
+      reproduce is that such a candidate is kept and shown.
+    * **An additive key.** Each shown candidate that has a common Alt ID
+      with the submission carries `common_alt_id: true` in the row's
+      candidate list. A consumer that does not know the key is unaffected.
+    * **The Mabuse case stands** (operator, 2026-12-15, D123 point 2: "(a)").
+      Rule 7 already skips a candidate that shares an Alt ID with the
+      submission, and the record it hides on the Wikidata item of that case
+      shares none.
+
+    Corpus 99 -> 108. DELETED: `own-parent-of-the-same-type-is-held` (it
+    pinned the hold). AMENDED (4), each because the candidate had a common
+    Alt ID that now keeps it shown, so the candidate lost it:
+    `family-line-own-parent-is-never-a-match` (invariants unchanged; the
+    Series no longer carries the IMDb ID, and the old input is now
+    `family-line-common-alt-id-presents-the-parent`);
+    `family-line-descendant-of-the-match-is-not-a-rival` (the data is now a
+    Series and its titled Season, `proposed_id_is` is the Series, the other
+    invariants unchanged); `family-line-with-no-accept-presents-both`
+    (invariants unchanged; the Episode is now a candidate by its Class,
+    Special); `relationship-target-is-never-a-candidate` (`notes_match` adds
+    `candidate(s) excluded`). NEW (10):
+    `common-alt-id-is-shown-whatever-its-score`,
+    `common-alt-id-found-by-the-search-is-shown`,
+    `common-alt-id-at-a-low-score-does-not-hold-the-match`,
+    `related-alt-id-does-not-show-a-low-score`,
+    `family-line-edit-of-the-match-with-a-common-alt-id-is-shown`,
+    `relationship-target-with-a-common-alt-id-is-shown`,
+    `family-line-common-alt-id-presents-the-parent` (`Review`, proposes the
+    Series, does not clear; the note says "have a common Alt ID" and must
+    NOT say "not shown (family line rule)"),
+    `family-line-related-alt-id-is-not-common`,
+    `own-parent-of-the-same-type-is-not-a-candidate` (the "as its parent"
+    text must not appear), `own-parent-with-a-common-alt-id-is-never-auto-matched`.
+    Every one of the 94 other snapshots changes its `spec_version` stamp
+    only. The pair in the low-score fixtures scores 18.8; a score of exactly
+    0 is a unit test in BMR-Review, because no honest pair with a matching
+    Alt ID scores 0. No fixture key is new.
+
+    Vectors: rules 6 and 7 now have language-neutral vectors, owed since
+    2.32.0, in `src/eidr_core/specs/discard_vectors/line-and-work-rules.json`
+    (27 cases). They are a separate file from `discard-rules.json` because
+    part of rule 6 and all of rule 7 read the score, so each candidate
+    states its verdict and confidence; the API Shim's own set stays as
+    posted (58). The threshold and the relationship exception are in the
+    fixtures only, not in the vectors.
+
+    Measured by BMR-Review. December Wikidata batch, live mirror, the 4,170
+    rows the change can reach: 533 gain at least one candidate, 33 now clear
+    (from the lookup, through the existing sole-match or stated-match gates),
+    2 stop clearing. Labelled and drift sets, 83,597 rows from saved views
+    (which do not run the registry search): 3 move. Audit rounds 3 to 14,
+    6,974 rows from saved views: 2 move.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

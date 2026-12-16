@@ -2,11 +2,13 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 51 `case`, 1 `recovery_pool` (99) at compare-spec 2.32.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 47 `pair`, 60 `case`, 1 `recovery_pool` (108) at compare-spec 2.33.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
-submitted record, `stated_eidr_id` and `stated_id_source`, the operator's rulings of 2026-12-13).
+submitted record, `stated_eidr_id` and `stated_id_source`, the operator's rulings of 2026-12-13;
+2.33.0 deleted one `case` fixture, amended four and added ten, with no new key, the operator's
+rulings of 2026-12-15, compare-spec.md entry 17).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.

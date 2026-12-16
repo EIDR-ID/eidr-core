@@ -1,0 +1,2505 @@
+{
+ "about": "Test vectors for discard rules 6 (the family line) and 7 (a different work) of eidr_dedup_score/discard.py. Unlike discard-rules.json, part of rule 6 and all of rule 7 read the score: each candidate states the verdict and confidence the engine gave it, so a port can test the rules without scoring. `ancestors` lists the record's ancestors nearest first, as the parent links give them; the first is its Parent ID. `left_out` maps each candidate that is not shown to its rule.",
+ "rulings": "Operator, 2026-12-13 (rules 6 and 7) and 2026-12-15 (rule 6, both halves: 'unless they have a common Alt ID' is 'a common exception to all rules that might otherwise prevent a candidate from being shown').",
+ "cases": [
+  {
+   "id": "line-own-parent",
+   "rule": "6",
+   "why": "The candidate is the submitted record's Parent ID.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Season",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "family_id": null,
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-0051-6": "family line"
+    },
+    "shown": []
+   }
+  },
+  {
+   "id": "line-climbs-past-the-parent",
+   "rule": "6",
+   "why": "The candidate is the parent's parent. The submitted record names no Family ID, so only climbing the parent links finds it.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+    "family_id": null,
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0052-4",
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-0051-6": "family line"
+    },
+    "shown": []
+   }
+  },
+  {
+   "id": "line-family-id-alone",
+   "rule": "6",
+   "why": "The candidate is the Family ID; the parent's own record could not be read.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+    "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0052-4"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-0051-6": "family line"
+    },
+    "shown": []
+   }
+  },
+  {
+   "id": "line-descendant-of-the-submission",
+   "rule": "6",
+   "why": "The submitted record has an ID of its own and the candidate sits two levels below it.",
+   "submitted": {
+    "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E2-1",
+     "creation_type": "Manifestation",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "family_id": null,
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00E1-3",
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00E2-1": "family line"
+    },
+    "shown": []
+   }
+  },
+  {
+   "id": "line-common-alt-id-readmits",
+   "rule": "6",
+   "why": "The parent has an identity Alt ID in common with the submission, so it is a potential match again (for review only).",
+   "submitted": {
+    "id": null,
+    "creation_type": "Season",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "family_id": null,
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ]
+   }
+  },
+  {
+   "id": "line-related-alt-id-does-not",
+   "rule": "6",
+   "why": "The value is the same, but the relation says the ID belongs to another work.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Season",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "family_id": null,
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsDerivedFrom"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-0051-6": "family line"
+    },
+    "shown": []
+   }
+  },
+  {
+   "id": "line-sibling-stays",
+   "rule": "6",
+   "why": "A sibling is not in the line.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00E1-3"
+    ]
+   }
+  },
+  {
+   "id": "rival-child-of-the-match",
+   "rule": "6",
+   "why": "The match's own Edit has no Alt ID in common with the submission and is not its rival.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000002",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00E1-3": "family line"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "rival-child-with-a-common-alt-id-stays",
+   "rule": "6",
+   "why": "The Edit repeats the submission's IMDb ID, so it is shown beside the match.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00E1-3"
+    ]
+   }
+  },
+  {
+   "id": "rival-common-alt-id-is-the-submissions",
+   "rule": "6",
+   "why": "The Edit and the match share an IMDb ID that the submission does not state. Only an Alt ID of the submission is the exception.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00E1-3": "family line"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "rival-ancestor-with-a-common-alt-id-stays",
+   "rule": "6",
+   "why": "The match is an Episode; its Series repeats the submission's IMDb ID at a low score, and is still shown.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0053-2",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "1",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 90.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Reject",
+     "confidence": 0.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-0053-2",
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ]
+   }
+  },
+  {
+   "id": "rival-grandchild-of-the-match",
+   "rule": "6",
+   "why": "The same two levels down, found by climbing the candidate's parents.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E2-1",
+     "creation_type": "Manifestation",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "family_id": null,
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00E1-3",
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 70.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00E2-1": "family line"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "rival-ancestor-of-the-match",
+   "rule": "6",
+   "why": "The match is an Episode; its Series is left out.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0053-2",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "1",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 90.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "creation_type": "Series",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-0051-6": "family line"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-0053-2"
+    ]
+   }
+  },
+  {
+   "id": "rival-no-accept-shows-both",
+   "rule": "6",
+   "why": "Neither scores Accept, so nothing says which of the two the submission is.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 79.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 79.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00E1-3"
+    ]
+   }
+  },
+  {
+   "id": "rival-two-accepts-stay",
+   "rule": "6",
+   "why": "Two Accepts in one line are a reviewer's question.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Edit",
+     "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-00F1-0"
+     ],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Accept",
+     "confidence": 85.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00E1-3"
+    ]
+   }
+  },
+  {
+   "id": "work-states-another-imdb-id",
+   "rule": "7",
+   "why": "The submission and the match share an IMDb ID, and the candidate states a different one.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000002",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00F2-Y": "different work"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "work-another-id-below-99-stays",
+   "rule": "7",
+   "why": "The match scores below 99, where the shared ID itself was wrong on three reviewed rows.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 98.9
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000002",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-numbered-sequel",
+   "rule": "7",
+   "why": "Another part number and another year.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1995",
+     "titles": [
+      {
+       "text": "The Long Crossing 2",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00F2-Y": "different work"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "work-part-number-same-year-stays",
+   "rule": "7",
+   "why": "Another part number, but the same year.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992",
+     "titles": [
+      {
+       "text": "The Long Crossing 2",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-director-country-year-differ",
+   "rule": "7",
+   "why": "All three differ from the submission and from the match.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1961",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Karl Muster"
+     ],
+     "countries": [
+      "DE"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00F2-Y": "different work"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0"
+    ]
+   }
+  },
+  {
+   "id": "work-two-of-three-stay",
+   "rule": "7",
+   "why": "Director and year differ, the country does not.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1961",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Karl Muster"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-must-differ-from-the-submission-too",
+   "rule": "7",
+   "why": "The candidate has the country the submission states.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "DE"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1961",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Karl Muster"
+     ],
+     "countries": [
+      "DE"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-accept-is-never-left-out",
+   "rule": "7",
+   "why": "Two Accepts are how the registry's own duplicates look.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000002",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 85.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-candidate-sharing-the-id-stays",
+   "rule": "7",
+   "why": "The candidate shares the submission's IMDb ID.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1961",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Karl Muster"
+     ],
+     "countries": [
+      "DE"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-match-without-a-common-id-removes-nothing",
+   "rule": "7",
+   "why": "The match scores Accept but has no Alt ID in common with the submission.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Basic",
+    "parent_id": null,
+    "family_id": null,
+    "ancestors": [],
+    "distribution_number": null,
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Long Crossing",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": []
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F1-0",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+     "creation_type": "Basic",
+     "parent_id": null,
+     "family_id": null,
+     "ancestors": [],
+     "distribution_number": null,
+     "release_date": "1961",
+     "titles": [
+      {
+       "text": "The Long Crossing",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Karl Muster"
+     ],
+     "countries": [
+      "DE"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 60.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-00F1-0",
+     "10.5240/FA11-0000-0000-0000-00F2-Y"
+    ]
+   }
+  },
+  {
+   "id": "work-another-episode",
+   "rule": "7",
+   "why": "Same parent, another number and another title.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+    "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0052-4",
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": "4",
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Ferry",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0053-2",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "4",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Ferry",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "5",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "A Night in Lisbon",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 45.0
+    }
+   ],
+   "expected": {
+    "left_out": {
+     "10.5240/FA11-0000-0000-0000-00E1-3": "different work"
+    },
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-0053-2"
+    ]
+   }
+  },
+  {
+   "id": "work-episode-same-title-stays",
+   "rule": "7",
+   "why": "Same parent and title, another number: possibly a misnumbered copy.",
+   "submitted": {
+    "id": null,
+    "creation_type": "Episode",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+    "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "ancestors": [
+     "10.5240/FA11-0000-0000-0000-0052-4",
+     "10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "distribution_number": "4",
+    "release_date": "1992-04-17",
+    "titles": [
+     {
+      "text": "The Ferry",
+      "system_generated": false
+     }
+    ],
+    "directors": [
+     "Jane Example"
+    ],
+    "countries": [
+     "US"
+    ],
+    "alt_ids": [
+     {
+      "type": "IMDB",
+      "domain": "IMDB",
+      "value": "tt7000001",
+      "relation": "IsSameAs"
+     }
+    ]
+   },
+   "candidates": [
+    {
+     "id": "10.5240/FA11-0000-0000-0000-0053-2",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "4",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Ferry",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [
+      {
+       "type": "IMDB",
+       "domain": "IMDB",
+       "value": "tt7000001",
+       "relation": "IsSameAs"
+      }
+     ],
+     "verdict": "Accept",
+     "confidence": 100.0
+    },
+    {
+     "id": "10.5240/FA11-0000-0000-0000-00E1-3",
+     "creation_type": "Episode",
+     "parent_id": "10.5240/FA11-0000-0000-0000-0052-4",
+     "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+     "ancestors": [
+      "10.5240/FA11-0000-0000-0000-0052-4",
+      "10.5240/FA11-0000-0000-0000-0051-6"
+     ],
+     "distribution_number": "5",
+     "release_date": "1992-04-17",
+     "titles": [
+      {
+       "text": "The Ferry",
+       "system_generated": false
+      }
+     ],
+     "directors": [
+      "Jane Example"
+     ],
+     "countries": [
+      "US"
+     ],
+     "alt_ids": [],
+     "verdict": "Review",
+     "confidence": 75.0
+    }
+   ],
+   "expected": {
+    "left_out": {},
+    "shown": [
+     "10.5240/FA11-0000-0000-0000-0053-2",
+     "10.5240/FA11-0000-0000-0000-00E1-3"
+    ]
+   }
+  }
+ ]
+}

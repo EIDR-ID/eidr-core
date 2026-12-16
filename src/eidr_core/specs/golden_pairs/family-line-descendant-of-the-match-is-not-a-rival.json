@@ -2,11 +2,11 @@
   "id": "family-line-descendant-of-the-match-is-not-a-rival",
   "added": "2026-12-13",
   "mode": "case",
-  "creation_type": "Basic",
+  "creation_type": "Series",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line; eidr_dedup_score/discard.py): 'The fact that someone has said that Record A is a child of record B is their assertion that they are different things.' A film, its registry record and that record's own Edit, which repeats the film's IMDb ID. The film scores Accept. The shared IMDb ID makes the Edit a cross-type candidate at Review, and that held the row. Once the film scores Accept its descendants are not rivals. The shared Alt ID does not override this rule: here it is exactly what brought the Edit in.",
+  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line, second half): 'The fact that someone has said that Record A is a child of record B is their assertion that they are different things.' A Series, its registry record and that record's own Season. The Season has a title of its own, so it is a cross-type candidate at Review, and that held the row. The Series scores Accept, so its descendant is not its rival. AMENDED 2026-12-15: it was a film and its Edit, and the Edit repeated the submission's IMDb ID. A common Alt ID now keeps such a record shown (D139; family-line-edit-of-the-match-with-a-common-alt-id-is-shown), so this candidate has none.",
   "submitted": {
-    "creation_type": "Basic",
+    "creation_type": "Series",
     "titles": [
       {
         "text": "The Long Crossing",
@@ -24,7 +24,6 @@
       }
     ],
     "release_date": "1992-04-17",
-    "length_minutes": "101",
     "original_languages": [
       "en"
     ],
@@ -39,8 +38,8 @@
   },
   "candidates": [
     {
-      "creation_type": "Basic",
-      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "creation_type": "Series",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-0051-6",
       "titles": [
         {
           "text": "The Long Crossing",
@@ -58,7 +57,6 @@
         }
       ],
       "release_date": "1992-04-17",
-      "length_minutes": "101",
       "original_languages": [
         "en"
       ],
@@ -72,10 +70,10 @@
       ]
     },
     {
-      "creation_type": "Edit",
-      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3",
-      "parent_id": "10.5240/FA11-0000-0000-0000-00F1-0",
-      "family_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "creation_type": "Season",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-0052-4",
+      "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
       "titles": [
         {
           "text": "The Long Crossing",
@@ -84,16 +82,8 @@
           "system_generated": false
         }
       ],
-      "alt_ids": [
-        {
-          "value": "tt7000001",
-          "id_type": "IMDB",
-          "domain": "IMDB",
-          "relation": "IsSameAs"
-        }
-      ],
+      "alt_ids": [],
       "release_date": "1992-04-17",
-      "length_minutes": "101",
       "original_languages": [
         "en"
       ],
@@ -104,28 +94,30 @@
         {
           "display": "Jane Example"
         }
-      ]
+      ],
+      "sequence_number": 1
     }
   ],
   "invariants": {
     "assessment_in": [
       "Accept: sole match"
     ],
-    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-0051-6",
     "clears_without_review": true,
     "notes_match": [
       "not shown (family line rule)"
     ]
   },
+  "amended": "2026-12-15",
   "expected": {
-    "spec_version": "2.32.0",
+    "spec_version": "2.33.0",
     "assessment": "Accept: sole match",
-    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-0051-6",
     "confidence": 100.0,
     "clears_without_review": true,
     "notes": [
       "alt-id match: +8.0",
-      "1 candidate(s) not shown (family line rule): a descendant of candidate 10.5240/FA11-0000-0000-0000-00F1-0, which scores Accept -- 10.5240/FA11-0000-0000-0000-00E1-3"
+      "1 candidate(s) not shown (family line rule): a descendant of candidate 10.5240/FA11-0000-0000-0000-0051-6, which scores Accept -- 10.5240/FA11-0000-0000-0000-0052-4"
     ],
     "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
   }

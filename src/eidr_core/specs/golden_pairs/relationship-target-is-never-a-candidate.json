@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "AUTO",
-  "why": "Operator ruling, 2026-09-26 (compare-spec 2.16.0): a record the submission TARGETS by a Compilation, Composite or Lightweight relationship -- the film a trailer promotes, an entry of a compilation -- is related to it by assertion and is never its duplicate. Excluded from EVERY comparison, not only cross-type ones, and before scoring. Here the vendor auto-matched the submission to the very record it targets, and the two agree on every field: without the exclusion this is a clean Agree at 100. With it, the vendor's match reads as no match and a reviewer confirms. New fixture field: `related_targets` on the submitted record, `[[eidr_id, kind]]`.",
+  "why": "Operator ruling, 2026-09-26 (compare-spec 2.16.0): a record the submission TARGETS by a Compilation, Composite or Lightweight relationship -- the film a trailer promotes, an entry of a compilation -- is related to it by assertion and is never its duplicate. Excluded from EVERY comparison, not only cross-type ones, and before scoring. Here the vendor auto-matched the submission to the very record it targets, and the two agree on every field: without the exclusion this is a clean Agree at 100. With it, the vendor's match reads as no match and a reviewer confirms. New fixture field: `related_targets` on the submitted record, `[[eidr_id, kind]]`. AMENDED 2026-12-15: the target no longer repeats the submission's IMDb ID, because a common Alt ID now keeps it shown (D139; relationship-target-with-a-common-alt-id-is-shown).",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -48,13 +48,7 @@
       "directors": [
         "Ann Lee"
       ],
-      "alt_ids": [
-        {
-          "value": "tt0777777",
-          "id_type": "IMDB",
-          "relation": "IsSameAs"
-        }
-      ],
+      "alt_ids": [],
       "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
     }
   ],
@@ -63,11 +57,13 @@
       "Agree"
     ],
     "notes_match": [
-      "explicit relationship"
+      "explicit relationship",
+      "candidate(s) excluded"
     ]
   },
+  "amended": "2026-12-15",
   "expected": {
-    "spec_version": "2.32.0",
+    "spec_version": "2.33.0",
     "assessment": "Disagree: no match",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,

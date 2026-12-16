@@ -1,0 +1,84 @@
+{
+  "id": "relationship-target-with-a-common-alt-id-is-shown",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "AUTO",
+  "why": "BMR-Review, operator ruling 2026-12-15 (D139): '\"unless they have a common Alt ID\" is a common exception to all rules that might otherwise prevent a candidate from being shown. The record may have a very low match score (potentially 0, well below the low threshold), but it would still appear due to the matching Alt ID.' The submission targets the candidate by an explicit relationship, and the two have one IMDb ID. The relationship still says they are two things, so the candidate is shown at Review and is never an auto-match, although every field agrees.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "Stolen",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2003",
+    "length_minutes": 95,
+    "directors": [
+      "Ann Lee"
+    ],
+    "alt_ids": [
+      {
+        "value": "tt0777777",
+        "id_type": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "related_targets": [
+      [
+        "10.5240/FEED-0001-0002-0003-0005-K",
+        "Lightweight"
+      ]
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "Stolen",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2003",
+      "length_minutes": 95,
+      "directors": [
+        "Ann Lee"
+      ],
+      "alt_ids": [
+        {
+          "value": "tt0777777",
+          "id_type": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0005-K",
+    "clears_without_review": false,
+    "notes_match": [
+      "explicit relationship",
+      "have a common Alt ID"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.33.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "relationship: the submission targets the candidate by an explicit relationship (Lightweight) -- 10.5240/FEED-0001-0002-0003-0005-K; shown for review only because they have a common Alt ID"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "family-line-related-alt-id-is-not-common",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Season",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-15 (rule 6, family line): 'A direct ancestor is never presented as a potential match for a descendant (and vice versa) unless they have a common Alt ID.' The same pair, but the Series carries the IMDb ID with the relation IsDerivedFrom. That says the ID belongs to another work, so the two have no Alt ID in common and the parent is not presented. Only an identity relation (IsSameAs, or none) counts.",
+  "submitted": {
+    "creation_type": "Season",
+    "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "family_id": "10.5240/FA11-0000-0000-0000-0051-6",
+    "sequence_number": 1,
+    "titles": [
+      {
+        "text": "The Long Crossing",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "release_date": "1992-04-17",
+    "length_minutes": "101",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Series",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-0051-6",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsDerivedFrom"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "not shown (family line rule)"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.33.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (family line rule): the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-0051-6"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match. A record's own ancestor or descendant (Parent ID, Family ID) is never its match unless the two have a common Alt ID."
+  }
+}

@@ -1,10 +1,10 @@
 {
-  "id": "own-parent-of-the-same-type-is-held",
-  "added": "2026-12-13",
+  "id": "own-parent-of-the-same-type-is-not-a-candidate",
+  "added": "2026-12-15",
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, rule 6 (operator 2026-12-13; D123 item 3, the cautious default until the operator rules). Audit round 8-9: a member submitted an Edit whose Parent ID is an Edit that matches it in every respect, and the reviewer named that parent as the match. The parent is never proposed and never shown, but closing the row as a no match leads to registering a duplicate, so the row is held.",
+  "why": "BMR-Review, operator ruling 2026-12-15 (rule 6, family line): 'A direct ancestor is never presented as a potential match for a descendant (and vice versa) unless they have a common Alt ID.' An Edit whose Parent ID is an Edit that matches it in every respect but has no Alt ID in common with it. The parent is not a candidate, so the row is a no match that needs no reviewer. Replaces own-parent-of-the-same-type-is-held, which pinned the default hold this ruling withdrew.",
   "submitted": {
     "creation_type": "Edit",
     "titles": [
@@ -64,24 +64,26 @@
   ],
   "invariants": {
     "assessment_in": [
-      "Review"
+      "Disagree: all candidates rejected"
     ],
     "proposed_id_is": "NO MATCH",
-    "clears_without_review": false,
+    "clears_without_review": true,
     "notes_match": [
-      "not shown (family line rule)",
+      "not shown (family line rule)"
+    ],
+    "notes_not_match": [
       "as its parent"
     ]
   },
   "expected": {
-    "spec_version": "2.32.0",
-    "assessment": "Review",
+    "spec_version": "2.33.0",
+    "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,
-    "clears_without_review": false,
+    "clears_without_review": true,
     "notes": [
       "1 candidate(s) not shown (family line rule): the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-00E1-3"
     ],
-    "reason": "The submitted record names 10.5240/FA11-0000-0000-0000-00E1-3 as its parent, and that record is of the same type and would otherwise be a likely match. A record is never its own parent: confirm No Match, or name it if the parent was given by mistake."
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match. A record's own ancestor or descendant (Parent ID, Family ID) is never its match unless the two have a common Alt ID."
   }
 }

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.107.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.108.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,16 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.108.0 (2026-12-15)
+
+* **compare-spec 2.33.0** (the operator's rulings of 2026-12-15, from BMR-Review's branch `family-line-alt-id-2026-12-15`; numbered and executed by eidr-core). `$spec.version` 2.33.0. No Python function, signature or comparator of `eidr_core.compare` changes, and **no value is added or moved**: `load_spec()` returns the same 77 values, and the values digest is 2.32.0's. The label set is unchanged. `specs/compare-spec.md` history entry 17 holds the rule as porting requirements.
+* **A common Alt ID shows a candidate whatever rule or score would hide it.** Common means identity: the same Kind and value, relation `IsSameAs` or empty on both. Test it first; it overrides rule 6 (both halves), the explicit-relationship exclusion and the low threshold. Rules 1 to 5 and 7 already had the exception. A candidate that only this exception brings back is shown for review and never clears a row by itself.
+* **Two things in 2.32.0 are withdrawn; a port must not carry them.** (1) Rule 6's hold: a same-type parent with no common Alt ID is simply not a candidate, and the row that was held now closes as `Disagree: all candidates rejected` and clears. (2) "A shared identity Alt ID does not override rule 6": it does. **De-Dupe UI:** do not port either; the rest of 2.32.0 (rule 7, `Accept: stated match`, the six values) stands.
+* **New things a consumer can meet.** A row can be `Review` while its proposed candidate's own verdict is `Reject`. A shown candidate with a common Alt ID carries the additive key `common_alt_id: true`. A new reason text: "No candidate scores high enough to be a match, but <ID> has a common Alt ID with the submission, so it is shown whatever its score — confirm it is the same work, or reject it." Two new notes from BMR-Review's lookup by Alt ID on every row a reviewer sees: "registry looked up by Alt ID: N more candidate(s) with a common Alt ID" and "registry lookup by Alt ID FAILED, ...".
+* **Golden corpus 99 -> 108.** Deleted: `own-parent-of-the-same-type-is-held`. Amended (4): `family-line-own-parent-is-never-a-match`, `family-line-descendant-of-the-match-is-not-a-rival`, `family-line-with-no-accept-presents-both`, `relationship-target-is-never-a-candidate`. New (10): the four `common-alt-id-*` and `related-alt-id-*` cases, `family-line-edit-of-the-match-with-a-common-alt-id-is-shown`, `relationship-target-with-a-common-alt-id-is-shown`, `family-line-common-alt-id-presents-the-parent`, `family-line-related-alt-id-is-not-common`, `own-parent-of-the-same-type-is-not-a-candidate`, `own-parent-with-a-common-alt-id-is-never-auto-matched`. The other 94 fixtures change their `spec_version` stamp only. No fixture key is new, so a strict-key loader needs no change.
+* **New package data: `specs/discard_vectors/line-and-work-rules.json`, 27 cases for rules 6 and 7** (owed since 2.32.0). Each candidate states its verdict and confidence, because part of rule 6 and all of rule 7 read the score. The API Shim's `discard-rules.json` is unchanged (58). The threshold and the relationship exception are in the fixtures only.
+* A confirmed-pairs export made before this version stands, but BMR-Review re-cuts its December review files on it: on that batch 533 rows gain a candidate, 33 now clear and 2 stop clearing.
 
 ### 0.107.0 (2026-12-15)
 
@@ -2043,7 +2053,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-dq**: `identity_relation_sql`
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-wikidata**: `AltIdRow`, `apply_altid_corrections`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
@@ -2464,7 +2474,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `TEMPLATES`, `write_sheet`
 * **eidr-wikidata**: `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `SCHEMA_MAX`, `transplant`, `write_sheet`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
 
@@ -3265,7 +3275,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/compare-spec.md` says country codes compare through the SU = SUHH crosswalk. The golden pair `src/eidr_core/specs/golden_pairs/country-codeset-su-suhh.json` pins it for every engine.
@@ -3902,7 +3912,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_spec`, `spec_path`, (the module)
 <!-- /dict-usedby -->
 
-**Specs.** `specs/compare-spec.md` (structure and tuning workflow) and `src/eidr_core/specs/compare-spec.json` (sections `$spec`, `types`, `weights`, `values`, `states`, `rationale_schema`; version 2.32.0 on 2026-12-13). `rationale_schema` is not returned by `load_spec`.
+**Specs.** `specs/compare-spec.md` (structure and tuning workflow) and `src/eidr_core/specs/compare-spec.json` (sections `$spec`, `types`, `weights`, `values`, `states`, `rationale_schema`; version 2.33.0 on 2026-12-15). `rationale_schema` is not returned by `load_spec`.
 
 ### `load_spec`
 
@@ -4985,7 +4995,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-dq**: `find_content_ids`
 * **eidr-wikidata**: `EIDR_CONTENT_ID_RE`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **ShortDOI**: `fault`
 * **XML_to_JSON**: `is_valid_eidr_id`
 <!-- /dict-usedby -->
@@ -5255,7 +5265,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
@@ -5500,7 +5510,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
 * **LanguageTool**: `norm_title`, `romanization_key`, `title_numbers`
 * **MCP**: `sanitize_field`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/unified-scoring.md` names this module, with the normalized-record spec, as layer L1 (normalisation) of the one scoring engine. `specs/normalized-record.md` section 3.x defines "casefold" as Unicode `str.casefold()`, which `cmp_key` and the title and name normalisers use.
@@ -5885,7 +5895,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 <!-- dict-usedby:eidr_core.ordering -->
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **ShortDOI**: `is_shortdoi`
 * **XML_to_JSON**: `altid_star_key`, `is_shortdoi`, `title_sort_key`
 <!-- /dict-usedby -->
@@ -6138,7 +6148,7 @@ Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `get_registry_client`
 * **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `token_operation_status`
 * **LanguageTool**: `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `token_operation_status`
-* **ShortDOI**: `get_registry_client`, `OperationStatus`, `token_operation_status`
+* **ShortDOI**: `get_registry_client`, `is_registry_fault`, `OperationStatus`, `token_operation_status`
 <!-- /dict-usedby -->
 
 ### `build_registry_credentials`
@@ -6863,7 +6873,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 <!-- dict-usedby:eidr_core.bmr_map -->
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
@@ -7102,7 +7112,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 <!-- dict-usedby:eidr_core.verdicts -->
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 <!-- /dict-usedby -->
 
 ### `clears_without_a_human`
@@ -9092,7 +9102,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 <!-- dict-usedby:eidr_core.mddf_json -->
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
@@ -10323,7 +10333,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `2b66657`)
+* **python-tools**: (vendors the module, pin `e8ed06d`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/merge-rules.md` 1.4.0 (the rule table, section 1.1's normal form and what the base keeps, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
@@ -10819,6 +10829,7 @@ Source `src/eidr_core/mail.py`. Public names: 5 functions, 2 classes, 10 constan
 Scan of 2026-12-15; regenerated at each release from the consumer trees.
 * **eidr-dq**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
 * **eidr-imdb**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `recipients`, `reply_to`, `send`, (the module)
+* **LanguageTool**: `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
 * **MCP**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
 <!-- /dict-usedby -->
 
@@ -11482,8 +11493,8 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 |---|---|---|---|---|
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
-| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.32.0 on 2026-12-13 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 99 fixtures at compare-spec 2.32.0 (47 `pair`, 51 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases at 2.30.0 and 2.31.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.33.0 on 2026-12-15 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 108 fixtures at compare-spec 2.33.0 (47 `pair`, 60 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 58 cases since 2.30.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |

@@ -1,0 +1,104 @@
+{
+  "id": "own-parent-with-a-common-alt-id-is-never-auto-matched",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-15 (rule 6, family line): 'A direct ancestor is never presented as a potential match for a descendant (and vice versa) unless they have a common Alt ID.' The same two Edits with one IMDb ID on both. The parent is a candidate again and scores 100 on its data, but it is held at Review: a record is never matched to its own parent without a person.",
+  "submitted": {
+    "creation_type": "Edit",
+    "titles": [
+      {
+        "text": "The Yellow Kite",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "release_date": "2026",
+    "length_minutes": "90",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ],
+    "parent_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+    "family_id": "10.5240/FA11-0000-0000-0000-0053-2",
+    "edit_use": "Theatrical",
+    "alt_ids": [
+      {
+        "value": "tt7000002",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "titles": [
+        {
+          "text": "The Yellow Kite",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "release_date": "2026",
+      "length_minutes": "90",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ],
+      "parent_id": "10.5240/FA11-0000-0000-0000-0053-2",
+      "family_id": "10.5240/FA11-0000-0000-0000-0053-2",
+      "edit_use": "Theatrical",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+      "alt_ids": [
+        {
+          "value": "tt7000002",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00E1-3",
+    "clears_without_review": false,
+    "notes_match": [
+      "have a common Alt ID"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.33.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "edits: same family, different parent (review only) - review only (no auto-accept)",
+      "family line: the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-00E1-3; shown for review only because they have a common Alt ID"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

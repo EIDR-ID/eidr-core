@@ -1,0 +1,90 @@
+{
+  "id": "related-alt-id-does-not-show-a-low-score",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-15 (D139): '\"unless they have a common Alt ID\" is a common exception to all rules that might otherwise prevent a candidate from being shown. The record may have a very low match score (potentially 0, well below the low threshold), but it would still appear due to the matching Alt ID.' The negative of common-alt-id-is-shown-whatever-its-score: the candidate states the same IMDb ID as IsDerivedFrom, which names another work. That is not a common Alt ID, so the row closes as a no-match.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Crossing",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "release_date": "1992-04-17",
+    "length_minutes": "101",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "titles": [
+        {
+          "text": "Harbour Lights",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsDerivedFrom"
+        }
+      ],
+      "release_date": "1931-02-11",
+      "length_minutes": "12",
+      "original_languages": [
+        "fr"
+      ],
+      "countries": [
+        "FR"
+      ],
+      "directors": [
+        {
+          "display": "Karl Muster"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.33.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 14.6,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

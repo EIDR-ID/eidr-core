@@ -1,0 +1,126 @@
+{
+  "id": "common-alt-id-at-a-low-score-does-not-hold-the-match",
+  "added": "2026-12-15",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator ruling 2026-12-15 (D139): '\"unless they have a common Alt ID\" is a common exception to all rules that might otherwise prevent a candidate from being shown. The record may have a very low match score (potentially 0, well below the low threshold), but it would still appear due to the matching Alt ID.' The film's own record scores Accept at 100 and a second record with the same IMDb ID scores Reject. The second is shown, and the row still clears: 'A single Accept on its own or accompanied only by Rejects should be processed as an auto-match decision' (operator, 2026-09-26).",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Crossing",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": false
+      }
+    ],
+    "alt_ids": [
+      {
+        "value": "tt7000001",
+        "id_type": "IMDB",
+        "domain": "IMDB",
+        "relation": "IsSameAs"
+      }
+    ],
+    "release_date": "1992-04-17",
+    "length_minutes": "101",
+    "original_languages": [
+      "en"
+    ],
+    "countries": [
+      "US"
+    ],
+    "directors": [
+      {
+        "display": "Jane Example"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "titles": [
+        {
+          "text": "The Long Crossing",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1992-04-17",
+      "length_minutes": "101",
+      "original_languages": [
+        "en"
+      ],
+      "countries": [
+        "US"
+      ],
+      "directors": [
+        {
+          "display": "Jane Example"
+        }
+      ]
+    },
+    {
+      "creation_type": "Basic",
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F2-Y",
+      "titles": [
+        {
+          "text": "Harbour Lights",
+          "lang": "en",
+          "is_resource": true,
+          "system_generated": false
+        }
+      ],
+      "alt_ids": [
+        {
+          "value": "tt7000001",
+          "id_type": "IMDB",
+          "domain": "IMDB",
+          "relation": "IsSameAs"
+        }
+      ],
+      "release_date": "1931-02-11",
+      "length_minutes": "12",
+      "original_languages": [
+        "fr"
+      ],
+      "countries": [
+        "FR"
+      ],
+      "directors": [
+        {
+          "display": "Karl Muster"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Accept: sole match"
+    ],
+    "proposed_id_is": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.33.0",
+    "assessment": "Accept: sole match",
+    "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "alt-id match: +8.0"
+    ],
+    "reason": "Single high-scoring match; every other candidate scores Reject. Auto-accepted — no review needed."
+  }
+}

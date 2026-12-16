@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line), the other direction. A film against a mini-series and that mini-series' own Episode, each a cross-type candidate at Review. They are two different things, but nothing says which of them the film is, so the rule leaves both for the reviewer. Only a candidate that scores Accept removes its ancestors and descendants.",
+  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line), the other direction. A film against a mini-series and that mini-series' own Episode, each a cross-type candidate at Review. They are two different things, but nothing says which of them the film is, so the rule leaves both for the reviewer. Only a candidate that scores Accept removes its ancestors and descendants. AMENDED 2026-12-15: the Episode is a cross-type candidate by its Class (Special), not by the submission's IMDb ID, because a common Alt ID now keeps it shown in any case (D139) and the fixture would pass without the rule's own condition.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -86,14 +86,7 @@
           "system_generated": false
         }
       ],
-      "alt_ids": [
-        {
-          "value": "tt7000001",
-          "id_type": "IMDB",
-          "domain": "IMDB",
-          "relation": "IsSameAs"
-        }
-      ],
+      "alt_ids": [],
       "release_date": "1992-04-17",
       "length_minutes": "101",
       "original_languages": [
@@ -106,7 +99,8 @@
         {
           "display": "Jane Example"
         }
-      ]
+      ],
+      "episode_class": "Special"
     }
   ],
   "invariants": {
@@ -118,8 +112,9 @@
       "family line"
     ]
   },
+  "amended": "2026-12-15",
   "expected": {
-    "spec_version": "2.32.0",
+    "spec_version": "2.33.0",
     "assessment": "Review",
     "proposed_id": "10.5240/FA11-0000-0000-0000-0051-6",
     "confidence": 79.0,

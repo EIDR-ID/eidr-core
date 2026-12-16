@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Season",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator ruling 2026-12-13 (rule 6, family line): 'A record cannot be a match to its own Parent ID or Family ID.' A Season with its own title and the Series it was submitted under, which carries the same title and the same IMDb ID. The cross-type rule for a titled Season, and the shared Alt ID, each made the Series a Review candidate. It is the Season's Parent ID, so it is never presented, and with no other candidate the row is a no match that needs no reviewer.",
+  "why": "BMR-Review, operator ruling 2026-12-15 (rule 6, family line): 'A direct ancestor is never presented as a potential match for a descendant (and vice versa) unless they have a common Alt ID.' A Season with its own title and the Series it was submitted under, which carries the same title. The cross-type rule for a titled Season made the Series a Review candidate. It is the Season's Parent ID and they have no Alt ID in common, so it is never presented, and with no other candidate the row is a no match that needs no reviewer. Amended 2026-12-15: the two shared an IMDb ID, which since this ruling makes the Series a candidate again.",
   "submitted": {
     "creation_type": "Season",
     "parent_id": "10.5240/FA11-0000-0000-0000-0051-6",
@@ -52,14 +52,7 @@
           "system_generated": false
         }
       ],
-      "alt_ids": [
-        {
-          "value": "tt7000001",
-          "id_type": "IMDB",
-          "domain": "IMDB",
-          "relation": "IsSameAs"
-        }
-      ],
+      "alt_ids": [],
       "release_date": "1992-04-17",
       "length_minutes": "101",
       "original_languages": [
@@ -85,7 +78,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.32.0",
+    "spec_version": "2.33.0",
     "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,
@@ -93,6 +86,6 @@
     "notes": [
       "1 candidate(s) not shown (family line rule): the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-0051-6"
     ],
-    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match. A record's own ancestor or descendant (Parent ID, Family ID) is never its match."
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match. A record's own ancestor or descendant (Parent ID, Family ID) is never its match unless the two have a common Alt ID."
   }
 }

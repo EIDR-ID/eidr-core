@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.108.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.109.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.109.0 (2026-12-15)
+
+* **`bmr_map.row_from_record` / `row_from_blocks` no longer drop an Alt ID: a record's second IMDb ID or ISAN goes to an Alt ID group.** A named column (`IMDb`, `ISAN`, `V-ISAN` on Clips) holds one ID. Until now each further ID of that kind overwrote it, so the row kept only the LAST one and nothing was reported. 2,154 Stand-Alone and Episodic records carry more than one IMDb ID and 1,391 more than one ISAN (XML_to_JSON, mirror, 2026-12-15). A sheet built that way and sent back as a Modify would have removed the others from the record.
+* **Which ID takes the named column:** one with no relation or `IsSameAs` first, any other relation next, `Deprecated` last; ties keep the record's order. The others follow the record's other Alt IDs as `Alt ID N` / `Domain N` (`IMDB` or `ISAN`) / `Relation N`, and come back through `record_from_row` as the same typed Alt IDs. An entry with no value neither takes the column nor displaces a real one (it used to be able to blank the column).
+* **What a consumer could notice:** a row for such a record has one or more extra `Alt ID N` groups, and its named column may hold a different ID than before (the live one, where the last was Deprecated). A record with at most one IMDb ID and one ISAN gives exactly the row it gave before. A golden file that pinned the old row for a multi-ID record must be regenerated (XML_to_JSON).
+* **Sheets written before this release still lack those IDs.** Do not send one back as a Modify without comparing it with the record; python-tools' ApplyModBaseTool refuses such a row since its commit 64356ae.
 
 ### 0.108.0 (2026-12-15)
 

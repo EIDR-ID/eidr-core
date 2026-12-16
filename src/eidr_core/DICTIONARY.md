@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.110.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.111.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.111.0 (2026-12-16)
+
+* **`language_codes`: the table is refreshed to LanguageCode's export of 2026-12-16** (commit `4f54285`, fingerprint `sha256:afc6e89ad9d0e0191f8e27c7bc195227bc20cc43c60ed2fffc54e729bf31a49a`; before: `sha256:561726f3...`). 8,912 EIDR codes (was 8,910), 1,516 equivalents, 441 deprecated codes (was 443). No function, signature or column changed.
+* **The one data change: `ar-ES` and `ar-IT` are EIDR codes again** (operator D135, 2026-12-15: Arabic as spoken in Spain and in Italy; applied to the local and production Language registries on 2026-12-16). Since the export of 12-13 they resolved as deprecated, to `ar-xaa` (Andalusian Arabic) and `ar-sqr` (Siculo Arabic). Now `resolve("ar-ES")` is `eidr`, `ar-ES`. `ar-xaa` and `ar-sqr` stay valid codes and `xaa` / `sqr` still lead to them.
+* **What a consumer could notice:** a program that rewrote `ar-ES` or `ar-IT` on a record between 12-13 and this release changed a valid code into another language's. None is known: no EIDR record carried either code. A cached copy of the old table gives the old answer until it is refreshed; compare `fingerprint()`.
 
 ### 0.110.0 (2026-12-16)
 
@@ -2069,7 +2075,7 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 16 functions, 3 c
 Scan of 2026-12-16; regenerated at each release from the consumer trees.
 * **BMR-Review**: `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `multi_form_domains`, `offered_once`
-* **eidr-dq**: `identity_relation_sql`
+* **eidr-dq**: `identity_relation_sql`, `is_identity_relation`
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-wikidata**: `AltIdRow`, `apply_altid_corrections`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
 * **python-tools**: (vendors the module, pin `60a0b68`)

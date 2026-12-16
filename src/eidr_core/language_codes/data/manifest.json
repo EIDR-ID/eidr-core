@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-13T15:21:31-08:00",
-  "registry_fingerprint": "sha256:561726f3768325da3e0605dd4a058d3ef8849ffa6e7cd18ae677bf0d1728985c",
+  "generated": "2026-12-16T08:11:10-08:00",
+  "registry_fingerprint": "sha256:afc6e89ad9d0e0191f8e27c7bc195227bc20cc43c60ed2fffc54e729bf31a49a",
   "generator": "export_eidr_codes.py",
-  "generator_commit": "27ffa77430343f9727b65630ef184b34df35cdd2",
+  "generator_commit": "8ed40aebff9e0e3a4ff97a0ca6328ab887bc01b7",
   "api_version": "0.7.3",
   "schemes": [
     "BCP-47",
@@ -50,6 +50,10 @@
     {
       "date": "2026-12-11",
       "ruling": "de-CH and gsw are both retained, and LMT's de-CH is de-CH, not gsw (D95)"
+    },
+    {
+      "date": "2026-12-15",
+      "ruling": "ar-ES and ar-IT are valid codes for Arabic as spoken in Spain and in Italy; the medieval languages keep ar-xaa and ar-sqr (D135)"
     }
   ],
   "derivations": {
@@ -58,16 +62,16 @@
   },
   "files": {
     "eidr-codes.tsv": {
-      "rows": 8910,
-      "sha256": "02804aaf4f79e3c00dfbdfa542c7cc31106df676cfc41daad121f241e3bf778a"
+      "rows": 8912,
+      "sha256": "0ec6fbc1bc45c4b58ec76d3342a6880673754872d05991640b85ed73d55eadca"
     },
     "equivalents.tsv": {
       "rows": 1516,
       "sha256": "3dbf80ebf6acaff46b0d6e038a71ceba23707c9331f75cf62a38c36180ac75ef"
     },
     "deprecated.tsv": {
-      "rows": 443,
-      "sha256": "967d1bf91cd8ab7ac7b9217403b60ac479e31bbd8a48db2ff14c8537b84131ff"
+      "rows": 441,
+      "sha256": "82ec96a786a15cb08d27e55555e8941a142ad2921bbef939a098daa632204567"
     }
   }
 }

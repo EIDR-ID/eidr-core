@@ -15,10 +15,11 @@ writers. So:
 * the single lookup and the bulk map are run against each other (CLAUDE.md:
   where two code paths must agree, test them against each other).
 
-The pins name the export of 2026-12-13 (fingerprint sha256:561726f3...), the
-first after the operator's Arabic table (D103, applied as A82) and the
-de-CH/gsw separation (D95). When a refreshed export lands, the pins below
-that move are the release note's list of what changed for consumers.
+The pins name the export of 2026-12-16 (fingerprint sha256:afc6e89a...): the
+operator's Arabic table (D103, applied as A82), the de-CH/gsw separation
+(D95), and ar-ES and ar-IT restored as codes (D135, applied as A120). When
+a refreshed export lands, the pins below that move are the release note's
+list of what changed for consumers.
 """
 from __future__ import annotations
 
@@ -76,10 +77,10 @@ def test_packaged_bytes_match_the_manifest(name):
 
 
 def test_the_packaged_export_is_the_one_released():
-    assert fingerprint() == ("sha256:561726f3768325da3e0605dd4a058d3ef8849ffa6e7cd18ae677bf0d"
-                             "1728985c")
-    assert manifest()["generated"] == "2026-12-13T15:21:31-08:00"
-    assert (len(LANGS), len(EQUIVS), len(DEPS)) == (8910, 1516, 443)
+    assert fingerprint() == ("sha256:afc6e89ad9d0e0191f8e27c7bc195227bc20cc43c60ed2fffc54e729"
+                             "bf31a49a")
+    assert manifest()["generated"] == "2026-12-16T08:11:10-08:00"
+    assert (len(LANGS), len(EQUIVS), len(DEPS)) == (8912, 1516, 441)
 
 
 def test_manifest_is_read_only():
@@ -235,18 +236,32 @@ def test_exactly_these_strings_are_marked_ambiguous():
     ("apc", "equivalent", "ar-apc"),
     ("ars", "equivalent", "ar-ars"),
     ("mey", "equivalent", "ar-MR"),
-    # ISO retired ajp into apc; Siculo and Andalusian Arabic moved off the
-    # country forms that had held only them.
+    # ISO retired ajp into apc.
     ("ajp", "deprecated", "ar-apc"),
     ("ar-acm", "deprecated", "ar-IQ"),
-    ("ar-IT", "deprecated", "ar-sqr"),
-    ("ar-ES", "deprecated", "ar-xaa"),
+    # Siculo and Andalusian Arabic have their own codes; the country forms
+    # are codes again beside them (below), so the ISO codes stay on these.
+    ("sqr", "equivalent", "ar-sqr"),
+    ("xaa", "equivalent", "ar-xaa"),
 ])
 def test_the_operators_arabic_table(code, status, target):
+    # (ar-ES and ar-IT have their own test below.)
     assert _flagged(code) == {}
     assert resolve(code) == Resolution(code, status, target, (target,))
     assert eidr_code(code) == target
     assert target in EIDR and generic_code(target) == "ar"
+
+
+@pytest.mark.parametrize("code", ["ar-ES", "ar-IT"])
+def test_arabic_as_spoken_in_spain_and_italy_are_codes_again(code):
+    # Operator D135 (2026-12-15): "ar-IT and ar-ES look to be valid to me";
+    # they are Arabic as spoken in Spain and in Italy today, not the
+    # historical Andalusian and Siculo Arabic they were deprecated to on
+    # 12-13. Restored in the registry by A120, 2026-12-16. A consumer that
+    # cached the 12-13 answer would rewrite a valid code to another language.
+    assert resolve(code) == Resolution(code, "eidr", code, (code,))
+    assert is_eidr_code(code) and generic_code(code) == "ar"
+    assert eidr_code(code) == code
 
 
 def test_an_ambiguous_string_is_never_chosen(monkeypatch):

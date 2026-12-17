@@ -16,7 +16,8 @@ ABS, ED, ED2, MAN, ALIASED = (f"10.5240/000{i}-0000-0000-0000-0000-0" for i in r
 
 class FakeMirror:
     def __init__(self, parents, core):
-        self.parents, self.core = parents, core   # {child: (table, parent)}, {id: (type, status)}
+        # {child: (table, parent)}, {id: (type, status[, referent type])}
+        self.parents, self.core = parents, core
 
     def cursor(self):
         return _Cursor(self)
@@ -35,7 +36,10 @@ class _Cursor:
     def execute(self, sql, params):
         ids = params[0]
         if "FROM content_core" in sql:
-            self.out = [(i, *self.db.core[i]) for i in ids if i in self.db.core]
+            # The walk reads four columns; a fixture that names no referent
+            # type means an ordinary record, so it is padded with None.
+            self.out = [(i, *(tuple(self.db.core[i]) + (None,))[:3])
+                        for i in ids if i in self.db.core]
         else:
             table = sql.split(" FROM ")[1].split()[0]
             self.out = [(i, p) for i, (t, p) in self.db.parents.items() if i in ids and t == table]
@@ -79,3 +83,35 @@ def test_the_note_keeps_its_fixed_form():
     # BMR-Review's "Swapped original" control parses exactly this.
     assert swap.swap_note(ED, "Performance", ABS) == (
         f"SWAPPED: asserted {ED} (Performance) -> Abstraction ancestor {ABS}")
+
+
+COMP = "10.5240/0009-0000-0000-0000-0000-0"
+
+
+def test_a_compilation_is_the_work_at_either_level():
+    # Operator, 2026-12-16: "Compilations can be Abstraction or Performance,
+    # depending on the type of records they contain". The spelling differs
+    # between the mirror and a resolved record, so case is ignored.
+    assert swap.is_work_level("Abstraction", "Movie")
+    assert swap.is_work_level("Performance", "Compilation")
+    assert swap.is_work_level(" performance ", "compilation")
+    assert not swap.is_work_level("Performance", "Movie")
+    assert not swap.is_work_level(None, None)
+
+
+def test_a_performance_compilation_is_kept_not_sent_to_the_help_desk():
+    types = {COMP: "Performance", ED: "Performance"}
+    plan = swap.plan_swaps([("Q1", COMP), ("Q2", ED)], types, {},
+                           referent_types={COMP: "Compilation", ED: "Movie"})
+    assert plan[("Q1", COMP)] == (swap.KEEP, None)
+    assert plan[("Q2", ED)] == (swap.HELPDESK, None)
+    # Without the referent types the old answer comes back, which is why a
+    # caller must pass them.
+    assert swap.plan_swaps([("Q1", COMP)], types, {})[("Q1", COMP)] == (swap.HELPDESK, None)
+
+
+def test_the_walk_stops_at_a_performance_compilation():
+    db = FakeMirror(parents={ED: ("edits", COMP), MAN: ("manifestations", ED)},
+                    core={COMP: ("Performance", "valid", "Compilation"),
+                          ED: ("Performance", "valid", "Movie")})
+    assert swap.abstraction_ancestors([ED, MAN], conn=db) == {ED: COMP, MAN: COMP}

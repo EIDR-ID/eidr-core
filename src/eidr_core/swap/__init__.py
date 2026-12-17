@@ -9,6 +9,13 @@ reviewer sees the substitution and can still name the original. A claimant
 with no valid Abstraction ancestor goes to the Help-Desk path. A claimant
 with no structural type is kept: NULL means the mirror does not say.
 
+A Compilation is a title record at either level (operator, 2026-12-16:
+"Compilations can be Abstraction or Performance, depending on the type of
+records they contain"; 666 of the registry's 1,673 are Performances). So the
+question asked everywhere here is :func:`is_work_level`, not "is it an
+Abstraction?". Asking the narrower question sent a Performance Compilation,
+which has no parent, to the Help Desk as an ID on the wrong record.
+
 That is all of it, and the simplicity is the operator's. Two refinements
 were proposed and overruled, recorded so nobody rebuilds them: keeping the
 part's row unswapped with a PART-OF note where the Abstraction already
@@ -37,6 +44,7 @@ __all__ = [
     "SWAP",
     "SWAP_NOTE",
     "abstraction_ancestors",
+    "is_work_level",
     "plan_swaps",
     "swap_note",
 ]
@@ -63,24 +71,43 @@ def swap_note(asserted: str, structural_type: str, ancestor: str) -> str:
                             ancestor=ancestor)
 
 
+def is_work_level(structural_type: str | None, referent_type: str | None) -> bool:
+    """True when a record stands for the work itself, so a source ID belongs on it.
+
+    An Abstraction, or a Compilation at either level (see the module text).
+    Case and surrounding space are ignored: the mirror and a resolved record
+    do not spell these alike.
+    """
+    return ((structural_type or "").strip().casefold() == "abstraction"
+            or (referent_type or "").strip().casefold() == "compilation")
+
+
 def plan_swaps(claims: Iterable[tuple[str, str]],
                structural_types: Mapping[str, str | None],
                ancestors: Mapping[str, str | None], *,
                verified: Collection[tuple[str, str]] = frozenset(),
+               referent_types: Mapping[str, str | None] | None = None,
                ) -> dict[tuple[str, str], tuple[str, str | None]]:
     """Decide every ``(source_id, eidr_id)`` claim: ``{claim: (decision, ancestor)}``.
 
-    KEEP for an Abstraction, an unknown type, or a ``verified`` claim (a
-    pairing a human approved is never re-pointed: the verified list holds
-    deliberate IDs on Performances); SWAP with the ancestor for any other
-    claimant that has one; HELPDESK for one that does not. The decision never
-    looks at the other claimants of the same source ID. Pure.
+    KEEP for a work-level record (:func:`is_work_level`), an unknown type, or
+    a ``verified`` claim (a pairing a human approved is never re-pointed: the
+    verified list holds deliberate IDs on Performances); SWAP with the
+    ancestor for any other claimant that has one; HELPDESK for one that does
+    not. The decision never looks at the other claimants of the same source
+    ID. Pure.
+
+    ``referent_types`` is what lets a Performance Compilation be kept. A
+    caller that leaves it out gets the Abstraction-only answer, so pass it:
+    it is optional only so that an older caller still runs.
     """
+    referent_types = referent_types or {}
     plan: dict[tuple[str, str], tuple[str, str | None]] = {}
     for claim in claims:
         _source_id, eidr_id = claim
         structural_type = structural_types.get(eidr_id)
-        if not structural_type or structural_type == "Abstraction" or claim in verified:
+        if (not structural_type or claim in verified
+                or is_work_level(structural_type, referent_types.get(eidr_id))):
             plan[claim] = (KEEP, None)
             continue
         ancestor = ancestors.get(eidr_id)
@@ -90,13 +117,18 @@ def plan_swaps(claims: Iterable[tuple[str, str]],
 
 def abstraction_ancestors(eidr_ids: Iterable[str], *, conn,
                           max_depth: int = 12) -> dict[str, str | None]:
-    """The first VALID Abstraction above each record, or None.
+    """The first VALID work-level record above each record, or None.
+
+    Work-level is :func:`is_work_level`: an Abstraction, or a Compilation,
+    which an Edit can have for its parent. The name keeps "abstraction"
+    because every caller and the ``SWAPPED:`` note use it.
 
     A loop, not a single hop: the mirror holds 5,366 edits whose parent is an
     edit and 32,723 manifestations whose parent is an edit (eidr-wikidata,
     2026-09-20). A non-``valid`` ancestor counts as no ancestor: after a swap
     the row names the ancestor, and a batch names only valid records. The
-    walk starts at each record's PARENT; ask only about non-Abstractions.
+    walk starts at each record's PARENT; ask only about records that are not
+    work-level themselves.
     One query per child table and one status query per level.
     """
     ids = list(dict.fromkeys(i for i in eidr_ids if i))
@@ -110,17 +142,18 @@ def abstraction_ancestors(eidr_ids: Iterable[str], *, conn,
         for sql in _PARENT_SQL:
             parents.update({cid: p for cid, p in _rows(conn, sql, (current,)) if p})
         wanted = sorted({parents[c] for c in frontier.values() if c in parents})
-        facts = ({cid: (st, status) for cid, st, status in _rows(
-            conn, "SELECT content_id, structural_type, status FROM content_core "
-                  "WHERE content_id = ANY(%s)", (wanted,))} if wanted else {})
+        facts = ({cid: (st, status, rt) for cid, st, status, rt in _rows(
+            conn, "SELECT content_id, structural_type, status, referent_type "
+                  "FROM content_core WHERE content_id = ANY(%s)", (wanted,))}
+                 if wanted else {})
         nxt: dict[str, str] = {}
         for original, cur in frontier.items():
             parent = parents.get(cur)
             if not parent or parent not in facts:
                 found[original] = None
                 continue
-            structural_type, status = facts[parent]
-            if structural_type == "Abstraction":
+            structural_type, status, referent_type = facts[parent]
+            if is_work_level(structural_type, referent_type):
                 found[original] = parent if status == "valid" else None
             else:
                 nxt[original] = parent

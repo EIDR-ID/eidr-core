@@ -1,0 +1,77 @@
+{
+  "id": "episode-part-in-a-translation-only-is-not-held",
+  "added": "2026-12-20",
+  "why": "compare-spec 2.37.0 (T68 R1) on an EPISODE pair (De-Dupe UI S-60): the two records share the title 'The Trial' and Distribution Number 5, and only the submission also lists 'The Trial Part 1'. The shared title and number name the part, so the pair is not held at Review. Fails if the Episode branch of the rule is removed (79.0 Review).",
+  "submitted": {
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "distribution_number": "5",
+    "titles": [
+      {
+        "text": "The Trial",
+        "lang": "en",
+        "is_resource": true
+      },
+      {
+        "text": "The Trial Part 1",
+        "lang": "en",
+        "is_resource": false
+      }
+    ],
+    "release_date": "1994-10-03"
+  },
+  "candidate": {
+    "eidr_id": "10.5240/D169-0000-0000-0000-0002-5",
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "distribution_number": "5",
+    "titles": [
+      {
+        "text": "The Trial",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1994-10-03"
+  },
+  "invariants": {
+    "verdict_in": [
+      "Accept"
+    ],
+    "score_min": 80
+  },
+  "expected": {
+    "spec_version": "2.38.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 1.0,
+      "distribution_number": 1.0,
+      "length": null,
+      "house_sequence": null,
+      "time_slot": null,
+      "director": null,
+      "actor": null,
+      "assoc_org": null,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "identical",
+      "episode_distribution_number": "identical",
+      "duration": "neutral",
+      "episode_house_sequence": "neutral",
+      "episode_time_slot": "neutral",
+      "director": "neutral",
+      "actor": "neutral",
+      "associated_org": "neutral",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

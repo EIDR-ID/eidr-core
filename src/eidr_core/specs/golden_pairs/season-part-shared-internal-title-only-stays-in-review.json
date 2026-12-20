@@ -1,0 +1,95 @@
+{
+  "id": "season-part-shared-internal-title-only-stays-in-review",
+  "added": "2026-12-20",
+  "why": "compare-spec 2.37.0 (T68 R1; De-Dupe UI S-60): the only title the two Seasons share exactly is an Internal (machine-translated) one, 'Lumen: Season 2'; the submission's own titles are 'Lumen Season 2 (2021)' and 'saison 2 de Lumen'. An Internal title does not settle the one-sided part number, so the pair stays at Review (79.0). Fails if Internal titles are counted (82.1 Accept).",
+  "submitted": {
+    "creation_type": "Season",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "sequence_number": "2",
+    "titles": [
+      {
+        "text": "Lumen Season 2 (2021)",
+        "lang": "en",
+        "is_resource": true
+      },
+      {
+        "text": "saison 2 de Lumen",
+        "lang": "fr",
+        "is_resource": false
+      },
+      {
+        "text": "Lumen: Season 2",
+        "lang": "en",
+        "is_resource": false,
+        "title_class": "Internal"
+      }
+    ],
+    "release_date": "1994-10-03",
+    "directors": [
+      "Ana Ruiz"
+    ],
+    "actors": [
+      "Bo Lind",
+      "Cy Moss"
+    ],
+    "end_date": "1995-05-01",
+    "original_language": "en"
+  },
+  "candidate": {
+    "eidr_id": "10.5240/D169-0000-0000-0000-0003-3",
+    "creation_type": "Season",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "sequence_number": "2",
+    "titles": [
+      {
+        "text": "Lumen: Season 2",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1994-10-03",
+    "directors": [
+      "Ana Ruiz"
+    ],
+    "actors": [
+      "Bo Lind",
+      "Cy Moss"
+    ],
+    "end_date": "1995-05-01",
+    "original_language": "en"
+  },
+  "invariants": {
+    "verdict_not_in": [
+      "Accept"
+    ],
+    "score_max": 79.9
+  },
+  "expected": {
+    "spec_version": "2.38.0",
+    "confidence": 79.0,
+    "verdict": "Review",
+    "field_qualities": {
+      "title": 0.839,
+      "sequence_number": 1.0,
+      "release_date": 1.0,
+      "end_date": 1.0,
+      "director": 1.0,
+      "actor": 1.0,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "similar",
+      "season_number": "identical",
+      "release_date": "identical",
+      "season_end_date": "identical",
+      "director": "identical",
+      "actor": "identical",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

@@ -808,7 +808,8 @@ yet carries the shape).
       to a reviewer is looked up once by the submission's Alt IDs (the first
       probe of the existing search, unchanged), and the row is scored again
       as the same kind with the offered candidates first; all gates apply. A
-      row that clears is NOT looked up. Notes: "registry looked up by Alt
+      row that clears was NOT looked up until 2.38.0; since then it is
+      (history entry 23). Notes: "registry looked up by Alt
       ID: N more candidate(s) with a common Alt ID", and "registry lookup by
       Alt ID FAILED, ..." when the query fails
       (`common-alt-id-found-by-the-search-is-shown`). A port with no registry
@@ -1149,6 +1150,53 @@ yet carries the shape).
       892 clear (545 Seasons, 204 Episodes); 128 Series and 14 Seasons stay
       held. One row (Q49164408) moves from Review to `Disagree: other
       match` and still goes to a reviewer.
+
+23. **A row that would clear is looked up by Alt ID too; three fixtures for
+    2.37.0's edges (2.38.0, 2026-12-20; BMR-Review's branch
+    `alt-id-sharer-2026-12-20`; numbered and executed by eidr-core).** No
+    value is added or moved (78; the digest is 2.37.0's). Operator,
+    2026-12-20: "Build only the narrower lookup".
+    * **What changes.** Since 2.33.0 a row going to a reviewer is looked up
+      once in the registry by the submission's own identity Alt IDs. A row
+      that would CLEAR (`Agree`, or `Accept: ...` with a proposal) was not.
+      Now it is: what the lookup finds is scored with the rest, as the same
+      kind and with the offered candidates first, and the existing rules
+      decide. Recovery only (BMR-Review's `--recover`).
+    * **Nothing new holds a row.** The wider guard, a hold on every row
+      where another record carries the submission's Alt ID, was shown to
+      the operator and not built: it would override his rulings of
+      2026-09-26 (a single Accept beside Rejects auto-matches) and of
+      2026-12-13 (the stated-ID rule). A row is held after this change only
+      where a record that was never scored before now scores into a rule
+      that already holds.
+    * **Found by the 2.37.0 re-run of December.** Q18040511 (3rd Rock,
+      "Eat, Drink, Dick, Mary") cleared to the upstream tool's "Part 1"
+      candidate; the record with the item's IMDb ID and air date had never
+      been scored. Looked up, it scores 100 and the row clears to it as
+      `Accept: stated match`, as it did at 2.33.0.
+    * **A port with no registry search of its own** takes the candidates it
+      is given, as before; nothing in the comparison or the gates changes.
+    * **Corpus 116 -> 119, the edges of 2.37.0 (De-Dupe UI S-60).** Entry
+      22's rule was pinned by one fixture and otherwise by BMR-Review's
+      unit tests. Three `pair` fixtures now pin its conditions, each failing
+      under its own change to the rule:
+      `episode-part-in-a-translation-only-is-not-held` (the Episode branch;
+      without it 79.0 and Review),
+      `season-part-shared-internal-title-only-stays-in-review` (an Internal
+      title does not count; counted, it would be 82.1 and Accept), and
+      `episode-part-shared-title-other-number-stays-in-review` (the number
+      must be equal; any number accepted, it would be 81.5 and Accept). No
+      existing fixture moves beyond its `spec_version` stamp.
+    * **Measured by BMR-Review, live, with recovery, main against the
+      branch.** TAMR-EP (237): no row moves. AMAZON (645): 2 unlabelled rows
+      `Agree` -> `Review`. NE4 (6,544): 28 rows move from clear to held;
+      among the labelled, correct clears 256 -> 254, wrong clears 5 -> 5, no
+      new wrong clear. December episodic (17,455): the 3rd Rock row is
+      right again; 16 rows that cleared are held (Knight Rider Q63066884
+      among them: the 1985 TV movie with the item's IMDb ID scores 54.6);
+      163 keep their proposal and clear as `Accept: stated match` where they
+      cleared as `Agree`, because a record with a common Alt ID now scores
+      in the Review band beside the match.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

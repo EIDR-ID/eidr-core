@@ -55,7 +55,7 @@
     }
   },
   "expected": {
-    "spec_version": "2.37.0",
+    "spec_version": "2.38.0",
     "confidence": 98.8,
     "verdict": "Accept",
     "field_qualities": {

@@ -81,7 +81,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.37.0",
+    "spec_version": "2.38.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/D15C-0000-0000-0000-0E31-D",
     "confidence": 100.0,

@@ -1,0 +1,94 @@
+{
+  "id": "episode-part-shared-title-other-number-stays-in-review",
+  "added": "2026-12-20",
+  "why": "compare-spec 2.37.0 (T68 R1; De-Dupe UI S-60): the two Episodes share the title 'The Trial' but carry Distribution Numbers 5 and 6 (quality 0.5), so the shared title does not settle the one-sided part number ('The Trial Part 1' on the submission) and the pair stays at Review (79.0). Fails if any number quality settles it (81.5 Accept).",
+  "submitted": {
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "distribution_number": "5",
+    "titles": [
+      {
+        "text": "The Trial",
+        "lang": "en",
+        "is_resource": true
+      },
+      {
+        "text": "The Trial Part 1",
+        "lang": "en",
+        "is_resource": false
+      }
+    ],
+    "release_date": "1994",
+    "directors": [
+      "Ana Ruiz"
+    ],
+    "actors": [
+      "Bo Lind",
+      "Cy Moss"
+    ],
+    "length_minutes": "44",
+    "original_language": "en"
+  },
+  "candidate": {
+    "eidr_id": "10.5240/D169-0000-0000-0000-0004-1",
+    "creation_type": "Episode",
+    "parent_id": "10.5240/D169-0000-0000-0000-0001-7",
+    "distribution_number": "6",
+    "titles": [
+      {
+        "text": "The Trial",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1994",
+    "directors": [
+      "Ana Ruiz"
+    ],
+    "actors": [
+      "Bo Lind",
+      "Cy Moss"
+    ],
+    "length_minutes": "44",
+    "original_language": "en"
+  },
+  "invariants": {
+    "verdict_not_in": [
+      "Accept"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.38.0",
+    "confidence": 79.0,
+    "verdict": "Review",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": 1.0,
+      "distribution_number": 0.5,
+      "length": 1.0,
+      "house_sequence": null,
+      "time_slot": null,
+      "director": 1.0,
+      "actor": 1.0,
+      "assoc_org": null,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "identical",
+      "episode_distribution_number": "neutral",
+      "duration": "identical",
+      "episode_house_sequence": "neutral",
+      "episode_time_slot": "neutral",
+      "director": "identical",
+      "actor": "identical",
+      "associated_org": "neutral",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

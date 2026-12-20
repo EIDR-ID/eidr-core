@@ -1103,6 +1103,53 @@ yet carries the shape).
     number. Mirror of 2026-12-15: about 187,400 Alt IDs under
     `warnerbros.com/MPM`, about 9,900 under `wbd.com/MPM`.
 
+22. **A one-sided part number does not hold a Season or Episode that shares
+    a title and its number (2.37.0, 2026-12-20; BMR-Review's branch
+    `part-same-title-2026-12-20`, T68 R1; numbered and executed by
+    eidr-core).** One value is added,
+    `PART_AMBIGUOUS_SETTLED_BY_SAME_TITLE_AND_NUMBER` = true (78 values; a
+    new digest). Operator, 2026-12-20: "Build the new Seasons and Episodes
+    rule, but hold off on the new Series rule. I'm concerned about format
+    sales where they continue to list the original production company (so
+    also original country of origin), plus the local territory production
+    company (and country of origin)."
+    * **What was held, and why that was too much.** For an Episode/Season
+      pair, `part_ambiguous` is true when ANY title pair has a part number
+      on one side only, and the scorer caps the pair at Review (2.21.0). A
+      sheet that lists a Season's title in every language nearly always has
+      one such pair: "ALF: Season 2" on both sides is held because the sheet
+      also lists "saison 2 d'Alf".
+    * **The rule.** The cap does not apply when the two records ALSO share
+      an identical title AND the same season or episode number. "Identical"
+      is after normalisation; an Internal title does not count; a
+      system-generated title does, on either side or both. The number is
+      `sequence_number` for a Season and `distribution_number` for an
+      Episode, compared at quality 1.0 in the rationale. The scorer then
+      adds the note "title has a part number on one side only, but the
+      records share an identical title and the same number: not held for
+      it" and does not cap. "The Trial Part 1" against "The Trial" shares
+      no identical title and stays held.
+    * **Nothing in the comparison changes.** `cmp_titles` reports
+      `part_ambiguous` exactly as before; only the scorer's use of it moves.
+      A port reads the value and applies the same two conditions before its
+      own cap.
+    * **Not in this version:** the Series rule for countries that overlap
+      but are not equal (T68 R2) is held by the operator and is not built.
+    * **Corpus 115 -> 116:**
+      `season-part-in-a-translation-only-is-not-held` (pair; Accept, score
+      at least 80; with the value false it is 79.0 and Review). No existing
+      fixture moves beyond its `spec_version` stamp.
+    * **Measured by BMR-Review.** The operator's review of an 80-row sample
+      of these holds (2026-12-19): the proposed record was right on 50 of
+      50 Seasons and Episodes, and 48 of the 50 now clear to it (2 Seasons
+      stay held by another rule). Labelled corpora unchanged (TAMR-EP,
+      AMAZON, NE4, Mediafilm, NBCU, R1/R2, Medium). 16k drift guard: review
+      queue 1,701 -> 1,455, 246 rows Review -> Agree, no flip, no change of
+      an auto-clearing ID or of a proposal. December's held rows: 749 of
+      892 clear (545 Seasons, 204 Episodes); 128 Series and 14 Seasons stay
+      held. One row (Q49164408) moves from Review to `Disagree: other
+      match` and still goes to a reviewer.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type
@@ -1352,7 +1399,10 @@ system") wherever it is not reproducing an emitted value.
   A part number on ONE side only ("Show Part 2" vs "Show") is a conflict
   for films ("Rocky 2" vs "Rocky" is a sequel) but **ambiguous** for an
   Episode/Season pair: the title meta reports `part_ambiguous` true and
-  `part_conflict` false (2.21.0, operator ruling 2026-10-19).
+  `part_conflict` false (2.21.0, operator ruling 2026-10-19). Since 2.37.0
+  the scorer's Review cap for it is lifted when the two records also share
+  an identical title and the same season or episode number
+  (`PART_AMBIGUOUS_SETTLED_BY_SAME_TITLE_AND_NUMBER`; history entry 22).
 * **Supplemental short-form guard** (`SUPPLEMENTAL_SHORT_RATIO`): a
   Supplemental much shorter than an otherwise-matching record is its
   trailer/promo, not its duplicate.

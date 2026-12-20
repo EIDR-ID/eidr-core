@@ -1,0 +1,78 @@
+{
+  "id": "season-part-in-a-translation-only-is-not-held",
+  "added": "2026-12-20",
+  "why": "T68 R1 (operator, 2026-12-20: 'Build the new Seasons and Episodes rule'). A sheet that lists a Season's title in every language nearly always has one numbered translation ('saison 2 d'Alf'), so cmp_titles sets meta part_ambiguous and the scorer used to cap the pair at Review although the two records share the generated title 'ALF: Season 2' (as most Seasons do on both the sheet and the registry) and the same season number. The identical title and the agreeing number name the part, so the pair is not held for it. Fails with PART_AMBIGUOUS_SETTLED_BY_SAME_TITLE_AND_NUMBER False (79.0 Review). The operator's review of 80 such holds: the proposed record was right on 50 of 50 Seasons and Episodes.",
+  "submitted": {
+    "creation_type": "Season",
+    "parent_id": "10.5240/D168-0000-0000-0000-0001-P",
+    "sequence_number": "2",
+    "titles": [
+      {
+        "text": "ALF: Season 2",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": true
+      },
+      {
+        "text": "saison 2 d'Alf",
+        "lang": "fr",
+        "is_resource": false
+      },
+      {
+        "text": "seconda stagione di ALF",
+        "lang": "it",
+        "is_resource": false
+      }
+    ],
+    "release_date": "1987-09-21"
+  },
+  "candidate": {
+    "eidr_id": "10.5240/D168-0000-0000-0000-0002-N",
+    "creation_type": "Season",
+    "parent_id": "10.5240/D168-0000-0000-0000-0001-P",
+    "sequence_number": "2",
+    "titles": [
+      {
+        "text": "ALF: Season 2",
+        "lang": "en",
+        "is_resource": true,
+        "system_generated": true
+      }
+    ],
+    "release_date": "1987-09-21"
+  },
+  "invariants": {
+    "verdict_in": [
+      "Accept"
+    ],
+    "score_min": 80
+  },
+  "expected": {
+    "spec_version": "2.37.0",
+    "confidence": 80.8,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 0.846,
+      "sequence_number": 1.0,
+      "release_date": 1.0,
+      "end_date": null,
+      "director": null,
+      "actor": null,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "similar",
+      "season_number": "identical",
+      "release_date": "identical",
+      "season_end_date": "neutral",
+      "director": "neutral",
+      "actor": "neutral",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

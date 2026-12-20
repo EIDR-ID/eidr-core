@@ -111,9 +111,12 @@ def test_two_processes_share_one_pace(tmp_path):
     assert len(spans) == 6
     starts = [s for s, _ in spans]
     # The pacer spaces the CLAIMED starts 0.2 s apart; the body's own clock
-    # reading comes a little after its claim, by a scheduler-dependent amount
-    # (CI saw one gap of 0.179 s), so each measured gap gets slack and the
-    # whole run must still take at least five intervals.
-    assert all(b - a >= 0.12 for a, b in zip(starts, starts[1:], strict=False)), starts
-    assert starts[-1] - starts[0] >= 5 * 0.2 - 0.05, starts
+    # reading comes after its claim, by a scheduler-dependent amount. So the
+    # gap between two NEIGHBOURS cannot be bounded from these readings: one
+    # body that starts late followed by one on time gives a short gap with
+    # the pace intact (CI saw 0.179 s, then 0.110 s on 2026-12-20, in a run
+    # that took its full five intervals). What the readings do bound is each
+    # start against the FIRST: the i-th claim is at least i intervals after
+    # the first claim, and only the first body's own lag can shorten that.
+    assert all(s - starts[0] >= i * 0.2 - 0.05 for i, s in enumerate(starts)), starts
     assert all(b[0] >= a[1] - 0.005 for a, b in zip(spans, spans[1:], strict=False))

@@ -85,7 +85,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.39.0",
+    "spec_version": "2.40.0",
     "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,

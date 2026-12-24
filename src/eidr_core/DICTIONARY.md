@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.120.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.121.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.121.0 (2026-12-24)
+
+* **compare-spec 2.40.0: two edges of 2.39.0's Edit/Manifestation rule, and fixtures for five of its paths** (De-Dupe UI S-61; from BMR-Review's branch `s61-2026-12-24`; numbered and executed by eidr-core). No value is added or moved (78; the digest is 2.37.0's). **No code in `eidr_core` changes.** In BMR-Review's engine the near-miss floor no longer surfaces a candidate the boolean ruled out, and a row whose scored candidates are all ruled out beside one that could not be loaded is `Unresolved: candidate unavailable` (it was a Review proposing the ruled-out record). `specs/compare-spec.md`, history entry 25.
+* **Golden corpus 127 -> 132.** Added: `edit-unloadable-candidate-keeps-a-rejected-row-open`, `edit-bod-reject-with-different-details-gets-no-floor`, `edit-bod-reject-with-identical-details-keeps-the-floor`, `manifestation-parent-differs-is-different` (all `case`) and `edit-terminal-search-says-why-a-close-find-was-rejected` (`recovery_pool`). Corrected: `edit-review-band-rival-of-another-cut-is-rejected`, whose other cut's ID had an invalid check character (`10.5240/FEED-0001-0002-0003-0007-B` is now `...0007-G`); no other fixture moves beyond its `spec_version` stamp.
+* **Two fixture-format options** (`specs/golden-pairs.md` sections 4 and 5): a `case` fixture may list `unresolved` IDs, offered after the candidates and loadable by nobody; a `recovery_pool` fixture may carry `creation_type`, `tamr_kind` (default `NOMATCH`) and `invariants` in the case vocabulary, and only then does its `expected` gain the case keys. A loader that rejects unknown keys must learn them.
+* **What a consumer could notice:** nothing on real data so far. Measured by BMR-Review: no Edit or Manifestation row of audit rounds 1 to 15 has an unloadable candidate, and 0 of 9,128 rows move. A port must pass the five new fixtures.
 
 ### 0.120.0 (2026-12-24)
 
@@ -11900,7 +11907,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.33.0 on 2026-12-15 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 127 fixtures at compare-spec 2.39.0 (53 `pair`, 73 `case`, 1 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 61 cases since 2.36.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 132 fixtures at compare-spec 2.40.0 (53 `pair`, 77 `case`, 2 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 61 cases since 2.36.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |

@@ -1,0 +1,157 @@
+{
+  "id": "edit-terminal-search-says-why-a-close-find-was-rejected",
+  "added": "2026-12-24",
+  "mode": "recovery_pool",
+  "creation_type": "Edit",
+  "tamr_kind": "NOMATCH",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 4. The vendor offered nothing; the registry search finds another cut of the work whose base object data is in the Review band and whose EditUse and details differ. The boolean rejects it, the row stays a no-match, and the reviewer must be told why that close find is not a match -- not only 'none credible' (audit round 15, 2026-12-23, 1797267919640005022).\n\nMutation-tested in-process: dropping the boolean's notes from the kept assessment (report._EXTRA_INFO_NOTE_PREFIXES matching nothing) fails this fixture.\n\nSCOPE: pins the note on a terminal search. Uses the recovery_pool options `creation_type`, `tamr_kind` and `invariants` (golden-pairs section 5, added 2026-12-24).",
+  "submitted": {
+    "eidr_id": null,
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "is_root": false,
+    "titles": [
+      [
+        "Blade Runner",
+        "en",
+        true,
+        false,
+        "",
+        true
+      ]
+    ],
+    "release_date": "1982-06-25",
+    "date_estimated": false,
+    "directors": [],
+    "actors": [],
+    "countries": [],
+    "languages": [],
+    "version_languages": [],
+    "assoc_orgs": [],
+    "alt_ids": [],
+    "length_minutes": 117,
+    "length_estimated": false,
+    "distribution_number": null,
+    "sequence_number": null,
+    "house_sequence": null,
+    "clip_start": null,
+    "clip_duration": null,
+    "time_slot": null,
+    "end_date": null,
+    "episode_class": null,
+    "series_class": null,
+    "season_class": null,
+    "compilation_class": null,
+    "structural_type": null,
+    "referent_type": null,
+    "record_type": "Edit",
+    "family_id": null,
+    "edit_use": "Theatrical",
+    "edit_classes": [],
+    "made_for_regions": [],
+    "edit_details": [
+      [
+        "theatrical cut",
+        "wb.com"
+      ]
+    ],
+    "color_type": "color",
+    "three_d": false,
+    "has_other_inclusions": null,
+    "description": null,
+    "registrant_extra": null,
+    "alt_numbers": []
+  },
+  "pool": [
+    {
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G",
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "is_root": false,
+      "titles": [
+        [
+          "Blade Runner: The Final Cut",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2007-10-05",
+      "date_estimated": false,
+      "directors": [],
+      "actors": [],
+      "countries": [],
+      "languages": [],
+      "version_languages": [],
+      "assoc_orgs": [],
+      "alt_ids": [],
+      "length_minutes": 117,
+      "length_estimated": false,
+      "distribution_number": null,
+      "sequence_number": null,
+      "house_sequence": null,
+      "clip_start": null,
+      "clip_duration": null,
+      "time_slot": null,
+      "end_date": null,
+      "episode_class": null,
+      "series_class": null,
+      "season_class": null,
+      "compilation_class": null,
+      "structural_type": null,
+      "referent_type": null,
+      "record_type": "Edit",
+      "family_id": null,
+      "edit_use": "Director's Cut",
+      "edit_classes": [],
+      "made_for_regions": [],
+      "edit_details": [
+        [
+          "final cut",
+          "wb.com"
+        ]
+      ],
+      "color_type": "color",
+      "three_d": false,
+      "has_other_inclusions": null,
+      "description": null,
+      "registrant_extra": null,
+      "alt_numbers": []
+    }
+  ],
+  "expect": {
+    "recall": "10.5240/FEED-0001-0002-0003-0007-G"
+  },
+  "invariants": {
+    "assessment_in": [
+      "Agree: no match",
+      "Disagree: all candidates rejected"
+    ],
+    "notes_match": [
+      "editinfo:",
+      "10.5240/FEED-0001-0002-0003-0007-G",
+      "demonstrably different",
+      "none credible"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.40.0",
+    "returned": [
+      "10.5240/FEED-0001-0002-0003-0007-G"
+    ],
+    "pool_size": 1,
+    "recall": true,
+    "unanswered_queries": [],
+    "assessment": "Agree: no match",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "editinfo: base object data is close to 10.5240/FEED-0001-0002-0003-0007-G but EditInfo differs (edit use, edit details) -- demonstrably different",
+      "registry searched: 1 candidate(s) scored, none credible"
+    ],
+    "reason": ""
+  }
+}

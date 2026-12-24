@@ -1,0 +1,99 @@
+{
+  "id": "edit-bod-reject-with-identical-details-keeps-the-floor",
+  "added": "2026-12-24",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "CANDIDATES",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 3. Two candidates: another cut (base object data in the Review band, rejected by the boolean on EditUse and details) and a record whose details are identical but whose title and release date are not, a BOD Reject just above the near-miss floor. The boolean ruled out only the first, so the second keeps the floor's protection: the row is a Review proposing it, never the demonstrably different cut.\n\nMutation-tested in-process: sorting without putting ruled-out candidates last proposes the other cut and fails this fixture; making the row decisive whenever every candidate is rejected closes it and fails too.\n\nSCOPE: pins the floor's protection and which candidate it surfaces.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "Blade Runner",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1982-06-25",
+    "length_minutes": 117,
+    "edit_use": "Theatrical",
+    "edit_details": [
+      [
+        "theatrical cut",
+        "wb.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "Blade Runner: The Final Cut",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2007-10-05",
+      "length_minutes": 117,
+      "edit_use": "Director's Cut",
+      "edit_details": [
+        [
+          "final cut",
+          "wb.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G"
+    },
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "Something Else Entirely",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1970",
+      "length_minutes": 117,
+      "edit_use": "Theatrical",
+      "edit_details": [
+        [
+          "theatrical cut",
+          "wb.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0005-K",
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.40.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
+    "confidence": 26.2,
+    "clears_without_review": false,
+    "notes": [
+      "editinfo: base object data is close to 10.5240/FEED-0001-0002-0003-0007-G but EditInfo differs (edit use, edit details) -- demonstrably different"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

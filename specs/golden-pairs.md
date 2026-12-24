@@ -2,7 +2,7 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 73 `case`, 1 `recovery_pool` (127) at compare-spec 2.39.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 77 `case`, 2 `recovery_pool` (132) at compare-spec 2.40.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
@@ -10,7 +10,9 @@ submitted record, `stated_eidr_id` and `stated_id_source`, the operator's ruling
 2.33.0 deleted one `case` fixture, amended four and added ten, with no new key, the operator's
 rulings of 2026-12-15, compare-spec.md entry 17; 2.39.0 withdrew one `case` fixture and added nine,
 with two optional record keys, `made_for_regions` and `digital_xml`, the operator's ruling of
-2026-12-23, compare-spec.md entry 24).
+2026-12-23, compare-spec.md entry 24; 2.40.0 added four `case` fixtures and one `recovery_pool`,
+with the optional `unresolved` list of a case, §4, and optional `invariants` on a recovery pool, §5,
+De-Dupe UI S-61, compare-spec.md entry 25).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -278,6 +280,16 @@ Rules, each of which comes from a defect that already happened:
   kind of helpfulness that makes a fixture pass for the wrong reason.
 * **`candidates` is a list.** Candidate-*set* behaviour (sole-Accept,
   controversy, sibling pools) is the point of the mode.
+* **A case may list `unresolved` IDs** (2.40.0, 2026-12-24; De-Dupe UI
+  S-61): `"unresolved": ["10.5240/..."]`, EIDR IDs that were offered AFTER
+  the candidates and that nobody could load. They carry no record. An
+  evaluator appends them to the offered order and its lookup returns
+  nothing for them, as for a record the registry would not serve. Without
+  the key no fixture could reach the rules for an unloadable candidate
+  (`edit-unloadable-candidate-keeps-a-rejected-row-open`). Under the
+  strict-key rule a loader that does not know the key fails on that
+  fixture, which is the intended signal; one that reads and ignores it
+  fails it too (the row would close as a no-match).
 * **`clears_without_review` is COMPUTED from the terminal set**, never
   written as a literal string. It pins the *consequence* — did a reviewer
   see this row — rather than the *label*, and the label is precisely what
@@ -406,6 +418,21 @@ implementation passes every positive test:
     defect; the evaluator reports unanswered queries as a *distinct*
     failure ("the replay narrowed the search for reasons unrelated to the
     engine"). BMR-Review lost a cycle to exactly this.
+
+* **A recovery pool may carry `invariants`, with `creation_type` and
+  `tamr_kind`** (2.40.0, 2026-12-24; De-Dupe UI S-61). The invariants are
+  in the `case` vocabulary (§4) and are evaluated over the WHOLE path a
+  reviewer sees: the row is first assessed on what was offered
+  (`tamr_kind`, default `NOMATCH`, with nothing offered), then the
+  registry search runs over the pool and its verdict is the result
+  (BMR-Review `report.recover_nomatch`). `creation_type` is then required
+  and explicit, as in a case. `expected` gains the case keys
+  (`assessment`, `proposed_id`, `confidence`, `clears_without_review`,
+  `notes`, `reason`) ONLY for a fixture that carries `invariants`, so a
+  fixture without them keeps the snapshot it had. `recall` is still
+  checked when `expect` states one. First instance:
+  `edit-terminal-search-says-why-a-close-find-was-rejected`, which pins
+  that the notes of a terminal search say why a close find was rejected.
 
 **Status:** LANDED 2026-09-11. First captured instance
 `episode-sibling-under-same-parent` (10 records: 8 candidates and 2

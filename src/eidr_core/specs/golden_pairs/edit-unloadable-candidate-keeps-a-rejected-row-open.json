@@ -1,0 +1,78 @@
+{
+  "id": "edit-unloadable-candidate-keeps-a-rejected-row-open",
+  "added": "2026-12-24",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "CANDIDATES",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 1. The offered list holds another cut of the work (base object data in the Review band, rejected by the boolean on its EditUse and details) and an ID nobody could load (`unresolved`). Every candidate that was scored is ruled out, but the unloadable record may be the match: the row is 'Unresolved: candidate unavailable' and goes to a reviewer -- never a no-match that clears, and never a Review proposing the ruled-out cut.\n\nMutation-tested in-process: without report._held_for_unloaded the row closes as 'Disagree: all candidates rejected', which clears; letting the near-miss floor surface a ruled-out candidate (report._floor_may_surface) proposes the other cut. Both fail this fixture.\n\nSCOPE: pins the unloadable-candidate guard only. Uses the fixture field `unresolved` (golden-pairs section 4, added 2026-12-24).",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "Blade Runner",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1982-06-25",
+    "length_minutes": 117,
+    "edit_use": "Theatrical",
+    "edit_details": [
+      [
+        "theatrical cut",
+        "wb.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "Blade Runner: The Final Cut",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2007-10-05",
+      "length_minutes": 117,
+      "edit_use": "Director's Cut",
+      "edit_details": [
+        [
+          "final cut",
+          "wb.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G"
+    }
+  ],
+  "unresolved": [
+    "10.5240/FEED-0001-0002-0003-0008-E"
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Unresolved: candidate unavailable"
+    ],
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.40.0",
+    "assessment": "Unresolved: candidate unavailable",
+    "proposed_id": "",
+    "confidence": 0.0,
+    "clears_without_review": false,
+    "notes": [
+      "editinfo: base object data is close to 10.5240/FEED-0001-0002-0003-0007-G but EditInfo differs (edit use, edit details) -- demonstrably different",
+      "1 candidate id(s) not resolvable from source"
+    ],
+    "reason": "Tamr's candidate ID(s) couldn't be resolved from the data source."
+  }
+}

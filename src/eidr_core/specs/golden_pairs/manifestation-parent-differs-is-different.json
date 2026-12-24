@@ -1,0 +1,90 @@
+{
+  "id": "manifestation-parent-differs-is-different",
+  "added": "2026-12-24",
+  "mode": "case",
+  "creation_type": "Manifestation",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 5. Two Manifestations identical but for their Parent, sharing an identity Alt ID, so the family-mismatch guard holds the pair at Review rather than discarding it. Parent is an element of ManifestationInfo, so the boolean rejects the candidate as a different manifestation; the shared Alt ID still shows it (operator, 2026-12-15: a common Alt ID shows a candidate whatever rule would hide it).\n\nMutation-tested in-process: leaving Parent out of the Manifestation key gives no ManifestationInfo note and fails this fixture.\n\nSCOPE: pins that the Manifestation key compares Parent.",
+  "submitted": {
+    "creation_type": "Manifestation",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "The Same Film",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2019-04-11",
+    "length_minutes": 90,
+    "version_languages": [
+      "en"
+    ],
+    "edit_classes": [
+      [
+        "Archival",
+        null
+      ]
+    ],
+    "alt_ids": [
+      {
+        "value": "tt0000001",
+        "id_type": "IMDB",
+        "domain": "imdb.com"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Manifestation",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0006-I",
+      "titles": [
+        {
+          "text": "The Same Film",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2019-04-11",
+      "length_minutes": 90,
+      "version_languages": [
+        "en"
+      ],
+      "edit_classes": [
+        [
+          "Archival",
+          null
+        ]
+      ],
+      "alt_ids": [
+        {
+          "value": "tt0000001",
+          "id_type": "IMDB",
+          "domain": "imdb.com"
+        }
+      ],
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
+    }
+  ],
+  "invariants": {
+    "notes_match": [
+      "ManifestationInfo differs",
+      "parent",
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.40.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
+    "confidence": 30.0,
+    "clears_without_review": false,
+    "notes": [
+      "alt-id match: +8.0",
+      "ineligible match: manifestations: different Family ID (not the same series)",
+      "different Family ID but a shared identity alt-id: possible misassigned season/series -- held for manual review, may not Accept",
+      "manifestationinfo: base object data is close to 10.5240/FEED-0001-0002-0003-0005-K but ManifestationInfo differs (parent) -- demonstrably different"
+    ],
+    "reason": "10.5240/FEED-0001-0002-0003-0005-K agrees with the submission on the base data and is rejected on its details (see the notes), but the two have a common Alt ID, so it is shown — confirm that it is another record, or match it."
+  }
+}

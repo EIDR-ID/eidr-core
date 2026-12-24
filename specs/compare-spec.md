@@ -1273,6 +1273,42 @@ yet carries the shape).
       clears stay at 5. Round 15's Edit sheet live (348 rows): rows needing
       a reviewer 19 -> 5.
 
+25. **Two edges of entry 24, and fixtures for five of its paths (2.40.0,
+    2026-12-24; De-Dupe UI S-61; BMR-Review's branch `s61-2026-12-24`;
+    numbered and executed by eidr-core).** No value is added or moved (78;
+    the digest is 2.37.0's). De-Dupe UI found five changes to 2.39.0's
+    engine that left all 127 fixtures passing.
+    * **The near-miss floor never surfaces a candidate the boolean ruled
+      out.** Entry 24 said so; one path did not do it. A row whose scored
+      candidates were all ruled out, beside a candidate that could not be
+      loaded, was a Review proposing the ruled-out cut: a record the rule
+      calls different.
+    * **Such a row is `Unresolved: candidate unavailable`.** The record
+      that could not be loaded may be the match, so the row is neither a
+      no-match that clears nor a Review of a ruled-out candidate.
+    * **Corpus 127 -> 132.** Five fixtures, each failing under its own
+      change to the engine:
+      `edit-unloadable-candidate-keeps-a-rejected-row-open` (case; uses the
+      new `unresolved` key),
+      `edit-bod-reject-with-different-details-gets-no-floor` (case; a BOD
+      Reject above the floor whose details differ is not surfaced),
+      `edit-bod-reject-with-identical-details-keeps-the-floor` (case; the
+      other direction),
+      `edit-terminal-search-says-why-a-close-find-was-rejected`
+      (recovery_pool with `invariants`; the notes of a terminal search keep
+      the boolean's reason) and `manifestation-parent-differs-is-different`
+      (case; Parent is part of the Manifestation key). The 2.39.0 fixture
+      `edit-review-band-rival-of-another-cut-is-rejected` is corrected: its
+      other cut's ID had an invalid check character (`...0007-B`, now
+      `...0007-G`); its snapshot moves only where the ID appears.
+    * **Two fixture-format options** (golden-pairs.md sections 4 and 5): a
+      `case` fixture may list `unresolved` IDs; a `recovery_pool` fixture
+      may carry `creation_type`, `tamr_kind` and `invariants`.
+    * **Measured by BMR-Review.** No Edit or Manifestation row of audit
+      rounds 1 to 15 has an unloadable candidate. Rounds 3 to 15 (8,857
+      rows) and the rounds 1 and 2 Edit and Manifestation companions (271):
+      0 rows move.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

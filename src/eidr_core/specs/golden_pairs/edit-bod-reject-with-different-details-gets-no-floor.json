@@ -1,0 +1,73 @@
+{
+  "id": "edit-bod-reject-with-different-details-gets-no-floor",
+  "added": "2026-12-24",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 2. The vendor's only candidate scores a BOD Reject just above the near-miss floor (NOMATCH_REVIEW_FLOOR, 25) and its Approximate Length differs (60 against 117 minutes). It is a different edit whatever BOD scored, so the floor must not put it in front of a reviewer: the row closes as a decisive no-match.\n\nMutation-tested in-process: a report._ruled_out_by_boolean that leaves BOD Rejects out holds the row at Review and fails this fixture.\n\nSCOPE: pins that the floor ignores a BOD Reject whose details differ.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "Blade Runner",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1982-06-25",
+    "length_minutes": 117,
+    "edit_use": "Theatrical",
+    "edit_details": [
+      [
+        "theatrical cut",
+        "wb.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "Something Else Entirely",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1982-06-25",
+      "length_minutes": 60,
+      "edit_use": "Theatrical",
+      "edit_details": [
+        [
+          "theatrical cut",
+          "wb.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "proposed_id_is": "NO MATCH",
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.40.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 28.1,
+    "clears_without_review": true,
+    "notes": [],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

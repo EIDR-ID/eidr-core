@@ -89,7 +89,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.38.0",
+    "spec_version": "2.39.0",
     "assessment": "Review",
     "proposed_id": "10.5240/FA11-0000-0000-0000-00E1-3",
     "confidence": 79.0,
@@ -97,8 +97,8 @@
     "notes": [
       "alt-id match: +8.0",
       "edits: same family, different parent (review only) - review only (no auto-accept)",
-      "family line: the candidate is an ancestor of the submitted record (its Parent ID or Family ID) -- 10.5240/FA11-0000-0000-0000-00E1-3; shown for review only because they have a common Alt ID"
+      "editinfo: base object data is close to 10.5240/FA11-0000-0000-0000-00E1-3 but EditInfo differs (parent) -- demonstrably different"
     ],
-    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+    "reason": "10.5240/FA11-0000-0000-0000-00E1-3 agrees with the submission on the base data and is rejected on its details (see the notes), but the two have a common Alt ID, so it is shown — confirm that it is another record, or match it."
   }
 }

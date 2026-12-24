@@ -2,13 +2,15 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 65 `case`, 1 `recovery_pool` (119) at compare-spec 2.38.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 73 `case`, 1 `recovery_pool` (127) at compare-spec 2.39.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
 submitted record, `stated_eidr_id` and `stated_id_source`, the operator's rulings of 2026-12-13;
 2.33.0 deleted one `case` fixture, amended four and added ten, with no new key, the operator's
-rulings of 2026-12-15, compare-spec.md entry 17).
+rulings of 2026-12-15, compare-spec.md entry 17; 2.39.0 withdrew one `case` fixture and added nine,
+with two optional record keys, `made_for_regions` and `digital_xml`, the operator's ruling of
+2026-12-23, compare-spec.md entry 24).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -73,9 +75,22 @@ confirms No Match, and the match stays in the registry.
   fields), and the loader MUST build them onto the record. Found by
   BMR-Review implementing `case` (2026-09-11): the loader silently produced
   Edits with NO extra info, so every Edit-gate fixture would have landed on
-  the absent-info branch and `edit-info-absent-holds-for-review` would have
+  the absent-info branch and `edit-info-absent-holds-for-review` (withdrawn
+  at 2.39.0) would have
   **passed for the wrong reason** — the exact failure §6 exists to prevent.
   A conforming JavaScript loader has the same obligation.
+* **A record may carry `made_for_regions` and `digital_xml`** (2.39.0,
+  2026-12-24). `made_for_regions` is a list of strings: the Made-for
+  Regions of an Edit's EditInfo or a Manifestation's ManifestationInfo,
+  part of the boolean key (compare-spec.md, history entry 24). `digital_xml`
+  is a Manifestation's track block as XML text; two blocks are the same
+  when their text is equal with the whitespace between tags ignored. Both
+  are optional, on the submitted record or a candidate. On a Manifestation
+  the existing keys `edit_classes` and `edit_details` carry
+  ManifestationClass and ManifestationDetails. A loader that ignores
+  `made_for_regions` fails `edit-made-for-region-differs-rejects` (the pair
+  would auto-match); one that ignores `digital_xml` fails
+  `manifestation-same-track-block-matches` (the row would stay at Review).
 * **A title may be a plain string or an object** `{"text", "lang",
   "is_resource", "title_class", "system_generated"}` (documented 0.40.0,
   2026-09-30; the evaluator already read every one of them): `title_class`
@@ -241,7 +256,7 @@ value must be re-approved at each one.**
 
 ```json
 {
-  "id": "edit-info-absent-holds-for-review",
+  "id": "edit-info-on-one-side-only-is-a-difference",
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "AUTO",
@@ -249,11 +264,9 @@ value must be re-approved at each one.**
   "candidates": [ { "eidr_id": "...", <record> }, ... ],
   "expected": { "spec_version": "...", "assessment": "...", "proposed_id": "...", "notes": [...], "reason": "..." },
   "invariants": {
-    "assessment_not_in": ["Agree"],
-    "proposed_id_not": "10.5240/FEED-...",
-    "clears_without_review": false,
-    "notes_match": ["base object data accepts", "asserts no EditInfo"],
-    "notes_not_match": ["demonstrably different"]
+    "assessment_not_in": ["Agree", "Accept: sole match", "Review"],
+    "clears_without_review": true,
+    "notes_match": ["EditInfo differs", "edit use", "demonstrably different"]
   }
 }
 ```
@@ -296,10 +309,12 @@ Rules, each of which comes from a defect that already happened:
   human sees. *A reviewer must never be closed out by a difference the
   interface cannot show them — here, closed out with no reason shown.*
 * **`notes_not_match` exists because a gate needs a fixture for NOT
-  firing.** The Edit gate must not run on a BOD `Review` — ambiguous base
-  data warrants a human (operator, 2026-09-08). An implementation that runs
-  it anyway can land on the same assessment by coincidence and pass every
-  positive invariant. This is the 2026-09-02 both-directions lesson applied
+  firing.** Until 2.39.0 the Edit gate did not run on a BOD `Review`
+  (operator, 2026-09-08). Since 2.39.0 it does, and may reject there, but
+  identical details must never PROMOTE a Review
+  (`edit-identical-details-do-not-promote-a-bod-review`). An implementation
+  that gets this wrong can land on the same assessment by coincidence and
+  pass every positive invariant. This is the 2026-09-02 both-directions lesson applied
   to notes: without it, "passes" only means "agreed by accident".
 
 **Scope statement, so consumers do not assume coverage:** notes are IN scope
@@ -310,11 +325,13 @@ snapshot.
 The two fixtures already drafted against this mode, both traps where a wrong
 implementation passes every positive test:
 
-1. `edit-info-absent-holds-for-review` — one side asserts no EditInfo; must
-   reach Review, never auto-match. The trap: `_EDIT_INFO_FIELDS` (presence)
-   and `_edit_key` (comparison) are deliberately asymmetric, and "tidying"
-   them makes two empty keys compare equal — every pair auto-matches, no
-   symptom.
+1. `edit-info-absent-holds-for-review` — WITHDRAWN at 2.39.0. One side
+   asserted no EditInfo and the pair had to reach Review. The operator's
+   ruling of 2026-12-23 reverses it: a value on one side only is a
+   difference and rejects (`edit-info-on-one-side-only-is-a-difference`),
+   and two empty keys ARE equal
+   (`edit-info-missing-on-both-sides-is-identical`). The presence guard no
+   longer gates.
 2. `edit-approximate-length-normalisation` — differs only in
    `ApproximateLength`, expressed as a float (XML adapter) on one side and
    ISO-8601 text (mirror) on the other, same displayed minutes. Must be

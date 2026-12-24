@@ -117,7 +117,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.38.0",
+    "spec_version": "2.39.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
     "confidence": 100.0,

@@ -1198,6 +1198,81 @@ yet carries the shape).
       cleared as `Agree`, because a record with a common Alt ID now scores
       in the Review band beside the match.
 
+24. **The Edit/Manifestation boolean: any difference is sufficient, whatever
+    BOD scored (2.39.0, 2026-12-24; BMR-Review's branch
+    `edit-boolean-2026-12-23`; numbered and executed by eidr-core).** No
+    value is added or moved (78; the digest is 2.37.0's). Operator,
+    2026-12-23: "When evaluating Edits, the Edit Info plus Version Language
+    and Approximate Length are treated as Boolean evaluation factors. If
+    they all match (including missing values being missing in both
+    records), then the records match if the base object data also scored a
+    match. If any of them are different (regardless of how closely the base
+    object data matched), then the records are diffferent. This is
+    summarized by the rule that "any difference is sufficient difference"
+    when it comes to EditInfo + Version Language + Approximate Length (for
+    Edits) and ManifestationInfo + Version Language + Approximate Length
+    (for Manifestations)."
+    * **What it replaces.** Two earlier rules: the boolean was consulted
+      only on a BOD Accept (2026-09-08), and an Edit asserting no EditInfo
+      was held for review (2026-09-17).
+    * **Where it applies.** To every candidate of the submission's own type
+      that BOD did not reject. Any difference: Reject, whatever BOD scored.
+      Identical details: BOD's verdict stands; Accept stays Accept, Review
+      stays Review and is never promoted. Cross-type pairs are skipped, as
+      before.
+    * **Missing values.** A value missing on both sides is identical. A
+      value on one side only is a difference (the operator's ruling of
+      2026-12-16). ThreeD absent is false. Case, surrounding whitespace and
+      list order are not differences. Lengths compare in whole minutes,
+      rounded up.
+    * **The Edit key:** Parent, EditUse, EditClass, MadeForRegion (new: an
+      element of `editInfoType` that was missing), EditDetails (value and
+      domain), ColorType, ThreeD, Version Language, Approximate Length.
+    * **The Manifestation key (new; no comparator existed):** Parent,
+      ManifestationClass, MadeForRegion, ManifestationDetails, Version
+      Language, Approximate Length. **The track block (Digital, Film or
+      Tape) never decides alone:** it confirms identity only when both
+      blocks are present with the same text (whitespace between tags
+      ignored); in every other case the pair is held at Review, never
+      auto-matched and never rejected on the block. BMR-Review's audit and
+      sheet loaders do not read a submission's block yet, so in practice a
+      Manifestation with identical details stays at Review.
+    * **The near-miss floor.** A candidate the boolean rules out, whatever
+      BOD scored, sorts after every other Reject and is never surfaced by
+      the floor. A BOD Reject with identical details keeps the floor's
+      protection, and a row with an unloadable candidate is never a
+      decisive no-match.
+    * **A consequence the operator is told of.** An Edit's own parent Edit
+      that has a common Alt ID with it (rule 6's exception) is now rejected
+      on EditInfo (parent). Beside another Accept it no longer holds the
+      row; alone it is still shown at Review through the common-Alt-ID
+      exception (`own-parent-with-a-common-alt-id-is-never-auto-matched`,
+      the one existing fixture whose snapshot moves: notes and reason only;
+      assessment, proposal and confidence unchanged).
+    * **Corpus 119 -> 127.** `edit-info-absent-holds-for-review` is
+      WITHDRAWN: it pinned the 2026-09-17 hold. Nine `case` fixtures are
+      added: `edit-info-on-one-side-only-is-a-difference` (the withdrawn
+      pair with the opposite expectation),
+      `edit-info-missing-on-both-sides-is-identical`,
+      `edit-review-band-rival-of-another-cut-is-rejected`,
+      `edit-made-for-region-differs-rejects`,
+      `edit-identical-details-do-not-promote-a-bod-review`,
+      `manifestation-info-differs-rejects`,
+      `manifestation-identical-details-hold-for-review`,
+      `manifestation-same-track-block-matches` and
+      `manifestation-track-block-on-one-side-holds-for-review`. Two record
+      keys join the fixture format, `made_for_regions` and `digital_xml`
+      (golden-pairs.md section 2).
+    * **Measured by BMR-Review, main against the branch.** Labelled corpora
+      and the 16k drift guard: unchanged (none holds an Edit or
+      Manifestation submission). Audit rounds 3 to 15 (8,857 rows, 1,087
+      reviewed): 42 rows move; 39 become `Accept: sole match` with the same
+      ID (27 from `Disagree: Tamr missed`, 12 from Review), 2 go from
+      Review to `Disagree: all candidates rejected`, 1 stays Review with
+      another ID; among the reviewed, correct clears 211 -> 213 and wrong
+      clears stay at 5. Round 15's Edit sheet live (348 rows): rows needing
+      a reviewer 19 -> 5.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

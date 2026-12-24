@@ -1,0 +1,89 @@
+{
+  "id": "edit-made-for-region-differs-rejects",
+  "added": "2026-12-23",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nMadeForRegion is an element of EditInfo (schema `editInfoType`) and was missing from the comparison until 2026-12-23. Two Edits identical but for a Made-for Region on one side are different edits.\n\nMutation-tested in-process: dropping Made-for Region from the Edit key auto-matches the pair and fails this fixture.\n\nSCOPE: pins Made-for Region alone; every other EditInfo field is pinned elsewhere.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "The Same Film",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2019-04-11",
+    "length_minutes": 90,
+    "version_languages": [
+      "en"
+    ],
+    "edit_use": "Broadcast",
+    "edit_details": [
+      [
+        "Crown Media version",
+        "crownmedia.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "The Same Film",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2019-04-11",
+      "length_minutes": 90,
+      "version_languages": [
+        "en"
+      ],
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K",
+      "edit_use": "Broadcast",
+      "edit_details": [
+        [
+          "Crown Media version",
+          "crownmedia.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "made_for_regions": [
+        "US"
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Agree",
+      "Accept: sole match",
+      "Review"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "made-for region",
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.39.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "editinfo: base object data accepts 10.5240/FEED-0001-0002-0003-0005-K but EditInfo differs (made-for region) -- demonstrably different"
+    ],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

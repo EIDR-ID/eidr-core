@@ -1,0 +1,77 @@
+{
+  "id": "edit-info-on-one-side-only-is-a-difference",
+  "added": "2026-12-23",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nREPLACES `edit-info-absent-holds-for-review` (withdrawn): the same pair, the opposite expectation. The candidate asserts no EditInfo while the submission does, so the two differ (a value on one side only is a difference, operator 2026-12-16) and the row closes without review.\n\nMutation-tested in-process: an Edit comparator that answers 'cannot confirm' when either side has no EditInfo (the 2026-09-17 rule) holds the row at Review and fails this fixture.\n\nSCOPE: pins one-sided EditInfo. Missing on BOTH sides is `edit-info-missing-on-both-sides-is-identical`.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "The Same Film",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2019-04-11",
+    "length_minutes": 90,
+    "version_languages": [
+      "en"
+    ],
+    "edit_use": "Broadcast",
+    "edit_details": [
+      [
+        "Crown Media version",
+        "crownmedia.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "The Same Film",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2019-04-11",
+      "length_minutes": 90,
+      "version_languages": [
+        "en"
+      ],
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K"
+    }
+  ],
+  "invariants": {
+    "assessment_not_in": [
+      "Agree",
+      "Accept: sole match",
+      "Review"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "EditInfo differs",
+      "edit use",
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.39.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "editinfo: base object data accepts 10.5240/FEED-0001-0002-0003-0005-K but EditInfo differs (edit use, edit details, color type) -- demonstrably different"
+    ],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

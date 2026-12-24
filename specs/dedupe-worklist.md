@@ -5,8 +5,12 @@ S-49).** A §4 candidate gains `verdict`, the engine's FINAL verdict, and a §6
 `decision` line's `context` gains `verdict` beside `band`. `scoring.band`
 bands the score alone, and the extra-info gate rewrites an Accept-scoring
 Edit or Manifestation to Review or Reject without moving its score, so on
-exactly those candidates the two differ (`edit-info-absent-holds-for-review`:
-verdict Review, band Accept, score 100.0). A reviewer must see the verdict.
+exactly those candidates the two differ
+(`manifestation-identical-details-hold-for-review`: verdict Review, band
+Accept, score 100.0; the example was `edit-info-absent-holds-for-review`
+until compare-spec 2.39.0 withdrew it, and since 2.39.0 the gate may also
+rewrite a Review-scoring candidate to Reject; wording only, 2026-12-24).
+A reviewer must see the verdict.
 Both keys are additive: a file from an older producer lacks them, and the
 rule for that case is in §4.
 

@@ -1,0 +1,77 @@
+{
+  "id": "manifestation-track-block-on-one-side-holds-for-review",
+  "added": "2026-12-23",
+  "mode": "case",
+  "creation_type": "Manifestation",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nThe one exception to 'any difference': the track block (Digital). The audit and sheet loaders do not read a submission's <Digital> block, and the registry's stored copy is not guaranteed to be written the same way, so a block on one side only is not shown to be a difference. The pair is held for review: never auto-matched, never rejected on the track block alone.\n\nMutation-tested in-process: treating a one-sided track block as identical auto-matches the pair and fails this fixture.\n\nSCOPE: pins the hold; a difference in another field still rejects (unit-tested).",
+  "submitted": {
+    "creation_type": "Manifestation",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "The Same Film",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2019-04-11",
+    "length_minutes": 90,
+    "version_languages": [
+      "en"
+    ],
+    "edit_classes": [
+      [
+        "Archival",
+        null
+      ]
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Manifestation",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "The Same Film",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2019-04-11",
+      "length_minutes": 90,
+      "version_languages": [
+        "en"
+      ],
+      "edit_classes": [
+        [
+          "Archival",
+          null
+        ]
+      ],
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0005-K",
+      "digital_xml": "<Digital><Track><Audio/></Track></Digital>"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "clears_without_review": false,
+    "notes_match": [
+      "cannot be compared",
+      "held for review"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.39.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
+    "confidence": 100.0,
+    "clears_without_review": false,
+    "notes": [
+      "manifestationinfo: base object data accepts 10.5240/FEED-0001-0002-0003-0005-K but the track block (Digital, Film or Tape) cannot be compared -- identity cannot be confirmed, held for review"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

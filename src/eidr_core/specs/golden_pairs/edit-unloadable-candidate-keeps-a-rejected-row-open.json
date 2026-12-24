@@ -64,7 +64,7 @@
     "clears_without_review": false
   },
   "expected": {
-    "spec_version": "2.40.0",
+    "spec_version": "2.41.0",
     "assessment": "Unresolved: candidate unavailable",
     "proposed_id": "",
     "confidence": 0.0,

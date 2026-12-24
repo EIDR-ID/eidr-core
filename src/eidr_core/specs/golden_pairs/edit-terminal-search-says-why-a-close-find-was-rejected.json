@@ -137,7 +137,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.40.0",
+    "spec_version": "2.41.0",
     "returned": [
       "10.5240/FEED-0001-0002-0003-0007-G"
     ],

@@ -1309,6 +1309,42 @@ yet carries the shape).
       rows) and the rounds 1 and 2 Edit and Manifestation companions (271):
       0 rows move.
 
+26. **An Unresolved AUTO row never proposes a ruled-out match; four
+    fixtures get valid IDs (2.41.0, 2026-12-24; De-Dupe UI's question on
+    entry 25, ruled by eidr-core; BMR-Review's branch
+    `auto-unresolved-2026-12-24`; numbered and executed by eidr-core).** No
+    value is added or moved (78; the digest is 2.37.0's).
+    * **The rule.** Entry 25 holds a row at `Unresolved: candidate
+      unavailable` when every scored candidate is ruled out and another
+      could not be loaded. On the AUTO branch that row proposed the
+      vendor's match even when the vendor's match was the ruled-out record,
+      which entry 24 calls different. Now it proposes the vendor's ID only
+      when that ID is the one that could not be loaded, so was never
+      judged; otherwise it proposes nothing. The CANDIDATES branch already
+      proposed nothing.
+    * **Corpus 132 -> 133.**
+      `edit-unloadable-candidate-auto-never-proposes-the-ruled-out-match`
+      (case; the AUTO twin of entry 25's fixture; `proposed_id` empty). The
+      other half, the vendor's own match being the unloadable record, is
+      pinned by a BMR-Review unit test: a fixture cannot express it, because
+      `unresolved` IDs follow the candidates.
+    * **Four fixtures corrected: synthetic IDs with invalid check
+      characters.** An invalid ID can silently take a fallback path.
+      `crosstype-family-gate-ineligible` showed it: with invalid parents
+      neither Season had a Family ID and the gate decided by the parent
+      fallback; with valid ones both families are known and differ. Same
+      result (10.7, Reject), now by the path the fixture is named for.
+      `full-date-beyond-bands-falls-to-year-level`: one candidate ID.
+      `tie-break-evidence-decides-between-duplicates` and
+      `tie-break-identical-evidence-falls-back-to-id`: the corrected IDs
+      keep their order, so each keeps its winner. Each corrected copy was
+      shown by BMR-Review to fail under its mutants. Snapshots move only
+      where the IDs appear. Every EIDR ID in the corpus now has a valid
+      check character, and eidr-core's `tests/test_golden_pair_ids.py`
+      keeps it so.
+    * **Measured by BMR-Review.** No Edit or Manifestation row of audit
+      rounds 1 to 15 has an unloadable candidate; no row moves.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

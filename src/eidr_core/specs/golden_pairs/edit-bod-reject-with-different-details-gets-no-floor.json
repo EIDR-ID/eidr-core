@@ -62,7 +62,7 @@
     "clears_without_review": true
   },
   "expected": {
-    "spec_version": "2.40.0",
+    "spec_version": "2.41.0",
     "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 28.1,

@@ -2,7 +2,7 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 77 `case`, 2 `recovery_pool` (132) at compare-spec 2.40.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 78 `case`, 2 `recovery_pool` (133) at compare-spec 2.41.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
@@ -12,7 +12,8 @@ rulings of 2026-12-15, compare-spec.md entry 17; 2.39.0 withdrew one `case` fixt
 with two optional record keys, `made_for_regions` and `digital_xml`, the operator's ruling of
 2026-12-23, compare-spec.md entry 24; 2.40.0 added four `case` fixtures and one `recovery_pool`,
 with the optional `unresolved` list of a case, §4, and optional `invariants` on a recovery pool, §5,
-De-Dupe UI S-61, compare-spec.md entry 25).
+De-Dupe UI S-61, compare-spec.md entry 25; 2.41.0 added one `case` fixture and gave four older
+fixtures valid check characters, entry 26).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -440,6 +441,14 @@ ancestors; row 1787669628429059202 of the 2026-08 audit correction sheet)
 and the evaluator landed against it rather than against this document.
 
 ## 6. What every fixture must satisfy before it lands
+
+**Every EIDR ID in a fixture has a valid check character** (2.41.0,
+2026-12-24), synthetic IDs included. An invalid ID can silently take a
+fallback path: `crosstype-family-gate-ineligible` reached its Reject for
+years through "no Family ID" instead of "different Family ID", because its
+parents' IDs did not validate. `tests/test_golden_pair_ids.py` in this
+repository fails on any ID that does not validate. A fixture whose LESSON
+is an invalid ID must be added to that test's exemptions with the reason.
 
 1. **Mutation-tested, and the mutation named in `why`.** Disable the rule
    the fixture pins and confirm the fixture FAILS while every other pair

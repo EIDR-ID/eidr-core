@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "The other direction of the tie-break (golden-pairs.md section 6 rule 2): when two candidates are identical on EVERY evidence term -- confidence, raw score, identity Alt-ID matches, Alt-ID conflicts -- the order must still be total, so the lower id is proposed, whatever order the candidates arrived in. Before 2026-09-25 the arrival order decided, and BMR-Review measured what that costs: re-running one 731-row batch against the same mirror a day apart changed the proposal between exact-tie duplicates on 5 rows (and the candidate LIST on 327, fixed separately by ordering every capped pool query).\n\nThis case: two candidates with identical metadata and no Alt IDs, listed in REVERSE id order. Mutation-tested 2026-09-26: fails under a confidence-only (arrival-order) key; passes under any key that ends in the id, which is the property it pins.\n\nSCOPE: determinism of the proposal among fully tied candidates. Which evidence outranks which is the sibling fixture's job (tie-break-evidence-decides-between-duplicates).",
+  "why": "The other direction of the tie-break (golden-pairs.md section 6 rule 2): when two candidates are identical on EVERY evidence term -- confidence, raw score, identity Alt-ID matches, Alt-ID conflicts -- the order must still be total, so the lower id is proposed, whatever order the candidates arrived in. Before 2026-09-25 the arrival order decided, and BMR-Review measured what that costs: re-running one 731-row batch against the same mirror a day apart changed the proposal between exact-tie duplicates on 5 rows (and the candidate LIST on 327, fixed separately by ordering every capped pool query).\n\nThis case: two candidates with identical metadata and no Alt IDs, listed in REVERSE id order. Mutation-tested 2026-09-26: fails under a confidence-only (arrival-order) key; passes under any key that ends in the id, which is the property it pins.\n\nSCOPE: determinism of the proposal among fully tied candidates. Which evidence outranks which is the sibling fixture's job (tie-break-evidence-decides-between-duplicates).\n\nCORRECTED 2026-12-24 (eidr-core's ruling: correct the corpus's invalid synthetic IDs, each shown still to fail under its mutant): The two candidates' IDs had invalid check characters. The corrected IDs keep their order (...0008 below ...0009), so the id fallback picks the same record, still listed second; the fixture still fails under a confidence-only key.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -47,7 +47,7 @@
         "en"
       ],
       "length_minutes": "142",
-      "eidr_id": "10.5240/FEED-0001-0002-0003-0009-D"
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0009-C"
     },
     {
       "creation_type": "Basic",
@@ -69,20 +69,20 @@
         "en"
       ],
       "length_minutes": "142",
-      "eidr_id": "10.5240/FEED-0001-0002-0003-0008-C"
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0008-E"
     }
   ],
   "invariants": {
-    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0008-C",
+    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0008-E",
     "clears_without_review": false,
     "notes_match": [
       "registry duplicates"
     ]
   },
   "expected": {
-    "spec_version": "2.40.0",
+    "spec_version": "2.41.0",
     "assessment": "Review",
-    "proposed_id": "10.5240/FEED-0001-0002-0003-0008-C",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0008-E",
     "confidence": 100.0,
     "clears_without_review": false,
     "notes": [

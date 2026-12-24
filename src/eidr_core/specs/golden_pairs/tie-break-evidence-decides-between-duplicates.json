@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "NOMATCH",
-  "why": "Two registry duplicates both sit at the 100 cap, and the engine must propose the one the SUBMISSION's own identity Alt ID points at. Until 2026-09-25 candidates were sorted by confidence alone with a stable sort, so among equal scores the ARRIVAL order decided; it was right by accident, because recovery seeds Alt-ID matches into the pool first. The obvious deterministic fix, breaking ties by id, was measured before it shipped and moved the proposal AWAY from the Alt-ID-linked duplicate on 20 of BMRtoAltID's 731 rows. The rule order had been standing in for is corroboration: confidence, then raw score, then identity Alt-ID matches, then fewer Alt-ID conflicts, then the id (BMR-Review `report._rank_key`, BMR-20260925-1).\n\nThis case: identical metadata on both candidates, so confidence (100) and raw score (100) tie exactly; only the second-listed, HIGHER-id candidate shares the submission's IMDb identity. Arrival order and id order therefore both pick the wrong record. Mutation-tested 2026-09-26: the proposal moves to the other duplicate under a confidence-only key, under a confidence-then-id key, and under the full key with the Alt-ID-match term removed -- so the fixture pins that term, not merely determinism.\n\nSCOPE: the ORDER among equal scores and therefore which record is proposed. It does not pin the assessment label for duplicate Accepts (that is the controversial path, covered elsewhere), only that the row reaches a reviewer and says why. Requested by De-Dupe UI as S-30: before this pair, a JavaScript engine with no tie-break at all passed the whole corpus.",
+  "why": "Two registry duplicates both sit at the 100 cap, and the engine must propose the one the SUBMISSION's own identity Alt ID points at. Until 2026-09-25 candidates were sorted by confidence alone with a stable sort, so among equal scores the ARRIVAL order decided; it was right by accident, because recovery seeds Alt-ID matches into the pool first. The obvious deterministic fix, breaking ties by id, was measured before it shipped and moved the proposal AWAY from the Alt-ID-linked duplicate on 20 of BMRtoAltID's 731 rows. The rule order had been standing in for is corroboration: confidence, then raw score, then identity Alt-ID matches, then fewer Alt-ID conflicts, then the id (BMR-Review `report._rank_key`, BMR-20260925-1).\n\nThis case: identical metadata on both candidates, so confidence (100) and raw score (100) tie exactly; only the second-listed, HIGHER-id candidate shares the submission's IMDb identity. Arrival order and id order therefore both pick the wrong record. Mutation-tested 2026-09-26: the proposal moves to the other duplicate under a confidence-only key, under a confidence-then-id key, and under the full key with the Alt-ID-match term removed -- so the fixture pins that term, not merely determinism.\n\nSCOPE: the ORDER among equal scores and therefore which record is proposed. It does not pin the assessment label for duplicate Accepts (that is the controversial path, covered elsewhere), only that the row reaches a reviewer and says why. Requested by De-Dupe UI as S-30: before this pair, a JavaScript engine with no tie-break at all passed the whole corpus.\n\nCORRECTED 2026-12-24 (eidr-core's ruling: correct the corpus's invalid synthetic IDs, each shown still to fail under its mutant): The two candidates' IDs had invalid check characters. The corrected IDs keep their order (...0006 below ...0007), so the id fallback still picks the WRONG record and only the identity-Alt-ID term picks the right one; the fixture still fails under a confidence-only key, a confidence-then-id key and the full key without the Alt-ID term.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -53,7 +53,7 @@
         "en"
       ],
       "length_minutes": "142",
-      "eidr_id": "10.5240/FEED-0001-0002-0003-0006-A"
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0006-I"
     },
     {
       "creation_type": "Basic",
@@ -75,7 +75,7 @@
         "en"
       ],
       "length_minutes": "142",
-      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-B",
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G",
       "alt_ids": [
         {
           "value": "tt0111161",
@@ -85,16 +85,16 @@
     }
   ],
   "invariants": {
-    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0007-B",
+    "proposed_id_is": "10.5240/FEED-0001-0002-0003-0007-G",
     "clears_without_review": false,
     "notes_match": [
       "registry duplicates"
     ]
   },
   "expected": {
-    "spec_version": "2.40.0",
+    "spec_version": "2.41.0",
     "assessment": "Disagree: Tamr missed",
-    "proposed_id": "10.5240/FEED-0001-0002-0003-0007-B",
+    "proposed_id": "10.5240/FEED-0001-0002-0003-0007-G",
     "confidence": 100.0,
     "clears_without_review": false,
     "notes": [

@@ -1,0 +1,79 @@
+{
+  "id": "edit-unloadable-candidate-auto-never-proposes-the-ruled-out-match",
+  "added": "2026-12-24",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The AUTO twin of `edit-unloadable-candidate-keeps-a-rejected-row-open` (De-Dupe UI, 2026-12-24). The vendor auto-matched another cut of the work, which the boolean rules out on its EditUse and details; a second offered ID cannot be loaded. The row is 'Unresolved: candidate unavailable' and proposes NOTHING: the vendor's match was judged and is a different record, so it must not be shown as the engine's proposal. (The vendor's ID is kept only when the vendor's own record could not be loaded, since then it was never judged; unit-tested.)\n\nMutation-tested in-process: report._unresolved_proposal returning the vendor's ID (2.40.0's behaviour) proposes the ruled-out cut and fails this fixture.\n\nSCOPE: pins the AUTO proposal of a row held for an unloadable candidate.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+    "titles": [
+      {
+        "text": "Blade Runner",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1982-06-25",
+    "length_minutes": 117,
+    "edit_use": "Theatrical",
+    "edit_details": [
+      [
+        "theatrical cut",
+        "wb.com"
+      ]
+    ],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
+      "titles": [
+        {
+          "text": "Blade Runner: The Final Cut",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2007-10-05",
+      "length_minutes": 117,
+      "edit_use": "Director's Cut",
+      "edit_details": [
+        [
+          "final cut",
+          "wb.com"
+        ]
+      ],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G"
+    }
+  ],
+  "unresolved": [
+    "10.5240/FEED-0001-0002-0003-0008-E"
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Unresolved: candidate unavailable"
+    ],
+    "proposed_id_is": "",
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.41.0",
+    "assessment": "Unresolved: candidate unavailable",
+    "proposed_id": "",
+    "confidence": 0.0,
+    "clears_without_review": false,
+    "notes": [
+      "editinfo: base object data is close to 10.5240/FEED-0001-0002-0003-0007-G but EditInfo differs (edit use, edit details) -- demonstrably different",
+      "1 candidate id(s) not resolvable from source"
+    ],
+    "reason": "Tamr's candidate ID(s) couldn't be resolved from the data source."
+  }
+}

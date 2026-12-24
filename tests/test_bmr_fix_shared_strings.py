@@ -173,3 +173,73 @@ def test_sst_count_is_every_shared_string_reference_not_just_the_converted(tmp_p
     assert [back.active[c].value for c in ("A1", "B1", "D1", "E1")] == [
         "shared one", "shared two", "shared one", "brand new"]
     assert back["Second"]["A1"].value == "shared two"
+
+
+# --- xmlns:r on the root of a sheet with hyperlinks (0.120.0) ----------------
+# The wrong answer is silent twice over: the C# BMR tool reports no error, and
+# Excel "repairs" its output to an empty sheet (BMR-Intake, 2026-12-24).
+
+R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _root_tag(path) -> bytes:
+    import re
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        m = re.search(rb"<worksheet\b[^>]*>", z.read("xl/worksheets/sheet1.xml"))
+    assert m is not None
+    return m.group(0)
+
+
+def _linked_book(tmp_path, *, link: bool = True):
+    path = tmp_path / "linked.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "a title"
+    ws["B1"] = "see"
+    if link:
+        ws["B1"].hyperlink = "https://legacy-ui.eidr.org/view/content?id=10.5240/FEED-0001"
+    wb.save(path)
+    return path
+
+
+def test_a_sheet_with_hyperlinks_declares_the_r_prefix_on_its_root(tmp_path):
+    import xml.etree.ElementTree as ET
+    import zipfile
+    path = _linked_book(tmp_path)
+    # The premise: openpyxl does not declare it on the root. If a later
+    # openpyxl does, this test no longer exercises the fix and must say so.
+    assert b"xmlns:r=" not in _root_tag(path)
+    fix_shared_strings(str(path))
+    assert f'xmlns:r="{R_NS}"'.encode() in _root_tag(path)
+    with zipfile.ZipFile(path) as z:
+        sheet = z.read("xl/worksheets/sheet1.xml")
+    # What EPPlus writes: the hyperlink with a bare r:id and no declaration of
+    # its own. With the prefix on the root that part is well-formed.
+    import re
+    stripped = re.sub(rb"<hyperlink\b[^>]*/>", b'<hyperlink ref="B1" r:id="rId1"/>', sheet)
+    assert stripped != sheet
+    ET.fromstring(stripped)
+    back = openpyxl.load_workbook(path).active
+    assert back["A1"].value == "a title"
+    assert back["B1"].hyperlink.target.startswith("https://legacy-ui.eidr.org/")
+
+
+def test_a_sheet_without_hyperlinks_keeps_its_root_element(tmp_path):
+    # The shared-string pass may still rewrite the cells; the root must not
+    # gain a declaration nothing in the sheet uses.
+    path = _linked_book(tmp_path, link=False)
+    before = _root_tag(path)
+    fix_shared_strings(str(path))
+    assert _root_tag(path) == before
+    assert b"xmlns:r=" not in before
+
+
+def test_the_prefix_is_declared_once_and_a_second_pass_changes_nothing(tmp_path):
+    path = _linked_book(tmp_path)
+    fix_shared_strings(str(path))
+    once = path.read_bytes()
+    assert _root_tag(path).count(b"xmlns:r=") == 1
+    fix_shared_strings(str(path))
+    assert path.read_bytes() == once
+

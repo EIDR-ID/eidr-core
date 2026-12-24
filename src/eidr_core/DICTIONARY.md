@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.119.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.120.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.120.0 (2026-12-24)
+
+* **`bmr_io.fix_shared_strings` also declares `xmlns:r` on the root of a worksheet that has hyperlinks** (proposed by BMR-Intake, 2026-12-24). openpyxl declares the prefix on each `<hyperlink>`; the C# BMR tool's EPPlus 3.1.2 rewrites those elements with a bare `r:id` and no declaration, so the sheet in its `.modified.xlsx` is not well-formed and Excel's repair opens it empty, with no error from the tool. Found on both Delta match workbooks (346 and 115 links).
+* **What a consumer could notice:** a workbook with hyperlinks that passes through `fix_shared_strings` (directly, or through `write_sheet`, `subset_rows` or `fill_column`) now has the declaration on each such sheet's root. A sheet without hyperlinks gets no declaration. A workbook that had no inline strings but has hyperlinks is now rewritten (it was left untouched); its shared-strings table is not rebuilt. **If you add hyperlinks with your own openpyxl save AFTER the shared writer ran, call `fix_shared_strings` again as the last step**, or the links are exposed as before.
 
 ### 0.119.0 (2026-12-24)
 
@@ -2773,12 +2778,12 @@ Defined in `src/eidr_core/bmr_io/__init__.py`.
 |---|---|---|---|
 | `xlsx_path` | `str` | required | Path of the `.xlsx` to rewrite in place. |
 
-**Returns** `None` -- the file is rewritten in place, or left untouched when no worksheet has an inline-string cell.
+**Returns** `None` -- the file is rewritten in place, or left untouched when no worksheet has an inline-string cell or an undeclared hyperlink prefix.
 <!-- /dict -->
 
-**Does.** Converts inline-string cells in every worksheet of an `.xlsx` to shared-string references, rewriting the file in place. The EPPlus-based BMR tool needs shared strings. Existing shared strings keep their indices but are re-emitted as plain text (rich-text runs are flattened), and the `[Content_Types].xml` entry for the shared-strings part is added if missing. Writes to a temp file in the same directory, then replaces the original.
+**Does.** Converts inline-string cells in every worksheet of an `.xlsx` to shared-string references, rewriting the file in place. The EPPlus-based BMR tool needs shared strings. It also declares `xmlns:r` on the root of every worksheet that has hyperlinks and lacks it (since 0.120.0). Existing shared strings keep their indices but are re-emitted as plain text (rich-text runs are flattened), and the `[Content_Types].xml` entry for the shared-strings part is added if missing. Writes to a temp file in the same directory, then replaces the original.
 
-**Notes.** If an existing `xl/sharedStrings.xml` fails to parse, it raises `ValueError` and leaves the file untouched (since 0.67.0; it used to rebuild the table from the inline strings, pointing existing shared-string cells at the wrong entries). When the file has no `xl/sharedStrings.xml` (an openpyxl save writes none), the part it creates gets both a `[Content_Types].xml` entry and a relationship in `xl/_rels/workbook.xml.rels` (since 0.67.0; it used to get no relationship). `write_sheet`, `subset_rows` and `fill_column` already call this; call it yourself only after your own openpyxl save plus `transplant`. The rebuilt table's `count` attribute is the workbook's total number of `t="s"` references, cells that were already shared included (since 0.89.0; it counted only the cells this pass converted). Excel, openpyxl and EPPlus ignore it.
+**Notes.** If an existing `xl/sharedStrings.xml` fails to parse, it raises `ValueError` and leaves the file untouched (since 0.67.0; it used to rebuild the table from the inline strings, pointing existing shared-string cells at the wrong entries). When the file has no `xl/sharedStrings.xml` (an openpyxl save writes none), the part it creates gets both a `[Content_Types].xml` entry and a relationship in `xl/_rels/workbook.xml.rels` (since 0.67.0; it used to get no relationship). `write_sheet`, `subset_rows` and `fill_column` already call this; call it yourself only after your own openpyxl save plus `transplant`. The rebuilt table's `count` attribute is the workbook's total number of `t="s"` references, cells that were already shared included (since 0.89.0; it counted only the cells this pass converted). Excel, openpyxl and EPPlus ignore it. The `xmlns:r` step exists because openpyxl declares the prefix on each `<hyperlink>` while the C# BMR tool's EPPlus 3.1.2 rewrites those as `<hyperlink ref=".." r:id=".."/>` with no declaration: its `.modified.xlsx` is then not well-formed, Excel's repair opens the sheet empty, and the tool reports no error. A sheet without hyperlinks gets no declaration, and a workbook that needs only the prefix keeps its shared-strings table untouched. If you write hyperlinks with your own openpyxl save into a workbook meant for the C# tool, call this afterwards.
 
 ### `header_map`
 

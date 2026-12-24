@@ -20,7 +20,8 @@ BMR-Review that had drifted from it. Six primitives, canonical semantics:
   shared strings into the template, preserving formulas/validations/macros.
   Worksheets are paired by tab name (0.68.0), not part path.
 * ``fix_shared_strings(xlsx_path)`` — inlineStr -> shared-string conversion
-  for EPPlus-based BMR tooling compatibility.
+  and ``xmlns:r`` on the root of a sheet with hyperlinks, both for
+  EPPlus-based BMR tooling compatibility.
 
 WRITER COMPOSITION (added 2026-09-11, ``bmr_io/writer.py``, register R13):
 "orchestration stays per-consumer" held while there were two writers and
@@ -385,8 +386,35 @@ def _xml_unescape(text: str) -> str:
     return _XML_REF.sub(_one, text)
 
 
+_R_NS = b"http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_WORKSHEET_ROOT = re.compile(rb"<worksheet\b[^>]*>")
+
+
+def _declare_r_prefix(xml: bytes) -> bytes:
+    """Declare ``xmlns:r`` on the root of a worksheet part that has hyperlinks.
+
+    openpyxl declares the prefix on each ``<hyperlink>``, not on the root.
+    The C# BMR tool's EPPlus 3.1.2 rewrites those elements as
+    ``<hyperlink ref=".." r:id=".."/>`` and adds no declaration, so the sheet
+    part of its ``.modified.xlsx`` is not well-formed, Excel's repair opens
+    it empty, and the tool reports no error (BMR-Intake, 2026-12-24: both
+    Delta match workbooks). A file Excel saved declares the prefix on the
+    root, which survives the rewrite. Only a part with a hyperlink is
+    touched: every other sheet keeps the bytes it had.
+    """
+    if b"<hyperlink" not in xml:
+        return xml
+    m = _WORKSHEET_ROOT.search(xml)
+    if m is None or b"xmlns:r=" in m.group(0):
+        return xml
+    at = m.start() + len(b"<worksheet")
+    return xml[:at] + b' xmlns:r="' + _R_NS + b'"' + xml[at:]
+
+
 def fix_shared_strings(xlsx_path: str) -> None:
-    """Convert inlineStr cells to shared-string references for EPPlus compatibility."""
+    """Make a written workbook safe for the EPPlus-based C# BMR tool:
+    inlineStr cells become shared-string references, and a worksheet with
+    hyperlinks declares ``xmlns:r`` on its root (see ``_declare_r_prefix``)."""
     out_dir = os.path.dirname(os.path.abspath(xlsx_path)) or "."
     fd, tmp = tempfile.mkstemp(suffix=".xlsx", dir=out_dir)
     os.close(fd)
@@ -420,13 +448,22 @@ def fix_shared_strings(xlsx_path: str) -> None:
                 rb'(<c\b[^>]*\bt="inlineStr"[^>]*>)(\s*<is>.*?</is>\s*)(</c>)', re.DOTALL)
             t_re    = re.compile(rb'<t(?:\s+[^>]*)?>(.*?)</t>', re.DOTALL)
             changed: dict[str, bytes] = {}
+            # Whether any inline string was converted. The shared-strings
+            # table, its content type and its relationship are rebuilt only
+            # then: a workbook that needs the prefix alone keeps them as
+            # they are (0.120.0).
+            converted = False
 
             for part in names:
                 if not (part.startswith("xl/worksheets/") and part.endswith(".xml")):
                     continue
-                xml = z_in.read(part)
+                original = z_in.read(part)
+                xml = _declare_r_prefix(original)
                 if b't="inlineStr"' not in xml:
+                    if xml != original:
+                        changed[part] = xml
                     continue
+                converted = True
 
                 def _sub(m: re.Match[bytes]) -> bytes:
                     texts = []
@@ -448,6 +485,14 @@ def fix_shared_strings(xlsx_path: str) -> None:
                 changed[part] = cell_re.sub(_sub, xml)
 
             if not changed:
+                return
+            if not converted:
+                # Only the prefix was added: copy every other part as it is.
+                with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z_out:
+                    for info in z_in.infolist():
+                        z_out.writestr(info, changed.get(info.filename)
+                                       or z_in.read(info.filename))
+                os.replace(tmp, xlsx_path)
                 return
 
             # count is the TOTAL number of shared-string references in the

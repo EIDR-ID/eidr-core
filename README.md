@@ -137,7 +137,9 @@ Per-source external clients are **not** here until a genuine second
 consumer appears; each source has exactly one implementation home until
 then. Wikidata reached that point (C8, 0.64.0: `external.wikidata`), and
 TMDb did when eidr-imdb joined eidr-dq and BMR-Review (`external.tmdb`);
-IMDb has not.
+TVmaze did when eidr-tvmaze joined BMR-Intake (`external.tvmaze`, 0.123.0:
+the transport and one machine-wide pace, because TVmaze limits requests per
+IP address); IMDb has not.
 
 ## Repository layout
 

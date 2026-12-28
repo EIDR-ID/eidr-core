@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.122.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.123.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,14 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.123.0 (2026-12-27)
+
+* **New module `eidr_core.external.tvmaze`: the shared transport for TVmaze's public API** (asked for by eidr-tvmaze; extracted from BMR-Intake's `tvmaze.py` and `lookup.py`). `TvmazeClient` with `get`, `show` (any embeds in one request), `updates`, `show_episodes`, `episode`, `lookup_show` and `search_shows`; `TvmazeResponse` (the whole answer: bytes, parsed JSON, status, URL, headers, time); `tvmaze_pacer` on the machine-wide scope `tvmaze-api`; the exceptions `TvmazeError`, `TvmazeBadRequest`, `TvmazeForbidden`, `TvmazeUnavailable`, `TvmazeIncomplete`.
+* **Why it is shared:** TVmaze limits requests per IP address, so every EIDR program on a machine is one client. `tvmaze_pacer` never goes under 0.55 s between requests, whatever a caller asks, because in the pacer's shared mode the last caller's interval sets the next start.
+* **A failure is never an answer.** Only a 404 is "not found" (`found` false). A request that cannot be completed raises `TvmazeUnavailable`; no method returns `None`. A 403 raises `TvmazeForbidden` at once and is not retried. An embed that did not come back raises `TvmazeIncomplete`. Redirects are not followed, except the documented lookup redirect within the API host.
+* **Raw answers, by ruling** (eidr-core with eidr-metadata-sources, 2026-12-27): this layer returns the whole response for a consumer's own working store or transient use. Nothing from it reaches an EIDR record except through the consumer's allow-list filter. Fact methods that return allow-listed fields only will be a separate layer when a consumer asks.
+* **What a consumer could notice:** nothing changes for existing code. BMR-Intake is asked to move its two scripts onto this client; until it has, its scripts and eidr-tvmaze's ingest must not run at the same time.
 
 ### 0.122.0 (2026-12-24)
 
@@ -1843,6 +1851,18 @@ edition's Changes entry.
 | [`eidr_core.external.tmdb.TMDB_API`](#tmdb_api-constant) | constant | the v3 API base; `TmdbClient(base_url=)` overrides it. |
 | [`eidr_core.external.tmdb.TMDB_MIN_INTERVAL`](#tmdb_min_interval-constant) | constant | seconds between TMDb request starts across the machine: eidr-dq's 300 ms, about two orders of magnitude under TMDb's posted limit. |
 | [`eidr_core.external.tmdb.TMDB_SCOPE`](#tmdb_scope-constant) | constant | the machine-wide `RequestPacer` scope every EIDR TMDb client shares, because TMDb counts requests per IP address. |
+| [`eidr_core.external.tvmaze.tvmaze_pacer`](#tvmaze_pacer) | function | Builds a `RequestPacer` on the machine-wide TVmaze scope: one request in flight across every EIDR program, at least `min_interval` seconds apart and never under `TVMAZE_MIN_INTERVAL`. |
+| [`eidr_core.external.tvmaze.TvmazeBadRequest`](#tvmazebadrequest-class) | class | Raised for HTTP 400: the request itself is wrong, for example an embed name TVmaze does not know. |
+| [`eidr_core.external.tvmaze.TvmazeClient`](#tvmazeclient-class) | class | A read-only client for TVmaze's public API that returns raw answers. |
+| [`eidr_core.external.tvmaze.TvmazeError`](#tvmazeerror-class) | class | The base class of every failure this client raises. |
+| [`eidr_core.external.tvmaze.TvmazeForbidden`](#tvmazeforbidden-class) | class | Raised for HTTP 403: TVmaze refused this client. |
+| [`eidr_core.external.tvmaze.TvmazeIncomplete`](#tvmazeincomplete-class) | class | Raised by `show` for a 200 whose `_embedded` lacks a part that was asked for, so a gap is never stored as an empty list. |
+| [`eidr_core.external.tvmaze.TvmazeResponse`](#tvmazeresponse-class) | class | One whole answer from the API. |
+| [`eidr_core.external.tvmaze.TvmazeUnavailable`](#tvmazeunavailable-class) | class | Raised when a request could not be completed: 429 or a 5xx that outlasted the retries, a timeout, a dropped connection, or a 200 whose body is torn or is not JSON. |
+| [`eidr_core.external.tvmaze.OPTIONAL_EMBEDS`](#optional_embeds-constant) | constant | embeds TVmaze sends only when the thing exists, so `show` does not treat their absence as a gap. |
+| [`eidr_core.external.tvmaze.TVMAZE_API`](#tvmaze_api-constant) | constant | the API base; `TvmazeClient(base_url=)` overrides it. |
+| [`eidr_core.external.tvmaze.TVMAZE_MIN_INTERVAL`](#tvmaze_min_interval-constant) | constant | the shortest interval any pacer on the scope may use, and `tvmaze_pacer`'s default: just under TVmaze's published one request per 0.5 s (BMR-Intake's figure). |
+| [`eidr_core.external.tvmaze.TVMAZE_SCOPE`](#tvmaze_scope-constant) | constant | the machine-wide `RequestPacer` scope every EIDR TVmaze client shares, because TVmaze counts requests per IP address. |
 | [`eidr_core.external.wikidata.alternate_titles`](#alternate_titles) | function | Aliases then labels, de-duplicated with case and punctuation folded, the primary title excluded; never P2441 (a literal translation is not a title the work is known by). |
 | [`eidr_core.external.wikidata.bmr_facts`](#bmr_facts) | function | Reads the entity into BMR fields. |
 | [`eidr_core.external.wikidata.claims`](#claims) | function | Reads a property's statements under the package's rank rule; every other reader goes through it. |
@@ -2166,7 +2186,7 @@ Source `src/eidr_core/altidtool_io/__init__.py`. Public names: 19 functions, 3 c
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altidtool_io -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `domain_key`, `equivalent_domains`, `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `multi_form_domains`, `offered_once`
 * **eidr-dq**: `canonical_domain`, `domain_key`, `identity_relation_sql`, `is_identity_relation`
@@ -2641,7 +2661,7 @@ Source `src/eidr_core/bmr_io/__init__.py`. Public names: 24 functions, 9 classes
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_io -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `DATA_START`, `fix_shared_strings`, `HEADER_ROW`, `write_sheet`, (the module)
 * **BMR-Review**: `families_for`, `header_map`, `index_rows`, `read_headers`, `resolve_parent`, `template_for_creation_type`, `write_sheet`
 * **BMRtoAltID**: `ASSIGNED_ID_COLUMN`, `check_sheet`, `DATA_START`, `family_layout`, `fill_column`, `HEADER_ROW`, `open_sheet`, `required_headers`, `ROW_ID_COLUMN`, `SHEET_TO_TEMPLATE`, `subset_rows`, `TemplateMismatch`, `TEMPLATES`
@@ -3446,7 +3466,7 @@ Source `src/eidr_core/codes/__init__.py`. Public names: 2 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.codes -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `normalize_country_code`, `OBSOLETE_ALPHA2_TO_ALPHA4`
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
@@ -3528,7 +3548,7 @@ Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `cmp_alt_ids`, `COMPARATORS`, `FieldResult`, `set_params`
 * **De-Dupe UI**: `alt_source`, `cmp_alt_ids`, `cmp_distribution_number`, `cmp_length`, `cmp_release_date`, `cmp_titles`, `FieldResult`, `fuzzy`
 <!-- /dict-usedby -->
@@ -4038,7 +4058,7 @@ Source `src/eidr_core/compare/nonlinear.py`. Public names: 1 function (declared 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.nonlinear -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `accumulate`, (the module)
 * **De-Dupe UI**: `accumulate`
 <!-- /dict-usedby -->
@@ -4085,7 +4105,7 @@ Source `src/eidr_core/compare/spec.py`. Public names: 2 functions (declared by `
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.spec -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_spec`, `spec_path`, (the module)
 <!-- /dict-usedby -->
 
@@ -4147,7 +4167,7 @@ Source `src/eidr_core/compare/states.py`. Public names: 5 functions (declared by
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.states -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `band`, `field_item_states`, `field_not_counted`, `field_states`, `ui_field_key`, (the module)
 * **De-Dupe UI**: `field_item_states`
 <!-- /dict-usedby -->
@@ -4280,7 +4300,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `date_tokens`, `is_internal`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
@@ -4508,7 +4528,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 
 **Used by.**
 <!-- dict-usedby:eidr_core.db_schemas -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `assert_tables`, `contract_version`, `DATABASES`, `load_manifest`, `table_columns`
 * **eidr-dq**: `assert_tables`, `contract_version`, `load_manifest`, `table_columns`
 * **eidr-imdb**: `assert_tables`, `load_manifest`
@@ -4653,7 +4673,7 @@ needs no extra.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.dictionary -->
-No consumer imports it directly (scan of 2026-12-24).
+No consumer imports it directly (scan of 2026-12-27).
 <!-- /dict-usedby -->
 
 ### `changes`
@@ -4730,9 +4750,10 @@ Source `src/eidr_core/external/__init__.py`. Public names: 3 functions, 5 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-dq**: `call_with_failover`, `DictFactCache`, `endpoint_chain`, `Entry`, `FactCache`, `Key`, `NullFactCache`, `RequestPacer`, `RETRY`
 * **eidr-imdb**: `call_with_failover`, `endpoint_chain`, `FATAL`, `NEXT_ENDPOINT`, `OUTAGE`, `RETRY`
+* **eidr-tvmaze**: `RequestPacer`
 * **eidr-wikidata**: `call_with_failover`, `classify_sparql_error`, `DictFactCache`, `endpoint_chain`, `FactCache`, `NEXT_ENDPOINT`, `NullFactCache`, `OUTAGE`, `RequestPacer`, `RETRY`
 * **LanguageTool**: `call_with_failover`, `FATAL`, `RequestPacer`, `RETRY`
 <!-- /dict-usedby -->
@@ -4971,7 +4992,7 @@ Source `src/eidr_core/external/failover.py`. Public names: 5 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.failover -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DEFAULT_RATE_LIMIT_FLOOR`, `http_status`
 * **eidr-wikidata**: `is_bad_query_error`, `is_outage_error`
 * **LanguageTool**: `http_status`, `TRANSIENT_HTTP_STATUSES`, (the module)
@@ -5165,7 +5186,7 @@ Source `src/eidr_core/ids/__init__.py`. Public names: 8 functions, 11 constants 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ids -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `is_valid_eidr_id`
 * **BMR-Review**: `category`, `check_character`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`
 * **BMRtoAltID**: `fault`
@@ -5440,7 +5461,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.inheritance -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
 * **python-tools**: (vendors the module, pin `60a0b68`)
@@ -5682,7 +5703,7 @@ Source `src/eidr_core/normalize/__init__.py`. Public names: 15 functions (declar
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `ascii_fold`, `cmp_key`, `days_between`, `nfkc`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **De-Dupe UI**: `ascii_fold`, `cmp_key`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
@@ -5998,7 +6019,7 @@ Source `src/eidr_core/normalize/aliases.py`. Public names: 2 functions, 1 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize.aliases -->
-No consumer imports it directly (scan of 2026-12-24).
+No consumer imports it directly (scan of 2026-12-27).
 <!-- /dict-usedby -->
 
 ### `alias_name`
@@ -6071,7 +6092,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 
 **Used by.**
 <!-- dict-usedby:eidr_core.ordering -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
 * **python-tools**: (vendors the module, pin `60a0b68`)
 * **ShortDOI**: `is_shortdoi`
@@ -6320,7 +6341,7 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`
@@ -6603,7 +6624,7 @@ Source `src/eidr_core/secrets_loader/__init__.py`. Public names: 4 functions, 1 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.secrets_loader -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `load_local`
 * **BMRtoAltID**: `load_secrets`, `SecretsError`
 * **eidr-dq**: `load_secrets`, `SecretsError`
@@ -6746,7 +6767,7 @@ Source `src/eidr_core/vendor/__init__.py`. Public names: 3 functions, 3 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.vendor -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **python-tools**: `check`, `load_manifest`, (the module)
 <!-- /dict-usedby -->
 
@@ -6909,7 +6930,7 @@ Source `src/eidr_core/verify/__init__.py`. Public names: 5 functions (declared b
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verify -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-dq**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 * **eidr-wikidata**: `compare_release_date`, `compare_runtime`, `compare_year_arbitration`, `parse_iso_date`, `runtime_candidates`
 <!-- /dict-usedby -->
@@ -7049,7 +7070,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_map -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
 * **python-tools**: (vendors the module, pin `60a0b68`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
@@ -7288,7 +7309,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 
 **Used by.**
 <!-- dict-usedby:eidr_core.verdicts -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
 * **python-tools**: (vendors the module, pin `60a0b68`)
 <!-- /dict-usedby -->
@@ -7675,7 +7696,7 @@ Source `src/eidr_core/altid_audit/__init__.py`. Public names: 6 functions, 8 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.altid_audit -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AliasResolution`, `audit_rows`, `AuditRow`, `DEFAULT_BATCH_ALT_IDS`, `Finding`, `FINDING_CLASSES`, `INFO_CLASSES`, `is_audited`, `IS_SAME_AS`, `is_single_form`, `MIRROR_NEEDS`, `MirrorClient`, `MirrorError`, `RowAudit`, `same_relation`
 <!-- /dict-usedby -->
 
@@ -8049,7 +8070,7 @@ Source `src/eidr_core/lookup/__init__.py`. Public names: 6 functions, 2 classes,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.lookup -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: `resolve_alias`
 * **eidr-imdb**: `claimants_of`, `live_status`, `resolve_aliases`, `seasons_under`
 * **eidr-wikidata**: `resolve_aliases`
@@ -8244,7 +8265,7 @@ Source `src/eidr_core/swap/__init__.py`. Public names: 4 functions, 1 constant (
 
 **Used by.**
 <!-- dict-usedby:eidr_core.swap -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `abstraction_ancestors`, `is_work_level`, `plan_swaps`, `SWAP_NOTE`
 * **eidr-wikidata**: `abstraction_ancestors`
 <!-- /dict-usedby -->
@@ -8358,7 +8379,7 @@ Source `src/eidr_core/bmr_rows/__init__.py`. Public names: 8 functions, 9 consta
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bmr_rows -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `chunk_rows`, `IMDB_PARTY`, `join_notes`, `original_languages`, `registrant_party`, `registry_ids_cell`, `REGISTRY_IDS_COLUMN`, `title_language`, `UNCONFIRMED_ID_COLUMNS`, (the module)
 * **eidr-wikidata**: `EIDR_CATALOG_PARTY`, `original_languages`, `registrant_party`
 <!-- /dict-usedby -->
@@ -8604,7 +8625,7 @@ Source `src/eidr_core/external/wikimedia.py`. Public names: 8 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikimedia -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `action_api_json`, `action_api_pacer`, `sparql_pacer`, `sparql_select`, `user_agent`
 * **BMR-Review**: `action_api_json`, `action_api_pacer`, `ACTION_API_SCOPE`, `user_agent`, (the module)
 * **eidr-dq**: `SPARQL_CHAIN`, `sparql_pacer`, `SPARQL_PREFIXES`, `sparql_request`, `sparql_select`
@@ -8917,7 +8938,7 @@ Source `src/eidr_core/external/wikidata.py`. Public names: 11 functions, 1 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.wikidata -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Review**: (the module)
 * **eidr-dq**: `imdb_qids`
 * **eidr-wikidata**: `duration_minutes`, `RETIRED_ID_REASONS`
@@ -9299,7 +9320,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mddf_json -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
 * **python-tools**: (vendors the module, pin `60a0b68`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
@@ -9516,7 +9537,7 @@ Source `src/eidr_core/confirmed_pairs/__init__.py`. Public names: 11 functions, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.confirmed_pairs -->
-No consumer imports it directly (scan of 2026-12-24).
+No consumer imports it directly (scan of 2026-12-27).
 <!-- /dict-usedby -->
 
 ### `ddl`
@@ -10021,7 +10042,7 @@ Source `src/eidr_core/uri_mapping/__init__.py`. Public names: 3 functions, 2 cla
 
 **Used by.**
 <!-- dict-usedby:eidr_core.uri_mapping -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `UriMapping`
 <!-- /dict-usedby -->
 
@@ -10231,7 +10252,7 @@ Source `src/eidr_core/external/tmdb.py`. Public names: 2 functions, 3 classes, 8
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.tmdb -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `credentials_from_secrets`, `tmdb_pacer`, `TmdbClient`
 * **eidr-dq**: `credentials_from_secrets`, `TMDB_API`, `TmdbAuthError`, `TmdbClient`, `TmdbCredentials`
 * **eidr-wikidata**: `credentials_from_secrets`, `TmdbAuthError`, `TmdbClient`
@@ -10412,7 +10433,7 @@ Source `src/eidr_core/scripts.py`. Public names: 3 functions, 1 class, 1 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.scripts -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **LanguageTool**: `is_non_latin`, `profile`, `ScriptProfile`, `UNSPACED`
 <!-- /dict-usedby -->
 
@@ -10532,7 +10553,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **python-tools**: (vendors the module, pin `60a0b68`)
 <!-- /dict-usedby -->
 
@@ -10749,7 +10770,7 @@ Source `src/eidr_core/helpdesk/__init__.py`. Public names: 9 functions, 1 class,
 
 **Used by.**
 <!-- dict-usedby:eidr_core.helpdesk -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **ShortDOI**: `record_validation_error`, (the module)
 <!-- /dict-usedby -->
 
@@ -11025,7 +11046,7 @@ Source `src/eidr_core/mail.py`. Public names: 5 functions, 2 classes, 10 constan
 
 **Used by.**
 <!-- dict-usedby:eidr_core.mail -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-dq**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
 * **eidr-imdb**: `HELPDESK_TO_KEY`, `MailConfig`, `MailError`, `recipients`, `reply_to`, `send`, (the module)
 * **LanguageTool**: `MailConfig`, `MailError`, `NOTIFY_TO_KEY`, `recipients`, `reply_to`, `send`, (the module)
@@ -11291,7 +11312,7 @@ Source `src/eidr_core/pair_facts/__init__.py`. Public names: 5 functions, 2 clas
 
 **Used by.**
 <!-- dict-usedby:eidr_core.pair_facts -->
-No consumer imports it directly (scan of 2026-12-24).
+No consumer imports it directly (scan of 2026-12-27).
 <!-- /dict-usedby -->
 
 ### `file_name`
@@ -11494,7 +11515,7 @@ Source `src/eidr_core/language_codes/__init__.py`. Public names: 8 functions, 2 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.language_codes -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-dq**: `eidr_code`, `fingerprint`, `generic_code`, `Resolution`, `resolve`, (the module)
 * **eidr-wikidata**: `eidr_code`, `resolve`
 * **LanguageTool**: `eidr_code_map`, `fingerprint`, (the module)
@@ -11693,7 +11714,7 @@ Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry_hold -->
-Scan of 2026-12-24; regenerated at each release from the consumer trees.
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `acquire`, `current`, `HoldError`, `release`, (the module)
 * **eidr-wikidata**: `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
 * **LanguageTool**: `current`, `EXIT_HELD`, `Held`, `Hold`, `HoldError`, `holding`, `update`, (the module)
@@ -11899,6 +11920,192 @@ Defined in `src/eidr_core/registry_hold.py`.
 Defined in `src/eidr_core/registry_hold.py`.
 
 **Value** `EXIT_HELD = 4` -- Agreed with LanguageTool on 2026-12-15 for programs run by the sweep: 0 fine, 1 some records failed, 2 fatal, 3 stopped early on a failing registry or network, 4 held.
+<!-- /dict -->
+
+## `eidr_core.external.tvmaze`
+
+<!-- dict-module:eidr_core.external.tvmaze -->
+Source `src/eidr_core/external/tvmaze.py`. Public names: 1 function, 7 classes, 4 constants (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** The shared transport for TVmaze's public API (`https://api.tvmaze.com`): one pace for every EIDR program on the machine, the retries, and what each HTTP answer means. Every call returns the whole answer as a `TvmazeResponse` or raises a `TvmazeError`; none returns `None`. Extracted from BMR-Intake's two scripts when eidr-tvmaze became the second consumer (0.123.0). TVmaze is cleared for verify, flag, link and ingest through the public API (eidr-metadata-sources OD-74 and OD-74a).
+
+**Use it when.** A program calls TVmaze at all. TVmaze limits requests per IP address (at least 20 per 10 seconds), so every caller on the machine must share `tvmaze_pacer`; a program pacing only itself breaks the limit for the others. Use `show` with embeds for a show and its children in one request, `updates` to see what changed, `lookup_show` to find a show by an IMDb, TheTVDB or TVRage ID.
+
+**Do not use it when.** You want values for an EIDR record: this layer returns raw answers, which are for your own working store or for transient use (matching, verifying). Nothing from a raw answer reaches a record except through your own filter against eidr-metadata-sources' allow-list; summaries, images and personal details are never taken. Do not use it to read TVmaze's website (`www.tvmaze.com`): portfolio policy bars sessions from it and this client never requests it. Do not catch `TvmazeUnavailable` and store "not found": only a response with `found` false means the thing does not exist.
+
+**Used by.**
+<!-- dict-usedby:eidr_core.external.tvmaze -->
+No consumer imports it directly (scan of 2026-12-27).
+<!-- /dict-usedby -->
+
+### `tvmaze_pacer`
+
+<!-- dict:eidr_core.external.tvmaze.tvmaze_pacer -->
+```python
+def tvmaze_pacer(min_interval: float = TVMAZE_MIN_INTERVAL, *, scope_dir: str | None = None) -> RequestPacer
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `min_interval` | `float` | `TVMAZE_MIN_INTERVAL` | Seconds between request starts. Raised to `TVMAZE_MIN_INTERVAL` when smaller. |
+| `scope_dir` | `str \| None` | `None` (keyword-only) | Folder for the shared state file; default is the system temp directory. For tests. |
+
+**Returns** `RequestPacer` -- a pacer on the machine-wide scope `TVMAZE_SCOPE`, one request in flight, no slow-request pause.
+<!-- /dict -->
+
+**Does.** Builds a `RequestPacer` on the machine-wide TVmaze scope: one request in flight across every EIDR program, at least `min_interval` seconds apart and never under `TVMAZE_MIN_INTERVAL`. The floor matters because in shared mode the program that started the last request sets the next start with its own interval. No slow-request pause: a large show's answer normally takes over a second. eidr-tvmaze passes `tvmaze_pacer(1.0)`.
+
+### `TvmazeBadRequest` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeBadRequest -->
+```python
+class TvmazeBadRequest(TvmazeError)
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+<!-- /dict -->
+
+**Does.** Raised for HTTP 400: the request itself is wrong, for example an embed name TVmaze does not know. Never retried.
+
+### `TvmazeClient` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeClient -->
+```python
+class TvmazeClient
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(*, user_agent: str, pacer: RequestPacer \| None = None, base_url: str = TVMAZE_API, timeout: float = 30.0, attempts: int = 4, backoff: float = 2.0, opener: Callable[..., Any] \| None = None) -> None` | `user_agent` is required and names the calling program (`ValueError` when empty; a URL is contact enough, no e-mail address is demanded). `pacer` defaults to `tvmaze_pacer()`. `attempts` and `backoff` are the retry budget (four tries from about 2 s; a 429 or 503 waits its Retry-After or 5 s). `opener` is for tests. |
+| `get` | `def get(path: str, params: Iterable[tuple[str, str]] \| None = None, *, follow_redirect: bool = False) -> TvmazeResponse` | One GET of `path` under the API base. `params` is an ordered list of `(name, value)` pairs. 200 and 404 return a response; 400 raises `TvmazeBadRequest`, 403 `TvmazeForbidden`, any other final status or an unexpected redirect `TvmazeError`, and a request that outlasts the retries `TvmazeUnavailable`. With `follow_redirect` one redirect is followed as a second paced request, only within the API host. |
+| `updates` | `def updates(since: str \| None = None) -> TvmazeResponse` | `/updates/shows`: every show ID with the unix time it last changed. `since` is `"day"`, `"week"`, `"month"` or `None` for the full list. A change to an episode marks its show. |
+| `show` | `def show(show_id: int \| str, embed: Iterable[str] = ()) -> TvmazeResponse` | `/shows/{id}` with any embeds in the same request. `("episodes",)` leaves specials out; `"episodeswithspecials"` brings them. Raises `TvmazeIncomplete` when a part asked for is not in `_embedded`, except the `OPTIONAL_EMBEDS`. |
+| `show_episodes` | `def show_episodes(show_id: int \| str, *, specials: bool = True) -> TvmazeResponse` | `/shows/{id}/episodes`. Specials are included unless `specials=False`; TVmaze's own default leaves them out. |
+| `episode` | `def episode(episode_id: int \| str) -> TvmazeResponse` | `/episodes/{id}`: one episode. |
+| `lookup_show` | `def lookup_show(*, imdb: str \| None = None, thetvdb: int \| str \| None = None, tvrage: int \| str \| None = None) -> TvmazeResponse` | `/lookup/shows` by exactly one of `imdb`, `thetvdb`, `tvrage`. A match is TVmaze's redirect to the show, followed within the API host, so `data` is the show; no match is a 404 (`found` false). |
+| `search_shows` | `def search_shows(query: str) -> TvmazeResponse` | `/search/shows?q=`: TVmaze's title search, a list of `{"score", "show"}`, possibly empty. Prefer `lookup_show` when an ID is known. |
+<!-- /dict -->
+
+**Does.** A read-only client for TVmaze's public API that returns raw answers. Every method returns a `TvmazeResponse` (with `found` false for a 404) or raises a `TvmazeError`. It keeps no cache, follows no redirect except the documented lookup one, and sends every request through the machine-wide pacer.
+
+### `TvmazeError` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeError -->
+```python
+class TvmazeError(RuntimeError)
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str, *, status: int \| None = None, url: str = "") -> None` | `status` is the HTTP status when there was one, `url` the address asked for; both are kept as attributes. |
+<!-- /dict -->
+
+**Does.** The base class of every failure this client raises. Catch it to treat them alike. Raised itself for a final status the client has no rule for, and for a redirect it will not follow.
+
+### `TvmazeForbidden` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeForbidden -->
+```python
+class TvmazeForbidden(TvmazeError)
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+<!-- /dict -->
+
+**Does.** Raised for HTTP 403: TVmaze refused this client. Never retried. Stop the run and report it; a refusal is not worked around.
+
+### `TvmazeIncomplete` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeIncomplete -->
+```python
+class TvmazeIncomplete(TvmazeError)
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str, *, missing: tuple[str, ...], url: str = "") -> None` | `missing` is the tuple of embed names that were asked for and did not come back. |
+<!-- /dict -->
+
+**Does.** Raised by `show` for a 200 whose `_embedded` lacks a part that was asked for, so a gap is never stored as an empty list.
+
+### `TvmazeResponse` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeResponse -->
+```python
+@dataclass(frozen=True)
+class TvmazeResponse
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `found` | `bool` | required | False only for HTTP 404, the one answer that means "does not exist". |
+| `status` | `int` | required | The HTTP status: 200 or 404. |
+| `url` | `str` | required | The address finally answered; for a followed lookup, the show's. |
+| `fetched_at` | `datetime` | required | When the answer arrived, in UTC. |
+| `body` | `bytes` | `field(repr=False)` | The body as received, after gzip decoding. Store or fingerprint these bytes. Not shown in the repr. |
+| `data` | `Any` | `field(repr=False)` | The parsed JSON of a 200, a dict or a list (an empty list is a valid answer); `None` for a 404. |
+| `headers` | `Mapping[str, str]` | `field(repr=False)` | The response headers as sent. `Content-Encoding` may still say gzip although `body` is decoded. |
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `header` | `def header(name: str) -> str \| None` | One response header, matched without regard to case; `None` when absent. |
+<!-- /dict -->
+
+**Does.** One whole answer from the API. It is a raw answer: for the caller's own working store or transient use, never for an EIDR record without the caller's allow-list filter. TVmaze sends `Cache-Control` and usually `Last-Modified`, and no `ETag` (measured by eidr-tvmaze, 2026-12-27).
+
+### `TvmazeUnavailable` (class)
+
+<!-- dict:eidr_core.external.tvmaze.TvmazeUnavailable -->
+```python
+class TvmazeUnavailable(TvmazeError)
+```
+
+Defined in `src/eidr_core/external/tvmaze.py`.
+<!-- /dict -->
+
+**Does.** Raised when a request could not be completed: 429 or a 5xx that outlasted the retries, a timeout, a dropped connection, or a 200 whose body is torn or is not JSON. It does not mean "not found": nothing is known about the thing asked for, so nothing may be stored about it.
+
+### `OPTIONAL_EMBEDS` (constant)
+
+<!-- dict:eidr_core.external.tvmaze.OPTIONAL_EMBEDS -->
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+**Value** `OPTIONAL_EMBEDS = frozenset({"nextepisode", "previousepisode"})` -- embeds TVmaze sends only when the thing exists, so `show` does not treat their absence as a gap.
+<!-- /dict -->
+
+### `TVMAZE_API` (constant)
+
+<!-- dict:eidr_core.external.tvmaze.TVMAZE_API -->
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+**Value** `TVMAZE_API = "https://api.tvmaze.com"` -- the API base; `TvmazeClient(base_url=)` overrides it. The website `www.tvmaze.com` is never requested.
+<!-- /dict -->
+
+### `TVMAZE_MIN_INTERVAL` (constant)
+
+<!-- dict:eidr_core.external.tvmaze.TVMAZE_MIN_INTERVAL -->
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+**Value** `TVMAZE_MIN_INTERVAL = 0.55` -- the shortest interval any pacer on the scope may use, and `tvmaze_pacer`'s default: just under TVmaze's published one request per 0.5 s (BMR-Intake's figure).
+<!-- /dict -->
+
+### `TVMAZE_SCOPE` (constant)
+
+<!-- dict:eidr_core.external.tvmaze.TVMAZE_SCOPE -->
+Defined in `src/eidr_core/external/tvmaze.py`.
+
+**Value** `TVMAZE_SCOPE = "tvmaze-api"` -- the machine-wide `RequestPacer` scope every EIDR TVmaze client shares, because TVmaze counts requests per IP address.
 <!-- /dict -->
 
 ## Specs and data files

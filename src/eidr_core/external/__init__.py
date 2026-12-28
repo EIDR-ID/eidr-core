@@ -58,6 +58,10 @@ consumer appears; only the chassis is shared. Current homes:
   ``TmdbVerifier`` is the remaining copy; retiring it is BMR-Review's own open
   task (its OPEN_TASKS item of 2026-11-27). eidr-imdb's Phase 5 use is
   pending.
+* **TVmaze** — here, ``eidr_core.external.tvmaze`` (0.123.0): the transport
+  and the machine-wide pace, extracted from BMR-Intake's two scripts when
+  eidr-tvmaze became the second consumer. Raw answers only; fact methods
+  wait for a consumer that asks (eidr-wikidata has said what it would want).
 * **IMDb** — planned (rate-managed, pre-configured library).
 
 THE OTHER CHASSIS LEGS

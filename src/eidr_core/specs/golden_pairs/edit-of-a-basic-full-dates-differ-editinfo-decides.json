@@ -52,7 +52,7 @@
     "clears_without_review": true
   },
   "expected": {
-    "spec_version": "2.43.0",
+    "spec_version": "2.44.0",
     "assessment": "Agree",
     "proposed_id": "10.5240/ED17-2812-0000-0000-0008-E",
     "confidence": 100.0,

@@ -36,7 +36,7 @@
     "score_max": 29.9
   },
   "expected": {
-    "spec_version": "2.43.0",
+    "spec_version": "2.44.0",
     "confidence": 10.7,
     "verdict": "Reject",
     "field_qualities": {

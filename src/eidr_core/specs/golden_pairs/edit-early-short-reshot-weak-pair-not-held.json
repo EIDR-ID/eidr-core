@@ -1,0 +1,79 @@
+{
+  "id": "edit-early-short-reshot-weak-pair-not-held",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditIInfo.\"\n\nThe early-cinema guard holds an Edit only when, apart from the date, the pair would Accept. Here two early Edits (1900 and 1905, one title) differ in length (1 and 12 minutes) and director: apart from the date the base object data is a weak Review (about 70), so the guard does not hold them and the EditInfo decides (the approximate length differs): rejected. Judging 'apart from the date' needs the date-free score WITHOUT the early-cinema cap's re-shot arm, which holds every such score at Review on the dates themselves; compare-spec 2.43.0 took any date-free Review there and held this pair for a reviewer (De-Dupe UI's check of the 2.43.0 branch).\n\nMutation-tested in-process: with the early arm taking any date-free Review (2.43.0) the row is a Review and the fixture fails.\n\nSCOPE: an early short Edit pair that would not Accept apart from the date.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0002-0000-0001-3",
+    "titles": [
+      {
+        "text": "Arrivée d'un train",
+        "lang": "fr",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1900",
+    "length_minutes": 1,
+    "directors": [
+      "Louis Lumière"
+    ],
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0002-0000-0001-3",
+      "titles": [
+        {
+          "text": "Arrivée d'un train",
+          "lang": "fr",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1905",
+      "length_minutes": 12,
+      "directors": [
+        "Georges Méliès"
+      ],
+      "edit_use": "Broadcast",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/ED17-2812-0002-0000-0002-1"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Agree: no match",
+      "Disagree: all candidates rejected",
+      "Disagree: no match"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "demonstrably different"
+    ],
+    "notes_not_match": [
+      "held for review on its release dates"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.44.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 44.1,
+    "clears_without_review": true,
+    "notes": [
+      "early short-form: same subject 5 years apart (likely a separate re-shot film): manual review",
+      "editinfo: base object data is close to 10.5240/ED17-2812-0002-0000-0002-1 but EditInfo differs (approximate length) -- demonstrably different"
+    ],
+    "reason": "Tamr offered candidates but every one scores Reject: no match, and Tamr's shortlist was wrong."
+  }
+}

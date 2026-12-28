@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "AUTO",
-  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditInfo.\" In a Basic or Episode review a date only diminishes the score; what holds a pair for a date is a post-scoring guard: an Episode's full release dates differing, or an early short film re-shot years later.\n\nThe shape audit round 15 found (token 1797267919640005022): two Broadcast Edits of one Episode, 60 minutes each, identical EditInfo, released 2013 and 2023 (year only). The release date was the only base-object difference and held the pair at 63.6 (Review) on its own. Year-only dates are not held by the Episode guard (it needs full dates), so the date is not counted, the base object data accepts, and the identical EditInfo makes the match.\n\nMutation-tested in-process: with the rule off (the date counted) the row is a Review and the fixture fails.\n\nSCOPE: the date as the only difference, year-only dates, an Edit of an Episode.\n\nNO ANCESTRY BLOCK (eidr-core, at 2.42.0): the fixture was proposed with a block naming the Episode parent. Year-only dates are never held by the Episode guard, so the result is the same without it and the mutant still fails; a block that changes nothing breaks the format's rule that ignoring it must fail the fixture (golden-pairs.md section 2), so it was removed. The Episode guard itself is pinned by the two edit-episode-full-dates-differ fixtures.",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditInfo.\" In a Basic or Episode review a date only diminishes the score; what holds a pair for a date is a post-scoring guard: an Episode's full release dates differing, or an early short film re-shot years later.\n\nThe shape audit round 15 found (token 1797267919640005022): two Broadcast Edits of one Episode, 60 minutes each, identical EditInfo, released 2013 and 2023 (year only). The release date was the only base-object difference and held the pair at 63.6 (Review) on its own. Year-only dates are not held by the Episode guard (it needs full dates), so the date is not counted, the base object data accepts, and the identical EditInfo makes the match.\n\nMutation-tested in-process: with the rule off (the date counted) the row is a Review and the fixture fails.\n\nSCOPE: the date as the only difference, year-only dates, an Edit of an Episode.\n\nNO ANCESTRY BLOCK (eidr-core, at 2.42.0): the fixture was proposed with a block naming the Episode parent. Year-only dates are never held by the Episode guard, so the result is the same without it and the mutant still fails; a block that changes nothing breaks the format's rule that ignoring it must fail the fixture (golden-pairs.md section 2), so it was removed. The Episode guard itself is pinned by the two edit-episode-full-dates-differ fixtures.\n\nAMENDED 2026-12-28: the invariants also require the note that says why the date did not count ('not decisive on its own'), which no fixture pinned (De-Dupe UI's check of the 2.43.0 branch). Nothing else changes.",
   "submitted": {
     "creation_type": "Edit",
     "parent_id": "10.5240/ED17-2812-0000-0000-0001-S",
@@ -52,10 +52,13 @@
     "clears_without_review": true,
     "notes_not_match": [
       "demonstrably different"
+    ],
+    "notes_match": [
+      "not decisive on its own"
     ]
   },
   "expected": {
-    "spec_version": "2.43.0",
+    "spec_version": "2.44.0",
     "assessment": "Agree",
     "proposed_id": "10.5240/ED17-2812-0000-0000-0002-Q",
     "confidence": 100.0,

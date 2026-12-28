@@ -1467,6 +1467,39 @@ yet carries the shape).
       1,047 to 1,027. Round 14, view harness: 95 unreviewed Edit rows go to
       a sole match on the proposal they already showed.
 
+29. **The early-cinema hold needs the pair to Accept apart from the date
+    (2.44.0, 2026-12-28; De-Dupe UI's finding on the 2.43.0 branch;
+    BMR-Review's branch `early-arm-would-accept-2026-12-28`; numbered and
+    executed by eidr-core).** No value is added or moved (79; the digest is
+    2.42.0's).
+    * **The fault.** Entry 28 holds an Edit at Review when, apart from the
+      date, the pair would Accept and a date guard applies. On the
+      early-cinema arm 2.43.0 took any date-free Review as "would Accept",
+      because the early-cinema cap itself always holds that score at
+      Review. Once the guards ran whatever else differs, a weak pair (two
+      Edits of 1900 and 1905, lengths 1 and 12 minutes, different
+      directors; date-free 70.3 on its merits) was held for a reviewer
+      where its EditInfo should have rejected it.
+    * **Porting requirement.** On the early-cinema arm, judge "would
+      Accept" on the date-free score computed with the cap's re-shot arm
+      switched off and every other rule on. Hold the Edit only when that
+      score Accepts.
+    * **A reading, stated.** A pair that, apart from the date, is held at
+      Review only by the no-corroboration cap ("no corroboration beyond
+      title/year-level date") does NOT "Accept apart from the date": the
+      early guard does not hold it and its EditInfo decides. This is
+      BMR-Review's reading of the operator's ruling of 2026-12-28, told to
+      him; if he rules the other way it is one condition and one fixture.
+    * **Corpus 142 -> 143** (55 `pair`, 86 `case`, 2 `recovery_pool`).
+      `edit-early-short-reshot-weak-pair-not-held` (case; all candidates
+      rejected, where 2.43.0 gave a flagged Review).
+      `edit-release-year-alone-does-not-decide` gains the invariant
+      `notes_match: ["not decisive on its own"]`, which no fixture pinned.
+      `edit-early-short-reshot-held-whatever-the-editinfo` still holds.
+    * **Measured by BMR-Review.** Nothing real moves: no labelled corpus or
+      drift-guard row is an Edit pair, and none of the 2,338 Edit rows of
+      audit rounds 2 to 16 has a release year at or before 1915.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

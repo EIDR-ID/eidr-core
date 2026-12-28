@@ -316,3 +316,28 @@ def test_nothing_goes_to_the_website():
     c, op = _client(Resp({"id": 1}))
     c.get("/shows/1")
     assert op.urls == ["https://api.tvmaze.com/shows/1"]
+
+
+# -- counts ----------------------------------------------------------------------------
+
+def test_counts_say_what_the_hidden_retries_cost():
+    # A run log must count rate-limit answers; the retries are inside the
+    # client, and this library's log wording is not a contract.
+    c, _op = _client(_http(429), _http(503), TimeoutError("t"), Resp({"id": 1}),
+                     Resp(None, raw=b"<html>"), Resp({"id": 2}), _http(404))
+    assert c.counts == {"requests": 0, "rate_limited": 0, "transient": 0}
+    c.show(1)
+    assert c.counts == {"requests": 4, "rate_limited": 1, "transient": 2}
+    c.show(2)   # a non-JSON 200 is a retried failure too
+    c.show(3)   # a 404 is an answer, not a failure
+    assert c.counts == {"requests": 7, "rate_limited": 1, "transient": 3}
+
+
+def test_counts_include_a_followed_redirect_and_are_a_copy():
+    c, _op = _client(_http(301, headers={"Location": "/shows/82"}), Resp({"id": 82}))
+    c.lookup_show(imdb="tt0944947")
+    got = c.counts
+    assert got["requests"] == 2
+    got["requests"] = 99
+    assert c.counts["requests"] == 2
+

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.123.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.124.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.124.0 (2026-12-27)
+
+* **`external.tvmaze.TvmazeClient.counts`** (asked for by eidr-tvmaze): a read-only property giving a copy of `{"requests", "rate_limited", "transient"}` for that client object. `requests` is every HTTP request sent, retries and followed redirects included; `rate_limited` is the HTTP 429 answers; `transient` is every other retried failure (a 5xx, a timeout, a dropped connection, a torn or non-JSON 200).
+* **Why:** the client hides its retries, and a run log must say how often TVmaze pushed back. eidr-tvmaze was counting them from the wording of `eidr_core.external.failover`'s log lines. **Log wording is not a contract** and may change without a dictionary entry; read `counts` instead.
+* **What a consumer could notice:** nothing changes for existing calls.
 
 ### 0.123.0 (2026-12-27)
 
@@ -4753,7 +4759,7 @@ Source `src/eidr_core/external/__init__.py`. Public names: 3 functions, 5 classe
 Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **eidr-dq**: `call_with_failover`, `DictFactCache`, `endpoint_chain`, `Entry`, `FactCache`, `Key`, `NullFactCache`, `RequestPacer`, `RETRY`
 * **eidr-imdb**: `call_with_failover`, `endpoint_chain`, `FATAL`, `NEXT_ENDPOINT`, `OUTAGE`, `RETRY`
-* **eidr-tvmaze**: `RequestPacer`
+* **eidr-tvmaze**: `call_with_failover`, `RequestPacer`, `RETRY`
 * **eidr-wikidata**: `call_with_failover`, `classify_sparql_error`, `DictFactCache`, `endpoint_chain`, `FactCache`, `NEXT_ENDPOINT`, `NullFactCache`, `OUTAGE`, `RequestPacer`, `RETRY`
 * **LanguageTool**: `call_with_failover`, `FATAL`, `RequestPacer`, `RETRY`
 <!-- /dict-usedby -->
@@ -6629,6 +6635,7 @@ Scan of 2026-12-27; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `load_secrets`, `SecretsError`
 * **eidr-dq**: `load_secrets`, `SecretsError`
 * **eidr-imdb**: `get_section`, `load_local`, `load_secrets`, `SecretsError`
+* **eidr-tvmaze**: `get_section`, `load_local`, `SecretsError`
 * **eidr-wikidata**: `load_local`, `load_secrets`, `SecretsError`
 * **LanguageTool**: `load_local`
 * **ShortDOI**: `load_local`
@@ -11936,7 +11943,9 @@ Source `src/eidr_core/external/tvmaze.py`. Public names: 1 function, 7 classes, 
 
 **Used by.**
 <!-- dict-usedby:eidr_core.external.tvmaze -->
-No consumer imports it directly (scan of 2026-12-27).
+Scan of 2026-12-27; regenerated at each release from the consumer trees.
+* **BMR-Intake**: `TvmazeClient`, `TvmazeUnavailable`
+* **eidr-tvmaze**: `tvmaze_pacer`, `TvmazeBadRequest`, `TvmazeClient`, `TvmazeError`, `TvmazeForbidden`, `TvmazeIncomplete`, `TvmazeResponse`, `TvmazeUnavailable`
 <!-- /dict-usedby -->
 
 ### `tvmaze_pacer`
@@ -11982,6 +11991,7 @@ Defined in `src/eidr_core/external/tvmaze.py`.
 | Method | Signature | Purpose |
 |---|---|---|
 | `__init__` | `def __init__(*, user_agent: str, pacer: RequestPacer \| None = None, base_url: str = TVMAZE_API, timeout: float = 30.0, attempts: int = 4, backoff: float = 2.0, opener: Callable[..., Any] \| None = None) -> None` | `user_agent` is required and names the calling program (`ValueError` when empty; a URL is contact enough, no e-mail address is demanded). `pacer` defaults to `tvmaze_pacer()`. `attempts` and `backoff` are the retry budget (four tries from about 2 s; a 429 or 503 waits its Retry-After or 5 s). `opener` is for tests. |
+| `counts` | `def counts() -> dict[str, int]` (property) | A copy of `{"requests", "rate_limited", "transient"}` for this client object: every HTTP request sent (retries and followed redirects included), the 429 answers, and every other retried failure. Read it for a run log; do not parse log lines (since 0.124.0). |
 | `get` | `def get(path: str, params: Iterable[tuple[str, str]] \| None = None, *, follow_redirect: bool = False) -> TvmazeResponse` | One GET of `path` under the API base. `params` is an ordered list of `(name, value)` pairs. 200 and 404 return a response; 400 raises `TvmazeBadRequest`, 403 `TvmazeForbidden`, any other final status or an unexpected redirect `TvmazeError`, and a request that outlasts the retries `TvmazeUnavailable`. With `follow_redirect` one redirect is followed as a second paced request, only within the API host. |
 | `updates` | `def updates(since: str \| None = None) -> TvmazeResponse` | `/updates/shows`: every show ID with the unix time it last changed. `since` is `"day"`, `"week"`, `"month"` or `None` for the full list. A change to an episode marks its show. |
 | `show` | `def show(show_id: int \| str, embed: Iterable[str] = ()) -> TvmazeResponse` | `/shows/{id}` with any embeds in the same request. `("episodes",)` leaves specials out; `"episodeswithspecials"` brings them. Raises `TvmazeIncomplete` when a part asked for is not in `_embedded`, except the `OPTIONAL_EMBEDS`. |

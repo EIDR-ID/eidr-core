@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -292,6 +293,10 @@ class TvmazeClient:
 
     Every method returns a ``TvmazeResponse`` (``found`` false for a 404)
     or raises a ``TvmazeError``; none returns ``None``.
+
+    The retries are hidden from the caller, so ``counts`` says what they
+    cost: a run log reads it instead of parsing this library's log lines,
+    whose wording is not a contract (eidr-tvmaze, 2026-12-27).
     """
 
     def __init__(self, *, user_agent: str, pacer: RequestPacer | None = None,
@@ -306,6 +311,24 @@ class TvmazeClient:
         self._attempts = max(1, int(attempts))
         self._backoff = backoff
         self._open: Callable[..., Any] = opener if opener is not None else _default_open
+        self._counts = {"requests": 0, "rate_limited": 0, "transient": 0}
+        self._counts_lock = threading.Lock()
+
+    @property
+    def counts(self) -> dict[str, int]:
+        """What this client has sent and met so far, as a copy:
+        ``requests`` (every HTTP request sent, retries and followed
+        redirects included), ``rate_limited`` (answers of HTTP 429) and
+        ``transient`` (every other failure that was retried: a 5xx, a
+        timeout, a dropped connection, a torn or non-JSON 200). Per client
+        object, not per machine: another program's requests on the shared
+        pace are not in it."""
+        with self._counts_lock:
+            return dict(self._counts)
+
+    def _count(self, key: str) -> None:
+        with self._counts_lock:
+            self._counts[key] += 1
 
     # -- transport -----------------------------------------------------------
 
@@ -323,6 +346,7 @@ class TvmazeClient:
                    "User-Agent": self._ua}
 
         def attempt(target: str) -> _Final:
+            self._count("requests")
             req = urllib.request.Request(target, headers=headers)
             try:
                 with self._pacer.request(), self._open(req, self._timeout) as resp:
@@ -334,6 +358,7 @@ class TvmazeClient:
                     return _Final(status, body, _headers(resp), data)
             except urllib.error.HTTPError as e:
                 if e.code in TRANSIENT_HTTP_STATUSES:
+                    self._count("rate_limited" if e.code == 429 else "transient")
                     wait = retry_after_seconds(e)
                     if wait:
                         # The NEXT request waits too, whichever program sends it.
@@ -344,6 +369,11 @@ class TvmazeClient:
                 except (OSError, EOFError, ValueError):
                     body = b""
                 return _Final(e.code, body, _headers(e))
+            except Exception:
+                # A timeout, a dropped connection, a torn or non-JSON 200:
+                # the chassis retries it; counted here, then passed on.
+                self._count("transient")
+                raise
 
         result, _used, last = call_with_failover(
             [url], attempt, _classify, max_retries=self._attempts,

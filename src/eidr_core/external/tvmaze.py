@@ -29,12 +29,20 @@ What changed on the way, and why:
   each method returns a ``TvmazeResponse`` with the body as received (after
   gzip decoding), the parsed JSON, the status, the URL, the headers and the
   time of the fetch. An ingest stores and fingerprints the bytes.
-  **A raw answer is for the caller's own working store or for transient
-  use (matching, verifying). Nothing in it reaches an EIDR record except
-  through the caller's allow-list filter** (eidr-metadata-sources
-  ``docs/FIELD-ALLOWLIST.md``; summaries, images and personal details are
-  never taken). Fact methods that return allow-listed fields only are a
-  separate layer, added when a consumer asks for one.
+  The conditions, ruled with eidr-metadata-sources on 2026-12-27 (its
+  ``docs/FIELD-ALLOWLIST.md``, "Transport layers"; the allow-list's "what a
+  shared client returns" is about methods that pick out a value, which a
+  transport does not):
+
+  1. A raw answer is for the caller's own working store or for transient
+     use (matching, verifying).
+  2. Nothing from it reaches an EIDR record except through the caller's
+     own allow-list filter (summaries, images and personal details are
+     never taken).
+  3. Fact methods, when added here, return allow-listed fields only.
+  4. This layer keeps no store of response bodies that more than one
+     consumer uses. A short in-memory cache inside one process would be
+     fine; today there is none.
 * **The User-Agent is the caller's**, required, as in ``TmdbClient``.
   TVmaze "strongly recommend[s]" one that identifies the client. Any
   non-empty string is accepted: a URL is contact enough, and a shared

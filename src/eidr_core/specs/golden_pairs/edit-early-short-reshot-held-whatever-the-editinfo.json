@@ -1,0 +1,73 @@
+{
+  "id": "edit-early-short-reshot-held-whatever-the-editinfo",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditIInfo.\"\n\nThe Basic half of the second sentence: two one-minute Edits released 1900 and 1905, the same title and length, EditInfo that differs (Broadcast / Airline). A Basic review holds an early short film re-shot two or more years later (the early-cinema cap), so the Edit goes to a reviewer and is NOT rejected on its EditInfo. Nothing pinned this arm (De-Dupe UI's check of 2.42.0).\n\nMutation-tested in-process: with the early-cinema arm removed the boolean rejects the candidate and the fixture fails.\n\nSCOPE: an early short Edit, the date the only base-object difference, EditInfo that differs.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0005-Q",
+    "titles": [
+      {
+        "text": "Arrivée d'un train",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1900",
+    "length_minutes": 1,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0001-0000-0005-Q",
+      "titles": [
+        {
+          "text": "Arrivée d'un train",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1905",
+      "length_minutes": 1,
+      "edit_use": "Airline",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/ED17-2812-0001-0000-0006-O"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0001-0000-0006-O",
+    "clears_without_review": false,
+    "notes_match": [
+      "held for review on its release dates"
+    ],
+    "notes_not_match": [
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.43.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/ED17-2812-0001-0000-0006-O",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "early short-form: same subject 5 years apart (likely a separate re-shot film): manual review",
+      "Edit release dates: an early short film re-shot years later (a Basic review holds it) -- manual review regardless of EditInfo (operator, 2026-12-28)",
+      "editinfo: 10.5240/ED17-2812-0001-0000-0006-O is held for review on its release dates, whatever its EditInfo"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

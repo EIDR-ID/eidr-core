@@ -1,0 +1,68 @@
+{
+  "id": "crosstype-ineligible-pair-not-held-by-numbered-parts-floor",
+  "added": "2026-12-28",
+  "why": "Operator, 2026-12-28 (audit round 15, token 1797834243927068567): \"Why did ... (an Edit) match against Episodes with no metadata in common beyond a release year?\" An Edit titled 'Episode 2' against another series' Episode 'Episode 23': the creation-type gate rules the pair ineligible, but the two titles read as one base title with different part numbers and, with the year in common, the floor for numbered parts of one work held the pair at 30.0 Review over the gate. That floor no longer applies to a pair the gate ruled ineligible (as the alt-id floor already did, 2026-09-16).\n\nMutation-tested in-process: with the floor applied to an ineligible pair the pair is a 30.0 Review and the fixture fails.\n\nSCOPE: an ineligible cross-type pair whose titles differ only in a part number.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0010-W",
+    "titles": [
+      {
+        "text": "Episode 2",
+        "lang": "en",
+        "title_class": "release"
+      }
+    ],
+    "release_date": "2022",
+    "length_minutes": 50
+  },
+  "candidate": {
+    "creation_type": "Episode",
+    "eidr_id": "10.5240/ED17-2812-0001-0000-0011-U",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0012-S",
+    "titles": [
+      {
+        "text": "Episode 23",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2022-01-15",
+    "length_minutes": 11
+  },
+  "invariants": {
+    "verdict_in": [
+      "Reject"
+    ],
+    "score_max": 29.9
+  },
+  "expected": {
+    "spec_version": "2.43.0",
+    "confidence": 10.7,
+    "verdict": "Reject",
+    "field_qualities": {
+      "title": 0.05,
+      "release_date": 1.0,
+      "director": null,
+      "actor": null,
+      "country": null,
+      "assoc_org": null,
+      "length": 0.22,
+      "original_language": null,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "neutral",
+      "release_date": "identical",
+      "director": "neutral",
+      "actor": "neutral",
+      "country_of_origin": "neutral",
+      "associated_org": "neutral",
+      "duration": "mismatch",
+      "original_language": "neutral",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

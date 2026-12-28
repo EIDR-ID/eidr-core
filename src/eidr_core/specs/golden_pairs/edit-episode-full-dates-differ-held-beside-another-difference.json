@@ -1,0 +1,92 @@
+{
+  "id": "edit-episode-full-dates-differ-held-beside-another-difference",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditIInfo.\"\n\nThe second sentence has no \"on its own\": two Edits of an Episode whose full release dates differ (2013-05-01 / 2013-06-01) AND whose directors differ (weight 2). Apart from the date the base object data accepts, and an Episode review would hold the full dates, so the Edit goes to a reviewer whatever its EditInfo -- identical here, so without the rule it would auto-match. compare-spec 2.42.0 consulted the guard only when the date was the only difference (De-Dupe UI's check of 2.42.0, Finding 2).\n\nMutation-tested in-process: with the guard consulted only when the date is the only difference, or with the guard off, the row clears as Agree and the fixture fails. With the ancestry block ignored, what the Edits are of is unknown, no guard applies, and the fixture fails.\n\nSCOPE: an Edit of an Episode, full dates, another difference beside the date, identical EditInfo.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0003-U",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2013-05-01",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false,
+    "directors": [
+      "John Smith"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0001-0000-0003-U",
+      "titles": [
+        {
+          "text": "Gold Stress",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2013-06-01",
+      "length_minutes": 60,
+      "edit_use": "Broadcast",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "directors": [
+        "Mary Jones"
+      ],
+      "eidr_id": "10.5240/ED17-2812-0001-0000-0004-S"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/ED17-2812-0001-0000-0003-U",
+      "creation_type": "Episode",
+      "titles": [
+        [
+          "Gold Stress",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2013"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0001-0000-0004-S",
+    "clears_without_review": false,
+    "notes_match": [
+      "held for review on its release dates"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.43.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/ED17-2812-0001-0000-0004-S",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "Edit release dates: full release dates differ (2013-05-01 vs 2013-06-01), which holds an Episode for review -- manual review regardless of EditInfo (operator, 2026-12-28)",
+      "editinfo: 10.5240/ED17-2812-0001-0000-0004-S is held for review on its release dates, whatever its EditInfo"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

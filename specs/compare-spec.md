@@ -1361,6 +1361,7 @@ yet carries the shape).
       two post-scoring guards: an Episode whose full dates differ, and the
       early-cinema cap.
     * **Porting requirement.** For two Edits whose release dates differ:
+      (Points 1 and 2 are corrected by entry 28: read them there.)
       1. *The date is the only difference.* Every other counted field is
          identical (the field-state identical band) and no Alt ID
          conflicts. The pair is scored again with the release date not
@@ -1405,6 +1406,66 @@ yet carries the shape).
       move from Review to a sole match on the proposal already shown; rows
       needing a reviewer go from 178 to 173. The Episode guard fired on no
       real row.
+
+28. **Entry 27 corrected; the numbered-parts floor respects the
+    creation-type gate; spelled-out numbers in generic Episode titles
+    (2.43.0, 2026-12-28; De-Dupe UI S-62 and two operator rules from audit
+    round 15; BMR-Review's branch `numbers-and-edit-dates-2026-12-28`;
+    numbered and executed by eidr-core).** No value is added or moved (79;
+    the digest is 2.42.0's).
+    * **Entry 27, point 1, as now built.** Whenever the release date is the
+      only difference between two Edits and no guard holds the pair, the
+      date-free score stands, whatever verdict the counted score had. 2.42.0
+      set the date aside only where it had kept the pair out of Accept, so a
+      cut ten years off (counted: Review) scored 100.0 while a cut one year
+      off (counted: Accept) kept 86.1, and the farther cut outranked the
+      nearer. Both now score 100.
+    * **Entry 27, point 2, as now built.** The guards are consulted whatever
+      else differs. When, apart from the date, the pair would Accept, and
+      either the dates are full dates that differ under an Episode or the
+      early-cinema cap applies, the Edit is held at Review whatever its
+      EditInfo. The operator's second sentence has no "on its own". Beside
+      another difference the score shown keeps the date counted, floored at
+      the Review band.
+    * **The numbered-parts floor.** Operator, on two round 15 rows: "Why did
+      1797834243927068567 (an Edit) match against Episodes with no metadata
+      in common beyond a release year? 1797834237859068491 did something
+      similar, matching to an unrelated movie." The gate had ruled those
+      cross-type pairs ineligible; the part-conflict branch then read
+      "Episode 2" against another series' "Episode 23" as one base title
+      with different part numbers, and with the year matching the "numbered
+      parts of the same work" floor lifted each pair to 30.0 Review. The
+      floor now applies only to a pair the gate did not rule ineligible, as
+      the Alt ID floor has since 2026-09-16.
+    * **Spelled-out numbers; porting requirement.** Operator: "Season and
+      Episode titles that reduce down to nothing (the Episode E# pattern)
+      should include numbers spelled out. Since you have the distribution
+      number, if the numerals don't match, you can try the number spelled
+      out." A generic Episode title's numbers may be spelled out in English:
+      compare the record's own Distribution (and Season) Number in numerals,
+      else spelled out, with or without "and", below a million. The numbers
+      are the record's own, so no title is read as a number it is not.
+      Non-English number words are not read.
+    * **A second kind of not-counted row.** A rationale row with a real
+      quality and `applicable: false` used to mean one thing: a value that
+      is not the record's own. Since 2.42.0 the release date an Edit pair
+      set aside is such a row as well, recognisable by its detail text
+      ("an Edit's different release date does not decide on its own ...:
+      not counted"); `scoring.field_not_counted` gives it side `both`.
+    * **Corpus 137 -> 142** (55 `pair`, 85 `case`, 2 `recovery_pool`).
+      `edit-release-date-set-aside-when-the-pair-already-accepts` (pair;
+      100, where 2.42.0 gave 86.1),
+      `edit-episode-full-dates-differ-held-beside-another-difference` (case,
+      with an `ancestry` block it fails without; seven fixtures carry one),
+      `edit-early-short-reshot-held-whatever-the-editinfo` (case),
+      `episode-spelled-out-number-titles-told-apart-by-number` (case) and
+      `crosstype-ineligible-pair-not-held-by-numbered-parts-floor` (pair;
+      Reject 10.7, before 30.0 Review). No existing fixture moves.
+    * **Measured by BMR-Review.** No label, queue, false positive or unseen
+      false negative moves on any labelled corpus or the drift guard. Live,
+      audit rounds 15 and 16 (2,454 rows): rows needing a reviewer go from
+      1,047 to 1,027. Round 14, view harness: 95 unreviewed Edit rows go to
+      a sole match on the proposal they already showed.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

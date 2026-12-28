@@ -1,0 +1,72 @@
+{
+  "id": "episode-spelled-out-number-titles-told-apart-by-number",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Episode",
+  "tamr_kind": "CANDIDATES",
+  "why": "Operator, 2026-12-28 (audit round 15, 10.5240/54DE-BDEE-1A10-14DC-0E82-T): \"Season and Episode titles that reduce down to nothing (the Episode E# pattern) should include numbers spelled out. Since you have the distribution number, if the numerals don't match, you can try the number spelled out.\"\n\nAn Episode titled 'Episode Three' (Distribution Number 3) against its siblings 'Episode Five' (5) and 'Episode Two' (2) under the same parent. Read as generic titles, none has a real title, so the numbers tell them apart and the siblings are discarded (rule 2): the row closes as a no-match. Before, the titles read as part numbers that differ and the floor for numbered parts of one work held every sibling at 30.0 Review.\n\nMutation-tested in-process: with spelled-out numbers not read the row is a Review and the fixture fails.\n\nSCOPE: English number words, the Episode word pattern, same-parent siblings.",
+  "submitted": {
+    "creation_type": "Episode",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0007-M",
+    "titles": [
+      {
+        "text": "Episode Three",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2024",
+    "length_minutes": 45,
+    "distribution_number": "3"
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "parent_id": "10.5240/ED17-2812-0001-0000-0007-M",
+      "titles": [
+        {
+          "text": "Episode Five",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2024",
+      "length_minutes": 45,
+      "distribution_number": "5",
+      "eidr_id": "10.5240/ED17-2812-0001-0000-0008-K"
+    },
+    {
+      "creation_type": "Episode",
+      "parent_id": "10.5240/ED17-2812-0001-0000-0007-M",
+      "titles": [
+        {
+          "text": "Episode Two",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2024",
+      "length_minutes": 45,
+      "distribution_number": "2",
+      "eidr_id": "10.5240/ED17-2812-0001-0000-0009-I"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Agree: no match",
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.43.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "2 candidate(s) not shown (episode number rule): same parent, different Distribution Number (3 vs 5) and no title to tell them apart -- 10.5240/ED17-2812-0001-0000-0008-K, 10.5240/ED17-2812-0001-0000-0009-I"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match."
+  }
+}

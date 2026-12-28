@@ -1,0 +1,78 @@
+{
+  "id": "edit-release-date-set-aside-when-the-pair-already-accepts",
+  "added": "2026-12-28",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditIInfo.\"\n\nThe date is set aside WHENEVER it is the only difference, as the rule says, and that score stands. compare-spec 2.42.0 set it aside only when that lifted the pair into Accept: these two Edits, a year apart (2013 / 2014, year only), scored 86.1 with the date counted, while the same Edits ten years apart scored 100 with it set aside, so the farther cut outranked the nearer one (De-Dupe UI's check of 2.42.0, Finding 1).\n\nMutation-tested in-process: with 2.42.0's condition (set aside only when it lifts the pair into Accept) the pair scores 86.1 and the fixture fails.\n\nSCOPE: two Edits, year-only dates, the date the only difference.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0001-Y",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2013",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidate": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0001-0000-0001-Y",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2014",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false,
+    "eidr_id": "10.5240/ED17-2812-0001-0000-0002-W"
+  },
+  "invariants": {
+    "verdict_in": [
+      "Accept"
+    ],
+    "score_min": 99.9
+  },
+  "expected": {
+    "spec_version": "2.43.0",
+    "confidence": 100.0,
+    "verdict": "Accept",
+    "field_qualities": {
+      "title": 1.0,
+      "release_date": null,
+      "length": 1.0,
+      "version_language": null,
+      "original_language": null,
+      "distribution_number": null,
+      "director": null,
+      "actor": null,
+      "assoc_org": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "release_date": "similar",
+      "duration": "identical",
+      "version_language": "neutral",
+      "original_language": "neutral",
+      "episode_distribution_number": "neutral",
+      "director": "neutral",
+      "actor": "neutral",
+      "associated_org": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

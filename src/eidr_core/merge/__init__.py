@@ -1302,7 +1302,13 @@ def _has_pro(text: Any, key: str) -> bool:
 def _referent_switch(ctx: _Ctx, length: str) -> None:
     """Rule 15 preserves ReferentType (the .NET overwrote it from the sheet,
     section 6), except Movie under 45 minutes becomes Short and Short at 45
-    or more becomes Movie."""
+    or more becomes Movie.
+
+    The same line as ``MOVIE_MIN_MINUTES`` in the ``length`` module, which sheet
+    builders class a new work by. It is written out here and not imported:
+    ``merge`` is vendored with a closed module list, and one constant is not
+    worth making every vendoring consumer add a module. ``tests/
+    test_length.py`` compares the two paths, so they cannot drift."""
     minutes = parse_minutes(length)
     rt = ctx.bod.get("ReferentType")
     if minutes is None or rt not in ("Movie", "Short"):

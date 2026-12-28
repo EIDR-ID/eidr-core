@@ -1,8 +1,8 @@
-# Database Schema Contracts — mirror, DQ, language, imdb (register 2.4) (SPEC v1.1)
+# Database Schema Contracts — mirror, DQ, language, imdb, tvmaze (register 2.4) (SPEC v1.1.1)
 
 **Status: ✅ APPROVED (operator, 2026-08-03) and LANDED.** Supersedes the
 `mirror-schema.md` draft; scope expanded per the approval: **all
-portfolio databases, one pattern** (three at approval; four since 2026-09-11).
+portfolio databases, one pattern** (three at approval; four since 2026-09-11; five since 2026-12-28).
 **v1.1 (2026-12-04):** operator scratch tables are excluded from the
 contracts and from the drift check ("Operator scratch tables" below;
 operator ruling 2026-12-04). History at the end.
@@ -18,6 +18,7 @@ packaged so every consumer locates them via importlib.resources:
 | `eidr_dq_db` (16 tables since 2026.12.04; `temp` excluded) | eidr-dq | `…/eidr_dq_db/` | infrequent (most active of the three) |
 | `language_registry` (6 tables since 2026.12.04; `temp` excluded) | LanguageCode | `…/language_registry/` | rare |
 | `imdb_snapshot_db` | eidr-imdb | `…/imdb_snapshot_db/` | rare (snapshot reloads; added 2026-09-11 on eidr-imdb's request — the fourth database is the 2026-08-03 pattern applied, not a new decision) |
+| `tvmaze_db` (13 tables at 2026.12.28) | eidr-tvmaze | `…/tvmaze_db/` | rare (added 2026-12-28 on eidr-tvmaze's request, before its first ingest; the pattern applied) |
 
 Each directory: `manifest.json` (the machine contract: tables → columns with
 type + nullability, date version, provenance, and since v1.1
@@ -51,8 +52,8 @@ Language)."
    <name>`, `excluded_tables: [...] -> [...]`).
 4. **One list.** The per-database list lives in the dump tool
    (`EXCLUDED_TABLES` in `eidr-core-ops/tools/dump_db_schema.py`); today
-   `temp` for `mirror`, `dq` and `language`, nothing for `imdb` (which has no
-   such table). Adding a name is an operator decision, recorded here.
+   `temp` for `mirror`, `dq` and `language`, nothing for `imdb` and `tvmaze`
+   (which have no such table). Adding a name is an operator decision, recorded here.
 5. **Consumers are unaffected.** No program reads a scratch table, so no
    `assert_tables` declaration names one; `eidr_core.db_schemas` reads
    `tables` only and passes the new key through `load_manifest` unchanged.
@@ -62,7 +63,7 @@ Language)."
 ## Tooling
 
 * **Regenerate** (deliberate act, part of any schema change):
-  `python D:\Software\eidr-core-ops\tools\dump_db_schema.py --db {mirror|dq|language|imdb}`
+  `python D:\Software\eidr-core-ops\tools\dump_db_schema.py --db {mirror|dq|language|imdb|tvmaze}`
   (the tool moved to the PRIVATE ops repo in the 2026-08-30 split; it writes into this
   checkout via `EIDR_CORE_ROOT` / `--spec-root`) —
   dumps live DB → manifest + DDL, bumps the date version, prepends the
@@ -104,7 +105,8 @@ Language)."
 
 ## Change workflow (the alert loop)
 
-1. Schema change happens in the owner program (MCP / eidr-dq / LanguageCode).
+1. Schema change happens in the owner program (MCP / eidr-dq / LanguageCode /
+   eidr-imdb / eidr-tvmaze).
 2. Owner (or operator) runs the dump tool for that DB → version bump +
    CHANGES entry → commit/push eidr-core.
 3. Consumers learn via: their `assert_tables` startup checks / test suites;
@@ -122,3 +124,7 @@ Language)."
   and `--check`; listed in the new manifest key `excluded_tables`. The
   dq, language and mirror contracts were regenerated to 2026.12.04 (eidr-core
   0.95.0).
+* **v1.1.1 (2026-12-28)**: the fifth database, `tvmaze_db` (owner and only
+  writer eidr-tvmaze; first contract 2026.12.28, 13 tables, no excluded
+  table). No rule, format or exit code changes, so the patch level moves and
+  no existing contract is regenerated (eidr-core 0.126.0).

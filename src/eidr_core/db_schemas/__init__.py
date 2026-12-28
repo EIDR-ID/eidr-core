@@ -43,7 +43,14 @@ __all__ = [
 # Fourth entry added 2026-09-11 (eidr-imdb request): "all portfolio databases,
 # one pattern" was the 2026-08-03 approval; a fourth database is the pattern
 # applied, not a new decision.
-DATABASES = ("eidr_mirror_db", "eidr_dq_db", "language_registry", "imdb_snapshot_db")
+# Fifth entry added 2026-12-28 (eidr-tvmaze request), on the same footing.
+DATABASES = (
+    "eidr_mirror_db",
+    "eidr_dq_db",
+    "language_registry",
+    "imdb_snapshot_db",
+    "tvmaze_db",
+)
 
 
 # The parse is cached, but the cached dict never leaves this module: until

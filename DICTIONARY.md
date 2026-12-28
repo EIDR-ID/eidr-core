@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.125.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.126.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.126.0 (2026-12-28)
+
+* **A fifth database contract: `tvmaze_db`** (asked for by eidr-tvmaze, its owner and only writer). First contract 2026.12.28: 13 tables in `public` (`show`, `season`, `episode`, `show_aka`, `show_cast`, `network`, `web_channel`, `show_list`, `alternate_list`, `change`, `response`, `run`, `reject`), no excluded table. `db_schemas.DATABASES` lists it, so `assert_tables("tvmaze_db", ...)`, `contract_version`, `table_columns` and `load_manifest` accept the name.
+* **The database is empty and may still change.** eidr-tvmaze's trial ingest comes next and could move a column; a change arrives as a new contract version with a `CHANGES.md` entry. Declare only the tables and columns you read.
+* **`specs/db-schema-contracts.md` v1.1.1** (a table row and wording; no rule changes). No other contract is regenerated.
+* **What a consumer could notice:** nothing changes for existing calls. Code that iterates `DATABASES` sees five names.
 
 ### 0.125.0 (2026-12-28)
 
@@ -1821,7 +1828,7 @@ edition's Changes entry.
 | [`eidr_core.db_schemas.excluded_tables`](#excluded_tables) | function | Returns the tables a database's contract deliberately does not cover, the operator's scratch tables (since 0.96.0). |
 | [`eidr_core.db_schemas.load_manifest`](#load_manifest) | function | Loads and returns a database's packaged schema manifest as a dict. |
 | [`eidr_core.db_schemas.table_columns`](#table_columns) | function | Returns the column names of one table as listed in the packaged contract. |
-| [`eidr_core.db_schemas.DATABASES`](#databases-constant) | constant | The four database names that have a packaged contract. |
+| [`eidr_core.db_schemas.DATABASES`](#databases-constant) | constant | The five database names that have a packaged contract. |
 | [`eidr_core.dictionary.changes`](#changes) | function | Returns the dictionary's Changes entries, newest first, optionally only those after a version. |
 | [`eidr_core.dictionary.lookup`](#lookup) | function | Returns the dictionary entry for a name, or the section for a module path. |
 | [`eidr_core.dictionary.text`](#text) | function | Reads the dictionary shipped inside the installed package. |
@@ -4538,7 +4545,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 
 **Purpose.** Consumer access to the schema contracts of the four portfolio PostgreSQL databases: the EIDR mirror, the DQ database, the language registry and the IMDb snapshot. The owners generate each contract from the live database and it ships inside eidr-core as `manifest.json`, `schema.sql` and `CHANGES.md` per database. The API is deliberately small, a startup assertion and four lookups with no typed models and no query layer (register 2.4). A reader then learns about a schema break at startup, with the contract version in the message, instead of from a SQL error halfway through a run.
 
-**Use it when.** Your program reads one of the four databases:
+**Use it when.** Your program reads one of the five databases:
 * Call `assert_tables` once at startup, or in a test, listing exactly the tables and columns you read.
 * Use `contract_version` when you need the contract's version for a log line or report, and `table_columns` for a table's column list.
 * A database owner's drift check needs the published contract: `load_manifest` (MCP's schema validator does this). If it compares the live database's table list with the contract's `tables`, subtract `excluded_tables(db)` from the live side, or the operator's scratch table reads as drift on every run (since 0.96.0).
@@ -4647,7 +4654,7 @@ Defined in `src/eidr_core/db_schemas/__init__.py`.
 <!-- dict:eidr_core.db_schemas.DATABASES -->
 Defined in `src/eidr_core/db_schemas/__init__.py`.
 
-**Value** `DATABASES = ("eidr_mirror_db", "eidr_dq_db", "language_registry", "imdb_snapshot_db")` -- The four database names that have a packaged contract. Every function in this module accepts exactly these names and raises KeyError for any other. The order has no meaning.
+**Value** `DATABASES = ( "eidr_mirror_db", "eidr_dq_db", "language_registry", "imdb_snapshot_db", "tvmaze_db", )` -- The five database names that have a packaged contract. Every function in this module accepts exactly these names and raises KeyError for any other. The order has no meaning.
 <!-- /dict -->
 
 ### `excluded_tables`
@@ -6368,6 +6375,7 @@ Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classe
 **Used by.**
 <!-- dict-usedby:eidr_core.registry -->
 Scan of 2026-12-28; regenerated at each release from the consumer trees.
+* **BMR-Intake**: `get_registry_client`
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`
@@ -12152,7 +12160,10 @@ Source `src/eidr_core/length.py`. Public names: 4 functions, 5 constants (declar
 
 **Used by.**
 <!-- dict-usedby:eidr_core.length -->
-No consumer imports it directly (scan of 2026-12-28).
+Scan of 2026-12-28; regenerated at each release from the consumer trees.
+* **BMR-Intake**: `movie_or_short`
+* **eidr-imdb**: `add_flag`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, (the module)
+* **eidr-wikidata**: `estimate`, `MOVIE_MIN_MINUTES`, `movie_or_short`, `refusal`
 <!-- /dict-usedby -->
 
 ### `add_flag`
@@ -12292,7 +12303,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
-| `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot | approved and landed 2026-08-03 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
+| `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
 

@@ -1,0 +1,752 @@
+{
+  "database": "tvmaze_db",
+  "owner": "eidr-tvmaze",
+  "version": "2026.12.28",
+  "generated_at": "2026-12-28T20:09:31+00:00",
+  "source": "live database (authoritative; operator 2026-08-03)",
+  "excluded_tables": [],
+  "tables": {
+    "alternate_list": {
+      "columns": [
+        {
+          "name": "alternate_list_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "dvd_release",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "verbatim_order",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "country_premiere",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "streaming_premiere",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "broadcast_premiere",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "language_premiere",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "language",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "network_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "web_channel_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "row_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "change": {
+      "columns": [
+        {
+          "name": "change_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "run_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "entity",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "changed_columns",
+          "type": "ARRAY",
+          "nullable": true
+        }
+      ]
+    },
+    "episode": {
+      "columns": [
+        {
+          "name": "episode_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "season_number",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "number",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "airdate",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "airtime",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "airstamp",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "runtime",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "row_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "network": {
+      "columns": [
+        {
+          "name": "network_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "country_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "country_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "timezone",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "official_site",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    },
+    "reject": {
+      "columns": [
+        {
+          "name": "reject_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "run_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "response_id",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "rejected_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "rule",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "received",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    },
+    "response": {
+      "columns": [
+        {
+          "name": "response_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "run_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "http_status",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "original_sha256",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "original_bytes",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "answer",
+          "type": "json",
+          "nullable": false
+        }
+      ]
+    },
+    "run": {
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "program_version",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "shows_listed",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "requests_sent",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "rate_limited",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "shows_added",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "shows_changed",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "shows_unchanged",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "shows_gone",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "shows_failed",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "rejects",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    },
+    "season": {
+      "columns": [
+        {
+          "name": "season_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "number",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "episode_order",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "premiere_date",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "network_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "web_channel_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "row_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "show": {
+      "columns": [
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "response_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "language",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "runtime",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "average_runtime",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "premiered",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "ended",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "official_site",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "schedule_time",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "schedule_days",
+          "type": "ARRAY",
+          "nullable": true
+        },
+        {
+          "name": "network_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "web_channel_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "dvd_country_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "imdb_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "thetvdb_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "tvrage_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "updated",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "row_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "show_aka": {
+      "columns": [
+        {
+          "name": "show_aka_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "seq",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "country_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "country_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "show_cast": {
+      "columns": [
+        {
+          "name": "show_cast_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "seq",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "person_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "person_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "character_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "character_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "is_self",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "is_voice",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ]
+    },
+    "show_list": {
+      "columns": [
+        {
+          "name": "show_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "listed_updated",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "first_listed_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "gone_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "last_checked_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    },
+    "web_channel": {
+      "columns": [
+        {
+          "name": "web_channel_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "country_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "country_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "timezone",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "official_site",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    }
+  }
+}

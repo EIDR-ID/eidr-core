@@ -1345,6 +1345,67 @@ yet carries the shape).
     * **Measured by BMR-Review.** No Edit or Manifestation row of audit
       rounds 1 to 15 has an unloadable candidate; no row moves.
 
+27. **Between two Edits, a release date that is the only difference does
+    not decide (2.42.0, 2026-12-28; operator ruling of the same day;
+    BMR-Review's branch `edit-release-date-2026-12-28`; numbered and
+    executed by eidr-core).** One value is added,
+    `EDIT_RELEASE_DATE_ALONE_NOT_DECISIVE` (true); 79 values, and the
+    digest moves for the first time since 2.37.0.
+    * **The ruling, verbatim.** "For an Edit, a different release year is
+      not sufficient cause to force manual review on its own. If the date
+      difference is enough to force manual review were you only looking at
+      the Base Object Data in a Basic or Episode review, then you manually
+      review the Edit regardless of the EditIInfo."
+    * **How it is read.** In a Basic or Episode review a date difference
+      only lowers the score. What HOLDS a pair for its dates is one of the
+      two post-scoring guards: an Episode whose full dates differ, and the
+      early-cinema cap.
+    * **Porting requirement.** For two Edits whose release dates differ:
+      1. *The date is the only difference.* Every other counted field is
+         identical (the field-state identical band) and no Alt ID
+         conflicts. The pair is scored again with the release date not
+         counted, and that score stands. The Edit boolean of entry 24 then
+         decides, as for any base-object Accept. In the payload the
+         release_date row is `applicable: false` with its quality still
+         reported, and `scoring.field_not_counted` names `release_date`.
+      2. *A guard would hold the dates.* Apart from the date the pair
+         would Accept, and either the dates are full dates that differ and
+         the Edits' nearest non-Edit ancestor is an Episode, or the
+         early-cinema cap applies. The pair is held at Review with the note
+         `held for review on its release dates`, and the boolean does not
+         decide it, whether its EditInfo is identical or differs.
+      3. *Anything else differs as well.* The date counts as before.
+      4. *What the Edits are Edits of is unknown.* No guard applies.
+    * **Corpus 133 -> 137.** Four `case` fixtures:
+      `edit-release-year-alone-does-not-decide` (round 15's shape: year-only
+      dates ten years apart, Agree),
+      `edit-episode-full-dates-differ-held-whatever-the-editinfo` (Review,
+      not rejected, though the EditInfo differs),
+      `edit-episode-full-dates-differ-held-with-identical-editinfo` (Review,
+      not Agree) and `edit-of-a-basic-full-dates-differ-editinfo-decides`
+      (Agree). The two `edit-episode-` fixtures carry an `ancestry` block
+      and fail without it. The other two were proposed with one and are
+      published without: their result does not depend on the parent, and
+      every listed mutant still fails them (golden-pairs.md section 2).
+    * **Six fixtures amended.** `edit-bod-reject-with-identical-details-
+      keeps-the-floor`, `edit-identical-details-do-not-promote-a-bod-
+      review`, `edit-review-band-rival-of-another-cut-is-rejected`,
+      `edit-terminal-search-says-why-a-close-find-was-rejected`,
+      `edit-unloadable-candidate-auto-never-proposes-the-ruled-out-match`
+      and `edit-unloadable-candidate-keeps-a-rejected-row-open`. Their
+      "other cut" differed from the work only by its release date, so under
+      this rule its base object data would accept and the fixtures' Review
+      band premise would be gone. The other cut's title is now
+      "Bladerunner: The Final Cut" (0.86), so the date still counts. Their
+      invariants are unchanged; their snapshots move where the title and
+      its score appear.
+    * **Measured by BMR-Review.** No labelled corpus and no row of the
+      16,656-row drift guard is an Edit against an Edit, so none can move.
+      Audit rounds 2 to 16 (2,352 Edit rows, live with recovery): 5 rows
+      move from Review to a sole match on the proposal already shown; rows
+      needing a reviewer go from 178 to 173. The Episode guard fired on no
+      real row.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

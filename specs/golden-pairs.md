@@ -2,7 +2,7 @@
 
 **Status:** all three modes LANDED — `pair` 2026-07-29; `case` ratified 2026-09-10 (S-26),
 evaluator 2026-09-11; `recovery_pool` ratified 2026-09-10 (S-9), first captured instance and
-evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 78 `case`, 2 `recovery_pool` (133) at compare-spec 2.41.0
+evaluator 2026-09-11 (BMR-Review T17). Corpus: 53 `pair`, 82 `case`, 2 `recovery_pool` (137) at compare-spec 2.42.0
 (60 at 2.26.0, 70 at 2.27.0, 77 at 2.29.0, which added seven and the `field_states` pair invariant, §3;
 2.30.0 added three `case` fixtures, De-Dupe UI S-52; 2.31.0 added two `pair` and two `case` fixtures,
 the operator's rulings of 2026-12-08; 2.32.0 added fifteen `case` fixtures and two optional keys on a
@@ -13,7 +13,8 @@ with two optional record keys, `made_for_regions` and `digital_xml`, the operato
 2026-12-23, compare-spec.md entry 24; 2.40.0 added four `case` fixtures and one `recovery_pool`,
 with the optional `unresolved` list of a case, §4, and optional `invariants` on a recovery pool, §5,
 De-Dupe UI S-61, compare-spec.md entry 25; 2.41.0 added one `case` fixture and gave four older
-fixtures valid check characters, entry 26).
+fixtures valid check characters, entry 26; 2.42.0 added four `case` fixtures and amended six,
+the operator's ruling of 2026-12-28, entry 27).
 **Owner of the format:** eidr-core. **Owner of the evaluator:** BMR-Review
 (`eidr_dedup_score/golden.py`). **Conforming implementation:** De-Dupe UI,
 in JavaScript, with no database.
@@ -162,18 +163,25 @@ confirms No Match, and the match stays in the registry.
   port that cannot climb loses those matches silently (compare-spec.md,
   porting requirement 1). Rule, as for `related_targets`: a loader that
   ignores the block must make its fixture FAIL loudly, never pass. So a
-  fixture carries the block only when its verdict depends on it. **Four
+  fixture carries the block only when its verdict depends on it. **Six
   fixtures carry it:** since 2.20.0
   `crosstype-anthology-episode-meets-basic-at-review`,
   `crosstype-pilot-meets-basic-under-series-title` and
   `crosstype-retitled-edit-meets-ancestor-sibling-at-review`; since 2.27.0
   `episode-series-season-title-same-number-is-not-counted` (S-46b: a Season
-  or Series title, found by climbing, is not a real title). Each fails with
+  or Series title, found by climbing, is not a real title); since 2.42.0
+  `edit-episode-full-dates-differ-held-whatever-the-editinfo` and
+  `edit-episode-full-dates-differ-held-with-identical-editinfo` (the Edits'
+  nearest non-Edit ancestor is an Episode, which is what holds full dates
+  that differ). Each fails with
   its block removed (BMR-Review's `tests/test_golden_ancestry.py` checks
   this on the live corpus). At 2.27.0 seven discard fixtures arrived with
   a Season/Series block they did not depend on: each held without it, and
   each rules-off or override-off mutant failed with or without it. The block
-  was removed from those seven so that the rule above stays true. An engine's record source must hand out a FRESH record per
+  was removed from those seven so that the rule above stays true. At 2.42.0
+  the same was done for two Edit fixtures proposed with a parent block that
+  changed nothing (`edit-release-year-alone-does-not-decide`,
+  `edit-of-a-basic-full-dates-differ-editinfo-decides`). An engine's record source must hand out a FRESH record per
   `load`: the engine materializes records in place, so a shared object leaks
   between comparisons. The pilot fixture's episode is user-titled "Pilot",
   not system-titled as S-32 first described it: a pilot's system title

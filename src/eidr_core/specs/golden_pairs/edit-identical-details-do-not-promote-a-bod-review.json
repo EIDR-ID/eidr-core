@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "AUTO",
-  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nThe non-promotion half: 'the records match if the base object data also scored a match'. The candidate's EditInfo, version language and length are identical, but its title and release date are another cut's, so BOD lands in the Review band. Identical details do not make it a match: it stays a Review.\n\nMutation-tested in-process: a gate that promotes a BOD Review with identical details to Accept clears the row and fails this fixture (the adversarial review found no corpus fixture pinned this).\n\nSCOPE: pins non-promotion only.",
+  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nThe non-promotion half: 'the records match if the base object data also scored a match'. The candidate's EditInfo, version language and length are identical, but its title and release date are another cut's, so BOD lands in the Review band. Identical details do not make it a match: it stays a Review.\n\nMutation-tested in-process: a gate that promotes a BOD Review with identical details to Accept clears the row and fails this fixture (the adversarial review found no corpus fixture pinned this).\n\nSCOPE: pins non-promotion only.\n\nAMENDED 2026-12-28 (operator: 'For an Edit, a different release year is not sufficient cause to force manual review on its own'): the other cut's title is now 'Bladerunner: The Final Cut'. Its title used to score 1.00 against 'Blade Runner', so the release date was its ONLY base-object difference, and under the 2026-12-28 rule a date alone no longer holds an Edit in the Review band. With the title written another way (0.86) the date still counts and the base object data stays in the Review band, as this fixture was designed.",
   "submitted": {
     "creation_type": "Edit",
     "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
@@ -40,7 +40,7 @@
       "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
       "titles": [
         {
-          "text": "Blade Runner: The Final Cut",
+          "text": "Bladerunner: The Final Cut",
           "lang": "en",
           "is_resource": true
         }
@@ -77,10 +77,10 @@
     ]
   },
   "expected": {
-    "spec_version": "2.41.0",
+    "spec_version": "2.42.0",
     "assessment": "Review",
     "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
-    "confidence": 66.2,
+    "confidence": 54.6,
     "clears_without_review": false,
     "notes": [],
     "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."

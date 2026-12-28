@@ -1,0 +1,65 @@
+{
+  "id": "edit-of-a-basic-full-dates-differ-editinfo-decides",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditInfo.\" In a Basic or Episode review a date only diminishes the score; what holds a pair for a date is a post-scoring guard: an Episode's full release dates differing, or an early short film re-shot years later.\n\nTwo Edits of a Basic (a film) whose full release dates differ by six years and nothing else: a Basic review has no guard on full dates, so the date does not decide; it is not counted, the base object data accepts, and the identical EditInfo makes the match.\n\nMutation-tested in-process: with the rule off the row is a Review, and with the Episode guard applied to an Edit of a Basic it is held for review; either way the fixture fails.\n\nSCOPE: an Edit of a Basic, full dates, identical EditInfo.\n\nNO ANCESTRY BLOCK (eidr-core, at 2.42.0): the fixture was proposed with a block naming the Basic parent. The result is the same without it, because an unknown parent applies no guard either, and both mutants still fail; a block that changes nothing breaks the format's rule that ignoring it must fail the fixture (golden-pairs.md section 2), so it was removed. The fixture therefore pins: no Episode above the Edits, no hold on full dates.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0000-0000-0007-G",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2013-05-01",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0000-0000-0007-G",
+      "titles": [
+        {
+          "text": "Gold Stress",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2019-05-01",
+      "length_minutes": 60,
+      "edit_use": "Broadcast",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/ED17-2812-0000-0000-0008-E"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Agree"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0000-0000-0008-E",
+    "clears_without_review": true
+  },
+  "expected": {
+    "spec_version": "2.42.0",
+    "assessment": "Agree",
+    "proposed_id": "10.5240/ED17-2812-0000-0000-0008-E",
+    "confidence": 100.0,
+    "clears_without_review": true,
+    "notes": [
+      "Edit release dates differ (2013-05-01 vs 2019-05-01): not decisive on its own, not counted (63.6 with the date counted)"
+    ],
+    "reason": ""
+  }
+}

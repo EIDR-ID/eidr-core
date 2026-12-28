@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "CANDIDATES",
-  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 1. The offered list holds another cut of the work (base object data in the Review band, rejected by the boolean on its EditUse and details) and an ID nobody could load (`unresolved`). Every candidate that was scored is ruled out, but the unloadable record may be the match: the row is 'Unresolved: candidate unavailable' and goes to a reviewer -- never a no-match that clears, and never a Review proposing the ruled-out cut.\n\nMutation-tested in-process: without report._held_for_unloaded the row closes as 'Disagree: all candidates rejected', which clears; letting the near-miss floor surface a ruled-out candidate (report._floor_may_surface) proposes the other cut. Both fail this fixture.\n\nSCOPE: pins the unloadable-candidate guard only. Uses the fixture field `unresolved` (golden-pairs section 4, added 2026-12-24).",
+  "why": "Operator, 2026-12-23: \"If any of them are different (regardless of how closely the base object data matched), then the records are diffferent\" (EditInfo + Version Language + Approximate Length for Edits; ManifestationInfo + the same for Manifestations).\n\nDe-Dupe UI S-61, path 1. The offered list holds another cut of the work (base object data in the Review band, rejected by the boolean on its EditUse and details) and an ID nobody could load (`unresolved`). Every candidate that was scored is ruled out, but the unloadable record may be the match: the row is 'Unresolved: candidate unavailable' and goes to a reviewer -- never a no-match that clears, and never a Review proposing the ruled-out cut.\n\nMutation-tested in-process: without report._held_for_unloaded the row closes as 'Disagree: all candidates rejected', which clears; letting the near-miss floor surface a ruled-out candidate (report._floor_may_surface) proposes the other cut. Both fail this fixture.\n\nSCOPE: pins the unloadable-candidate guard only. Uses the fixture field `unresolved` (golden-pairs section 4, added 2026-12-24).\n\nAMENDED 2026-12-28 (operator: 'For an Edit, a different release year is not sufficient cause to force manual review on its own'): the other cut's title is now 'Bladerunner: The Final Cut'. Its title used to score 1.00 against 'Blade Runner', so the release date was its ONLY base-object difference, and under the 2026-12-28 rule a date alone no longer holds an Edit in the Review band. With the title written another way (0.86) the date still counts and the base object data stays in the Review band, as this fixture was designed.",
   "submitted": {
     "creation_type": "Edit",
     "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
@@ -34,7 +34,7 @@
       "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
       "titles": [
         {
-          "text": "Blade Runner: The Final Cut",
+          "text": "Bladerunner: The Final Cut",
           "lang": "en",
           "is_resource": true
         }
@@ -64,7 +64,7 @@
     "clears_without_review": false
   },
   "expected": {
-    "spec_version": "2.41.0",
+    "spec_version": "2.42.0",
     "assessment": "Unresolved: candidate unavailable",
     "proposed_id": "",
     "confidence": 0.0,

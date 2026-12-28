@@ -1,0 +1,89 @@
+{
+  "id": "edit-episode-full-dates-differ-held-whatever-the-editinfo",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditInfo.\" In a Basic or Episode review a date only diminishes the score; what holds a pair for a date is a post-scoring guard: an Episode's full release dates differing, or an early short film re-shot years later.\n\nTwo Edits of an Episode whose full release dates differ (2013-05-01 and 2013-06-01) and nothing else in the base object data: an Episode review would hold that for manual review (its full dates differ), so the Edit goes to a reviewer \"regardless of the EditInfo\" -- here the EditInfo differs (Broadcast against Airline) and the pair is NOT rejected.\n\nMutation-tested in-process: with the rule off, with the guard off, and with the Edit boolean deciding a held pair, the candidate is rejected and the fixture fails.\n\nSCOPE: an Edit of an Episode, full dates, EditInfo that differs.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0000-0000-0003-O",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2013-05-01",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0000-0000-0003-O",
+      "titles": [
+        {
+          "text": "Gold Stress",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2013-06-01",
+      "length_minutes": 60,
+      "edit_use": "Airline",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/ED17-2812-0000-0000-0004-M"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/ED17-2812-0000-0000-0003-O",
+      "creation_type": "Episode",
+      "titles": [
+        [
+          "Gold Stress",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2013"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0000-0000-0004-M",
+    "clears_without_review": false,
+    "notes_match": [
+      "held for review on its release dates"
+    ],
+    "notes_not_match": [
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.42.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/ED17-2812-0000-0000-0004-M",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "Edit release dates: full release dates differ (2013-05-01 vs 2013-06-01), which holds an Episode for review -- manual review regardless of EditInfo (operator, 2026-12-28)",
+      "editinfo: 10.5240/ED17-2812-0000-0000-0004-M is held for review on its release dates, whatever its EditInfo"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

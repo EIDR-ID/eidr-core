@@ -1,0 +1,86 @@
+{
+  "id": "edit-episode-full-dates-differ-held-with-identical-editinfo",
+  "added": "2026-12-28",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Operator, 2026-12-28: \"For an Edit, a different release year is not sufficient cause to force manual review on its own. If the date difference is enough to force manual review were you only looking at the Base Object Data in a Basic or Episode review, then you manually review the Edit regardless of the EditInfo.\" In a Basic or Episode review a date only diminishes the score; what holds a pair for a date is a post-scoring guard: an Episode's full release dates differing, or an early short film re-shot years later.\n\nThe other half of \"regardless of the EditInfo\": the same Edits of an Episode with full release dates differing, and IDENTICAL EditInfo. Without the rule the base object data accepts and the identical EditInfo would auto-match them; the Episode guard holds them for a reviewer instead.\n\nMutation-tested in-process: with the rule off or the guard off the row clears as Agree and the fixture fails.\n\nSCOPE: an Edit of an Episode, full dates, identical EditInfo.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0000-0000-0005-K",
+    "titles": [
+      {
+        "text": "Gold Stress",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2013-05-01",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0000-0000-0005-K",
+      "titles": [
+        {
+          "text": "Gold Stress",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "2013-06-01",
+      "length_minutes": 60,
+      "edit_use": "Broadcast",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "eidr_id": "10.5240/ED17-2812-0000-0000-0006-I"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/ED17-2812-0000-0000-0005-K",
+      "creation_type": "Episode",
+      "titles": [
+        [
+          "Gold Stress",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2013"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0000-0000-0006-I",
+    "clears_without_review": false,
+    "notes_match": [
+      "held for review on its release dates"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.42.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/ED17-2812-0000-0000-0006-I",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "Edit release dates: full release dates differ (2013-05-01 vs 2013-06-01), which holds an Episode for review -- manual review regardless of EditInfo (operator, 2026-12-28)",
+      "editinfo: 10.5240/ED17-2812-0000-0000-0006-I is held for review on its release dates, whatever its EditInfo"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Edit",
   "tamr_kind": "CANDIDATES",
-  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nThe shape of API Shim audit round 15 (token 1797461371394073982): the right edit beside another cut of the same work whose base object data lands in the Review band. The other cut's EditInfo differs, so 'regardless of how closely the base object data matched' it is a different edit: it is rejected, the right edit stands alone and the row clears.\n\nMutation-tested in-process: applying the boolean to BOD Accepts only (the 2026-09-08 rule) leaves the other cut as a Review rival, holds the row at Review and fails this fixture.\n\nSCOPE: pins the boolean on a Review-band candidate. Both records share a director, so the sole-Accept gates do not hold the row for another reason.\n\nCORRECTED 2026-12-24: the other cut's ID carried an invalid check character (...0007-B; the valid one is ...0007-G), against the corpus rule that synthetic IDs are checksum-valid. Nothing else changed; the fixture still fails under its mutant.",
+  "why": "Operator, 2026-12-23: \"When evaluating Edits, the Edit Info plus Version Language and Approximate Length are treated as Boolean evaluation factors. If they all match (including missing values being missing in both records), then the records match if the base object data also scored a match. If any of them are different (regardless of how closely the base object data matched), then the records are diffferent.\" The same for ManifestationInfo + Version Language + Approximate Length.\n\nThe shape of API Shim audit round 15 (token 1797461371394073982): the right edit beside another cut of the same work whose base object data lands in the Review band. The other cut's EditInfo differs, so 'regardless of how closely the base object data matched' it is a different edit: it is rejected, the right edit stands alone and the row clears.\n\nMutation-tested in-process: applying the boolean to BOD Accepts only (the 2026-09-08 rule) leaves the other cut as a Review rival, holds the row at Review and fails this fixture.\n\nSCOPE: pins the boolean on a Review-band candidate. Both records share a director, so the sole-Accept gates do not hold the row for another reason.\n\nCORRECTED 2026-12-24: the other cut's ID carried an invalid check character (...0007-B; the valid one is ...0007-G), against the corpus rule that synthetic IDs are checksum-valid. Nothing else changed; the fixture still fails under its mutant.\n\nAMENDED 2026-12-28 (operator: 'For an Edit, a different release year is not sufficient cause to force manual review on its own'): the other cut's title is now 'Bladerunner: The Final Cut'. Its title used to score 1.00 against 'Blade Runner', so the release date was its ONLY base-object difference, and under the 2026-12-28 rule a date alone no longer holds an Edit in the Review band. With the title written another way (0.86) the date still counts and the base object data stays in the Review band, as this fixture was designed.",
   "submitted": {
     "creation_type": "Edit",
     "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
@@ -70,7 +70,7 @@
       "parent_id": "10.5240/FEED-0001-0002-0003-0004-M",
       "titles": [
         {
-          "text": "Blade Runner: The Final Cut",
+          "text": "Bladerunner: The Final Cut",
           "lang": "en",
           "is_resource": true
         }
@@ -108,7 +108,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.41.0",
+    "spec_version": "2.42.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
     "confidence": 100.0,

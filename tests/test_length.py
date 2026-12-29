@@ -100,9 +100,13 @@ class TestRefusal:
 
     def test_an_estimate_may_not_stand_beside_und_or_xx(self):
         assert L.refusal(90, True, "Movie", ["en"], ["US"]) is None
-        assert "und or XX" in L.refusal(90, True, "Movie", ["und"], ["US"])
-        assert "und or XX" in L.refusal(90, True, "Movie", ["en", "und"], ["US"])
-        assert "und or XX" in L.refusal(90, True, "Movie", ["en"], ["XX"])
+        # Operator, 2026-12-29: "You can use estimated durations unless BOTH
+        # country = XX and original language = und." Until 0.130.0 either one
+        # refused the row.
+        assert L.refusal(90, True, "Movie", ["und"], ["US"]) is None
+        assert L.refusal(90, True, "Movie", ["en"], ["XX"]) is None
+        assert "und and XX" in L.refusal(90, True, "Movie", ["und"], ["XX"])
+        assert "und and XX" in L.refusal(90, True, "Movie", ["en", "und"], ["US", "XX"])
         assert L.refusal(90, True, "Movie", None, None) is None
 
 
@@ -138,3 +142,52 @@ class TestMergeRule15Agrees:
         )  # fmt: skip
         merge._referent_switch(ctx, f"PT{minutes}M")
         assert ctx.bod["ReferentType"] == L.movie_or_short(referent, minutes)
+
+
+class TestUnder30Seconds:
+    """Operator, 2026-12-29 (D173): never round to zero; a Short, Supplemental
+    or Web under 30 seconds keeps its length in seconds as a timecode; on any
+    other type the value is not used."""
+
+    @pytest.mark.parametrize(
+        ("seconds", "expected"),
+        [
+            (21.36, "00:00:21.36"),
+            (9, "00:00:09"),
+            (9.42, "00:00:09.42"),
+            (18.125, "00:00:18.125"),
+            (0.5, "00:00:00.5"),
+            (29.9996, "00:00:30"),
+            (75.04, "00:01:15.04"),
+            (3661, "01:01:01"),
+        ],
+    )
+    def test_timecode_keeps_only_the_decimals_it_needs(self, seconds, expected):
+        assert L.seconds_timecode(seconds) == expected
+
+    @pytest.mark.parametrize("bad", [0, -1, 0.0001, True, None, "21"])
+    def test_zero_is_never_a_length(self, bad):
+        with pytest.raises(ValueError):
+            L.seconds_timecode(bad)
+
+    def test_the_timecode_reads_back_as_the_same_length(self):
+        # The sheet reader and this writer must agree, or a length written
+        # here would be registered as another one.
+        from eidr_core.normalize import parse_minutes
+
+        for seconds in (21.36, 9, 0.5, 18.125):
+            back = parse_minutes(L.seconds_timecode(seconds))
+            assert back == pytest.approx(seconds / 60, abs=6e-4)
+
+    @pytest.mark.parametrize("referent", ["Short", "Supplemental", "Web"])
+    def test_kept_on_the_three_types_that_can_run_seconds(self, referent):
+        assert L.under_30_seconds(referent, 21.36) == "00:00:21.36"
+
+    @pytest.mark.parametrize("referent", ["Movie", "TV", "Series", "Season", "", None])
+    def test_not_used_on_any_other_type(self, referent):
+        assert L.under_30_seconds(referent, 21.36) is None
+
+    @pytest.mark.parametrize("seconds", [30, 31, 5400, 0, -3])
+    def test_answers_only_the_case_it_is_named_for(self, seconds):
+        with pytest.raises(ValueError):
+            L.under_30_seconds("Short", seconds)

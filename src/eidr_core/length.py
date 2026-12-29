@@ -19,6 +19,16 @@ Movie (unless it's believed to be TV or home video, when it's TV). Anything
 less than 45 minutes will be Short (unless it's TV/home video, supplemental,
 or Web)."* "The table" is the estimate by release year below.
 
+2026-12-29 (work-list D173): *"Never round to zero. ... Short, Supplemental,
+and Web durations on Abstraction records less than 30 seconds should be
+rendered as seconds using timecode format: 00:00:00.000, where seconds can
+have up to 3 decimals of precision, if needed (to account for lengths
+accurate to the frame). ... You can use estimated durations unless BOTH
+country = XX and original language = und. A human operator may choose to go
+ahead and use estimated durations in these cases, but the automated tools
+should not."* This narrows the 12-27 refusal: an estimate is refused only
+beside ``und`` AND ``XX`` together, no longer beside either one.
+
 Together:
 
 1. ``movie_or_short``: a Movie or Short of 45 minutes or more is a Movie, a
@@ -28,8 +38,11 @@ Together:
 2. ``estimate``: only a Movie may be estimated, from its release year. The
    caller marks the value with ``PROVISIONAL_FLAG`` (``add_flag``).
 3. ``refusal``: a row that still has no length, an estimate on anything that
-   is not a Movie, and an estimate beside ``und`` or ``XX`` may not be
-   registered.
+   is not a Movie, and an estimate on a record whose language is ``und`` AND
+   whose country is ``XX`` may not be registered by a tool.
+4. ``under_30_seconds``: a length under 30 seconds is kept, written in
+   seconds as a timecode, on a Short, Supplemental or Web; on any other type
+   it is not a usable length, and the caller treats the work as having none.
 
 The order matters and is the caller's: estimate, then ``movie_or_short``,
 then ``refusal``. A Movie of 1922 or earlier with no stated length estimates
@@ -60,10 +73,14 @@ __all__ = [
     "MOVIE_DEFAULT_MINUTES",
     "MOVIE_MIN_MINUTES",
     "PROVISIONAL_FLAG",
+    "SECONDS_LENGTH_BELOW",
+    "SECONDS_LENGTH_REFERENTS",
     "add_flag",
     "estimate",
     "movie_or_short",
     "refusal",
+    "seconds_timecode",
+    "under_30_seconds",
 ]
 
 #: The length, in minutes, from which a work is a Movie and not a Short
@@ -74,6 +91,16 @@ MOVIE_MIN_MINUTES = 45
 #: Provisional"). ``normalize.parse_registrant_extra`` and merge rules 4-6
 #: and 15 read it.
 PROVISIONAL_FLAG = "AL:Pro;"
+
+#: Below this many seconds a length is written in seconds, never rounded to
+#: whole minutes: rounding would give 0, which the registry refuses and which
+#: is not the work's length (operator, 2026-12-29).
+SECONDS_LENGTH_BELOW = 30
+
+#: The Referent Types on which a length under ``SECONDS_LENGTH_BELOW`` is
+#: believed and kept. On any other type so short a length is far more likely
+#: a unit mistake at the source (minutes typed as seconds) than a real one.
+SECONDS_LENGTH_REFERENTS: tuple[str, ...] = ("Short", "Supplemental", "Web")
 
 #: The only Referent Types whose missing length may be estimated (operator,
 #: 2026-12-27). A tuple so that a later ruling for another type is one edit.
@@ -183,9 +210,12 @@ def refusal(
     codes, compared exactly (``und``, ``XX``).
 
     The three reasons, in the order checked: no length at all; an estimate on
-    a type outside ``ESTIMATED_REFERENTS``; an estimate beside ``und`` or
-    ``XX``. A stated length is never refused here, whatever stands beside
-    it. Pure.
+    a type outside ``ESTIMATED_REFERENTS``; an estimate on a row that states
+    BOTH ``und`` and ``XX`` (since 0.130.0; until then either one refused
+    it). A stated length is never refused here, whatever stands beside it.
+
+    This is the rule for a tool. The operator may register such a row by
+    hand; a program must not decide that for him. Pure.
     """
     if length is None or length == "":
         return "no length, and only a Movie's length is estimated"
@@ -193,8 +223,8 @@ def refusal(
         return None
     if referent not in ESTIMATED_REFERENTS:
         return f"estimated length on a {referent or 'work'}; only a Movie's length is estimated"
-    if "und" in set(languages or ()) or "XX" in set(countries or ()):
-        return "estimated length beside und or XX"
+    if "und" in set(languages or ()) and "XX" in set(countries or ()):
+        return "estimated length beside both und and XX"
     return None
 
 
@@ -209,3 +239,48 @@ def add_flag(extra: str | None, flag: str = PROVISIONAL_FLAG) -> str:
     if flag in existing:
         return existing
     return f"{existing} {flag}" if existing else flag
+
+
+def seconds_timecode(seconds: float) -> str:
+    """A length in seconds as the sheet's timecode, ``HH:MM:SS`` with up to
+    three decimals on the seconds.
+
+    Decimals are written only when needed (21.36 gives ``00:00:21.36``, 9
+    gives ``00:00:09``), so a length accurate to the frame keeps its
+    precision and a whole number gains no false one. Rounded to the
+    millisecond. ``ValueError`` for a value that is not positive: zero is
+    never a length. Pure.
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+        raise ValueError(f"a length must be a positive number of seconds, not {seconds!r}")
+    millis = round(seconds * 1000)
+    if millis <= 0:
+        raise ValueError(f"{seconds!r} seconds is under a millisecond; not a length")
+    whole, frac = divmod(millis, 1000)
+    hours, rest = divmod(whole, 3600)
+    minutes, secs = divmod(rest, 60)
+    text = f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{text}.{frac:03d}".rstrip("0") if frac else text
+
+
+def under_30_seconds(referent: str | None, seconds: float) -> str | None:
+    """What to write for a stated length under ``SECONDS_LENGTH_BELOW``.
+
+    The timecode (``seconds_timecode``) when the work is a Short, Supplemental
+    or Web: such a work can really run a few seconds, and the value is kept
+    exactly. ``None`` for every other Referent Type: there the value is not
+    used, and the caller goes on as for a work with no stated length
+    (``estimate``, then ``refusal``). It is never rounded to zero and never
+    rounded up to a minute.
+
+    ``ValueError`` when ``seconds`` is not positive or is 30 or more: the
+    function answers only the case it is named for, so a caller cannot use
+    it to drop a normal length by mistake. Pure.
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+        raise ValueError(f"a length must be a positive number of seconds, not {seconds!r}")
+    if seconds >= SECONDS_LENGTH_BELOW:
+        raise ValueError(f"{seconds!r} seconds is not under {SECONDS_LENGTH_BELOW}")
+    if referent in SECONDS_LENGTH_REFERENTS:
+        return seconds_timecode(seconds)
+    return None

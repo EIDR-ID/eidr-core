@@ -55,6 +55,17 @@ def test_duration_units_and_title_fallback():
     assert WD.duration_minutes(dur("+90", "Q7727")) == 90
     assert WD.duration_minutes(dur("+5400", "Q11574")) == 90
     assert WD.duration_minutes(dur("+1.5", "Q25235")) == 90
+    # Operator, 2026-12-29: "Never round to zero." 21.36 seconds used to come
+    # back as 0, which the registry refuses; it is no whole-minute length.
+    for amount, unit in (("+21.36", "Q11574"), ("+9.42", "Q11574"), ("+0", "Q7727"),
+                         ("+29.9", "Q11574"), ("-5", "Q7727")):
+        assert WD.duration_minutes(dur(amount, unit)) is None, amount
+    assert WD.duration_minutes(dur("+30", "Q11574")) is None  # rounds to 0 (banker's)
+    assert WD.duration_minutes(dur("+31", "Q11574")) == 1
+    assert WD.duration_seconds(dur("+21.36", "Q11574")) == 21.36
+    assert WD.duration_seconds(dur("+90", "Q7727")) == 5400
+    assert WD.duration_seconds(dur("+0", "Q7727")) is None
+    assert WD.duration_seconds({"claims": {}}) is None
     assert WD.title({"labels": {"en": {"value": "Metropolis"}}}) == ("Metropolis", "en")
     p1476 = {"claims": {"P1476": [{"rank": "normal", "mainsnak": {"datavalue": {
         "type": "monolingualtext", "value": {"text": "Metropolis", "language": "de"}}}}]}}

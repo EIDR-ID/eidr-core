@@ -76,6 +76,7 @@ __all__ = [
     "bmr_facts",
     "claims",
     "duration_minutes",
+    "duration_seconds",
     "external_ids",
     "imdb_qids",
     "item_ids",
@@ -251,8 +252,8 @@ def _is_estimate(source: str, referent_type: str) -> bool:
     return False
 
 
-def duration_minutes(entity: Mapping[str, Any]) -> int | None:
-    """Approx Length in minutes from P2047 (minutes, seconds or hours)."""
+def _duration_in_minutes(entity: Mapping[str, Any]) -> float | None:
+    # The first P2047 statement in a unit we know, as exact minutes.
     for c in claims(entity, P_DURATION):
         dv = _value(c)
         if not dv or dv.get("type") != "quantity":
@@ -264,8 +265,40 @@ def duration_minutes(entity: Mapping[str, Any]) -> int | None:
         except (TypeError, ValueError):
             continue
         if factor is not None:
-            return int(round(amount * factor))
+            return amount * factor
     return None
+
+
+def duration_minutes(entity: Mapping[str, Any]) -> int | None:
+    """Approx Length in whole minutes from P2047 (minutes, seconds or hours).
+
+    ``None`` when there is no usable statement, and also when the stated
+    length is zero, negative or under 30 seconds. Until 0.130.0 those came
+    back as 0, which the registry refuses ("ApproximateLength must be greater
+    than zero") and which is not the work's length (operator, 2026-12-29:
+    "Never round to zero"). For a length under 30 seconds read
+    ``duration_seconds`` and apply ``eidr_core.length.under_30_seconds``.
+    """
+    minutes = _duration_in_minutes(entity)
+    if minutes is None:
+        return None
+    whole = int(round(minutes))
+    return whole if whole >= 1 else None
+
+
+def duration_seconds(entity: Mapping[str, Any]) -> float | None:
+    """The same P2047 statement ``duration_minutes`` reads, in exact seconds.
+
+    ``None`` when there is no usable statement or it is not positive. Use it
+    where ``duration_minutes`` gave ``None`` to tell "no length stated" from
+    "a length under 30 seconds": many of those are minutes typed into
+    Wikidata as seconds, and what to do with one depends on the work's type
+    (``eidr_core.length.under_30_seconds``). Rounded to the millisecond.
+    """
+    minutes = _duration_in_minutes(entity)
+    if minutes is None or minutes <= 0:
+        return None
+    return round(minutes * 60, 3)
 
 
 def title(entity: Mapping[str, Any]) -> tuple[str, str]:

@@ -29,6 +29,15 @@ ahead and use estimated durations in these cases, but the automated tools
 should not."* This narrows the 12-27 refusal: an estimate is refused only
 beside ``und`` AND ``XX`` together, no longer beside either one.
 
+2026-12-29 (work-list D176): *"A non-episodic TV record would have its own
+estimate based on genre (if known) -- comedy 30 minutes, drama 60 minutes, TV
+movie 90 minutes. An episodic record should inherit from its ancestors, if
+possible. ... NOTE: The XX and und rule for estimates applies to root
+records. Child records can always adopt their parent record's duration."*
+So a TV programme is estimated too, but only when its kind is known
+(``TV_ESTIMATES``), and nothing in ``refusal`` applies to a record that has a
+parent.
+
 Together:
 
 1. ``movie_or_short``: a Movie or Short of 45 minutes or more is a Movie, a
@@ -75,6 +84,7 @@ __all__ = [
     "PROVISIONAL_FLAG",
     "SECONDS_LENGTH_BELOW",
     "SECONDS_LENGTH_REFERENTS",
+    "TV_ESTIMATES",
     "add_flag",
     "estimate",
     "movie_or_short",
@@ -102,9 +112,21 @@ SECONDS_LENGTH_BELOW = 30
 #: a unit mistake at the source (minutes typed as seconds) than a real one.
 SECONDS_LENGTH_REFERENTS: tuple[str, ...] = ("Short", "Supplemental", "Web")
 
-#: The only Referent Types whose missing length may be estimated (operator,
-#: 2026-12-27). A tuple so that a later ruling for another type is one edit.
-ESTIMATED_REFERENTS: tuple[str, ...] = ("Movie",)
+#: The Referent Types whose missing length may be estimated: a Movie
+#: (operator, 2026-12-27) and, since 0.131.0, a non-episodic TV programme
+#: whose kind is known (operator, 2026-12-29). Membership says an estimate
+#: is ALLOWED on the type; ``estimate`` still returns ``None`` for a TV
+#: programme of unknown kind.
+ESTIMATED_REFERENTS: tuple[str, ...] = ("Movie", "TV")
+
+#: The estimate in minutes for a non-episodic TV programme with no stated
+#: length, by kind (operator, 2026-12-29: "comedy 30 minutes, drama 60
+#: minutes, TV movie 90 minutes"). The keys are this module's words, not a
+#: source's: each program maps its own data to one of them (IMDb's
+#: ``tvMovie`` and Wikidata's "television film" to ``movie``; a genre of
+#: Comedy or Drama to ``comedy`` or ``drama``) or to none. A kind that is
+#: not here has no estimate: the ruling names three and says "if known".
+TV_ESTIMATES: dict[str, int] = {"comedy": 30, "drama": 60, "movie": 90}
 
 #: The estimate for a Movie released after the table's last year, or with no
 #: known release year.
@@ -168,19 +190,32 @@ def movie_or_short(referent: str | None, minutes: Any) -> str | None:
     return "Movie" if minutes >= MOVIE_MIN_MINUTES else "Short"
 
 
-def estimate(referent: str | None, year: int | None) -> int | None:
-    """The estimated length in minutes for a work with no stated length.
+def estimate(
+    referent: str | None, year: int | None, *, tv_kind: str | None = None
+) -> int | None:
+    """The estimated length in minutes for a root work with no stated length.
 
-    ``None`` for any Referent Type outside ``ESTIMATED_REFERENTS``: no ruling
-    gives it a default, and returning a number there would let a caller
-    register a guess nobody approved. For a Movie: 1 before 1900, the
-    ``EARLY_YEARS`` value through 1925, ``MOVIE_DEFAULT_MINUTES`` after that
-    or when ``year`` is ``None``.
+    ``None`` wherever no ruling gives a default, because a number there would
+    let a caller register a guess nobody approved: any Referent Type outside
+    ``ESTIMATED_REFERENTS``, and a TV programme whose ``tv_kind`` is not a key
+    of ``TV_ESTIMATES``.
+
+    For a Movie: 1 before 1900, the ``EARLY_YEARS`` value through 1925,
+    ``MOVIE_DEFAULT_MINUTES`` after that or when ``year`` is ``None``;
+    ``tv_kind`` is ignored. For a TV programme: ``TV_ESTIMATES[tv_kind]``
+    (compared without regard to case), whatever the year; the year table is
+    a film's and does not apply.
+
+    This is for a record with no parent. An Episode, Season, Edit or
+    Manifestation takes its length from the record above it and is never
+    estimated here.
 
     The value is an estimate: mark the row with ``add_flag``, pass the value
-    through ``movie_or_short`` (never raise it to reach 45), then ask
-    ``refusal``. Pure.
+    through ``movie_or_short`` (never raise it to reach 45; a TV programme
+    comes back unchanged), then ask ``refusal``. Pure.
     """
+    if referent == "TV":
+        return TV_ESTIMATES.get((tv_kind or "").strip().lower())
     if referent not in ESTIMATED_REFERENTS:
         return None
     if year is None or year > _LAST_YEAR:
@@ -196,6 +231,8 @@ def refusal(
     referent: str | None,
     languages: Iterable[str] | None,
     countries: Iterable[str] | None,
+    *,
+    has_parent: bool = False,
 ) -> str | None:
     """Why a row may not be registered for its length, or ``None``.
 
@@ -214,15 +251,28 @@ def refusal(
     BOTH ``und`` and ``XX`` (since 0.130.0; until then either one refused
     it). A stated length is never refused here, whatever stands beside it.
 
+    ``has_parent`` (since 0.131.0): pass ``True`` for a record with a parent
+    in the registry or in the same set. Such a record is never refused here:
+    with no length of its own it inherits its parent's, a length copied from
+    the parent may carry ``AL:Pro;``, and the ``und``/``XX`` rule is for root
+    records only (operator, 2026-12-29: "Child records can always adopt their
+    parent record's duration"). Whether the parent itself has a usable
+    length is the parent row's own question.
+
     This is the rule for a tool. The operator may register such a row by
     hand; a program must not decide that for him. Pure.
     """
+    if has_parent:
+        return None
     if length is None or length == "":
-        return "no length, and only a Movie's length is estimated"
+        return "no length, and none could be estimated for this type"
     if not provisional:
         return None
     if referent not in ESTIMATED_REFERENTS:
-        return f"estimated length on a {referent or 'work'}; only a Movie's length is estimated"
+        return (
+            f"estimated length on a {referent or 'work'}; "
+            "only a Movie's or a TV programme's length is estimated"
+        )
     if "und" in set(languages or ()) and "XX" in set(countries or ()):
         return "estimated length beside both und and XX"
     return None

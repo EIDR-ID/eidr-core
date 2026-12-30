@@ -14,7 +14,7 @@ from eidr_core import length as L
 from eidr_core import merge
 
 NEVER_SWITCHED = ["TV", "Web", "Supplemental", "Series", "Season", "", None]
-NEVER_ESTIMATED = ["Short", "TV", "Web", "Supplemental", "Series", "Episode", "", None]
+NEVER_ESTIMATED = ["Short", "Web", "Supplemental", "Series", "Episode", "", None]
 
 
 class TestMovieOrShort:
@@ -66,7 +66,7 @@ class TestEstimate:
 
     @pytest.mark.parametrize("referent", NEVER_ESTIMATED)
     @pytest.mark.parametrize("year", [1895, 1920, 1994, None])
-    def test_only_a_movie_is_estimated(self, referent, year):
+    def test_no_estimate_outside_the_two_types(self, referent, year):
         assert L.estimate(referent, year) is None
 
     def test_the_consequence_of_the_two_rulings_together(self):
@@ -94,9 +94,9 @@ class TestRefusal:
         # A Series at 0 is a real answer, not a missing one.
         assert L.refusal(0, False, "Series", ["und"], ["XX"]) is None
 
-    @pytest.mark.parametrize("referent", ["Short", "TV", "Web", "Supplemental", "Episode", None])
-    def test_an_estimate_on_anything_but_a_movie_is_refused(self, referent):
-        assert "only a Movie" in L.refusal(20, True, referent, ["en"], ["US"])
+    @pytest.mark.parametrize("referent", ["Short", "Web", "Supplemental", "Episode", None])
+    def test_an_estimate_on_any_other_type_is_refused(self, referent):
+        assert "only a Movie's or a TV programme's" in L.refusal(20, True, referent, ["en"], ["US"])
 
     def test_an_estimate_may_not_stand_beside_und_or_xx(self):
         assert L.refusal(90, True, "Movie", ["en"], ["US"]) is None
@@ -191,3 +191,57 @@ class TestUnder30Seconds:
     def test_answers_only_the_case_it_is_named_for(self, seconds):
         with pytest.raises(ValueError):
             L.under_30_seconds("Short", seconds)
+
+
+class TestTvEstimate:
+    """Operator, 2026-12-29 (D176): "A non-episodic TV record would have its own
+    estimate based on genre (if known) -- comedy 30 minutes, drama 60 minutes,
+    TV movie 90 minutes." """
+
+    @pytest.mark.parametrize(
+        ("kind", "expected"),
+        [("comedy", 30), ("drama", 60), ("movie", 90), ("Comedy", 30), (" DRAMA ", 60)],
+    )
+    def test_the_three_kinds_he_named(self, kind, expected):
+        assert L.estimate("TV", 1994, tv_kind=kind) == expected
+
+    @pytest.mark.parametrize("kind", [None, "", "documentary", "news", "tv movie", "special"])
+    def test_an_unknown_kind_has_no_estimate(self, kind):
+        # "if known": anything he did not name gets no guess.
+        assert L.estimate("TV", 1994, tv_kind=kind) is None
+
+    @pytest.mark.parametrize("year", [1895, 1910, 1922, 1950, None])
+    def test_the_year_table_is_a_films_and_never_a_tv_programmes(self, year):
+        assert L.estimate("TV", year, tv_kind="movie") == 90
+
+    def test_a_movie_ignores_the_tv_kind(self):
+        assert L.estimate("Movie", 1994, tv_kind="comedy") == 90
+        assert L.estimate("Movie", 1910, tv_kind="drama") == 20
+
+    @pytest.mark.parametrize("referent", ["Short", "Web", "Supplemental", "Series", "Episode"])
+    def test_the_kind_gives_no_other_type_an_estimate(self, referent):
+        assert L.estimate(referent, 1994, tv_kind="drama") is None
+
+    def test_a_tv_estimate_goes_through_the_whole_chain(self):
+        # 30 minutes is under the 45-minute line, and TV is never switched.
+        minutes = L.estimate("TV", 2001, tv_kind="comedy")
+        referent = L.movie_or_short("TV", minutes)
+        assert (referent, minutes) == ("TV", 30)
+        assert L.refusal(minutes, True, referent, ["en"], ["US"]) is None
+        assert "und and XX" in L.refusal(minutes, True, referent, ["und"], ["XX"])
+
+
+class TestRefusalIsForRootRecords:
+    """Operator, 2026-12-29: "The XX and und rule for estimates applies to root
+    records. Child records can always adopt their parent record's duration." """
+
+    @pytest.mark.parametrize("referent", ["Movie", "TV", "Short", "Episode", "Season", None])
+    def test_a_child_is_never_refused(self, referent):
+        for length, provisional in ((None, False), ("", False), (90, True), (22, True)):
+            got = L.refusal(length, provisional, referent, ["und"], ["XX"], has_parent=True)
+            assert got is None, (referent, length, provisional)
+
+    def test_a_root_record_still_is(self):
+        assert L.refusal(None, False, "Movie", ["en"], ["US"]) is not None
+        assert L.refusal(90, True, "Movie", ["und"], ["XX"]) is not None
+        assert L.refusal(20, True, "Short", ["en"], ["US"]) is not None

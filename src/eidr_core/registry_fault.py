@@ -30,13 +30,20 @@ __all__ = ["is_registry_fault"]
 #   * 5 / "other error" / "net.cnri.eidr.SystemException: system error".
 #     Two in eidr-wikidata in October (both applied on the next run) and the
 #     production outage of 2026-12-14. Always a verdict on a token.
+#   * 5 / "other error" / "system busy: de-duplication connection failure".
+#     Three consecutive match queries in eidr-wikidata's production Match of
+#     2026-12-31 (00:17 UTC); all three answered on the next try, 28 minutes
+#     later. The first form seen on a READ: the registry asks its
+#     de-duplication service for a match query too, and that connection was
+#     what failed. The test is on "system busy" alone, since the part after
+#     the colon names whichever internal service was unreachable.
 # Code 2 is shared with "pending", so the read-only form is told apart by
 # its type; code 5 "other error" is the registry's catch-all, so that form
 # is told apart by its details.
 _CODE_READ_ONLY = 2
 _CODE_OTHER_ERROR = 5
 _READ_ONLY_RE = re.compile(r"read[- ]only", re.I)
-_SYSTEM_ERROR_RE = re.compile(r"SystemException|system error", re.I)
+_SYSTEM_ERROR_RE = re.compile(r"SystemException|system error|system busy", re.I)
 
 
 def _is_read_only_type(type_: str) -> bool:
@@ -47,12 +54,13 @@ def is_registry_fault(answer: Any) -> bool:
     """True when a registry answer is the REGISTRY's fault, not the record's.
 
     ``answer`` is an ``OperationStatus`` or an SDK exception raised by a
-    write call: anything carrying ``code``, ``type`` and ``details``. Both
+    write call or, since 0.132.2, by a match query: anything carrying
+    ``code``, ``type`` and ``details``. Both
     occur (see the table above), and a caller that meets both must read
     them the same way, hence one function and not only a property.
 
-    True means: the write was not applied, nothing is wrong with the record,
-    and the same write should be tried again later. It does NOT say how
+    True means: the request was not carried out, nothing is wrong with the
+    record, and the same request should be tried again later. It does NOT say how
     soon; a caller keeps its own limit, and should stop a run on a streak of
     these, since each further write is a wasted request to a registry
     already in trouble.

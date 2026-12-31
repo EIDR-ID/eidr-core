@@ -544,6 +544,7 @@ def test_the_function_and_the_property_agree():
         (2, "registry in read-only error", ""),
         (4, "validation error", "Duplicate Director"),
         (5, "other error", "net.cnri.eidr.SystemException: system error"),
+        (5, "other error", "system busy: de-duplication connection failure"),
         (5, "other error", "something new"),
     ]:
         status = OperationStatus(code, type_, details)
@@ -563,3 +564,16 @@ def test_read_only_inside_a_block_is_a_verdict_not_pending():
     # Plain pending, and code 2 with an empty or unknown type, are still no verdict.
     assert parse_operation_status(PENDING_IN_BLOCK) is None
     assert parse_operation_status(PENDING_IN_BLOCK.replace("pending", "")) is None
+
+
+def test_system_busy_is_the_registrys_fault_and_is_retried():
+    # Production, 2026-12-31: three match queries in a row answered
+    # "system busy: de-duplication connection failure" and all three were
+    # answered properly 28 minutes later. Read as a record fault they were
+    # written ERROR and never asked again.
+    busy = OperationStatus(5, "other error", "system busy: de-duplication connection failure")
+    assert busy.is_registry_fault and not busy.is_record_fault
+    assert is_registry_fault(_Raised("5", "other error", "System Busy: something else"))
+    # The catch-all stays narrow: any other "other error" still reaches a person.
+    assert not is_registry_fault(_Raised(5, "other error", "busy signal"))
+    assert not is_registry_fault(_Raised(4, "validation error", "system busy"))

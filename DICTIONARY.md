@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.132.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.132.2<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -81,7 +81,17 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 
 Newest first. Each entry says what a consumer could notice.
 
+### 0.132.2 (2026-12-30)
+
+* **0.132.1's change to `bmr_map.record_to_xml` is withdrawn.** It wrote `<ExtraObjectMetadata><SeriesInfo/>` for a Series with no Series field. python-tools tested it against Sandbox 2: the registry refuses that as well ("Empty tag <SeriesInfo></SeriesInfo> not permitted"), on a match query and so most likely on a creation. A Series needs at least one real `SeriesInfo` child, and the writer does not invent a value the sheet did not give. The writer is as in 0.132.0, and the four merge-pairs fixtures are as before (merge-rules document 1.4.2; `merge.SPEC_VERSION` and the values pin unchanged throughout).
+* **What replaces it is a sheet rule, not shared code:** a Series row must fill at least one of Series Class, End Date, Number Required, Date Required and Original Title Required (python-bmr requirements R-SHEET-37, python-tools' check). A program that builds Series rows should fill Series Class.
+* **`is_registry_fault` recognizes `5 / other error / system busy: ...`** (three match queries in eidr-wikidata's production Match of 2026-12-31 answered "system busy: de-duplication connection failure", and all three were answered properly on the next try). It is the first form seen on a read. `OperationStatus.is_registry_fault` and `is_record_fault` follow.
+* **What a consumer could notice:** a caller that retries registry faults now retries this answer where it reported an error; a caller that vendored 0.132.1's `bmr_map` should sync to this version. Nothing else changes.
+
 ### 0.132.1 (2026-12-30)
+
+*Withdrawn by 0.132.2; kept for the record.*
+
 
 * **`bmr_map.record_to_xml` always writes `<ExtraObjectMetadata><SeriesInfo/>` for a Series** (found by python-tools in the first live `BMRTool` Create, Sandbox 2, 2026-12-30). A Series row that fills none of Series Class, End Date and the three Required flags went out with no `ExtraObjectMetadata`, and the registry refused the creation: "The content of element 'Series' is not complete." The schema requires `SeriesInfo` on a Series and makes each of its children optional. The element is added on writing; `record_from_row` is unchanged and still returns no `ExtraObjectMetadata` for such a row, so the JSON record keeps to "absent values are not written".
 * **merge-rules document 1.4.1, fixtures only:** four merge-pairs `current.xml` inputs (Series records with no Series field: r19, r20, r21, net6) gain the element, since they are written by the same function. `merge.SPEC_VERSION` and the values pin stay 1.4.0; no expected result changes.
@@ -2291,7 +2301,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-tvmaze**: `action_problem`, `AltIdAction`, `write_actions`, (the module)
 * **eidr-wikidata**: `ALT_ID_RELATIONS`, `AltIdRow`, `apply_altid_corrections`, `canonical_domain`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
@@ -2768,7 +2778,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `TEMPLATES`, `write_sheet`
 * **eidr-tvmaze**: `read_sheet`, `write_sheet`, (the module)
 * **eidr-wikidata**: `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `SCHEMA_MAX`, `transplant`, `write_sheet`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
 
@@ -3570,7 +3580,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `normalize_country_code`, `OBSOLETE_ALPHA2_TO_ALPHA4`
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/compare-spec.md` says country codes compare through the SU = SUHH crosswalk. The golden pair `src/eidr_core/specs/golden_pairs/country-codeset-su-suhh.json` pins it for every engine.
@@ -5294,7 +5304,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **eidr-dq**: `find_content_ids`
 * **eidr-wikidata**: `EIDR_CONTENT_ID_RE`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`, (the module)
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **ShortDOI**: `fault`
 * **XML_to_JSON**: `is_valid_eidr_id`
 <!-- /dict-usedby -->
@@ -5564,7 +5574,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
@@ -5810,7 +5820,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
 * **LanguageTool**: `norm_title`, `romanization_key`, `title_numbers`
 * **MCP**: `sanitize_field`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/unified-scoring.md` names this module, with the normalized-record spec, as layer L1 (normalisation) of the one scoring engine. `specs/normalized-record.md` section 3.x defines "casefold" as Unicode `str.casefold()`, which `cmp_key` and the title and name normalisers use.
@@ -6196,7 +6206,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `is_shortdoi`
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **ShortDOI**: `is_shortdoi`
 * **XML_to_JSON**: `altid_star_key`, `is_shortdoi`, `title_sort_key`
 <!-- /dict-usedby -->
@@ -7176,7 +7186,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 <!-- dict-usedby:eidr_core.bmr_map -->
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
@@ -7379,7 +7389,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 **Returns** `str` -- the view element as an XML document (with an XML declaration): the EIDR default namespace on the root, `md` and `xsi` declared only when used, children in the EIDR 2.7.0 schema's content-model order, attributes in the registry's alphabetical order.
 <!-- /dict -->
 
-**Does.** Writes a standard record back to registry XML, through `mddf_json.json_to_xml`, so element order is the schema's by construction. A Series always carries `<ExtraObjectMetadata><SeriesInfo/>`, even when the record holds no Series field (since 0.132.1): the schema requires the element, and it is the one element written empty. `record_from_xml(record_to_xml(r)) == r` for a record `record_from_xml` built, for Basic, Series, Season, Episode, Edit, Clip and Manifestation; a `record_from_row` record round-trips at the row level (its Alt IDs carry the sheet's Domain and no Type until they pass through XML). Measured on XML_to_JSON's 36 golden registry documents: all round-trip, and the text equals the registry's own except the deprecated language `type` attribute (which `record_from_xml` reads only with `language_type=True`) and a `Digital` block whose `Container` preceded its `Track` (an unbounded choice; tracks are written first). For a registration, rename the root to the creation type (`Episode`, `Basic`, ...): `create<Type>DataType` has the same children in the same order (tested). A creation carries no `ID`: a `record_from_row` record has none; drop it from a `record_from_xml` one. Nothing is filtered, so a ShortDOI Alt ID is written if the record holds one. Absent values are not written; an element with attributes but no text is not written, as both readers already treat it as no value. Raises `RecordXmlError` naming the key for anything it cannot place: an unknown key (including `ManifestationInfo` `Film`/`Tape` and an XML-built Compilation's entries), a non-object where an object belongs, a Domain on a non-Proprietary Alt ID, `SystemGenerated` true on an alternate title, a credit with a SortName and no DisplayName, two spellings of one field that disagree; and for a missing or empty view. Extracted from XML_to_JSON `standard_render.render_view_xml` (2026-11-26), which can delegate to it: it takes the whole record instead of the block, returns `str` and raises where that returned `None`, reads `Domain` (what `record_from_xml` wrote for a Details domain before it was corrected to `_domain`) beside `_domain` on Details and the element-named class key beside `Class` on the lightweight relationships, and raises where that dropped a value silently.
+**Does.** Writes a standard record back to registry XML, through `mddf_json.json_to_xml`, so element order is the schema's by construction. A Series record with no Series field is written with no `SeriesInfo`, and the registry refuses it; the registry also refuses an empty `<SeriesInfo/>` (which 0.132.1 wrote for a few hours), so a Series needs at least one Series field, and the sheet check names it (python-bmr R-SHEET-37). `record_from_xml(record_to_xml(r)) == r` for a record `record_from_xml` built, for Basic, Series, Season, Episode, Edit, Clip and Manifestation; a `record_from_row` record round-trips at the row level (its Alt IDs carry the sheet's Domain and no Type until they pass through XML). Measured on XML_to_JSON's 36 golden registry documents: all round-trip, and the text equals the registry's own except the deprecated language `type` attribute (which `record_from_xml` reads only with `language_type=True`) and a `Digital` block whose `Container` preceded its `Track` (an unbounded choice; tracks are written first). For a registration, rename the root to the creation type (`Episode`, `Basic`, ...): `create<Type>DataType` has the same children in the same order (tested). A creation carries no `ID`: a `record_from_row` record has none; drop it from a `record_from_xml` one. Nothing is filtered, so a ShortDOI Alt ID is written if the record holds one. Absent values are not written; an element with attributes but no text is not written, as both readers already treat it as no value. Raises `RecordXmlError` naming the key for anything it cannot place: an unknown key (including `ManifestationInfo` `Film`/`Tape` and an XML-built Compilation's entries), a non-object where an object belongs, a Domain on a non-Proprietary Alt ID, `SystemGenerated` true on an alternate title, a credit with a SortName and no DisplayName, two spellings of one field that disagree; and for a missing or empty view. Extracted from XML_to_JSON `standard_render.render_view_xml` (2026-11-26), which can delegate to it: it takes the whole record instead of the block, returns `str` and raises where that returned `None`, reads `Domain` (what `record_from_xml` wrote for a Details domain before it was corrected to `_domain`) beside `_domain` on Details and the element-named class key beside `Class` on the lightweight relationships, and raises where that dropped a value silently.
 
 ### `RecordXmlError` (class)
 
@@ -7415,7 +7425,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 <!-- dict-usedby:eidr_core.verdicts -->
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 <!-- /dict-usedby -->
 
 ### `clears_without_a_human`
@@ -9444,7 +9454,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 <!-- dict-usedby:eidr_core.mddf_json -->
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
@@ -10676,7 +10686,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
 Scan of 2026-12-30; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `60a0b68`)
+* **python-tools**: (vendors the module, pin `868703e`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/merge-rules.md` 1.4.0 (the rule table, section 1.1's normal form and what the base keeps, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
@@ -11843,6 +11853,7 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **eidr-tvmaze**: `EXIT_HELD`, `Held`, `holding`
 * **eidr-wikidata**: `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
 * **LanguageTool**: `current`, `EXIT_HELD`, `Held`, `Hold`, `HoldError`, `holding`, `update`, (the module)
+* **python-tools**: (vendors the module, pin `868703e`)
 * **ShortDOI**: `acquire`, `current`, `EXIT_HELD`, `Held`, `HoldError`, `release`, (the module)
 <!-- /dict-usedby -->
 

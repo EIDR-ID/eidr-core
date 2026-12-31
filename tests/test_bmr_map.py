@@ -1015,39 +1015,22 @@ def test_a_record_built_from_a_row_ends_registrant_extra_with_a_semicolon(cell, 
     assert rec["SelfDefinedMetadata"]["BaseObjectData"]["RegistrantExtra"] == want
 
 
-# ── a Series always carries SeriesInfo in XML (0.132.1) ────────────────────
-# The schema requires ExtraObjectMetadata/SeriesInfo on a Series; the first
-# live Create (python-tools, Sandbox 2, 2026-12-30) was refused without it.
-# A wrong answer here is silent offline: only the registry's schema check
-# sees the missing element.
+# ── a Series with no Series field: no SeriesInfo is invented (0.132.2) ─────
+# 0.132.1 wrote <ExtraObjectMetadata><SeriesInfo/> for such a record. The
+# registry refuses that too ("Empty tag <SeriesInfo></SeriesInfo> not
+# permitted", python-tools on Sandbox 2, 2026-12-30), as it refuses the
+# record with no ExtraObjectMetadata. A Series needs at least one real
+# SeriesInfo child, and a value the sheet did not give is not this writer's
+# to invent: the sheet check (python-bmr R-SHEET-37) names the missing field.
 
-def _bare_series_row(**cells):
-    return _row(**{"Referent Type": "Series", **cells})
-
-
-def test_a_series_row_with_no_series_field_still_writes_seriesinfo():
-    rec = M.record_from_row(_bare_series_row(), "episodic")
-    # The record keeps to "absent values are not written".
+def test_a_series_with_no_series_field_gets_no_empty_seriesinfo():
+    rec = M.record_from_row(_row(**{"Referent Type": "Series"}), "episodic")
     assert rec["SelfDefinedMetadata"].get("ExtraObjectMetadata") is None
     xml = M.record_to_xml(rec)
-    assert "<ExtraObjectMetadata><SeriesInfo/></ExtraObjectMetadata>" in xml
+    assert "SeriesInfo" not in xml and "ExtraObjectMetadata" not in xml
 
 
-def test_a_series_row_with_a_series_field_writes_it_once():
-    rec = M.record_from_row(_bare_series_row(**{"Series Class": "Episodic"}), "episodic")
-    xml = M.record_to_xml(rec)
-    assert xml.count("<SeriesInfo") == 1 and "<SeriesClass>Episodic</SeriesClass>" in xml
-
-
-def test_the_empty_seriesinfo_reads_back_as_the_same_row():
-    row = _bare_series_row()
-    rec = M.record_from_row(row, "episodic")
-    back = M.record_from_xml(M.record_to_xml(rec))
-    assert M.row_from_record(back, "episodic") == M.row_from_record(rec, "episodic")
-
-
-@pytest.mark.parametrize("template,referent", [
-    ("non_episodic", "Movie"), ("episodic", "Season"), ("episodic", "TV")])
-def test_no_other_type_gains_an_empty_element(template, referent):
-    xml = M.record_to_xml(M.record_from_row(_row(**{"Referent Type": referent}), template))
-    assert "SeriesInfo" not in xml and "/>" not in xml.split("?>", 1)[-1].replace('lang="en"/>', "")
+def test_a_series_field_on_the_row_is_what_writes_seriesinfo():
+    rec = M.record_from_row(_row(**{"Referent Type": "Series", "Series Class": "Episodic"}),
+                            "episodic")
+    assert "<SeriesInfo><SeriesClass>Episodic</SeriesClass></SeriesInfo>" in M.record_to_xml(rec)

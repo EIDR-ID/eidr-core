@@ -1013,3 +1013,41 @@ def test_record_to_xml_does_not_mutate_its_input():
 def test_a_record_built_from_a_row_ends_registrant_extra_with_a_semicolon(cell, want):
     rec = M.record_from_row({"Title": "T", "Registrant Extra": cell}, "non_episodic")
     assert rec["SelfDefinedMetadata"]["BaseObjectData"]["RegistrantExtra"] == want
+
+
+# ── a Series always carries SeriesInfo in XML (0.132.1) ────────────────────
+# The schema requires ExtraObjectMetadata/SeriesInfo on a Series; the first
+# live Create (python-tools, Sandbox 2, 2026-12-30) was refused without it.
+# A wrong answer here is silent offline: only the registry's schema check
+# sees the missing element.
+
+def _bare_series_row(**cells):
+    return _row(**{"Referent Type": "Series", **cells})
+
+
+def test_a_series_row_with_no_series_field_still_writes_seriesinfo():
+    rec = M.record_from_row(_bare_series_row(), "episodic")
+    # The record keeps to "absent values are not written".
+    assert rec["SelfDefinedMetadata"].get("ExtraObjectMetadata") is None
+    xml = M.record_to_xml(rec)
+    assert "<ExtraObjectMetadata><SeriesInfo/></ExtraObjectMetadata>" in xml
+
+
+def test_a_series_row_with_a_series_field_writes_it_once():
+    rec = M.record_from_row(_bare_series_row(**{"Series Class": "Episodic"}), "episodic")
+    xml = M.record_to_xml(rec)
+    assert xml.count("<SeriesInfo") == 1 and "<SeriesClass>Episodic</SeriesClass>" in xml
+
+
+def test_the_empty_seriesinfo_reads_back_as_the_same_row():
+    row = _bare_series_row()
+    rec = M.record_from_row(row, "episodic")
+    back = M.record_from_xml(M.record_to_xml(rec))
+    assert M.row_from_record(back, "episodic") == M.row_from_record(rec, "episodic")
+
+
+@pytest.mark.parametrize("template,referent", [
+    ("non_episodic", "Movie"), ("episodic", "Season"), ("episodic", "TV")])
+def test_no_other_type_gains_an_empty_element(template, referent):
+    xml = M.record_to_xml(M.record_from_row(_row(**{"Referent Type": referent}), template))
+    assert "SeriesInfo" not in xml and "/>" not in xml.split("?>", 1)[-1].replace('lang="en"/>', "")

@@ -1856,6 +1856,16 @@ def _xml_metadata(block: Mapping[str, Any]) -> dict[str, Any]:
             _put(out, key, build(v))
         elif not is_absent(v):
             raise RecordXmlError(f"{key} is not an object: {v!r}")
+    # The one element written empty. The schema requires ExtraObjectMetadata/
+    # SeriesInfo on a Series (createSeriesDataType, seriesInfoType with every
+    # child optional), so a Series row that fills none of Series Class, End
+    # Date and the three Required flags must still carry <SeriesInfo/>, or
+    # the registry refuses the creation as incomplete (python-tools' first
+    # live Create, Sandbox 2, 2026-12-30). It is added here, on writing, and
+    # not to the record: a record keeps to "absent values are not written".
+    base = out.get("BaseObjectData")
+    if isinstance(base, Mapping) and _xml_text(base.get("ReferentType")) == "Series":
+        out.setdefault("ExtraObjectMetadata", {}).setdefault("SeriesInfo", {})
     return out
 
 
@@ -1922,9 +1932,13 @@ def record_to_xml(record: Mapping[str, Any], *, view: str = "SelfDefinedMetadata
     the registry issues, is written if the record holds one.
 
     Absent values (``inheritance.is_absent``) are not written, so no empty
-    element; an element with attributes but no text (``<Description
-    lang="en"/>``) is not written either, as both readers already treat it
-    as no value (operator, 2026-11-15).
+    element, with one exception: a Series always carries
+    ``<ExtraObjectMetadata><SeriesInfo/>``, even when the record holds no
+    Series field, because the schema requires the element and the registry
+    refuses a Series creation without it (since 0.132.1). An element with
+    attributes but no text (``<Description lang="en"/>``) is not written
+    either, as both readers already treat it as no value (operator,
+    2026-11-15).
 
     Raises ``RecordXmlError`` (a ``ValueError``) naming the key when the
     record holds a field this writer cannot place: an unknown key, a

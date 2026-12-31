@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.132.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.132.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.132.1 (2026-12-30)
+
+* **`bmr_map.record_to_xml` always writes `<ExtraObjectMetadata><SeriesInfo/>` for a Series** (found by python-tools in the first live `BMRTool` Create, Sandbox 2, 2026-12-30). A Series row that fills none of Series Class, End Date and the three Required flags went out with no `ExtraObjectMetadata`, and the registry refused the creation: "The content of element 'Series' is not complete." The schema requires `SeriesInfo` on a Series and makes each of its children optional. The element is added on writing; `record_from_row` is unchanged and still returns no `ExtraObjectMetadata` for such a row, so the JSON record keeps to "absent values are not written".
+* **What a consumer could notice:** the XML of a Series with no Series field gains one empty element; every other record's XML is byte-identical. A consumer that vendors `bmr_map` (python-tools) gets the fix by syncing to this version; the vendoring contract is unchanged. Nothing changes for a reader: `record_from_xml` reads the empty element as no value.
 
 ### 0.132.0 (2026-12-30)
 
@@ -7373,7 +7378,7 @@ Defined in `src/eidr_core/bmr_map/__init__.py`.
 **Returns** `str` -- the view element as an XML document (with an XML declaration): the EIDR default namespace on the root, `md` and `xsi` declared only when used, children in the EIDR 2.7.0 schema's content-model order, attributes in the registry's alphabetical order.
 <!-- /dict -->
 
-**Does.** Writes a standard record back to registry XML, through `mddf_json.json_to_xml`, so element order is the schema's by construction. `record_from_xml(record_to_xml(r)) == r` for a record `record_from_xml` built, for Basic, Series, Season, Episode, Edit, Clip and Manifestation; a `record_from_row` record round-trips at the row level (its Alt IDs carry the sheet's Domain and no Type until they pass through XML). Measured on XML_to_JSON's 36 golden registry documents: all round-trip, and the text equals the registry's own except the deprecated language `type` attribute (which `record_from_xml` reads only with `language_type=True`) and a `Digital` block whose `Container` preceded its `Track` (an unbounded choice; tracks are written first). For a registration, rename the root to the creation type (`Episode`, `Basic`, ...): `create<Type>DataType` has the same children in the same order (tested). A creation carries no `ID`: a `record_from_row` record has none; drop it from a `record_from_xml` one. Nothing is filtered, so a ShortDOI Alt ID is written if the record holds one. Absent values are not written; an element with attributes but no text is not written, as both readers already treat it as no value. Raises `RecordXmlError` naming the key for anything it cannot place: an unknown key (including `ManifestationInfo` `Film`/`Tape` and an XML-built Compilation's entries), a non-object where an object belongs, a Domain on a non-Proprietary Alt ID, `SystemGenerated` true on an alternate title, a credit with a SortName and no DisplayName, two spellings of one field that disagree; and for a missing or empty view. Extracted from XML_to_JSON `standard_render.render_view_xml` (2026-11-26), which can delegate to it: it takes the whole record instead of the block, returns `str` and raises where that returned `None`, reads `Domain` (what `record_from_xml` wrote for a Details domain before it was corrected to `_domain`) beside `_domain` on Details and the element-named class key beside `Class` on the lightweight relationships, and raises where that dropped a value silently.
+**Does.** Writes a standard record back to registry XML, through `mddf_json.json_to_xml`, so element order is the schema's by construction. A Series always carries `<ExtraObjectMetadata><SeriesInfo/>`, even when the record holds no Series field (since 0.132.1): the schema requires the element, and it is the one element written empty. `record_from_xml(record_to_xml(r)) == r` for a record `record_from_xml` built, for Basic, Series, Season, Episode, Edit, Clip and Manifestation; a `record_from_row` record round-trips at the row level (its Alt IDs carry the sheet's Domain and no Type until they pass through XML). Measured on XML_to_JSON's 36 golden registry documents: all round-trip, and the text equals the registry's own except the deprecated language `type` attribute (which `record_from_xml` reads only with `language_type=True`) and a `Digital` block whose `Container` preceded its `Track` (an unbounded choice; tracks are written first). For a registration, rename the root to the creation type (`Episode`, `Basic`, ...): `create<Type>DataType` has the same children in the same order (tested). A creation carries no `ID`: a `record_from_row` record has none; drop it from a `record_from_xml` one. Nothing is filtered, so a ShortDOI Alt ID is written if the record holds one. Absent values are not written; an element with attributes but no text is not written, as both readers already treat it as no value. Raises `RecordXmlError` naming the key for anything it cannot place: an unknown key (including `ManifestationInfo` `Film`/`Tape` and an XML-built Compilation's entries), a non-object where an object belongs, a Domain on a non-Proprietary Alt ID, `SystemGenerated` true on an alternate title, a credit with a SortName and no DisplayName, two spellings of one field that disagree; and for a missing or empty view. Extracted from XML_to_JSON `standard_render.render_view_xml` (2026-11-26), which can delegate to it: it takes the whole record instead of the block, returns `str` and raises where that returned `None`, reads `Domain` (what `record_from_xml` wrote for a Details domain before it was corrected to `_domain`) beside `_domain` on Details and the element-named class key beside `Class` on the lightweight relationships, and raises where that dropped a value silently.
 
 ### `RecordXmlError` (class)
 
@@ -12248,7 +12253,8 @@ Scan of 2026-12-30; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `movie_or_short`
 * **BMR-Review**: `seconds_timecode`
 * **De-Dupe UI**: `seconds_timecode`
-* **eidr-imdb**: `add_flag`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, (the module)
+* **eidr-imdb**: `add_flag`, `episode_estimate`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, `series_slot`, (the module)
+* **eidr-tvmaze**: `series_slot`
 * **eidr-wikidata**: `estimate`, `MOVIE_MIN_MINUTES`, `movie_or_short`, `refusal`, `SECONDS_LENGTH_BELOW`, `under_30_seconds`
 <!-- /dict-usedby -->
 

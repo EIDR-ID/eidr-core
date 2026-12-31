@@ -34,9 +34,28 @@ estimate based on genre (if known) -- comedy 30 minutes, drama 60 minutes, TV
 movie 90 minutes. An episodic record should inherit from its ancestors, if
 possible. ... NOTE: The XX and und rule for estimates applies to root
 records. Child records can always adopt their parent record's duration."*
-So a TV programme is estimated too, but only when its kind is known
+So a TV program is estimated too, but only when its kind is known
 (``TV_ESTIMATES``), and nothing in ``refusal`` applies to a record that has a
 parent.
+
+2026-12-30, refining that answer: *"Standalone TV shows (such as comedy
+specials) will have their own default durations. Episodes tend to be 30
+mintues for comedies and 60 minutes for dramas. (There are exceptions, which
+is why these have to be flagged in registrant extra.)"* Asked what the
+standalone defaults are, he chose: a TV special 60 minutes whatever its
+genre, a TV movie 90, and no estimate for home video or any other standalone
+show. Asked where the Episode value is written, he chose: on the Series when
+the Series is registered in the same set and has no length of its own, and
+on the Episode itself, marked, only when its Series is already in the
+registry without a usable length. The same day, allowing a Series' length to
+be estimated from an average (TVmaze's, or one worked out from episode
+runtimes): *"round estimated series durations to 30, 60, 90, 120 (typical TV
+timeslots)"*.
+
+So since 0.132.0 the genre values are no longer a standalone TV program's
+(``TV_ESTIMATES`` holds ``movie`` and ``special``); they are
+``EPISODE_ESTIMATES``, read through ``episode_estimate``; ``series_slot``
+does the rounding; and a Series may carry an estimate.
 
 Together:
 
@@ -44,14 +63,22 @@ Together:
    shorter one a Short. A stated length and an estimate are treated alike,
    and an estimate is never raised to reach 45. Every other Referent Type is
    left as it is.
-2. ``estimate``: only a Movie may be estimated, from its release year. The
-   caller marks the value with ``PROVISIONAL_FLAG`` (``add_flag``).
-3. ``refusal``: a row that still has no length, an estimate on anything that
-   is not a Movie, and an estimate on a record whose language is ``und`` AND
-   whose country is ``XX`` may not be registered by a tool.
+2. ``estimate``: a Movie is estimated from its release year, a standalone
+   TV program from its kind when that is known. The caller marks the value
+   with ``PROVISIONAL_FLAG`` (``add_flag``).
+3. ``refusal``: a root row that still has no length, an estimate on a type
+   outside ``ESTIMATED_REFERENTS``, and an estimate on a record whose
+   language is ``und`` AND whose country is ``XX`` may not be registered by
+   a tool.
 4. ``under_30_seconds``: a length under 30 seconds is kept, written in
    seconds as a timecode, on a Short, Supplemental or Web; on any other type
    it is not a usable length, and the caller treats the work as having none.
+5. ``episode_estimate`` and ``series_slot``: what an Episode of a known genre
+   tends to run, and the timeslot an averaged Series length is rounded to.
+   The caller decides where the value is written (the Series, or the Episode
+   under a Series it cannot change) and in what order the sources are tried:
+   the Episode's own length, its Series' length, an average for the series,
+   and the genre value last.
 
 The order matters and is the caller's: estimate, then ``movie_or_short``,
 then ``refusal``. A Movie of 1922 or earlier with no stated length estimates
@@ -78,18 +105,22 @@ from typing import Any
 
 __all__ = [
     "EARLY_YEARS",
+    "EPISODE_ESTIMATES",
     "ESTIMATED_REFERENTS",
     "MOVIE_DEFAULT_MINUTES",
     "MOVIE_MIN_MINUTES",
     "PROVISIONAL_FLAG",
     "SECONDS_LENGTH_BELOW",
     "SECONDS_LENGTH_REFERENTS",
+    "SERIES_SLOTS",
     "TV_ESTIMATES",
     "add_flag",
+    "episode_estimate",
     "estimate",
     "movie_or_short",
     "refusal",
     "seconds_timecode",
+    "series_slot",
     "under_30_seconds",
 ]
 
@@ -112,21 +143,38 @@ SECONDS_LENGTH_BELOW = 30
 #: a unit mistake at the source (minutes typed as seconds) than a real one.
 SECONDS_LENGTH_REFERENTS: tuple[str, ...] = ("Short", "Supplemental", "Web")
 
-#: The Referent Types whose missing length may be estimated: a Movie
-#: (operator, 2026-12-27) and, since 0.131.0, a non-episodic TV programme
-#: whose kind is known (operator, 2026-12-29). Membership says an estimate
-#: is ALLOWED on the type; ``estimate`` still returns ``None`` for a TV
-#: programme of unknown kind.
-ESTIMATED_REFERENTS: tuple[str, ...] = ("Movie", "TV")
+#: The Referent Types of a root record that may carry an estimated length:
+#: a Movie (operator, 2026-12-27), a standalone TV program whose kind is
+#: known (2026-12-29) and, since 0.132.0, a Series, whose estimate is an
+#: average or a genre value its Episodes inherit (2026-12-29, 2026-12-30).
+#: Membership says an estimate is ALLOWED on the type, and ``refusal`` reads
+#: it for that. It does not say ``estimate`` returns one: a TV program of
+#: unknown kind and every Series get ``None`` there, because a Series' value
+#: comes from the caller's data, never from a table.
+ESTIMATED_REFERENTS: tuple[str, ...] = ("Movie", "TV", "Series")
 
-#: The estimate in minutes for a non-episodic TV programme with no stated
-#: length, by kind (operator, 2026-12-29: "comedy 30 minutes, drama 60
-#: minutes, TV movie 90 minutes"). The keys are this module's words, not a
+#: The estimate in minutes for a standalone (non-episodic) TV program with
+#: no stated length, by kind (operator, 2026-12-30): a TV movie 90, a TV
+#: special 60 whatever its genre. The keys are this module's words, not a
 #: source's: each program maps its own data to one of them (IMDb's
-#: ``tvMovie`` and Wikidata's "television film" to ``movie``; a genre of
-#: Comedy or Drama to ``comedy`` or ``drama``) or to none. A kind that is
-#: not here has no estimate: the ruling names three and says "if known".
-TV_ESTIMATES: dict[str, int] = {"comedy": 30, "drama": 60, "movie": 90}
+#: ``tvMovie`` and Wikidata's "television film" to ``movie``; IMDb's
+#: ``tvSpecial`` to ``special``) or to none. Home video and every other kind
+#: have no estimate. Until 0.132.0 this table also held ``comedy`` and
+#: ``drama``; those are what Episodes run, and moved to
+#: ``EPISODE_ESTIMATES``.
+TV_ESTIMATES: dict[str, int] = {"movie": 90, "special": 60}
+
+#: What an Episode tends to run, in minutes, by genre (operator, 2026-12-30:
+#: "Episodes tend to be 30 mintues for comedies and 60 minutes for dramas").
+#: Kept apart from ``TV_ESTIMATES`` so that a standalone show can never be
+#: given an Episode's value by passing the wrong key, which is the confusion
+#: 0.131.0 had built in.
+EPISODE_ESTIMATES: dict[str, int] = {"comedy": 30, "drama": 60}
+
+#: The lengths an ESTIMATED Series length is rounded to (operator,
+#: 2026-12-30: "typical TV timeslots"). A stated Series length is never
+#: rounded.
+SERIES_SLOTS: tuple[int, ...] = (30, 60, 90, 120)
 
 #: The estimate for a Movie released after the table's last year, or with no
 #: known release year.
@@ -196,33 +244,81 @@ def estimate(
     """The estimated length in minutes for a root work with no stated length.
 
     ``None`` wherever no ruling gives a default, because a number there would
-    let a caller register a guess nobody approved: any Referent Type outside
-    ``ESTIMATED_REFERENTS``, and a TV programme whose ``tv_kind`` is not a key
-    of ``TV_ESTIMATES``.
+    let a caller register a guess nobody approved: every Referent Type but
+    Movie and TV (a Series included, although it may CARRY an estimate: see
+    ``ESTIMATED_REFERENTS``), and a TV program whose ``tv_kind`` is not a
+    key of ``TV_ESTIMATES``.
 
     For a Movie: 1 before 1900, the ``EARLY_YEARS`` value through 1925,
     ``MOVIE_DEFAULT_MINUTES`` after that or when ``year`` is ``None``;
-    ``tv_kind`` is ignored. For a TV programme: ``TV_ESTIMATES[tv_kind]``
+    ``tv_kind`` is ignored. For a TV program: ``TV_ESTIMATES[tv_kind]``
     (compared without regard to case), whatever the year; the year table is
-    a film's and does not apply.
+    a film's and does not apply. Since 0.132.0 ``comedy`` and ``drama`` are
+    not kinds of a standalone program and give ``None``.
 
     This is for a record with no parent. An Episode, Season, Edit or
-    Manifestation takes its length from the record above it and is never
-    estimated here.
+    Manifestation takes its length from the record above it; for an Episode
+    with nothing to inherit see ``episode_estimate``.
 
     The value is an estimate: mark the row with ``add_flag``, pass the value
-    through ``movie_or_short`` (never raise it to reach 45; a TV programme
+    through ``movie_or_short`` (never raise it to reach 45; a TV program
     comes back unchanged), then ask ``refusal``. Pure.
     """
     if referent == "TV":
         return TV_ESTIMATES.get((tv_kind or "").strip().lower())
-    if referent not in ESTIMATED_REFERENTS:
+    if referent != "Movie":
         return None
     if year is None or year > _LAST_YEAR:
         return MOVIE_DEFAULT_MINUTES
     if year < _FIRST_YEAR:
         return 1
     return EARLY_YEARS[year]
+
+
+def episode_estimate(genre: str | None) -> int | None:
+    """What an Episode of this genre tends to run, in minutes, or ``None``.
+
+    ``EPISODE_ESTIMATES[genre]``, compared without regard to case; ``None``
+    for any other genre, ``None`` or ``""``. Mapping a source's genres to
+    ``comedy`` or ``drama`` is the caller's, and so is the case of a series
+    that is both or neither (no value: the ruling names two genres).
+
+    Where the value is written is the operator's ruling of 2026-12-30 and
+    the caller's to carry out: on the Series, when the Series is registered
+    in the same set and has no length of its own, so that its Episodes
+    inherit it; on the Episode itself only when its Series is already in the
+    registry without a usable length, since a registration cannot change
+    that record. Either way the row is marked with ``add_flag``, and the
+    value is the LAST resort: the Episode's own length, its Series' length
+    and an average for the series (``series_slot``) all come first.
+
+    The values are already ``SERIES_SLOTS`` members, so they need no
+    rounding. Pure.
+    """
+    return EPISODE_ESTIMATES.get((genre or "").strip().lower())
+
+
+def series_slot(minutes: float) -> int:
+    """An estimated Series length rounded to a typical TV timeslot.
+
+    The nearest of ``SERIES_SLOTS``. A value exactly between two slots goes
+    to the longer one (45 gives 60, 75 gives 90): that is this module's
+    reading, the ruling does not say. Anything under 30 gives 30 and
+    anything over 120 gives 120, since the ruling names four values and no
+    others.
+
+    For an average only: TVmaze's average runtime, a mean or median of
+    episode runtimes, a searched average. The result is an estimate, so the
+    Series row is marked with ``add_flag``. A length a source STATES for the
+    Series is not passed through here.
+
+    ``ValueError`` for a value that is not a positive number: there is no
+    slot for "no length", and a caller that has none must not get 30. Pure.
+    """
+    if not _is_minutes(minutes):
+        raise ValueError(f"an average must be a positive number of minutes, not {minutes!r}")
+    # Ties go up: min() keeps the first of equals, so offer the longer first.
+    return min(reversed(SERIES_SLOTS), key=lambda slot: abs(slot - minutes))
 
 
 def refusal(
@@ -251,6 +347,11 @@ def refusal(
     BOTH ``und`` and ``XX`` (since 0.130.0; until then either one refused
     it). A stated length is never refused here, whatever stands beside it.
 
+    A Series may carry an estimate since 0.132.0 (an average for the
+    series, or the genre value its Episodes inherit), so a provisional
+    length on a Series passes the second check and meets the third like any
+    root record.
+
     ``has_parent`` (since 0.131.0): pass ``True`` for a record with a parent
     in the registry or in the same set. Such a record is never refused here:
     with no length of its own it inherits its parent's, a length copied from
@@ -271,7 +372,7 @@ def refusal(
     if referent not in ESTIMATED_REFERENTS:
         return (
             f"estimated length on a {referent or 'work'}; "
-            "only a Movie's or a TV programme's length is estimated"
+            "only a Movie's, a TV program's or a Series' length is estimated"
         )
     if "und" in set(languages or ()) and "XX" in set(countries or ()):
         return "estimated length beside both und and XX"

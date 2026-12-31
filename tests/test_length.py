@@ -66,7 +66,7 @@ class TestEstimate:
 
     @pytest.mark.parametrize("referent", NEVER_ESTIMATED)
     @pytest.mark.parametrize("year", [1895, 1920, 1994, None])
-    def test_no_estimate_outside_the_two_types(self, referent, year):
+    def test_no_estimate_outside_movie_and_tv(self, referent, year):
         assert L.estimate(referent, year) is None
 
     def test_the_consequence_of_the_two_rulings_together(self):
@@ -96,7 +96,9 @@ class TestRefusal:
 
     @pytest.mark.parametrize("referent", ["Short", "Web", "Supplemental", "Episode", None])
     def test_an_estimate_on_any_other_type_is_refused(self, referent):
-        assert "only a Movie's or a TV programme's" in L.refusal(20, True, referent, ["en"], ["US"])
+        assert "only a Movie's, a TV program's or a Series'" in L.refusal(
+            20, True, referent, ["en"], ["US"]
+        )
 
     def test_an_estimate_may_not_stand_beside_und_or_xx(self):
         assert L.refusal(90, True, "Movie", ["en"], ["US"]) is None
@@ -194,41 +196,109 @@ class TestUnder30Seconds:
 
 
 class TestTvEstimate:
-    """Operator, 2026-12-29 (D176): "A non-episodic TV record would have its own
-    estimate based on genre (if known) -- comedy 30 minutes, drama 60 minutes,
-    TV movie 90 minutes." """
+    """Operator, 2026-12-30: a TV special 60 minutes whatever its genre, a TV
+    movie 90, no estimate for any other standalone TV program."""
 
     @pytest.mark.parametrize(
         ("kind", "expected"),
-        [("comedy", 30), ("drama", 60), ("movie", 90), ("Comedy", 30), (" DRAMA ", 60)],
+        [("movie", 90), ("special", 60), ("Special", 60), (" MOVIE ", 90)],
     )
-    def test_the_three_kinds_he_named(self, kind, expected):
+    def test_the_two_standalone_kinds(self, kind, expected):
         assert L.estimate("TV", 1994, tv_kind=kind) == expected
 
-    @pytest.mark.parametrize("kind", [None, "", "documentary", "news", "tv movie", "special"])
+    @pytest.mark.parametrize("kind", [None, "", "documentary", "news", "tv movie", "video"])
     def test_an_unknown_kind_has_no_estimate(self, kind):
-        # "if known": anything he did not name gets no guess.
         assert L.estimate("TV", 1994, tv_kind=kind) is None
 
+    @pytest.mark.parametrize("kind", ["comedy", "drama", "Comedy"])
+    def test_an_episodes_value_is_never_a_standalone_programs(self, kind):
+        # 0.131.0 returned 30 and 60 here. He said those are what Episodes
+        # run; a caller still passing the old key must get nothing, not 30.
+        assert L.estimate("TV", 1994, tv_kind=kind) is None
+
+    def test_the_two_tables_share_no_key(self):
+        # The comparison is the guard: a key in both would let one call
+        # return a standalone value and the other an Episode's for one word.
+        assert not set(L.TV_ESTIMATES) & set(L.EPISODE_ESTIMATES)
+
     @pytest.mark.parametrize("year", [1895, 1910, 1922, 1950, None])
-    def test_the_year_table_is_a_films_and_never_a_tv_programmes(self, year):
+    def test_the_year_table_is_a_films_and_never_a_tv_programs(self, year):
         assert L.estimate("TV", year, tv_kind="movie") == 90
 
     def test_a_movie_ignores_the_tv_kind(self):
-        assert L.estimate("Movie", 1994, tv_kind="comedy") == 90
-        assert L.estimate("Movie", 1910, tv_kind="drama") == 20
+        assert L.estimate("Movie", 1994, tv_kind="special") == 90
+        assert L.estimate("Movie", 1910, tv_kind="movie") == 20
 
     @pytest.mark.parametrize("referent", ["Short", "Web", "Supplemental", "Series", "Episode"])
     def test_the_kind_gives_no_other_type_an_estimate(self, referent):
-        assert L.estimate(referent, 1994, tv_kind="drama") is None
+        assert L.estimate(referent, 1994, tv_kind="movie") is None
 
     def test_a_tv_estimate_goes_through_the_whole_chain(self):
-        # 30 minutes is under the 45-minute line, and TV is never switched.
-        minutes = L.estimate("TV", 2001, tv_kind="comedy")
+        minutes = L.estimate("TV", 2001, tv_kind="special")
         referent = L.movie_or_short("TV", minutes)
-        assert (referent, minutes) == ("TV", 30)
+        assert (referent, minutes) == ("TV", 60)
         assert L.refusal(minutes, True, referent, ["en"], ["US"]) is None
         assert "und and XX" in L.refusal(minutes, True, referent, ["und"], ["XX"])
+
+
+class TestEpisodeEstimate:
+    """Operator, 2026-12-30: "Episodes tend to be 30 mintues for comedies and
+    60 minutes for dramas." """
+
+    @pytest.mark.parametrize(
+        ("genre", "expected"),
+        [("comedy", 30), ("drama", 60), ("Comedy", 30), (" DRAMA ", 60)],
+    )
+    def test_the_two_genres_he_named(self, genre, expected):
+        assert L.episode_estimate(genre) == expected
+
+    @pytest.mark.parametrize("genre", [None, "", "documentary", "movie", "special", "comedy drama"])
+    def test_any_other_genre_has_none(self, genre):
+        assert L.episode_estimate(genre) is None
+
+    def test_the_values_are_slots_already(self):
+        for minutes in L.EPISODE_ESTIMATES.values():
+            assert L.series_slot(minutes) == minutes
+
+
+class TestSeriesSlot:
+    """Operator, 2026-12-30: "round estimated series durations to 30, 60, 90,
+    120 (typical TV timeslots)"."""
+
+    @pytest.mark.parametrize(
+        ("minutes", "expected"),
+        [
+            (1, 30), (11, 30), (22, 30), (30, 30), (44, 30), (44.9, 30),
+            (45, 60), (46, 60), (60, 60), (74, 60), (75, 90), (90, 90),
+            (104, 90), (105, 120), (120, 120), (121, 120), (600, 120),
+        ],
+    )  # fmt: skip
+    def test_the_nearest_slot_and_a_tie_goes_up(self, minutes, expected):
+        assert L.series_slot(minutes) == expected
+
+    @pytest.mark.parametrize("bad", [0, -5, None, "", "45", True])
+    def test_no_slot_for_no_length(self, bad):
+        with pytest.raises(ValueError):
+            L.series_slot(bad)
+
+
+class TestASeriesMayCarryAnEstimate:
+    """D176 (c) and 2026-12-30: a provisional value on the Series, which its
+    Episodes inherit. 0.131.0 refused it."""
+
+    def test_a_provisional_series_length_passes(self):
+        assert L.refusal(30, True, "Series", ["en"], ["US"]) is None
+
+    def test_the_und_xx_rule_applies_to_it_as_to_any_root_record(self):
+        assert "und and XX" in L.refusal(30, True, "Series", ["und"], ["XX"])
+
+    def test_estimate_itself_never_invents_a_series_value(self):
+        assert L.estimate("Series", 2001) is None
+        assert L.estimate("Series", 2001, tv_kind="movie") is None
+
+    def test_an_episodes_own_estimate_passes_as_a_child(self):
+        # The Episode under a Series already registered without a length.
+        assert L.refusal(30, True, "Episode", ["en"], ["US"], has_parent=True) is None
 
 
 class TestRefusalIsForRootRecords:

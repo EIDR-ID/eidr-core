@@ -84,6 +84,7 @@ Newest first. Each entry says what a consumer could notice.
 ### 0.132.1 (2026-12-30)
 
 * **`bmr_map.record_to_xml` always writes `<ExtraObjectMetadata><SeriesInfo/>` for a Series** (found by python-tools in the first live `BMRTool` Create, Sandbox 2, 2026-12-30). A Series row that fills none of Series Class, End Date and the three Required flags went out with no `ExtraObjectMetadata`, and the registry refused the creation: "The content of element 'Series' is not complete." The schema requires `SeriesInfo` on a Series and makes each of its children optional. The element is added on writing; `record_from_row` is unchanged and still returns no `ExtraObjectMetadata` for such a row, so the JSON record keeps to "absent values are not written".
+* **merge-rules document 1.4.1, fixtures only:** four merge-pairs `current.xml` inputs (Series records with no Series field: r19, r20, r21, net6) gain the element, since they are written by the same function. `merge.SPEC_VERSION` and the values pin stay 1.4.0; no expected result changes.
 * **What a consumer could notice:** the XML of a Series with no Series field gains one empty element; every other record's XML is byte-identical. A consumer that vendors `bmr_map` (python-tools) gets the fix by syncing to this version; the vendoring contract is unchanged. Nothing changes for a reader: `record_from_xml` reads the empty element as no value.
 
 ### 0.132.0 (2026-12-30)

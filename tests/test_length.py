@@ -268,13 +268,26 @@ class TestSeriesSlot:
     @pytest.mark.parametrize(
         ("minutes", "expected"),
         [
-            (1, 30), (11, 30), (22, 30), (30, 30), (44, 30), (44.9, 30),
+            (23, 30), (22.1, 30), (30, 30), (44, 30), (44.9, 30),
             (45, 60), (46, 60), (60, 60), (74, 60), (75, 90), (90, 90),
             (104, 90), (105, 120), (120, 120), (121, 120), (600, 120),
         ],
     )  # fmt: skip
     def test_the_nearest_slot_and_a_tie_goes_up(self, minutes, expected):
         assert L.series_slot(minutes) == expected
+
+    @pytest.mark.parametrize(
+        ("minutes", "expected"),
+        [(0.2, 1), (1, 1), (2, 2), (2.5, 3), (5, 5), (10, 10), (11.4, 11), (21.5, 22), (22, 22)],
+    )
+    def test_a_short_series_keeps_its_average_in_whole_minutes(self, minutes, expected):
+        # Operator, 2026-12-31 (D184): 22 minutes or less is kept as it is;
+        # the slots apply from 23 up. Never 0: zero is not a length.
+        assert L.series_slot(minutes) == expected
+
+    def test_the_line_between_kept_and_slotted(self):
+        assert L.SERIES_UNROUNDED_MAX == 22
+        assert (L.series_slot(22), L.series_slot(22.01), L.series_slot(23)) == (22, 30, 30)
 
     @pytest.mark.parametrize("bad", [0, -5, None, "", "45", True])
     def test_no_slot_for_no_length(self, bad):

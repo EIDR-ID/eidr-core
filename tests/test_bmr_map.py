@@ -1015,22 +1015,39 @@ def test_a_record_built_from_a_row_ends_registrant_extra_with_a_semicolon(cell, 
     assert rec["SelfDefinedMetadata"]["BaseObjectData"]["RegistrantExtra"] == want
 
 
-# ── a Series with no Series field: no SeriesInfo is invented (0.132.2) ─────
-# 0.132.1 wrote <ExtraObjectMetadata><SeriesInfo/> for such a record. The
-# registry refuses that too ("Empty tag <SeriesInfo></SeriesInfo> not
-# permitted", python-tools on Sandbox 2, 2026-12-30), as it refuses the
-# record with no ExtraObjectMetadata. A Series needs at least one real
-# SeriesInfo child, and a value the sheet did not give is not this writer's
-# to invent: the sheet check (python-bmr R-SHEET-37) names the missing field.
+# ── a Series with no Series field gets NumberRequired false in XML (0.133.0) ─
+# The registry refuses a Series with no SeriesInfo and one with an empty
+# SeriesInfo, on a match query as on a creation (python-tools, Sandbox 2,
+# 2026-12-30; 0.132.1 wrote the empty element and 0.132.2 withdrew it). The
+# operator's default, 2026-12-31 (D185): "It has to include something, number
+# required false seemed the easiest default to use since it doesn't change
+# the default situation." A wrong answer here is silent offline: only the
+# registry's check sees it.
 
-def test_a_series_with_no_series_field_gets_no_empty_seriesinfo():
+def test_a_series_with_no_series_field_is_written_with_number_required_false():
     rec = M.record_from_row(_row(**{"Referent Type": "Series"}), "episodic")
+    # The record itself keeps to "absent values are not written".
     assert rec["SelfDefinedMetadata"].get("ExtraObjectMetadata") is None
     xml = M.record_to_xml(rec)
-    assert "SeriesInfo" not in xml and "ExtraObjectMetadata" not in xml
+    assert ("<ExtraObjectMetadata><SeriesInfo><NumberRequired>false</NumberRequired>"
+            "</SeriesInfo></ExtraObjectMetadata>") in xml
+    assert "<SeriesInfo/>" not in xml and "<SeriesInfo></SeriesInfo>" not in xml
 
 
-def test_a_series_field_on_the_row_is_what_writes_seriesinfo():
-    rec = M.record_from_row(_row(**{"Referent Type": "Series", "Series Class": "Episodic"}),
-                            "episodic")
-    assert "<SeriesInfo><SeriesClass>Episodic</SeriesClass></SeriesInfo>" in M.record_to_xml(rec)
+@pytest.mark.parametrize("cells", [
+    {"Series Class": "Episodic"}, {"End Date": "2001"}, {"Date Required": "true"},
+    {"Number Required": "true"}])
+def test_any_series_field_on_the_row_makes_the_default_unneeded(cells):
+    # "when some other Series value is provided (e.g., end date or class)
+    # then you can skip the number required = false" (operator, 2026-12-31).
+    xml = M.record_to_xml(M.record_from_row(_row(**{"Referent Type": "Series", **cells}),
+                                            "episodic"))
+    assert xml.count("<SeriesInfo>") == 1
+    assert "<NumberRequired>false</NumberRequired>" not in xml
+
+
+@pytest.mark.parametrize("template,referent", [
+    ("non_episodic", "Movie"), ("episodic", "Season"), ("episodic", "TV")])
+def test_no_other_type_gains_the_default(template, referent):
+    xml = M.record_to_xml(M.record_from_row(_row(**{"Referent Type": referent}), template))
+    assert "SeriesInfo" not in xml and "NumberRequired" not in xml

@@ -57,6 +57,12 @@ So since 0.132.0 the genre values are no longer a standalone TV program's
 ``EPISODE_ESTIMATES``, read through ``episode_estimate``; ``series_slot``
 does the rounding; and a Series may carry an estimate.
 
+2026-12-31 (work-list D184), on series whose episodes run about 22 minutes or
+less: such an average is kept as it is, in whole minutes, still marked; the
+slots apply from 23 minutes up. And a length the source itself states for
+the series (TVmaze's ``runtime``) is a stated length: not rounded, not
+marked, and used before any average.
+
 Together:
 
 1. ``movie_or_short``: a Movie or Short of 45 minutes or more is a Movie, a
@@ -113,6 +119,7 @@ __all__ = [
     "SECONDS_LENGTH_BELOW",
     "SECONDS_LENGTH_REFERENTS",
     "SERIES_SLOTS",
+    "SERIES_UNROUNDED_MAX",
     "TV_ESTIMATES",
     "add_flag",
     "episode_estimate",
@@ -175,6 +182,12 @@ EPISODE_ESTIMATES: dict[str, int] = {"comedy": 30, "drama": 60}
 #: 2026-12-30: "typical TV timeslots"). A stated Series length is never
 #: rounded.
 SERIES_SLOTS: tuple[int, ...] = (30, 60, 90, 120)
+
+#: The longest average, in minutes, that ``series_slot`` leaves as it is
+#: (operator, 2026-12-31, D184). The slots apply above it. 22 is where a
+#: half-hour program's episodes end: a 22-minute average is a short series,
+#: a 23-minute one is on its way to the 30-minute slot.
+SERIES_UNROUNDED_MAX = 22
 
 #: The estimate for a Movie released after the table's last year, or with no
 #: known release year.
@@ -299,24 +312,33 @@ def episode_estimate(genre: str | None) -> int | None:
 
 
 def series_slot(minutes: float) -> int:
-    """An estimated Series length rounded to a typical TV timeslot.
+    """An estimated Series length: kept when short, else rounded to a typical
+    TV timeslot.
 
-    The nearest of ``SERIES_SLOTS``. A value exactly between two slots goes
-    to the longer one (45 gives 60, 75 gives 90): that is this module's
-    reading, the ruling does not say. Anything under 30 gives 30 and
-    anything over 120 gives 120, since the ruling names four values and no
-    others.
+    An average of ``SERIES_UNROUNDED_MAX`` (22) minutes or less comes back as
+    it is, in whole minutes and never under 1 (operator, 2026-12-31, D184:
+    of the 81,215 series eidr-tvmaze would register, 10,368 average 22
+    minutes or less, most often 10, 2 and 5, and a slot of 30 would be far
+    from the truth for them). A longer one goes to the nearest of
+    ``SERIES_SLOTS``; a value exactly between two slots goes to the longer
+    (45 gives 60, 75 gives 90), which is this module's reading, and anything
+    over 120 gives 120.
 
     For an average only: TVmaze's average runtime, a mean or median of
-    episode runtimes, a searched average. The result is an estimate, so the
-    Series row is marked with ``add_flag``. A length a source STATES for the
-    Series is not passed through here.
+    episode runtimes, a searched average. The result is an estimate either
+    way, so the Series row is marked with ``add_flag``. A length a source
+    STATES for the Series (TVmaze's ``runtime`` field, by the same ruling)
+    is not passed through here.
 
     ``ValueError`` for a value that is not a positive number: there is no
-    slot for "no length", and a caller that has none must not get 30. Pure.
+    slot for "no length", and a caller that has none must not get one. Pure.
     """
     if not _is_minutes(minutes):
         raise ValueError(f"an average must be a positive number of minutes, not {minutes!r}")
+    if minutes <= SERIES_UNROUNDED_MAX:
+        # Half goes up (int(x + 0.5)), unlike round()'s banker's rounding, so
+        # 2.5 is 3 on every run; and never 0, which is not a length.
+        return max(1, int(minutes + 0.5))
     # Ties go up: min() keeps the first of equals, so offer the longer first.
     return min(reversed(SERIES_SLOTS), key=lambda slot: abs(slot - minutes))
 

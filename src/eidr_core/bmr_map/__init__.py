@@ -1856,6 +1856,20 @@ def _xml_metadata(block: Mapping[str, Any]) -> dict[str, Any]:
             _put(out, key, build(v))
         elif not is_absent(v):
             raise RecordXmlError(f"{key} is not an object: {v!r}")
+    # A Series must carry a SeriesInfo that is not empty: the registry refuses
+    # a Series without the element and refuses the empty element too, on a
+    # match query as on a creation (python-tools, Sandbox 2, 2026-12-30).
+    # Every child of SeriesInfo is optional, so a record that holds no Series
+    # field would write nothing. The operator's default (2026-12-31, D185):
+    # NumberRequired false, which the registry already assumes when the
+    # element is missing, so it changes nothing about the record. Added on
+    # writing, not to the record: the record keeps to "absent values are not
+    # written", and any Series field the record does hold makes this unneeded.
+    base = out.get("BaseObjectData")
+    if isinstance(base, Mapping) and _xml_text(base.get("ReferentType")) == "Series":
+        extra = out.setdefault("ExtraObjectMetadata", {})
+        if not extra.get("SeriesInfo"):
+            extra["SeriesInfo"] = {"NumberRequired": "false"}
     return out
 
 
@@ -1922,7 +1936,11 @@ def record_to_xml(record: Mapping[str, Any], *, view: str = "SelfDefinedMetadata
     the registry issues, is written if the record holds one.
 
     Absent values (``inheritance.is_absent``) are not written, so no empty
-    element; an element with attributes but no text (``<Description
+    element. One value is written that the record does not hold: a Series
+    with no Series field gets ``<SeriesInfo><NumberRequired>false``, because
+    the registry refuses a Series whose ``SeriesInfo`` is missing or empty,
+    and false is what it assumes anyway (operator, 2026-12-31; since
+    0.133.0). An element with attributes but no text (``<Description
     lang="en"/>``) is not written either, as both readers already treat it
     as no value (operator, 2026-11-15).
 

@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children. `known_episodes` are the cases of section 3a, one Season each: the set's Episodes, the registry's, and the rows that need no Match with the record each one is.",
- "spec_version": "1.7.0",
+ "spec_version": "1.8.0",
  "cases": [
   {
    "name": "root-not-yet-matched",

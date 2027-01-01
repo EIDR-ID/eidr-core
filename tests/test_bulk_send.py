@@ -216,3 +216,30 @@ def test_production_passes_the_phrase_and_waits_for_another_programs_creates(
     assert tool.last[tool.last.index("--confirm-production") + 1] == "THE PHRASE"
     assert tool.last[tool.last.index("--registry") + 1] == "prod"
     assert (tmp_path / "send.log").read_text("utf-8").count("held by another program") == 1
+
+
+@pytest.mark.parametrize("answered", [0, 99])
+def test_a_create_that_was_cut_short_is_never_sent_again(tmp_path, answered):
+    # The batch on its way may be registered; forced accept would make it twice.
+    _book(tmp_path)
+    tool = Tool(100, [_all(answered)])
+
+    def cut(args):
+        code = tool(args)
+        if "create" in args and "--dryrun" not in args:
+            j, = (tmp_path / "created").glob("*.jsonl")
+            lines = j.read_text("utf-8").splitlines()[:-1]
+            j.write_text("\n".join([*lines, '{"kind": "outco']), "utf-8")
+        return code
+
+    for _ in range(2):  # the run itself, and a restart
+        with pytest.raises(B.SendStopped, match="cut short"):
+            _sender(tmp_path, cut).run()
+    assert sum(c.startswith("create") for c in tool.calls) == 1
+    assert not (tmp_path / "done").exists()
+
+
+def test_a_row_without_any_answer_is_listed(tmp_path):
+    _book(tmp_path)
+    sent, = _sender(tmp_path, Tool(100, [_all(99)])).run()
+    assert sent.not_registered == {"row 99": "no answer"}

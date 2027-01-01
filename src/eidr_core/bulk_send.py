@@ -23,6 +23,8 @@ not "valid" counts as different is from eidr-wikidata
   interrupted one would otherwise stop every later run, and one of an older
   workbook would be compared with records it does not describe. When the
   workbook changed after rows of it were sent, the run stops.
+* **A create that was cut short is not started again.** ``register.py`` did, as
+  BMRTool's ``--finish`` allows; see ``_CUT_SHORT`` for what that did.
 
 What is compared is the record as sent (the dry run writes it from the sheet
 row) with the live record. That a sheet row becomes the right record is
@@ -68,6 +70,14 @@ _ASK_AGAIN = (60, 120, 240, 480, 600)
 _PASSES_WITHOUT_CHANGE = 3
 _FORCED = ("-dd", "accept", "-b", "-bs", "100")
 _LENGTH = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?")
+
+#: Why a create that was cut short is never simply started again: BMRTool writes a row's answer
+#: when it comes, not that the row is on its way. Sent again, a batch whose answer was lost is
+#: registered twice, because forced accept switches off the check that would catch it (eidr-imdb,
+#: Sandbox 2, 2027-01-01: 97 of 100 films on two records).
+_CUT_SHORT = ("{book}: BMRTool was cut short, and rows may be registered without an answer here. "
+              "Do not send it again: look up every row without an answer at the registry itself, "
+              "by its own Alt ID ({journal})")
 
 Outcomes = dict[int, dict[str, Any]]
 
@@ -161,7 +171,10 @@ def _outcomes(journal: Path) -> Outcomes:
     out: Outcomes = {}
     with journal.open(encoding="utf-8") as f:
         for line in f:
-            entry = json.loads(line)
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:  # cut short when the process was killed
+                continue
             if entry["kind"] == "outcome":
                 outcome = entry["outcome"]
                 if outcome["kind"] == "succeeded":  # pending before, registered now
@@ -171,7 +184,10 @@ def _outcomes(journal: Path) -> Outcomes:
 
 
 def _ended(journal: Path) -> bool:
-    return journal.exists() and '"kind": "end"' in journal.read_text("utf-8").splitlines()[-1]
+    if not journal.exists():
+        return False
+    lines = journal.read_text("utf-8").splitlines()
+    return bool(lines) and '"kind": "end"' in lines[-1]
 
 
 def _is_open(outcome: Mapping[str, Any]) -> bool:
@@ -328,14 +344,16 @@ class BulkSender:
             output = self._created / f"{source.name}.modified.xlsx"
             journal = _journal_of(output)
             if not _ended(journal):
-                self._one_pass(source, journal)
+                if not journal.exists():
+                    self._one_pass(source, journal)
+                if not _ended(journal):
+                    raise SendStopped(_CUT_SHORT.format(book=book.name, journal=journal))
             before = dict(outcomes)
-            if journal.exists():
-                outcomes |= _outcomes(journal)
-                if not _journal_of(self._created / f"{output.name}.modified.xlsx").exists():
-                    self._ask(output, outcomes)  # else a later pass has the answers
+            outcomes |= _outcomes(journal)
+            if not _journal_of(self._created / f"{output.name}.modified.xlsx").exists():
+                self._ask(output, outcomes)  # else a later pass has the answers
             still_open = Counter(o["kind"] for o in outcomes.values() if _is_open(o))
-            if not still_open or not _ended(journal):
+            if not still_open:
                 return outcomes
             idle = idle + 1 if outcomes == before else 0
             if idle == _PASSES_WITHOUT_CHANGE:
@@ -348,8 +366,10 @@ class BulkSender:
     def send(self, book: str | Path) -> Sent:
         """One workbook, from the dry run to the read-back. Returns the earlier
         result without sending or reading anything when the workbook is
-        finished. ``SendStopped`` when it must not go on; the same call goes on
-        where it stopped, and never sends an answered row again."""
+        finished. ``SendStopped`` when it must not go on. The same call goes on
+        where it stopped, except after a create that was cut short (a killed
+        process, a closed window): that stops, because rows of it may be
+        registered without this PC knowing it."""
         book = Path(book).resolve()
         words = self._permission(book)
         mark = self.folder / "done" / f"{book.stem}.json"
@@ -369,7 +389,8 @@ class BulkSender:
             {o["row_id"]: o["assigned"] for o in made.values() if o["assigned"] not in wrong},
             wrong,
             {o["row_id"]: f"{o['kind']}: {o.get('notes') or o.get('detail') or ''}"
-             for n, o in outcomes.items() if n not in made})
+             for n, o in outcomes.items() if n not in made}
+            | {f"row {n}": "no answer" for n in records if n not in outcomes})
         good = len(made) - len(wrong)
         self._say(f"{book.stem}: {good} of {len(records)} registered and read back")
         if good < len(records) * (1 - MOST_EXCEPTIONS):

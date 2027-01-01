@@ -1,5 +1,10 @@
 # eidr_dq_db schema changes
 
+## 2027.01.01 — 2027-01-01T19:20:13+00:00
+(from 2026.12.04)
+* ADDED table dq_inclusion_list_removed
+* ADDED table dq_whitelist_removed
+
 ## 2026.12.04 — 2026-12-04T23:23:27+00:00
 (from 2026.12.03)
 * REMOVED table dq_inclusion_list_backup_20261124

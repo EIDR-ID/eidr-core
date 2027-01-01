@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.142.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.142.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.142.1 (2027-01-01)
+
+* **`eidr_dq_db` contract regenerated to 2027.01.01** (eidr-dq's monthly housekeeping): two new tables, `dq_whitelist_removed` and `dq_inclusion_list_removed`. Nothing is removed or changed.
+* **What a consumer could notice:** nothing, unless it compares the live database's table list with the contract; that comparison agrees again.
 
 ### 0.142.0 (2027-01-01)
 

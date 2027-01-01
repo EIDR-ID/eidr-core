@@ -1,4 +1,4 @@
-# Database Schema Contracts — mirror, DQ, language, imdb, tvmaze (register 2.4) (SPEC v1.1.1)
+# Database Schema Contracts — mirror, DQ, language, imdb, tvmaze (register 2.4) (SPEC v1.1.2)
 
 **Status: ✅ APPROVED (operator, 2026-08-03) and LANDED.** Supersedes the
 `mirror-schema.md` draft; scope expanded per the approval: **all
@@ -15,7 +15,7 @@ packaged so every consumer locates them via importlib.resources:
 | Database | Owner/writer | Contract | Change cadence |
 |---|---|---|---|
 | `eidr_mirror_db` (48 tables since 2026.12.04; `temp` excluded) | EIDR MCP | `src/eidr_core/specs/db_schemas/eidr_mirror_db/` | rare |
-| `eidr_dq_db` (16 tables since 2026.12.04; `temp` excluded) | eidr-dq | `…/eidr_dq_db/` | infrequent (most active of the three) |
+| `eidr_dq_db` (18 tables since 2027.01.01; `temp` excluded) | eidr-dq | `…/eidr_dq_db/` | infrequent (most active of the three) |
 | `language_registry` (6 tables since 2026.12.04; `temp` excluded) | LanguageCode | `…/language_registry/` | rare |
 | `imdb_snapshot_db` | eidr-imdb | `…/imdb_snapshot_db/` | rare (snapshot reloads; added 2026-09-11 on eidr-imdb's request — the fourth database is the 2026-08-03 pattern applied, not a new decision) |
 | `tvmaze_db` (13 tables at 2026.12.28) | eidr-tvmaze | `…/tvmaze_db/` | rare (added 2026-12-28 on eidr-tvmaze's request, before its first ingest; the pattern applied) |
@@ -128,3 +128,5 @@ Language)."
   writer eidr-tvmaze; first contract 2026.12.28, 13 tables, no excluded
   table). No rule, format or exit code changes, so the patch level moves and
   no existing contract is regenerated (eidr-core 0.126.0).
+* **v1.1.2 (2027-01-01)**: the table count of `eidr_dq_db`, whose contract is
+  regenerated to 2027.01.01 (eidr-core 0.142.1). No rule changes.

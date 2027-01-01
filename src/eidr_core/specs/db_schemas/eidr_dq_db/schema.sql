@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict rdMWZuq0oCOwdei0Kvjfmz6glD6ywTeMhlOf7NQJiAekUJSGMmcZ2u0Vv0joMPA
+\restrict dc8eFRVgdDoutmaW4I5RUYwCj3cEXfeCDFV3s0CMacbIEOGAwBb0xLt5ykeE6Sp
 
 
 SET statement_timeout = 0;
@@ -245,6 +245,18 @@ CREATE TABLE public.dq_inclusion_list (
 
 
 --
+-- Name: dq_inclusion_list_removed; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dq_inclusion_list_removed (
+    content_id text NOT NULL,
+    removed_at timestamp with time zone DEFAULT now() NOT NULL,
+    removed_run bigint NOT NULL,
+    removed_reason text NOT NULL
+);
+
+
+--
 -- Name: dq_lang_freq_snapshot; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -448,6 +460,26 @@ CREATE SEQUENCE public.dq_whitelist_id_seq
 --
 
 ALTER SEQUENCE public.dq_whitelist_id_seq OWNED BY public.dq_whitelist.id;
+
+
+--
+-- Name: dq_whitelist_removed; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dq_whitelist_removed (
+    id bigint NOT NULL,
+    rule_code text NOT NULL,
+    content_id text NOT NULL,
+    field_name text NOT NULL,
+    subfield text,
+    error_key_hash bytea NOT NULL,
+    reason text,
+    whitelisted_by text,
+    whitelisted_at timestamp with time zone NOT NULL,
+    removed_at timestamp with time zone DEFAULT now() NOT NULL,
+    removed_run bigint NOT NULL,
+    removed_reason text NOT NULL
+);
 
 
 --
@@ -818,4 +850,4 @@ ALTER TABLE ONLY public.dq_verification
 -- PostgreSQL database dump complete
 --
 
-\unrestrict rdMWZuq0oCOwdei0Kvjfmz6glD6ywTeMhlOf7NQJiAekUJSGMmcZ2u0Vv0joMPA
+\unrestrict dc8eFRVgdDoutmaW4I5RUYwCj3cEXfeCDFV3s0CMacbIEOGAwBb0xLt5ykeE6Sp

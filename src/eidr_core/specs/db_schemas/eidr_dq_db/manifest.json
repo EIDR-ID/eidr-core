@@ -1,8 +1,8 @@
 {
   "database": "eidr_dq_db",
   "owner": "eidr-dq",
-  "version": "2026.12.04",
-  "generated_at": "2026-12-04T23:23:27+00:00",
+  "version": "2027.01.01",
+  "generated_at": "2027-01-01T19:20:13+00:00",
   "source": "live database (authoritative; operator 2026-08-03)",
   "excluded_tables": [
     "temp"
@@ -310,6 +310,30 @@
         }
       ]
     },
+    "dq_inclusion_list_removed": {
+      "columns": [
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "removed_run",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "removed_reason",
+          "type": "text",
+          "nullable": false
+        }
+      ]
+    },
     "dq_lang_freq_snapshot": {
       "columns": [
         {
@@ -578,6 +602,70 @@
         {
           "name": "whitelisted_at",
           "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ]
+    },
+    "dq_whitelist_removed": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "rule_code",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "field_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "subfield",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "error_key_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "whitelisted_by",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "whitelisted_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "removed_run",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "removed_reason",
+          "type": "text",
           "nullable": false
         }
       ]

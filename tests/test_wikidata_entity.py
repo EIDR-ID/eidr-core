@@ -4,6 +4,8 @@ member, a territory-specific date passed off as the release, a cut cast list
 used for matching."""
 from __future__ import annotations
 
+import pytest
+
 from eidr_core import bmr_rows
 from eidr_core.external import wikidata as WD
 
@@ -71,6 +73,39 @@ def test_duration_units_and_title_fallback():
         "type": "monolingualtext", "value": {"text": "Metropolis", "language": "de"}}}}]}}
     assert WD.title(p1476) == ("Metropolis", "de")
     assert WD.title({}) == ("", "und")
+
+
+def _lengths(*parts):
+    units = {"h": "Q25235", "m": "Q7727", "s": "Q11574", "day": "Q573"}
+    out = []
+    for amount, unit, *more in parts:
+        c = {"rank": "normal", "mainsnak": {"datavalue": {"type": "quantity", "value": {
+            "amount": f"{amount:+}", "unit": f"http://www.wikidata.org/entity/{units[unit]}"}}}}
+        c.update(*more)
+        out.append(c)
+    return {"claims": {"P2047": out}}
+
+
+@pytest.mark.parametrize("parts, seconds", [
+    ([(2, "h"), (45, "m")], 9900),                      # Q212451 read as 120 minutes
+    ([(0, "h"), (28, "m"), (50, "s")], 1730),           # read as no length
+    ([(19, "m"), (48, "s")], 1188),
+    ([(1, "h", {"rank": "preferred"}), (50, "m")], 3600),   # the preferred one is the claim
+])
+def test_one_length_split_over_its_units_is_added_up(parts, seconds):
+    assert WD.duration_seconds(_lengths(*parts)) == seconds
+
+
+@pytest.mark.parametrize("parts, minutes", [
+    ([(50, "m"), (1, "h")], 50),                        # two claims: three Star Trek episodes
+    ([(30, "m"), (5, "h")], 30),
+    ([(2, "h"), (120, "m")], 120),                      # the same length said twice
+    ([(1, "h"), (45, "m"), (50, "m")], 60),             # a unit twice
+    ([(1, "h"), (45, "m", {"qualifiers": {"P518": [{}]}})], 60),
+    ([(1, "h"), (1, "day")], 60),                       # a statement that cannot be read
+])
+def test_statements_that_may_be_two_claims_give_the_first(parts, minutes):
+    assert WD.duration_minutes(_lengths(*parts)) == minutes
 
 
 def test_alternate_titles_fold_case_and_punctuation_against_the_title():

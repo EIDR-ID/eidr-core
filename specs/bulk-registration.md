@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.3.0 (2027-01-01, eidr-core 0.139.0).
+**Version:** 1.4.0 (2027-01-01, eidr-core 0.140.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -187,6 +187,19 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
    takes the hold around it. Two ingests can be in progress at once; their sends take turns.
 9. **The account.** The registry takes forced accept only from a superparty account. Which account, and that
    the run may start, is the operator's word for that run. No program holds or chooses those credentials.
+10. **What the registry would refuse.** A row it would refuse is held with the reason instead of sent. Seen on
+    Sandbox 2 on 2027-01-01, for Seasons:
+    - a Season No. that is not a whole number from 1. The registry then refuses the **whole batch**, with the
+      same message on every row, so such a row is held on every route, Match included;
+    - no Release Date; a Release Date before the parent's, or after the parent's End Date; an End Date after the
+      parent's;
+    - no title, where the parent has Original Title Required;
+    - Season numbers and release dates of one parent that run in different orders. Every row of such a pair is
+      held, since a number or a date is wrong and nothing says which.
+
+    Dates are compared at the precision both have. All but the first are asked only of a row about to be sent: a
+    row on its way to Match may be in the registry already. The parent's data may come from the mirror. Nothing
+    is known yet about Episodes, so they are not checked.
 
 ## 6. After a send
 
@@ -207,6 +220,8 @@ for each row.
 
 ## 8. History
 
+- **1.4.0** (2027-01-01). Section 5, point 10: a Season the registry would refuse is held (eidr-tvmaze, 144
+  refusals among 445 Seasons on Sandbox 2, 100 of them one batch with a single Season 0).
 - **1.3.0** (2027-01-01). 5.5: while a row under a parent has no answer, an unknown child of that parent holds
   the parent's other unjudged rows instead of sending them to Match (python-tools, from the first live Create:
   42 registrations still pending after ten minutes). 5.1: the tool reads a parent for each batch. Section 3:

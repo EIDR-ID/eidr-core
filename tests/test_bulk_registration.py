@@ -64,7 +64,8 @@ def run(case):
                     last_match=case.get("last_match"), created=case.get("created", ()),
                     fresh_parents=case.get("fresh_parents", ()),
                     same_work=case.get("same_work"),
-                    distinct=[tuple(p) for p in case.get("distinct", ())])
+                    distinct=[tuple(p) for p in case.get("distinct", ())],
+                    parent_rows=case.get("parent_rows"))
     return plan, registry
 
 
@@ -81,6 +82,17 @@ def test_vector(case):
     assert all(r.reason for r in plan.rows.values())
     if "children_read" in case:
         assert registry.read == case["children_read"]
+
+
+def test_a_parent_whose_date_nobody_gave_is_named():
+    """Otherwise a check that was never asked looks like one that passed."""
+    rows = [{"Unique Row ID": "s1", "Parent EIDR/Row ID": SERIES, "Referent Type": "Season",
+             "Season No.": 1, "Release Date": "2001"}]
+    plan = br.route({"episodic": rows}, Fake())
+    assert plan.rows["s1"].route == br.FORCED and plan.unchecked_parents == {SERIES}
+    plan = br.route({"episodic": rows}, Fake(),
+                    parent_rows={SERIES.lower(): {"Release Date": "2000"}})
+    assert plan.rows["s1"].route == br.FORCED and not plan.unchecked_parents
 
 
 def test_the_fast_grouping_finds_what_comparing_every_pair_finds():
@@ -306,7 +318,7 @@ def test_a_forced_workbook_names_the_children_the_plan_has_seen(tmp_path, templa
     rows = [{"Unique Row ID": "s1", "Parent EIDR/Row ID": SERIES, "Referent Type": "Season",
              "Season No.": 1, "Assigned EIDR ID": OURS},
             {"Unique Row ID": "s2", "Parent EIDR/Row ID": SERIES, "Referent Type": "Season",
-             "Season No.": 2}]
+             "Season No.": 2, "Release Date": "2002"}]
     registry = Fake({"children": {SERIES: [{"eidr_id": OURS, "referent_type": "Season"},
                                            {"eidr_id": FOREIGN, "referent_type": "Season"}]},
                      "records": {FOREIGN: {"Referent Type": "Season", "Season No.": 9}}})
@@ -320,7 +332,8 @@ def test_a_forced_workbook_names_the_children_the_plan_has_seen(tmp_path, templa
 
 def test_the_children_of_one_parent_stay_in_one_workbook(tmp_path, templates):
     rows = [{"Unique Row ID": f"p{p}s{n}", "Parent EIDR/Row ID": eidr(10 + p),
-             "Referent Type": "Season", "Season No.": n} for n in range(1, 4) for p in range(3)]
+             "Referent Type": "Season", "Season No.": n, "Release Date": "2001"}
+            for n in range(1, 4) for p in range(3)]
     plan = br.route({"episodic": rows}, Fake())
     books = br.write_workbooks(plan, str(tmp_path / "out"), templates, limit=4)
     assert [b.row_ids for b in books] == [tuple(f"p{p}s{n}" for n in (1, 2, 3)) for p in range(3)]
@@ -330,7 +343,7 @@ def test_a_child_is_written_with_its_parents_eidr_id(tmp_path, templates):
     rows = [{"Unique Row ID": "show", "Title": "Show", "Referent Type": "Series",
              "Assigned EIDR ID": SERIES},
             {"Unique Row ID": "s1", "Parent EIDR/Row ID": "show", "Referent Type": "Season",
-             "Season No.": 1}]
+             "Season No.": 1, "Release Date": "2001"}]
     plan = br.route({"episodic": rows}, Fake(), created=[SERIES], fresh_parents=[SERIES])
     [book] = br.write_workbooks(plan, str(tmp_path / "out"), templates)
     assert (book.level, _sheet(book.path)[0]["Parent EIDR/Row ID"]) == (1, SERIES)

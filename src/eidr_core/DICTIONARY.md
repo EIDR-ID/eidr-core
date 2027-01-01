@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.139.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.140.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.140.0 (2027-01-01)
+
+* **`bulk_registration.route` holds a Season the registry would refuse** (`specs/bulk-registration.md` 1.4.0, section 5 point 10; measured by eidr-tvmaze on Sandbox 2). Rule `5.10`, with the reason: a Season No. that is not a whole number from 1 (one such row makes the registry refuse the whole batch), no Release Date, dates outside the parent's, no title where the parent requires one, and Season numbers that run against the release dates.
+* **New argument `route(parent_rows=...)`**: EIDR ID to the parent as a sheet row (Release Date, End Date, Original Title Required), from the mirror or live. Without it the parent's own row in the set is used, and `Plan.unchecked_parents` names the parents whose release date nobody gave.
+* **`external.wikidata.duration_minutes` and `duration_seconds` add up one length split over several P2047 statements** (eidr-wikidata, 102 items): "2 hour" and "45 minute" are 165 minutes, not 120, and "0 hour, 28 minute, 50 second" is a length. Only when the statements run from the larger unit to the smaller, have one rank and no qualifiers, and each part is less than one of the unit before it. Otherwise the first statement counts, as before.
+* **What a consumer could notice:** rows that were `FORCED` or `CHECK` can be `DEFERRED` with rule `5.10`; a Wikidata item with a split length gets its whole length.
 
 ### 0.139.0 (2027-01-01)
 
@@ -12783,7 +12790,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
 <!-- dict:eidr_core.bulk_registration.route -->
 ```python
-def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryReader, *, judgements: Mapping[str, Judgement] | None = None, last_match: Mapping[str, Collection[str]] | None = None, created: Collection[str] = (), fresh_parents: Collection[str] = (), same_work: Mapping[str, str] | None = None, distinct: Iterable[tuple[str, str]] = ()) -> Plan
+def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryReader, *, judgements: Mapping[str, Judgement] | None = None, last_match: Mapping[str, Collection[str]] | None = None, created: Collection[str] = (), fresh_parents: Collection[str] = (), same_work: Mapping[str, str] | None = None, distinct: Iterable[tuple[str, str]] = (), parent_rows: Mapping[str, Mapping[str, Any]] | None = None) -> Plan
 ```
 
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
@@ -12798,6 +12805,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 | `fresh_parents` | `Collection[str]` | `()` (keyword-only) | EIDR IDs of the parents the run in progress has just registered; their children are not read here. |
 | `same_work` | `Mapping[str, str] \| None` | `None` (keyword-only) | Row ID -> the Row ID of the row it is the same work as, once settled. |
 | `distinct` | `Iterable[tuple[str, str]]` | `()` (keyword-only) | Pairs of Row IDs a person found to be different works. |
+| `parent_rows` | `Mapping[str, Mapping[str, Any]] \| None` | `None` (keyword-only) | EIDR ID to that record as a sheet row, for the parents of Seasons: Release Date, End Date, Original Title Required (specification 5.10). The mirror may answer. |
 
 **Returns** `Plan` -- every row's route with its rule and reason, in the order given, and the groups of possible duplicates.
 <!-- /dict -->
@@ -12902,6 +12910,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 | `groups` | `list[DuplicateGroup]` | `field(default_factory=list)` | Possible duplicates inside the set. |
 | `same_record` | `dict[str, tuple[str, ...]]` | `field(default_factory=dict)` | EIDR ID -> the rows that ended with it, where there are several (section 4a). |
 | `children` | `dict[str, tuple[Child, ...]]` | `field(default_factory=dict)` | Parent EIDR ID, in capitals -> the children the registry listed. |
+| `unchecked_parents` | `set[str]` | `field(default_factory=set)` | Parents of Seasons about to be sent whose release date nobody gave, so that 5.10 could not be asked in full. |
 | `cells` | `dict[str, Mapping[str, Any]]` | `field(default_factory=dict, repr=False)` | Row ID -> the row as given, for `write_workbooks`. |
 
 | Method | Signature | Purpose |
@@ -13091,7 +13100,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.3.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.4.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13131,7 +13140,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
-| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.3.0 (2027-01-01); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.4.0 (2027-01-01); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

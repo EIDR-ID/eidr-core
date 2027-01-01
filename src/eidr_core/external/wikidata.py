@@ -253,24 +253,47 @@ def _is_estimate(source: str, referent_type: str) -> bool:
 
 
 def _duration_in_minutes(entity: Mapping[str, Any]) -> float | None:
-    # The first P2047 statement in a unit we know, as exact minutes.
+    """The first P2047 statement in a unit we know, as exact minutes; or the
+    sum, when the statements are ONE length split over its units.
+
+    Some editors enter 2 h 45 min as two statements, "2 hour" and "45 minute";
+    the first alone reads as 120 minutes, and "0 hour, 28 minute, 50 second" as
+    no length at all (eidr-wikidata, 2027-01-01: 102 items of its store). They
+    are added up only when nothing speaks against one length: every statement
+    of the rank that counts is in a known unit, they run from the larger unit
+    to the smaller, each part is less than one of the unit before it, and none
+    has a qualifier. "50 minute, 1 hour" are two claims, and the first stands.
+    """
+    read: list[tuple[float, float, str, bool]] = []     # amount, factor, rank, plain
     for c in claims(entity, P_DURATION):
+        rank = str(c.get("rank") or "normal")
         dv = _value(c)
-        if not dv or dv.get("type") != "quantity":
-            continue
-        v = dv.get("value") or {}
+        v = (dv.get("value") or {}) if dv and dv.get("type") == "quantity" else {}
         factor = _UNITS.get((v.get("unit") or "").rsplit("/", 1)[-1])
         try:
             amount = float(v.get("amount") or 0)
         except (TypeError, ValueError):
-            continue
-        if factor is not None:
-            return amount * factor
-    return None
+            factor = None
+            amount = 0.0
+        # A statement that cannot be read still counts against "one length".
+        read.append((amount, factor or 0.0, rank, factor is not None and not c.get("qualifiers")))
+    first = next((r for r in read if r[1]), None)
+    if first is None:
+        return None
+    parts = [r for r in read if r[2] == first[2]]
+    one_length = len(parts) > 1 and all(r[3] and r[0] >= 0 for r in parts) and all(
+        below[1] < above[1] and below[0] * below[1] < above[1]
+        for above, below in zip(parts, parts[1:], strict=False))
+    if one_length:
+        return sum(amount * factor for amount, factor, _, _ in parts)
+    return first[0] * first[1]
 
 
 def duration_minutes(entity: Mapping[str, Any]) -> int | None:
     """Approx Length in whole minutes from P2047 (minutes, seconds or hours).
+
+    One length split over several statements (2 hours, 45 minutes) is added
+    up (0.140.0); statements that may be two claims give the first.
 
     ``None`` when there is no usable statement, and also when the stated
     length is zero, negative or under 30 seconds. Until 0.130.0 those came
@@ -287,7 +310,7 @@ def duration_minutes(entity: Mapping[str, Any]) -> int | None:
 
 
 def duration_seconds(entity: Mapping[str, Any]) -> float | None:
-    """The same P2047 statement ``duration_minutes`` reads, in exact seconds.
+    """The same P2047 length ``duration_minutes`` reads, in exact seconds.
 
     ``None`` when there is no usable statement or it is not positive. Use it
     where ``duration_minutes`` gave ``None`` to tell "no length stated" from

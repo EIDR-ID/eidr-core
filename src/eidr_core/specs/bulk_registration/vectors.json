@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children.",
- "spec_version": "1.3.0",
+ "spec_version": "1.4.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -239,13 +239,15 @@
       "Unique Row ID": "s1",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 1
+      "Season No.": 1,
+      "Release Date": "2001"
      },
      {
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 2
+      "Season No.": 2,
+      "Release Date": "2001"
      }
     ]
    },
@@ -285,7 +287,8 @@
       "Unique Row ID": "s1",
       "Parent EIDR/Row ID": "show",
       "Referent Type": "Season",
-      "Season No.": 1
+      "Season No.": 1,
+      "Release Date": "2001"
      }
     ]
    },
@@ -423,7 +426,8 @@
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 2
+      "Season No.": 2,
+      "Release Date": "2001"
      }
     ]
    },
@@ -471,7 +475,8 @@
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 2
+      "Season No.": 2,
+      "Release Date": "2001"
      }
     ]
    },
@@ -573,7 +578,8 @@
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 2
+      "Season No.": 2,
+      "Release Date": "2001"
      }
     ]
    },
@@ -1221,7 +1227,8 @@
       "Unique Row ID": "s1",
       "Parent EIDR/Row ID": "b",
       "Referent Type": "Season",
-      "Season No.": 1
+      "Season No.": 1,
+      "Release Date": "2001"
      }
     ]
    },
@@ -1516,7 +1523,8 @@
       "Unique Row ID": "s1",
       "Parent EIDR/Row ID": "a",
       "Referent Type": "Season",
-      "Season No.": 1
+      "Season No.": 1,
+      "Release Date": "2001"
      }
     ]
    },
@@ -1989,13 +1997,15 @@
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
       "Season No.": 1,
-      "Assigned EIDR ID": "1234567890123456789"
+      "Assigned EIDR ID": "1234567890123456789",
+      "Release Date": "2001"
      },
      {
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
       "Referent Type": "Season",
-      "Season No.": 2
+      "Season No.": 2,
+      "Release Date": "2001"
      }
     ]
    },
@@ -2018,6 +2028,413 @@
     "s2": {
      "route": "FORCED",
      "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-season-number-the-registry-cannot-read",
+   "section": "5.10",
+   "why": "One of them makes the registry refuse the whole batch, so none may reach a workbook.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s0",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 0,
+      "Release Date": "2015"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2015"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": "2a",
+      "Release Date": "2016"
+     },
+     {
+      "Unique Row ID": "s3",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 3.0,
+      "Release Date": "2017"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s0": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s3": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "season-zero-is-held-before-match-too",
+   "section": "5.10",
+   "why": "A Match query with it is refused as well, and the registry cannot hold such a Season.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s0",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 0,
+      "Release Date": "2015"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s0": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "dates-outside-the-parents",
+   "section": "5.10",
+   "why": "At the precision both have: 2015-03 is not before 2015, and 2018 is not after 2018-06-30.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2014-08-27"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2015-03-01"
+     },
+     {
+      "Unique Row ID": "s3",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 3,
+      "Release Date": "2018"
+     },
+     {
+      "Unique Row ID": "s4",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 4,
+      "Release Date": "2018-07-01"
+     },
+     {
+      "Unique Row ID": "s5",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 5
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s3": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s4": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s5": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "an-end-date-after-the-parents",
+   "section": "5.10",
+   "why": "The End Date is compared as the Release Date is.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2017",
+      "End Date": "2018-07-01"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2018",
+      "End Date": "2018-06-30"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "the-parent-requires-an-original-title",
+   "section": "5.10",
+   "why": "A row without a title gets the title the registry makes from its number.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2016"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2017",
+      "Title": "The Second Year"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30",
+     "Original Title Required": "TRUE"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "numbers-and-dates-in-different-orders",
+   "section": "5.10",
+   "why": "Seasons 2 and 3 contradict each other; 1 and 4 agree with both, and equal dates are no contradiction.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2015"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2017-05-01"
+     },
+     {
+      "Unique Row ID": "s3",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 3,
+      "Release Date": "2016-05-01"
+     },
+     {
+      "Unique Row ID": "s4",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 4,
+      "Release Date": "2018"
+     },
+     {
+      "Unique Row ID": "s5",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 5,
+      "Release Date": "2018"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s3": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s4": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s5": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-row-on-its-way-to-match-keeps-its-dates",
+   "section": "5.10",
+   "why": "The parent has other children, so this Season may be in the registry already, under the dates it has there.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2014"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "MATCH",
+     "rule": "R3"
     }
    },
    "groups": []

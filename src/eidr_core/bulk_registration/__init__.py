@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.3.0"
+SPEC_VERSION = "1.4.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -184,6 +184,9 @@ class Plan:
     same_record: dict[str, tuple[str, ...]] = field(default_factory=dict)
     #: Parent EIDR ID, in capitals -> the children the registry listed.
     children: dict[str, tuple[Child, ...]] = field(default_factory=dict)
+    #: Parents of Seasons about to be sent whose release date nobody gave, so
+    #: that 5.10 could not be asked in full. Not an error: the registry asks.
+    unchecked_parents: set[str] = field(default_factory=set)
     cells: dict[str, Mapping[str, Any]] = field(default_factory=dict, repr=False)
 
     def counts(self) -> dict[str, int]:
@@ -545,11 +548,84 @@ def _closed(row: _Row, judged: Judgement | None) -> str:
     return f"its Assigned EIDR ID cell holds {cell!r}, which is not an EIDR ID"
 
 
+# --------------------------------------------------------------------------
+# What the registry would refuse (section 5, point 10)
+# --------------------------------------------------------------------------
+
+_TRUE = frozenset({"true", "t", "1", "yes", "y"})      # as bmr_map reads the cell
+
+
+def _season_number(row: _Row) -> str | None:
+    """The Season No. cell of a Season row; None for any other row."""
+    return _text(row.cells.get("Season No.")) if row.facts.kind == "Season" else None
+
+
+def _bad_number(row: _Row) -> str:
+    """One such row makes the registry refuse the WHOLE batch unread, with the
+    same message on every row of it, so it may never reach a workbook."""
+    number = _season_number(row)
+    if number and not (number.isascii() and number.isdigit() and int(number) >= 1):
+        return f"the registry takes no Season No. {number}: it must be a whole number from 1"
+    return ""
+
+
+def _before(a: str, b: str) -> bool:
+    """a is earlier than b at the precision both have; an unknown date is
+    earlier than nothing."""
+    shared = min(len(a), len(b))
+    return bool(shared) and a[:shared] < b[:shared]
+
+
+def _refused_by_parent(row: _Row, parent: Mapping[str, Any]) -> str:
+    """The reasons seen on Sandbox 2 on 2027-01-01. Seasons only: no Episode
+    has been refused for them yet, so nothing is known about Episodes."""
+    if row.facts.kind != "Season":
+        return ""
+    starts, ends = row.facts.when, _iso(_text(row.cells.get("End Date")))
+    opens = _iso(_text(parent.get("Release Date")))
+    closes = _iso(_text(parent.get("End Date")))
+    if not starts:
+        return "a Season needs a release date"
+    if _before(starts, opens):
+        return f"it begins {starts}, before its parent ({opens})"
+    if _before(closes, starts):
+        return f"it begins {starts}, after its parent's end date ({closes})"
+    if _before(closes, ends):
+        return f"it ends {ends}, after its parent's end date ({closes})"
+    if not _text(row.cells.get("Title")) \
+            and _text(parent.get("Original Title Required")).casefold() in _TRUE:
+        return "its parent requires an original title and the row has none"
+    return ""
+
+
+def _out_of_order(rows: Iterable[_Row]) -> dict[str, str]:
+    """Seasons of one parent whose numbers and dates run in different orders.
+    The registry takes the first of such a pair and refuses the second. Either
+    a number or a date is wrong and nothing says which, so both are held."""
+    families: dict[tuple[str, str], list[tuple[int, _Row]]] = defaultdict(list)
+    for row in rows:
+        number = _season_number(row)
+        if number and row.facts.when and not _bad_number(row):
+            families[row.family].append((int(number), row))
+    found: dict[str, str] = {}
+    for members in families.values():
+        members.sort(key=lambda m: m[0])
+        for i, (low, a) in enumerate(members):
+            for high, b in members[i + 1:]:
+                if low < high and _before(b.facts.when, a.facts.when):
+                    why = (f"Season {high} ({b.facts.when}) begins before Season {low} "
+                           f"({a.facts.when}): a number or a date is wrong")
+                    found.setdefault(_key(a.row_id), why)
+                    found.setdefault(_key(b.row_id), why)
+    return found
+
+
 class _Router:
     def __init__(self, rows: dict[str, _Row], registry: RegistryReader,
                  judgements: Mapping[str, Judgement],
                  last_match: Mapping[str, Collection[str]], created: Collection[str],
-                 fresh_parents: Collection[str], masters: Mapping[str, str]) -> None:
+                 fresh_parents: Collection[str], masters: Mapping[str, str],
+                 parent_rows: Mapping[str, Mapping[str, Any]]) -> None:
         self.rows, self.registry, self.judgements = rows, registry, judgements
         self.last_match, self.masters = last_match, masters
         self.created = {i.upper() for i in created}
@@ -562,6 +638,9 @@ class _Router:
         # may leave its parent counted as empty (5.4).
         self.own = {r.eidr_id.upper() for r in rows.values()
                     if r.eidr_id and r.eidr_id.upper() in self.created}
+        self.parent_rows = {i.upper(): r for i, r in parent_rows.items()}
+        # A row settled as another row's duplicate is never a record of its own.
+        self.disordered = _out_of_order(r for k, r in rows.items() if k not in masters)
         # Families with a row whose record may exist already without the set
         # knowing its ID (5.5). A root has no family: Match is its check.
         self.open = {r.family for r in rows.values() if _unanswered(r)} - {("root", "")}
@@ -589,6 +668,8 @@ class _Router:
         if group := self.grouped.get(key):
             others = ", ".join(i for i in group.row_ids if i != row.row_id)
             return to(DEFERRED, "R4", f"may be the same work as {others}")
+        if why := _bad_number(row):
+            return to(DEFERRED, "5.10", why)
         if row.parent is not None and not row.parent.eidr_id:
             above = self.plan.rows[row.parent.row_id]
             if above.route == DEFERRED:
@@ -618,6 +699,8 @@ class _Router:
                               if foreign else "it has no parent", parent_id)
                 if why := self._like_a_child(row, foreign, judged):
                     return to(DEFERRED, rule, why, parent_id)
+            if why := self._would_be_refused(row, parent_id):
+                return to(DEFERRED, "5.10", why, parent_id)
             if why := self._id_in_use(row):
                 return to(DEFERRED, "5.2", why, parent_id)
             if not parent_id or foreign:
@@ -657,6 +740,16 @@ class _Router:
                 return f"may be the registry's {child.eidr_id}: {why}"
         return ""
 
+    def _would_be_refused(self, row: _Row, parent_id: str) -> str:
+        """5.10, for a row about to be sent. Not for a row on its way to Match:
+        its record may be in the registry already, under the dates it has."""
+        given = self.parent_rows.get(parent_id.upper())
+        if given is None:
+            given = row.parent.cells if row.parent is not None else {}
+            if row.facts.kind == "Season" and not _text(given.get("Release Date")):
+                self.plan.unchecked_parents.add(parent_id)
+        return _refused_by_parent(row, given) or self.disordered.get(_key(row.row_id), "")
+
     def _id_in_use(self, row: _Row) -> str:
         """5.2. Also when the record was rejected as a match: one ID on two
         records is wrong whichever is right, so a person looks first."""
@@ -672,7 +765,8 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
           created: Collection[str] = (),
           fresh_parents: Collection[str] = (),
           same_work: Mapping[str, str] | None = None,
-          distinct: Iterable[tuple[str, str]] = ()) -> Plan:
+          distinct: Iterable[tuple[str, str]] = (),
+          parent_rows: Mapping[str, Mapping[str, Any]] | None = None) -> Plan:
     """Put every row of a set on its route (``specs/bulk-registration.md``).
 
     Args:
@@ -690,6 +784,12 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
             which need no read here. BMRTool still reads them before it sends.
         same_work: Row ID -> the row it is the same work as, once settled.
         distinct: Pairs of rows a person has found to be different works.
+        parent_rows: EIDR ID -> that record as a sheet row, for the parents of
+            Seasons (5.10): Release Date, End Date, Original Title Required.
+            The mirror may answer, since a wrong answer costs a refusal and
+            not a duplicate. Without it a parent's row in the set is used, and
+            a parent whose date is unknown is named in
+            :attr:`Plan.unchecked_parents`.
 
     Raises:
         ValueError: the set contradicts itself (a Row ID used twice, a
@@ -701,7 +801,7 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
     if lost := [m for m in masters.values() if m not in rows]:
         raise ValueError(f"same_work names rows that are not in the set: {lost[:5]}")
     router = _Router(rows, registry, judged, _folded(last_match or {}), created,
-                     fresh_parents, masters)
+                     fresh_parents, masters, parent_rows or {})
     plan = router.plan
     plan.groups = _duplicate_groups(rows, masters, distinct)
     router.grouped = {_key(i): g for g in plan.groups for i in g.row_ids}

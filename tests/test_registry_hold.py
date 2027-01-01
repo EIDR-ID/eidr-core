@@ -160,6 +160,35 @@ def test_the_path_comes_from_the_caller_then_the_environment_then_the_default(
     assert rh.release() is True
 
 
+def test_a_create_run_goes_beside_a_run_that_changes_records(hold):
+    """Each keeps out its own kind only, and one variable moves both files."""
+    creates = rh.create_hold_path(hold)
+    assert creates == hold.with_name("registry-writes.creates.hold")
+    with rh.holding("AltIDTool", "Alt IDs", path=hold):
+        with rh.holding("BMRTool", "Create", path=creates) as got:
+            assert got.path == creates
+            assert rh.current(hold).program == "AltIDTool"
+            assert rh.current(creates).program == "BMRTool"
+        assert rh.current(creates) is None and rh.current(hold) is not None
+
+
+def test_a_second_create_run_is_kept_out(hold):
+    creates = rh.create_hold_path(hold)
+    _write(creates, program="BMRTool")
+    with pytest.raises(rh.Held) as held:
+        rh.acquire("RegisterTool", "Create", path=creates)
+    assert held.value.hold.program == "BMRTool"
+    assert rh.acquire("AltIDTool", "Alt IDs", path=hold).program == "AltIDTool"
+
+
+def test_the_create_hold_follows_the_environment_and_the_default(monkeypatch, tmp_path):
+    monkeypatch.setenv(rh.ENV_VAR, str(tmp_path / "scratch.hold"))
+    assert rh.create_hold_path() == tmp_path / "scratch.creates.hold"
+    monkeypatch.delenv(rh.ENV_VAR)
+    assert rh.create_hold_path().parent == rh.DEFAULT_PATH.parent
+    assert rh.create_hold_path() != rh.DEFAULT_PATH
+
+
 def test_a_name_and_a_reason_are_required(hold):
     for program, reason in (("", "sweep"), ("ShortDOI", "")):
         with pytest.raises(rh.HoldError):

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.136.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.137.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.137.0 (2027-01-01)
+
+* **New `registry_hold.create_hold_path`: a second hold, for runs that only create records** (operator, 2027-01-01: TVmaze and Wikidata "can run in parallel because their work types don't overlap"). A Create edits no record, so it may go beside a run that changes Alt IDs, languages or lengths. Two Creates still take turns, because with forced accept both could register one work. A run that can give a parent a child, or writes whole records from a file (alias, delete, merge, a changed parent), takes both holds, the create hold first. Agreed with python-tools, whose BMRTool and RegisterTool adopt it.
+* **What a consumer could notice:** nothing until a tool adopts it. The main hold and its file are unchanged. A program that looks at `current()` to see whether anything is writing may also look at `current(create_hold_path())`.
 
 ### 0.136.0 (2026-12-31)
 
@@ -2243,6 +2248,7 @@ edition's Changes entry.
 | [`eidr_core.registry.CODE_SUCCESS`](#code_success-constant) | constant | The registry's only success code. |
 | [`eidr_core.registry.DEFAULT_REGISTRY`](#default_registry-constant) | constant | Default `registry` for `get_registry_client`: Sandbox 2, which mirrors the production schema and is safe to write to. |
 | [`eidr_core.registry_hold.acquire`](#acquire) | function | Creates the file in one exclusive step, so two programs cannot both find it absent. |
+| [`eidr_core.registry_hold.create_hold_path`](#create_hold_path) | function | Names the second hold, for a run that only creates records (0.137.0). |
 | [`eidr_core.registry_hold.current`](#current) | function | Reads the file and looks up the holder's process. |
 | [`eidr_core.registry_hold.hold_path`](#hold_path) | function | The caller's path wins, then `EIDR_REGISTRY_HOLD`, then `DEFAULT_PATH`. |
 | [`eidr_core.registry_hold.holding`](#holding) | function | Use it around the part of a run that writes. |
@@ -11951,7 +11957,7 @@ Defined in `src/eidr_core/language_codes/__init__.py`.
 ## `eidr_core.registry_hold`
 
 <!-- dict-module:eidr_core.registry_hold -->
-Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3 constants (declared by `__all__`).
+Source `src/eidr_core/registry_hold.py`. Public names: 7 functions, 3 classes, 3 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** One writer of whole records at a time on a machine. Several programs change a record by reading it whole and writing it whole back; when two reach one record in the same seconds the later write undoes the earlier and both report success. Every applied production run takes this hold while it writes, and a run that finds another's hold writes nothing. Standard library only, one file, vendorable alone. Design: eidr-core-ops `designs/write-approval-DESIGN.md`, section 5 (agreed with eidr-wikidata, LanguageTool, eidr-imdb and python-tools, 2026-12-15).
@@ -11959,6 +11965,8 @@ Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3
 **Use it when.** A run is about to write to the production registry: `with holding(program, reason, expected_end=...)` around the writing part, short runs too. A scheduled run that gets `Held` logs `str(exc)` and exits with `EXIT_HELD`. A long run calls `update` as it learns its pace.
 
 **Do not use it when.** You want to know whether a run is allowed: this is not an approval and not a security measure, and any process can delete the file. Do not use it for dry runs or reads, which hold nothing. Do not delete another program's hold from code, dead or alive; that is for a person. It does not protect against a writer that does not take it (the Java and .NET tools, a member's own system).
+
+**Two holds** (0.137.0). A run that only creates records takes `create_hold_path()` instead and may go beside a run that changes records; two runs of one kind still take turns. See `create_hold_path`.
 
 **Used by.**
 <!-- dict-usedby:eidr_core.registry_hold -->
@@ -12172,6 +12180,26 @@ Defined in `src/eidr_core/registry_hold.py`.
 
 **Value** `EXIT_HELD = 4` -- Agreed with LanguageTool on 2026-12-15 for programs run by the sweep: 0 fine, 1 some records failed, 2 fatal, 3 stopped early on a failing registry or network, 4 held.
 <!-- /dict -->
+
+### `create_hold_path`
+
+<!-- dict:eidr_core.registry_hold.create_hold_path -->
+```python
+def create_hold_path(path: str | os.PathLike[str] | None = None) -> Path
+```
+
+Defined in `src/eidr_core/registry_hold.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str] \| None` | `None` | The MAIN hold's path, when the caller passes its own; otherwise `EIDR_REGISTRY_HOLD`, then the default. |
+
+**Returns** `Path` -- the create hold's path, beside the main one: `registry-writes.creates.hold`.
+<!-- /dict -->
+
+**Does.** Names the second hold, for a run that only creates records (0.137.0). Pass it as `path` to `acquire`, `holding`, `current`, `update` and `release`. It follows the main hold's path, so a test that moves one moves both.
+
+**Notes.** Which hold a run takes: changing existing records (Alt IDs, languages, lengths), the main one; only creating records, the create one; anything that can give a parent a child or writes whole records from a file (alias, delete, merge, a changed parent), both, the create hold first.
 
 ## `eidr_core.external.tvmaze`
 

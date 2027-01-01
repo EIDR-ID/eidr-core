@@ -29,6 +29,22 @@ agreed with the four writing programs on 2026-12-15):
   this user may not query, a file that cannot be read or parsed.
 * ``release`` removes only the caller's own hold.
 
+Two holds (0.137.0; operator, 2027-01-01: TVmaze and Wikidata "can run in
+parallel because their work types don't overlap"). A run that only creates
+records edits none, so it cannot undo another run's change, and for an hours-long
+Alt ID run to keep it out gains nothing. What a Create must be kept from is another Create:
+with forced accept the registry compares nothing, so two at once could both
+register one work. Hence, by what a run does:
+
+* changes existing records without touching who their parent is or whether they
+  exist (Alt IDs, languages, lengths): this hold;
+* only creates records: the create hold, the same functions with
+  ``path=create_hold_path()``;
+* can give a parent a child, or writes whole records from a file (alias,
+  delete, merge, a changed parent): BOTH, the create hold first. A forced
+  Create rests on its parent having no child it has not seen. One fixed order
+  means that two such runs cannot each hold what the other needs.
+
 A top-level module with nothing but the standard library, like
 ``registry_fault``, so a program that vendors instead of installing can copy
 this one file.
@@ -56,6 +72,7 @@ __all__ = [
     "Hold",
     "HoldError",
     "acquire",
+    "create_hold_path",
     "current",
     "hold_path",
     "holding",
@@ -134,6 +151,19 @@ def hold_path(path: str | os.PathLike[str] | None = None) -> Path:
         return Path(path)
     env = os.environ.get(ENV_VAR, "").strip()
     return Path(env) if env else DEFAULT_PATH
+
+
+def create_hold_path(path: str | os.PathLike[str] | None = None) -> Path:
+    """The hold of a run that only creates records: pass it as ``path``.
+
+    It lies beside the main hold and takes its name from it
+    (``registry-writes.hold`` -> ``registry-writes.creates.hold``), so the one
+    variable that moves the main hold moves both, and a test that points it at
+    a scratch file can never touch the real create hold. ``path`` is the MAIN
+    hold's path, for a caller that passes its own.
+    """
+    main = hold_path(path)
+    return main.with_name(f"{main.stem}.creates{main.suffix}")
 
 
 def _now() -> str:

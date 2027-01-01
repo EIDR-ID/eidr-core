@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.2.0"
+SPEC_VERSION = "1.3.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -88,7 +88,10 @@ KNOWN_CHILD_PREFIX = "known-child:"
 
 _TOKEN = re.compile(r"\d{19}")
 _LOST_ANSWER = "uncertainwrite:"
-_ROUTE_AGAIN = "route it again"     # the end of BMRTool's R-CREATE-11 note
+# The ends of BMRTool's two R-CREATE-11 notes: a child that is not of this set,
+# and one that may be the set's own row still without an answer (1.3.0).
+_ROUTE_AGAIN = "route it again"
+_RUN_AGAIN = "run the output again"
 
 
 # --------------------------------------------------------------------------
@@ -512,6 +515,12 @@ def internal_duplicates(sheets: Mapping[str, Iterable[Mapping[str, Any]]], *,
 # The routes
 # --------------------------------------------------------------------------
 
+def _unanswered(row: _Row) -> bool:
+    """Its registration was sent, and whether it landed is not known."""
+    return not row.eidr_id and (_TOKEN.fullmatch(row.assigned) is not None or (
+        row.assigned == "ERROR" and row.notes.startswith(_LOST_ANSWER)))
+
+
 def _closed(row: _Row, judged: Judgement | None) -> str:
     """Why the row's own cells hold it, or ''.
 
@@ -553,6 +562,9 @@ class _Router:
         # may leave its parent counted as empty (5.4).
         self.own = {r.eidr_id.upper() for r in rows.values()
                     if r.eidr_id and r.eidr_id.upper() in self.created}
+        # Families with a row whose record may exist already without the set
+        # knowing its ID (5.5). A root has no family: Match is its check.
+        self.open = {r.family for r in rows.values() if _unanswered(r)} - {("root", "")}
 
     def decide(self, row: _Row) -> RoutedRow:
         """The row's route. Its parent row, if any, has been decided."""
@@ -589,13 +601,18 @@ class _Router:
         try:
             if parent_id:
                 rule = "R6"
-                if parent_id.upper() not in self.fresh or row.notes.endswith(_ROUTE_AGAIN):
+                if parent_id.upper() not in self.fresh or row.notes.endswith(
+                        (_ROUTE_AGAIN, _RUN_AGAIN)):
                     rule = "R2"
                     listed = self._children(parent_id)
                     foreign = [c for c in listed if c.eidr_id.upper() not in self.own]
             if foreign:
                 rule = "R3"
             if not parent_id or foreign:
+                if foreign and judged is None and row.family in self.open:
+                    return to(DEFERRED, "5.5", f"its parent has a child {foreign[0].eidr_id} that "
+                              "may be a row of this set still without an answer: get those "
+                              "answers first (run BMRTool's output again)", parent_id)
                 if judged is None:
                     return to(MATCH, rule, "its parent already has children in the registry"
                               if foreign else "it has no parent", parent_id)

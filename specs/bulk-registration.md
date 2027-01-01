@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.2.0 (2026-12-31, eidr-core 0.136.0).
+**Version:** 1.3.0 (2027-01-01, eidr-core 0.139.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -80,6 +80,9 @@ row of the set, a registry record, or none.
   such an Episode and no Seasons is not empty.
 - **A `NO MATCH` cell alone does not clear a row.** The audit has to answer too, as the operator's words
   say. A candidate list, a pending token and an error hold the row until they are resolved.
+- **For a film, the audit's name screen is part of the answer** (the operator, 2026-12-31: "Keep the name
+  screen for films"). A film is judged missing only when it passed the screen; one the screen holds is
+  undecided.
 - **Every child listed counts as a child**, whatever its status. A deleted child is not listed (Sandbox 2,
   2026-12-30). Whether an alias of a live record is listed is not measured; counting it errs toward
   matching, never toward forcing.
@@ -147,8 +150,8 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
 ## 5. Before a forced send
 
 1. **Ask the registry, not the mirror.** The parent's children are read live twice: by the shared function
-   when it routes, and by `BMRTool` just before it sends (R-CREATE-11), because the send can come hours
-   later. When either cannot read them, nothing under that parent is sent.
+   when it routes, and by `BMRTool` just before it sends each batch that has rows of that parent
+   (R-CREATE-11), because the send can come hours later. When either cannot read them, nothing under that parent is sent.
 2. **The Alt ID check, for every forced row.** Each identity Alt ID on the row is on no live record. One that
    is on a record holds the row, also when that record was rejected as a match: one ID on two records is
    wrong whichever is right. The EIDR mirror may answer this one, since a set can have a million IDs. When the
@@ -162,7 +165,11 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
    **and its row is in the set**; without the row nothing compared it with the others, and it counts as
    foreign.
 5. **A lost answer.** A row with Assigned `ERROR` and Notes starting `uncertainwrite:` may have been
-   registered. It is held until it has been looked up and its cells say what was found.
+   registered. It is held until it has been looked up and its cells say what was found. So is a row whose
+   Assigned cell holds a token: it was taken and has no verdict yet. While a parent has such a row, a child of
+   that parent that the set does not know may be that row's own record. Its other rows that are not judged yet
+   are then held too, not sent to Match: the answers come first. `BMRTool` says the same in a note ending
+   `run the output again`; its next run asks for the answers and goes on.
 6. **The workbooks.** One workbook holds one route, one level and one template; each route has its own
    folder. All the children of one parent are in one workbook.
    - A `FORCED` workbook carries the custom text property `EIDR-Route` with the value `FORCED`, and no other
@@ -200,6 +207,10 @@ for each row.
 
 ## 8. History
 
+- **1.3.0** (2027-01-01). 5.5: while a row under a parent has no answer, an unknown child of that parent holds
+  the parent's other unjudged rows instead of sending them to Match (python-tools, from the first live Create:
+  42 registrations still pending after ten minutes). 5.1: the tool reads a parent for each batch. Section 3:
+  the name screen for films, as the operator ruled; the code is unchanged by it, since the audit answers.
 - **1.2.0** (2026-12-31). 5.2 says when the mirror may answer the Alt ID check (asked by eidr-tvmaze); 5.6
   says that a listed child's ID is written as the registry lists it (python-tools). 4a point 3: a master that
   the record holds under another relation is a question (BMR-Intake, 5 of 3,166 groups).

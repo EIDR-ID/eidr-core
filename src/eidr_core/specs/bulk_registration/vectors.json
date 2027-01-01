@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children.",
- "spec_version": "1.2.0",
+ "spec_version": "1.3.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -1865,6 +1865,159 @@
     "m1": {
      "route": "DEFERRED",
      "rule": ""
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "an-unknown-child-may-be-the-row-without-an-answer",
+   "section": "5.5",
+   "why": "The set does not know the child, and one of its own rows under that parent is still pending, so the child may be that row. Match would offer the row its own sibling.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Assigned EIDR ID": "1234567890123456789"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Registration Errors & Notes": "Not processed: parent 10.5240/1EEF-B808-5121-EA3A-8353-T has a child 10.5240/5CCD-F5E6-8EFF-2818-C131-9 that may be a row of this workbook still without an answer; run the output again"
+     }
+    ]
+   },
+   "created": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "fresh_parents": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": ""
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "5.5"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-lost-answer-holds-its-siblings-the-same-way",
+   "section": "5.5",
+   "why": "As above, with a lost answer, and a parent that is no longer fresh, so no note is needed.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Assigned EIDR ID": "ERROR",
+      "Registration Errors & Notes": "uncertainwrite: no answer"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "created": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.5"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "5.5"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-row-without-an-answer-and-no-unknown-child-holds-no-sibling",
+   "section": "5.5",
+   "why": "Nothing is listed that the set does not know, and the siblings were compared with the pending row by section 4.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Assigned EIDR ID": "1234567890123456789"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "created": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": ""
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
     }
    },
    "groups": []

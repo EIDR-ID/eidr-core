@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.4.0"
+SPEC_VERSION = "1.5.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -577,13 +577,16 @@ def _before(a: str, b: str) -> bool:
 
 
 def _refused_by_parent(row: _Row, parent: Mapping[str, Any]) -> str:
-    """The reasons seen on Sandbox 2 on 2027-01-01. Seasons only: no Episode
-    has been refused for them yet, so nothing is known about Episodes."""
-    if row.facts.kind != "Season":
+    """The reasons seen on Sandbox 2 on 2027-01-01. An Episode has been seen
+    refused for one of them only, so it is asked no other."""
+    if row.facts.kind not in ("Season", "Episode"):
         return ""
     starts, ends = row.facts.when, _iso(_text(row.cells.get("End Date")))
     opens = _iso(_text(parent.get("Release Date")))
     closes = _iso(_text(parent.get("End Date")))
+    if row.facts.kind == "Episode":
+        return (f"it is dated {starts}, after its parent's end date ({closes})"
+                if _before(closes, starts) else "")
     if not starts:
         return "a Season needs a release date"
     if _before(starts, opens):
@@ -639,8 +642,12 @@ class _Router:
         self.own = {r.eidr_id.upper() for r in rows.values()
                     if r.eidr_id and r.eidr_id.upper() in self.created}
         self.parent_rows = {i.upper(): r for i, r in parent_rows.items()}
-        # A row settled as another row's duplicate is never a record of its own.
-        self.disordered = _out_of_order(r for k, r in rows.items() if k not in masters)
+        # A row settled as another row's duplicate is never a record of its
+        # own. Nor does a row held for its own dates contradict the others: one
+        # Season dated before its Series would hold all its siblings (1.5.0).
+        self.disordered = _out_of_order(
+            r for k, r in rows.items() if k not in masters
+            and (r.eidr_id or not _refused_by_parent(r, self._parent_cells(r))))
         # Families with a row whose record may exist already without the set
         # knowing its ID (5.5). A root has no family: Match is its check.
         self.open = {r.family for r in rows.values() if _unanswered(r)} - {("root", "")}
@@ -740,14 +747,17 @@ class _Router:
                 return f"may be the registry's {child.eidr_id}: {why}"
         return ""
 
+    def _parent_cells(self, row: _Row) -> Mapping[str, Any]:
+        parent_id = row.parent.eidr_id if row.parent is not None else row.parent_cell_id
+        given = self.parent_rows.get(parent_id.upper())
+        return given if given is not None else row.parent.cells if row.parent is not None else {}
+
     def _would_be_refused(self, row: _Row, parent_id: str) -> str:
         """5.10, for a row about to be sent. Not for a row on its way to Match:
         its record may be in the registry already, under the dates it has."""
-        given = self.parent_rows.get(parent_id.upper())
-        if given is None:
-            given = row.parent.cells if row.parent is not None else {}
-            if row.facts.kind == "Season" and not _text(given.get("Release Date")):
-                self.plan.unchecked_parents.add(parent_id)
+        given = self._parent_cells(row)
+        if row.facts.kind == "Season" and not _text(given.get("Release Date")):
+            self.plan.unchecked_parents.add(parent_id)
         return _refused_by_parent(row, given) or self.disordered.get(_key(row.row_id), "")
 
     def _id_in_use(self, row: _Row) -> str:
@@ -785,7 +795,8 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
         same_work: Row ID -> the row it is the same work as, once settled.
         distinct: Pairs of rows a person has found to be different works.
         parent_rows: EIDR ID -> that record as a sheet row, for the parents of
-            Seasons (5.10): Release Date, End Date, Original Title Required.
+            Seasons and Episodes (5.10): Release Date, End Date, Original
+            Title Required.
             The mirror may answer, since a wrong answer costs a refusal and
             not a duplicate. Without it a parent's row in the set is used, and
             a parent whose date is unknown is named in

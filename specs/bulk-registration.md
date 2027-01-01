@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.4.0 (2027-01-01, eidr-core 0.140.0).
+**Version:** 1.5.0 (2027-01-01, eidr-core 0.141.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -195,11 +195,14 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
       parent's;
     - no title, where the parent has Original Title Required;
     - Season numbers and release dates of one parent that run in different orders. Every row of such a pair is
-      held, since a number or a date is wrong and nothing says which.
+      held, since a number or a date is wrong and nothing says which. A row already held by one of the points
+      above is left out of this comparison, or its one wrong date would hold all its siblings.
+
+    And for Episodes: a Release Date after the parent's End Date.
 
     Dates are compared at the precision both have. All but the first are asked only of a row about to be sent: a
-    row on its way to Match may be in the registry already. The parent's data may come from the mirror. Nothing
-    is known yet about Episodes, so they are not checked.
+    row on its way to Match may be in the registry already. The parent's data may come from the mirror. An
+    Episode is asked only what an Episode has been seen refused for.
 
 ## 6. After a send
 
@@ -220,6 +223,8 @@ for each row.
 
 ## 8. History
 
+- **1.5.0** (2027-01-01). Section 5, point 10: a Season held for its own dates no longer holds its siblings by
+  the order rule (eidr-tvmaze, on 27,224 real Seasons); an Episode dated after its parent's End Date is held.
 - **1.4.0** (2027-01-01). Section 5, point 10: a Season the registry would refuse is held (eidr-tvmaze, 144
   refusals among 445 Seasons on Sandbox 2, 100 of them one batch with a single Season 0).
 - **1.3.0** (2027-01-01). 5.5: while a row under a parent has no answer, an unknown child of that parent holds

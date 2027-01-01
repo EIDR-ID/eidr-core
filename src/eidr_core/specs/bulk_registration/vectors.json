@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children.",
- "spec_version": "1.4.0",
+ "spec_version": "1.5.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -2435,6 +2435,118 @@
     "s1": {
      "route": "MATCH",
      "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-season-held-for-its-own-date-holds-no-sibling",
+   "section": "5.10",
+   "why": "Season 5 begins before its Series, so its date is the wrong one. Without this, it would contradict Seasons 1 to 4 and hold them all.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "1961"
+     },
+     {
+      "Unique Row ID": "s4",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 4,
+      "Release Date": "1964"
+     },
+     {
+      "Unique Row ID": "s5",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 5,
+      "Release Date": "1956-10-14"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Release Date": "1961"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s4": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s5": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "an-episode-dated-after-its-parents-end",
+   "section": "5.10",
+   "why": "The one rule an Episode has been seen refused for; one dated before its parent is not held, since nothing is known of that.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Release Date": "2014-12-31"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Distribution No.": 2,
+      "Release Date": "2018-06-30"
+     },
+     {
+      "Unique Row ID": "e3",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Distribution No.": 3,
+      "Release Date": "2018-07-01"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Release Date": "2015",
+     "End Date": "2018-06-30"
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "e2": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "e3": {
+     "route": "DEFERRED",
+     "rule": "5.10"
     }
    },
    "groups": []

@@ -239,14 +239,17 @@ class BulkSender:
     name (``"forced_L0_"``) to the operator's words that allow it, which go in
     the log. ``queue_party`` is the party whose waiting operations are counted for
     the log. ``production_phrase`` is what BMRTool asks for on
-    production; the caller writes it out, never this module.
+    production; the caller writes it out, never this module. ``give_way``:
+    after meeting another program's create, leave the hold free for this many
+    seconds before taking it, so that a program with more urgent rows can go
+    first (eidr-tvmaze's Episodes run for days beside everyone else).
 
     One sender per folder. ``tool`` and ``sleep`` are for tests.
     """
 
     def __init__(self, folder: str | Path, *, registry: str, read: Callable[[str], str | bytes],
                  permissions: Mapping[str, str], queue_party: str,
-                 production_phrase: str | None = None,
+                 production_phrase: str | None = None, give_way: float = 0,
                  tool: Callable[[Sequence[str]], tuple[int, str]] = run_tool,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         if registry == PRODUCTION and not production_phrase:
@@ -257,6 +260,7 @@ class BulkSender:
         self._permissions = dict(permissions)
         self._party = queue_party
         self._phrase = production_phrase
+        self._give_way = give_way
         self._tool = tool
         self._sleep = sleep
         self._created = self.folder / "created"
@@ -316,14 +320,19 @@ class BulkSender:
         more = [*_FORCED, "--outdir", str(self._created), "--finish"]
         if self._registry == PRODUCTION:
             more += ["--confirm-production", str(self._phrase)]
-        told = False
+        told = met = False
         while True:
             hold = registry_hold.current(registry_hold.create_hold_path())
             if self._registry == PRODUCTION and hold and hold.alive:
                 if not told:
                     self._say(f"waiting: {hold.describe()}")
                     told = True
+                met = True
                 self._sleep(15)
+                continue
+            if met and self._give_way:
+                met = False  # look again afterwards: someone may have taken it
+                self._sleep(self._give_way)
                 continue
             waiting = self._queue()
             self._say(f"{source.name}: starts with {waiting} operations waiting at the registry")

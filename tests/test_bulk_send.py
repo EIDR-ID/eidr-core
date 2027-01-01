@@ -267,3 +267,25 @@ def test_a_cut_create_goes_on_when_its_journal_says_what_was_on_its_way(tmp_path
     sent, = _sender(tmp_path, cut).run()
     # The row the registry cannot settle is never taken as registered.
     assert len(sent.registered) == 99 and list(sent.not_registered) == ["row5"]
+
+
+def test_give_way_leaves_the_hold_free_and_looks_again(tmp_path, monkeypatch):
+    _book(tmp_path)
+
+    class Hold:
+        alive = True
+
+        def describe(self):
+            return "held"
+
+    # Met once; free; another program took it meanwhile; free; still free; after the run.
+    holds = [Hold(), None, Hold(), None, None, None]
+    monkeypatch.setattr(B.registry_hold, "current", lambda p: holds.pop(0))
+    slept = []
+    (tmp_path / "forced").mkdir(exist_ok=True)
+    s = B.BulkSender(tmp_path, registry="production", read=lambda i: _live(int(i[1:])),
+                     permissions={"forced_": "Yes"}, queue_party="10.5237/TEST",
+                     production_phrase="P", give_way=60, tool=Tool(1, [_all(1)]),
+                     sleep=slept.append)
+    s.run()
+    assert slept == [15, 60, 15, 60] and holds == []

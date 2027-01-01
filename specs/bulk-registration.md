@@ -1,0 +1,199 @@
+# Bulk registration: one process for every bulk ingest
+
+**Version:** 1.0.0 (2026-12-31, eidr-core 0.134.0).
+**Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
+`eidr_core.registry.read_children` (the live read).
+**Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
+**Binds:** eidr-wikidata, eidr-tvmaze, eidr-imdb and every later bulk ingest.
+**Vectors:** `src/eidr_core/specs/bulk_registration/vectors.json`.
+
+## 1. The operator's rule
+
+2026-12-29 (spelling as typed):
+
+> Wikidata's approach to the forced accept is acceptable for series (submit for match, review the match
+> candidates and force accept the gap records). Once you have a series ID (matched or created), if it has
+> no Seasons you can submit its new seasons with forced accept (there's nothing to compare against, once
+> you've eliminated internal duplicates). Once you have a Season ID, if the Seasons has no Episodes, then
+> you can submit the Episodes with forced accept. Using forded accept on greenfield series and seasons
+> avoids Tamr returning match candidates for internally similar, but not identical records and avoids
+> significant manual review. (This same technique can be used whenever registereing child records, but so
+> far Seasons and Episodes are the only child records we're processing.) [...] They're unique in how they
+> obtain the data from external sources and how they obtain subsequent updates to earlier records, but the
+> registry submission process should be the same.
+
+The same day, for records with no match:
+
+> For confirmed no match, submit for create in production with forced accept (so we don't trigger
+> unnecessary manual review, having already assured via BMR, BMR Review, and Alt ID check that the
+> records don't already exist)
+
+And 2026-12-31, for Wikidata:
+
+> identify all gap records and register them (once we've verified they're not in the registry and there
+> are no internal duplicates in the data set, use force accept to add them so we don't get internal
+> duplicate warnings from Tamr)
+
+**Why the rest of this document is strict.** Forced accept switches the registry's own duplicate check
+off. A row sent that way by mistake becomes a second record of one work, and nothing reports it. So every
+check below holds a row when it has no answer.
+
+## 2. Who does what
+
+| Part | Owner |
+|---|---|
+| Getting the source's data, keeping it current, mapping it to sheet rows | each ingest program |
+| The route of every row, possible duplicates inside the set, the checks before a forced send, the workbooks | the shared function, from this document |
+| Match, Create, the de-duplication mode, the journal of tokens and new IDs, the machine-wide hold | `BMRTool` |
+| Judging the candidates of a matched row | BMR-Review's engine and, where it holds a row, a person |
+| Saying that a production write may run, on which file and with which account | the operator, per run |
+
+An ingest program keeps no route logic, no forced-accept logic and no duplicate rule of its own. The shared
+function sends nothing and keeps nothing: it is called again after each step with what that step found.
+
+## 3. The routes
+
+The set is every row of the ingest's batch, **the rows that already have their EIDR ID included**, because
+the others are compared with them. A row has its source's ID as its Unique Row ID, and a parent that is a
+row of the set, a registry record, or none.
+
+| Route | Meaning | What happens next |
+|---|---|---|
+| `MATCH` | ask the registry | a read-only Match, then the audit; the answer comes back as a judgement |
+| `CHECK` | judged missing; the final sheet has not been matched | a read-only Match of the sheet as it will be sent (5.3) |
+| `FORCED` | may be sent with forced accept | `BMRTool` Create, on the operator's word |
+| `WAITING` | its parent has no EIDR ID yet, and nothing is wrong | nothing until the parent has one |
+| `DEFERRED` | held, for the reason given | a person, or a correction |
+| `DUPLICATE` | settled as the same work as another row | its IDs go on that row's record (4a) |
+| `DONE` | it has its EIDR ID | never sent |
+
+| # | Row | Route |
+|---|---|---|
+| R1 | No parent (Series, Movie, TV, Short, ...) | `MATCH`. Judged missing: the Alt ID check (5.2), then `CHECK`, then `FORCED`. |
+| R2 | The parent has no children in the registry but this program's own (5.4) | `FORCED`, without Match, after 5.2. |
+| R3 | The parent already has other children | `MATCH`; then as R1, and also compared with those children by section 4. |
+| R4 | It may be the same work as another row of the set (section 4) | `DEFERRED`, every row of the group. |
+| R5 | Its parent row is deferred, is not in the set, or is in a loop | `DEFERRED`. |
+| R6 | Its parent was registered by the run in progress | as R2, without a read by the shared function (the tool still reads). |
+
+- **No children means no child of any kind.** An Episode can hang directly on a Series, so a Series with
+  such an Episode and no Seasons is not empty.
+- **A `NO MATCH` cell alone does not clear a row.** The audit has to answer too, as the operator's words
+  say. A candidate list, a pending token and an error hold the row until they are resolved.
+- **Every child listed counts as a child**, whatever its status. A deleted child is not listed (Sandbox 2,
+  2026-12-30). Whether an alias of a live record is listed is not measured; counting it errs toward
+  matching, never toward forcing.
+- The rules hold for any child record. Today only Seasons and Episodes are processed. Compilations are not
+  routed: one is a header row with its entries, not one row.
+
+## 4. Possible duplicates inside the set
+
+For a forced row this is the only check against the set's other rows. The audit compares a row with the
+registry, never with the other rows.
+
+Two rows are compared when they have the same parent, or when neither has one. They may be one work when any
+of these holds:
+
+1. **Number** (children only). Both are Seasons with the same Season Number, or both Episodes with the same
+   Distribution Number. Numbers are compared as the matching rules compare them: `05` is `5`, `1-2` is `2/1`.
+   No program invents a number for a row that has none.
+2. **Title and date.** They share a title, primary or alternate, after the shared normalization
+   (`normalize.norm_title`), and their release dates do not differ. Dates are compared at the precision both
+   have: 2001 does not differ from 2001-05-03, and an absent date differs from nothing. Two children of one
+   kind that both have a number **in the same Distribution Number domain** and differ in it are told apart,
+   and this key does not hold them. Two children of one kind with neither a title nor a number share the
+   title the registry would generate for them, so they meet this key too.
+3. **Identity Alt ID.** They share an Alt ID of one domain and value. Equivalent domains are one domain. Only
+   an identity relation counts (`IsSameAs` or none).
+
+A person settles a group in one of two ways, and the answer is given back: two rows are **distinct** works,
+or one row is the **same work** as another (4a). A pair found distinct is not held again.
+
+Measured: on TVmaze's 2,861,717 episodes the keys hold 2,418 (0.08%); without the differing-number clause
+key 2 alone would hold 13,608. On eidr-wikidata's 6,251 films of 2026-12-28 they hold 12 rows in 6 groups.
+
+## 4a. Rows that are the same work: one record takes every ID
+
+The operator, 2026-12-30:
+
+> For everything that is identified as a duplicate (and given the ID of the target) or that ends up
+> getting the same EIDR ID (because it wasn't identified as a duplicate up front), all of the [source's] IDs
+> will be addded to the target EIDR ID. One of the [source's] IDs is the master, all others are flagged
+> Duplicate. [...] Any other alt IDs associated with the duplicate records are also carried forward to the
+> target EIDR ID.
+
+1. It applies however the sameness is found: settled by a person, marked by the source, or seen because two
+   rows ended with one EIDR ID.
+2. **The source's own IDs** (`partner.example`, `wikidata.org`, `tvmaze.com/...`) all go on the one record. One is
+   the master, with `IsSameAs`; each other is `Duplicate`.
+3. **The master** is the source's ID already on the record as its identity; if there is none, the ID of the
+   surviving row (or of the row that was registered or first matched).
+4. **The rows' other Alt IDs** go on the record with the relation they had.
+5. **A second identity value in a domain that is not the source's own** (two IMDb IDs) is not added and not
+   marked by a program: it can mean the rows are not one work, so a person looks first. The domains that
+   hold several values by design (`altidtool_io.multi_form_domains`) are exempt.
+6. Only one row is ever sent. The others give their IDs through the Alt ID tool, after the read-back of
+   section 6. The children of a duplicate row go under the surviving row.
+
+Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
+
+## 5. Before a forced send
+
+1. **Ask the registry, not the mirror.** The parent's children are read live twice: by the shared function
+   when it routes, and by `BMRTool` just before it sends (R-CREATE-11), because the send can come hours
+   later. When either cannot read them, nothing under that parent is sent.
+2. **The Alt ID check, for every forced row.** Each identity Alt ID on the row is on no live record. One that
+   is on a record holds the row, also when that record was rejected as a match: one ID on two records is
+   wrong whichever is right.
+3. **The last Match, for R1 and R3.** A read-only Match of the final sheets, just before the send. A candidate
+   nobody has rejected holds the row. A row the Match did not answer has not been through it.
+4. **A parent whose children are all this program's own** still counts as empty, so a run that stopped halfway
+   is finished the way it began. A child is the program's own when its EIDR ID is in the program's journal
+   **and its row is in the set**; without the row nothing compared it with the others, and it counts as
+   foreign.
+5. **A lost answer.** A row with Assigned `ERROR` and Notes starting `uncertainwrite:` may have been
+   registered. It is held until it has been looked up and its cells say what was found.
+6. **The workbooks.** One workbook holds one route, one level and one template; each route has its own
+   folder. All the children of one parent are in one workbook.
+   - A `FORCED` workbook carries the custom text property `EIDR-Route` with the value `FORCED`, and no other
+     workbook does. `BMRTool` refuses `-dd accept` without it (R-CREATE-12).
+   - A `FORCED` workbook **also lists every child the registry showed when the rows were routed**, as rows
+     that hold their EIDR ID and are therefore never sent. `BMRTool` stops a group when the registry lists a
+     child that is not in the workbook's Assigned cells; with the known ones listed, it stops exactly when a
+     child has appeared since. A listed child that has no row in the set has a Unique Row ID starting
+     `known-child:`.
+   - A stopped group comes back with a note ending `route it again`, and its parent is then read however new
+     it is.
+7. **Order.** Parents before children, level by level. A child's Parent cell is written with its parent's
+   EIDR ID, so a level is sent after the one above it has been read back.
+8. **The sender** is `BMRTool -m create`. It takes the machine-wide hold for a production run, and nobody
+   takes the hold around it. Two ingests can be in progress at once; their sends take turns.
+9. **The account.** The registry takes forced accept only from a superparty account. Which account, and that
+   the run may start, is the operator's word for that run. No program holds or chooses those credentials.
+
+## 6. After a send
+
+Every registered record is read back and compared with its sheet row (title, release date, length, referent
+type, Registrant, Registrant Extra, status, every Alt ID) before its EIDR ID is recorded as a confirmed pair
+or used as a parent for the next level. Comparing the read-back is not shared code yet.
+
+## 7. One set, step by step
+
+1. Route the set. Match the `match` workbooks, have them audited, and give the judgements back.
+2. Route again. Match the `check` workbooks (read-only) and give back what was named.
+3. Route again. On the operator's word, send the `forced` workbooks.
+4. Read the records back, put the new EIDR IDs in the set's rows and in the journal, and route again: the
+   next level's rows come off `WAITING`.
+
+It ends when nothing is on `MATCH`, `CHECK`, `FORCED` or `WAITING`. What is left is `DEFERRED`, with a reason
+for each row.
+
+## 8. History
+
+- **1.0.0** (2026-12-31). From draft 3 (eidr-core-ops `designs/bulk-registration-DRAFT-2026-12-29.md`), which
+  holds the comments of eidr-wikidata, eidr-tvmaze, eidr-imdb and python-tools. Settled while building:
+  `CHECK`, `WAITING`, `DUPLICATE` and `DONE` are routes of their own, where the draft had three routes; the
+  known children are listed in the forced workbook (without that, 5.4 and R3 could never be sent, since the
+  tool would stop them); a program's own child counts as its own only with its row in the set; a difference
+  in number tells two Episodes apart only inside one numbering domain; two children with neither title nor
+  number are held; every child listed counts, the question of aliases being unmeasured.

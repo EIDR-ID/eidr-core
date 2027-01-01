@@ -42,10 +42,12 @@ __all__ = [
     "norm_lang",
     "norm_name",
     "norm_title",
+    "number_parts",
     "parse_date",
     "parse_minutes",
     "parse_registrant_extra",
     "romanization_key",
+    "same_number",
     "sanitize_field",
     "title_numbers",
 ]
@@ -508,6 +510,46 @@ def parse_registrant_extra(raw: object) -> tuple[bool, bool]:
         return False, False
     s = str(raw).lower()
     return ("al:pro" in s), ("rd:pro" in s)
+
+
+# Distribution Numbers are alphanumeric strings (operator, 2026-12-08). Moved
+# from ``compare``, which re-exports them and carries the ruling's history.
+_NUMBER_SEPARATORS = re.compile(r"\s*[/-]\s*")
+
+
+def _number_key(value: object) -> str:
+    """One number token for comparison: trimmed, case folded, leading zeros
+    dropped ('005' -> '5', '0' stays '0', '16A' -> '16a'). Empty -> ''."""
+    s = str(value if value is not None else "").strip().casefold()
+    if not s:
+        return ""
+    return s.lstrip("0") or "0"
+
+
+def number_parts(value: object) -> tuple[str, ...]:
+    """A Distribution Number as its sub-numbers, each trimmed, case folded and
+    without leading zeros, sorted: '101/102' and '102 / 101' -> ('101',
+    '102'); '1-2' -> ('1', '2'); '016A' -> ('16a',); None, '' or a bare
+    separator -> ().
+
+    Two numbers are the same number exactly when their parts are equal and
+    not empty (:func:`same_number`). The parts are sorted, so the order of
+    the sub-numbers never matters, and '101/102' is never '101' (a different
+    set). A separator with nothing on one side contributes no part, so
+    '5/' reads as '5'."""
+    s = str(value if value is not None else "").strip()
+    if not s:
+        return ()
+    return tuple(sorted(k for k in (_number_key(x) for x in _NUMBER_SEPARATORS.split(s)) if k))
+
+
+def same_number(a: object, b: object) -> bool:
+    """Two Distribution Numbers match: equal after trimming, case folding and
+    dropping leading zeros, or, when either has a separator ('/' or '-'), the
+    same sub-numbers in any order. Two empty numbers do not match: no number
+    is no evidence. The rule ``compare.cmp_distribution_number`` scores 1.0."""
+    pa = number_parts(a)
+    return bool(pa) and pa == number_parts(b)
 
 
 # --- dates -----------------------------------------------------------------

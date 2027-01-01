@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.133.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.134.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.134.0 (2026-12-31)
+
+* **New module `eidr_core.bulk_registration` and new specification `specs/bulk-registration.md` 1.0.0: one registration process for every bulk ingest** (operator, 2026-12-29: "the registry submission process should be the same"). `route` puts every row of a set on a route (`MATCH`, `CHECK`, `FORCED`, `WAITING`, `DEFERRED`, `DUPLICATE`, `DONE`) with the rule and the reason; `write_workbooks` writes the workbooks for `BMRTool`, and only the forced ones carry the mark it requires; `last_match_of` reads the last read-only Match; `internal_duplicates` and `resemblance` find rows of a set that may be one work; `combine_ids` gives one record the IDs of every row that is the same work. It sends nothing. 46 vectors in `specs/bulk_registration/vectors.json`.
+* **New `registry.read_children`, `registry.Child` and `registry.RegistryUnreadable`:** a record's children, read live. A failure raises and is never an empty list. Extracted from python-tools' BMRTool.
+* **`compare.number_parts` and `compare.same_number` now live in `normalize`** and are re-exported by `compare`: the same functions, usable without the `compare` extra.
+* **What a consumer could notice:** nothing changes for existing calls. eidr-wikidata, eidr-tvmaze and eidr-imdb adopt `bulk_registration` for their next registration and keep no forced-accept or duplicate rule of their own.
 
 ### 0.133.0 (2026-12-31)
 
@@ -1691,6 +1698,9 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Write a BMR workbook from records | `bmr_io.write_sheet`, `bmr_io.RepeatPlan` | |
 | Copy chosen rows of a BMR sheet, or fill one column | `bmr_io.subset_rows`, `bmr_io.fill_column`; `bmr_io.check_sheet` first | |
 | Resolve a BMR row's parent | `bmr_io.index_rows`, then `bmr_io.resolve_parent` or `bmr_io.parent_chain` | |
+| Register a set of new records in bulk: what to match, what may be forced, what to hold | `bulk_registration.route`, `bulk_registration.write_workbooks`, `bulk_registration.last_match_of` | `specs/bulk-registration.md`; it sends nothing |
+| Give one record the Alt IDs of several rows that are one work | `bulk_registration.combine_ids` | section 4a: one master, the others `Duplicate` |
+| Read a record's children from the registry, live | `registry.read_children` | a failure raises, never an empty list |
 | Route a creation type to its Template-22 template | `bmr_io.template_for_creation_type` | |
 | Write or read an AltIDTool line | `altidtool_io.format_line`, `altidtool_io.write_lines`, `altidtool_io.parse_line`, `altidtool_io.parse_edit_line` | `specs/altidtool-format.md` |
 | Write or read an Alt ID actions file (remove one value, retype, set or clear a relation, ...) | `altidtool_io.parse_actions`, `altidtool_io.write_actions`, `altidtool_io.action_problem` | `specs/altidtool-format.md`, actions dialect (v1.7; `CLEAR_RELATION` v1.8) |
@@ -1831,6 +1841,34 @@ edition's Changes entry.
 | [`eidr_core.bmr_rows.REGISTRY_IDS_COLUMN`](#registry_ids_column-constant) | constant | R1's column of the EIDR records that carry the source ID. |
 | [`eidr_core.bmr_rows.SOURCE_ASSERTED_COLUMN`](#source_asserted_column-constant) | constant | R1's column of the EIDR ID the source itself asserts (Wikidata P2704; empty for IMDb). |
 | [`eidr_core.bmr_rows.UNCONFIRMED_ID_COLUMNS`](#unconfirmed_id_columns-constant) | constant | both R1 columns, in order, for `write_sheet`'s `extra_columns`. |
+| [`eidr_core.bulk_registration.combine_ids`](#combine_ids) | function | Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): one of the source's own IDs is the master (`IsSameAs`), its others are `Duplicate`, and the rows' other Alt IDs are carried over with their relation. |
+| [`eidr_core.bulk_registration.internal_duplicates`](#internal_duplicates) | function | Finds the rows of a set that may be one work (section 4): the same number under one parent, the same title with no differing date, or the same identity Alt ID. |
+| [`eidr_core.bulk_registration.last_match_of`](#last_match_of) | function | Reads what the last Match named from the Assigned and Notes cells: `NO MATCH` gives an empty list, an EIDR ID that ID, `Candidates Found` every ID in the candidate line. |
+| [`eidr_core.bulk_registration.resemblance`](#resemblance) | function | The comparison of section 4 on one pair. |
+| [`eidr_core.bulk_registration.route`](#route) | function | Puts every row of a set on its route by `specs/bulk-registration.md`. |
+| [`eidr_core.bulk_registration.write_workbooks`](#write_workbooks) | function | Writes the rows on `MATCH`, `CHECK` and `FORCED`, one route, level and template to a workbook, with the Assigned and Notes cells empty and each child's Parent cell holding its parent's EIDR ID. |
+| [`eidr_core.bulk_registration.CombinedIds`](#combinedids-class) | class | The answer of `combine_ids`. |
+| [`eidr_core.bulk_registration.DuplicateGroup`](#duplicategroup-class) | class | Rows of a set that may be one work. |
+| [`eidr_core.bulk_registration.Judgement`](#judgement-class) | class | What Match, the audit and, where it held the row, a person concluded about one row. |
+| [`eidr_core.bulk_registration.Plan`](#plan-class) | class | The answer of `route`. |
+| [`eidr_core.bulk_registration.RegistryReader`](#registryreader-class) | class | The protocol `route` reads the registry through; you supply an object with these three methods, and a test supplies a fake. |
+| [`eidr_core.bulk_registration.RoutedRow`](#routedrow-class) | class | One row's route. |
+| [`eidr_core.bulk_registration.SourceId`](#sourceid-class) | class | One Alt ID of a row or a record, in a sheet's three columns. |
+| [`eidr_core.bulk_registration.Workbook`](#workbook-class) | class | One workbook `write_workbooks` wrote. |
+| [`eidr_core.bulk_registration.CHECK`](#check-constant) | constant | route: judged missing, and the final sheet needs its read-only Match. |
+| [`eidr_core.bulk_registration.DEFERRED`](#deferred-constant) | constant | route: held, for the reason given. |
+| [`eidr_core.bulk_registration.DONE`](#done-constant) | constant | route: it has its EIDR ID. |
+| [`eidr_core.bulk_registration.DUPLICATE`](#duplicate-constant) | constant | route: settled as the same work as another row, which takes its IDs. |
+| [`eidr_core.bulk_registration.FORCED`](#forced-constant) | constant | route: may be sent with forced accept. |
+| [`eidr_core.bulk_registration.KNOWN_CHILD_PREFIX`](#known_child_prefix-constant) | constant | how the Unique Row ID begins of a row that only lists a registry child. |
+| [`eidr_core.bulk_registration.MATCH`](#match-constant) | constant | route: ask the registry, then have the answer judged. |
+| [`eidr_core.bulk_registration.MATCHED`](#matched-constant) | constant | verdict: the row is the record named. |
+| [`eidr_core.bulk_registration.MISSING`](#missing-constant) | constant | verdict: the work is confirmed not to be in the registry. |
+| [`eidr_core.bulk_registration.ROUTE_PROPERTY`](#route_property-constant) | constant | the document property that lets BMRTool run a workbook with forced accept (R-CREATE-12). |
+| [`eidr_core.bulk_registration.ROUTES`](#routes-constant) | constant | every route, in working order. |
+| [`eidr_core.bulk_registration.SPEC_VERSION`](#spec_version-constant) | constant | the version of `specs/bulk-registration.md` this module implements. |
+| [`eidr_core.bulk_registration.UNDECIDED`](#undecided-constant) | constant | verdict: the candidates are not decided yet. |
+| [`eidr_core.bulk_registration.WAITING`](#waiting-constant) | constant | route: its parent has no EIDR ID yet. |
 | [`eidr_core.codes.country_list`](#country_list) | function | Normalises each code (`normalize_country_code`), drops blanks and repeats in order, and keeps `XX` only when it is the only code (register R1); no codes gives `["XX"]`. |
 | [`eidr_core.codes.normalize_country_code`](#normalize_country_code) | function | Returns the EIDR form of one country code, rewriting a dissolved or renamed country's alpha-2 code to alpha-4. |
 | [`eidr_core.codes.OBSOLETE_ALPHA2_TO_ALPHA4`](#obsolete_alpha2_to_alpha4-constant) | constant | The crosswalk from former ISO 3166-1 alpha-2 codes of dissolved or renamed countries to their ISO 3166-3 alpha-4 codes: SU to SUHH, YU to YUCS, CS to CSHH (Czechoslovakia, not Serbia and Montenegro's CSXX), DD to DDDE, BU to BUMM. |
@@ -2181,9 +2219,12 @@ edition's Changes entry.
 | [`eidr_core.registry.is_registry_fault`](#is_registry_fault) | function | Separates "the registry could not take a sound write" from "the registry rejected the record". |
 | [`eidr_core.registry.parse_operation_status`](#parse_operation_status) | function | Extracts the registry's verdict on one write from a status-lookup body; None means no verdict yet. |
 | [`eidr_core.registry.parse_operation_statuses`](#parse_operation_statuses) | function | Extracts every operation verdict from a paged status-lookup body, skipping blocks that still say pending. |
+| [`eidr_core.registry.read_children`](#read_children) | function | Reads a record's children live (GetChildren). |
 | [`eidr_core.registry.token_operation_status`](#token_operation_status) | function | Polls a live SDK write token and returns the registry's real verdict, or None when there is none yet. |
 | [`eidr_core.registry.AwaitedStatuses`](#awaitedstatuses-class) | class | The result of `await_operation_statuses`: a NamedTuple, so it unpacks as `statuses, ended, error`. |
+| [`eidr_core.registry.Child`](#child-class) | class | One child of a record, as GetChildren lists it. |
 | [`eidr_core.registry.OperationStatus`](#operationstatus-class) | class | Holds the registry's reached verdict on one submitted write: code, type, details and token. |
+| [`eidr_core.registry.RegistryUnreadable`](#registryunreadable-class) | class | Raised when the registry gave no answer that can be used. |
 | [`eidr_core.registry.Stopper`](#stopper-class) | class | Ctrl-C for a long run: `with Stopper() as stopper:` installs a SIGINT handler and puts the previous one back on exit. |
 | [`eidr_core.registry.CODE_PENDING`](#code_pending-constant) | constant | The registry's in-block "still processing" code (observed 2026-10-01 on sandbox1 as Code 2 / Type pending). |
 | [`eidr_core.registry.CODE_SUCCESS`](#code_success-constant) | constant | The registry's only success code. |
@@ -2309,7 +2350,7 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-tvmaze**: `action_problem`, `AltIdAction`, `write_actions`, (the module)
 * **eidr-wikidata**: `ALT_ID_RELATIONS`, `AltIdRow`, `apply_altid_corrections`, `canonical_domain`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/altidtool-format.md` v1.6 fixes the column layout, the removal lines (v1.1, narrowed in v1.6), the identity and relation rules 1-6, and the multi-form exemption. `src/eidr_core/altidtool_io/multi_form_kinds.json` holds the exempt list, with the measurement or operator ruling behind each entry.
@@ -2786,7 +2827,7 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `TEMPLATES`, `write_sheet`
 * **eidr-tvmaze**: `read_sheet`, `write_sheet`, (the module)
 * **eidr-wikidata**: `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `SCHEMA_MAX`, `transplant`, `write_sheet`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
 
@@ -3588,7 +3629,7 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `normalize_country_code`, `OBSOLETE_ALPHA2_TO_ALPHA4`
 * **eidr-imdb**: `country_list`
 * **eidr-wikidata**: `normalize_country_code`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/compare-spec.md` says country codes compare through the SU = SUHH crosswalk. The golden pair `src/eidr_core/specs/golden_pairs/country-codeset-su-suhh.json` pins it for every engine.
@@ -3648,7 +3689,7 @@ Defined in `src/eidr_core/codes/__init__.py`.
 ## `eidr_core.compare`
 
 <!-- dict-module:eidr_core.compare -->
-Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class, 2 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/compare/_params.py`, `src/eidr_core/compare/titles.py`.
+Source `src/eidr_core/compare/__init__.py`. Public names: 22 functions, 1 class, 2 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/compare/_params.py`, `src/eidr_core/compare/titles.py`, `src/eidr_core/normalize/__init__.py`.
 <!-- /dict-module -->
 
 **Purpose.** The portfolio's one field-comparator library (layer L2 of unified-scoring.md): each `cmp_*` function compares one field of two EIDR records and returns a `FieldResult` with a continuous quality and, for Alt IDs, a conflict count. It was extracted from BMR-Review `eidr_dedup_score/compare.py` on 2026-07-28, so BMR-Review's scorer, its golden-pair evaluator and De-Dupe UI's conformance-vector generator all score through the same code. The compare-spec tuning constants are not hardcoded: comparators read them lazily from the object a consumer registers with `set_params`. The title-rule thresholds and quality constants in `titles` are the exception: they are module constants.
@@ -4120,14 +4161,14 @@ Defined in `src/eidr_core/compare/titles.py`.
 
 <!-- dict:eidr_core.compare.number_parts -->
 ```python
-def number_parts(value: Any) -> tuple[str, ...]
+def number_parts(value: object) -> tuple[str, ...]
 ```
 
-Defined in `src/eidr_core/compare/__init__.py`.
+Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `value` | `Any` | required | A Distribution Number as the record holds it (a string, a number, or None). |
+| `value` | `object` | required | A Distribution Number as the record holds it (a string, a number, or None). |
 
 **Returns** `tuple[str, ...]` -- The non-empty sub-numbers, sorted: `'101/102'` and `'102 / 101'` give `('101', '102')`, `'016A'` gives `('16a',)`; `()` for None, empty, blank or a bare separator.
 <!-- /dict -->
@@ -4140,15 +4181,15 @@ Defined in `src/eidr_core/compare/__init__.py`.
 
 <!-- dict:eidr_core.compare.same_number -->
 ```python
-def same_number(a: Any, b: Any) -> bool
+def same_number(a: object, b: object) -> bool
 ```
 
-Defined in `src/eidr_core/compare/__init__.py`.
+Defined in `src/eidr_core/normalize/__init__.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `a` | `Any` | required | One Distribution Number (string, number or None). |
-| `b` | `Any` | required | The other Distribution Number. |
+| `a` | `object` | required | One Distribution Number (string, number or None). |
+| `b` | `object` | required | The other Distribution Number. |
 
 **Returns** `bool` -- True when both have at least one sub-number and their `number_parts` are equal; two empty numbers are False.
 <!-- /dict -->
@@ -5312,7 +5353,7 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **eidr-dq**: `find_content_ids`
 * **eidr-wikidata**: `EIDR_CONTENT_ID_RE`, `fault`, `find_content_ids`, `is_valid_eidr_id`, `TOMBSTONE_ID`, (the module)
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **ShortDOI**: `fault`
 * **XML_to_JSON**: `is_valid_eidr_id`
 <!-- /dict-usedby -->
@@ -5582,7 +5623,7 @@ Source `src/eidr_core/inheritance/__init__.py`. Public names: 6 functions, 1 cla
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_full_record`, `BUILT_RECORD_ATTRS`, `provenance`, `TitleConstructionError`, (the module)
 * **De-Dupe UI**: `system_generated_title`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **XML_to_JSON**: `build_full_base`, `INHERITABLE_FIELDS`, `is_absent`, `TitleConstructionError`
 <!-- /dict-usedby -->
 
@@ -5828,7 +5869,7 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **eidr-wikidata**: `norm_title`, `sanitize_field`
 * **LanguageTool**: `norm_title`, `romanization_key`, `title_numbers`
 * **MCP**: `sanitize_field`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/unified-scoring.md` names this module, with the normalized-record spec, as layer L1 (normalisation) of the one scoring engine. `specs/normalized-record.md` section 3.x defines "casefold" as Unicode `str.casefold()`, which `cmp_key` and the title and name normalisers use.
@@ -6214,7 +6255,7 @@ Source `src/eidr_core/ordering/__init__.py`. Public names: 11 functions (declare
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `is_shortdoi`
 * **BMR-Review**: `altid_canonical_key`, `altid_collapsed_canonical_key`, `altid_display_key`, `altid_kind`, `is_shortdoi`, `title_bucket`, `title_sort_key`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **ShortDOI**: `is_shortdoi`
 * **XML_to_JSON**: `altid_star_key`, `is_shortdoi`, `title_sort_key`
 <!-- /dict-usedby -->
@@ -6438,7 +6479,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 ## `eidr_core.registry`
 
 <!-- dict-module:eidr_core.registry -->
-Source `src/eidr_core/registry/__init__.py`. Public names: 7 functions, 3 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`, `src/eidr_core/registry_fault.py`.
+Source `src/eidr_core/registry/__init__.py`. Public names: 8 functions, 5 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/children.py`, `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`, `src/eidr_core/registry_fault.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice) and the superparty gate live here (TLS trust is the SDK's `trust="auto"` default since 0.96.0, which the `registry` extra makes system trust by installing `eidr[trust]`), so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only. Since 0.94.0 it also holds the verdict poller `await_operation_statuses` and the Ctrl-C handler `Stopper` (FCR sdoiA-03, sdoiA-02(b); ruled into this module, not `eidr_core.scripts`, which is the writing-systems detector), both stdlib only.
@@ -6720,6 +6761,59 @@ Defined in `src/eidr_core/registry_fault.py`.
 **Vendoring.** The function is defined in the top-level module `eidr_core.registry_fault` (0.106.0), which has no import but the standard library. A consumer that vendors lists `registry_fault` and imports it from its own vendored package; everyone else imports it from `eidr_core.registry`.
 
 **Notes.** The test is narrow on purpose. Code 5 `other error` is the registry's catch-all, so only the system-error details count, and an unrecognised answer stays a record fault so that it is shown to a person, not retried for ever. Tell eidr-core when a new registry-side answer turns up; it is added here, not matched locally.
+
+### `read_children`
+
+<!-- dict:eidr_core.registry.read_children -->
+```python
+def read_children(client: _SDKClient, eidr_id: str) -> list[Child]
+```
+
+Defined in `src/eidr_core/registry/children.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `client` | `_SDKClient` | required | From `get_registry_client`. |
+| `eidr_id` | `str` | required | The parent's EIDR ID. |
+
+**Returns** `list[Child]` -- every child the registry lists, whatever its kind and status; empty only when it says there are none.
+<!-- /dict -->
+
+**Does.** Reads a record's children live (GetChildren). Raises `RegistryUnreadable` when there is no usable answer, a success that lists no child included, and lets a wrong credential or a wrong call raise as itself. Extracted from python-tools' BMRTool (R-CREATE-11).
+
+**Notes.** Made for deciding whether rows may be registered with the registry's duplicate check off, so a failure is never an empty list.
+
+### `Child` (class)
+
+<!-- dict:eidr_core.registry.Child -->
+```python
+class Child(NamedTuple)
+```
+
+Defined in `src/eidr_core/registry/children.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `eidr_id` | `str` | required | Its EIDR ID. |
+| `referent_type` | `str` | `""` | Its Referent Type. |
+| `title` | `str` | `""` | Its title. |
+| `release_date` | `str` | `""` | Its release date, as the registry writes it. |
+| `status` | `str` | `""` | Its status. |
+<!-- /dict -->
+
+**Does.** One child of a record, as GetChildren lists it.
+
+### `RegistryUnreadable` (class)
+
+<!-- dict:eidr_core.registry.RegistryUnreadable -->
+```python
+class RegistryUnreadable(Exception)
+```
+
+Defined in `src/eidr_core/registry/children.py`.
+<!-- /dict -->
+
+**Does.** Raised when the registry gave no answer that can be used. It never means "there are none".
 
 ## `eidr_core.secrets_loader`
 
@@ -7194,7 +7288,7 @@ Source `src/eidr_core/bmr_map/__init__.py`. Public names: 9 functions, 1 class, 
 <!-- dict-usedby:eidr_core.bmr_map -->
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Review**: `record_from_xml`, `row_from_record`, `select_blocks`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **XML_to_JSON**: `header_base`, `NEVER_PRODUCED`, `PRODUCED_BASES`, `record_from_row`, `row_from_record`
 <!-- /dict-usedby -->
 
@@ -7433,7 +7527,7 @@ Source `src/eidr_core/verdicts/__init__.py`. Public names: 9 functions, 3 classe
 <!-- dict-usedby:eidr_core.verdicts -->
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMRtoAltID**: `AssertedId`, `ASSESSMENT_COLUMN`, `clears_without_a_human`, `fill_map`, `HUMAN_REVIEW_COLUMN`, `NO_ID_SENTINELS`, `NO_MATCH`, `read_asserted_id`, `Resolution`, `resolve_row`, `resolve_sheet`, `ResolveStats`, `reviewer_relation`, `STATUSES`, `summarize`, `TERMINAL_ASSESSMENTS`, `trim`
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 <!-- /dict-usedby -->
 
 ### `clears_without_a_human`
@@ -9462,7 +9556,7 @@ Source `src/eidr_core/mddf_json/__init__.py`. Public names: 6 functions, 4 class
 <!-- dict-usedby:eidr_core.mddf_json -->
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **python-sdk**: (vendors the module, pin `1a32e02`)
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **XML_to_JSON**: `eidr_schema`, `json_to_xml`, `MddfJsonError`, `MddfJsonWarning`, `xml_to_json`, (the module)
 <!-- /dict-usedby -->
 
@@ -10694,7 +10788,7 @@ Source `src/eidr_core/merge/__init__.py`. Public names: 2 functions, 5 classes, 
 **Used by.**
 <!-- dict-usedby:eidr_core.merge -->
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 <!-- /dict-usedby -->
 
 **Specs.** `specs/merge-rules.md` 1.4.0 (the rule table, section 1.1's normal form and what the base keeps, section 4.2's inheritance table, the field-key table in section 5.1, section 5's rulings on the once-held items); fixtures under `src/eidr_core/specs/merge_pairs/` (authored by `tools/gen_merge_pairs.py`, checked by `tests/test_merge_pairs.py`); the values pin `tests/merge_rules_values_pin.json`.
@@ -11858,10 +11952,10 @@ Source `src/eidr_core/registry_hold.py`. Public names: 6 functions, 3 classes, 3
 Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `holding`, (the module)
 * **eidr-imdb**: `acquire`, `current`, `HoldError`, `release`, (the module)
-* **eidr-tvmaze**: `holding`, (the module)
+* **eidr-tvmaze**: `current`, `holding`, (the module)
 * **eidr-wikidata**: `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
 * **LanguageTool**: `current`, `EXIT_HELD`, `Held`, `Hold`, `HoldError`, `holding`, `update`, (the module)
-* **python-tools**: (vendors the module, pin `c0cf4ef`)
+* **python-tools**: (vendors the module, pin `5daffa7`)
 * **ShortDOI**: `acquire`, `current`, `EXIT_HELD`, `Held`, `HoldError`, `release`, (the module)
 <!-- /dict-usedby -->
 
@@ -12273,8 +12367,8 @@ Scan of 2026-12-31; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `movie_or_short`
 * **BMR-Review**: `seconds_timecode`
 * **De-Dupe UI**: `seconds_timecode`
-* **eidr-imdb**: `add_flag`, `episode_estimate`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, `series_slot`, (the module)
-* **eidr-tvmaze**: `series_slot`
+* **eidr-imdb**: `add_flag`, `episode_estimate`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, `series_slot`, `SERIES_UNROUNDED_MAX`, (the module)
+* **eidr-tvmaze**: `add_flag`, `episode_estimate`, `refusal`, `series_slot`, (the module)
 * **eidr-wikidata**: `estimate`, `MOVIE_MIN_MINUTES`, `movie_or_short`, `refusal`, `SECONDS_LENGTH_BELOW`, `under_30_seconds`
 <!-- /dict-usedby -->
 
@@ -12520,6 +12614,442 @@ Defined in `src/eidr_core/length.py`.
 **Value** `SERIES_UNROUNDED_MAX = 22` -- the longest average, in minutes, that `series_slot` leaves as it is (operator, 2026-12-31). The slots apply above it.
 <!-- /dict -->
 
+## `eidr_core.bulk_registration`
+
+<!-- dict-module:eidr_core.bulk_registration -->
+Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 6 functions, 8 classes, 14 constants (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.0.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
+
+**Use it when.** 
+* Your program registers records in bulk from an outside source: `route`, then `write_workbooks`, then `BMRTool`, and `route` again after each step.
+* You want the possible duplicates inside a set settled before you start: `internal_duplicates`.
+* Several rows turned out to be one work, and one record takes all their IDs: `combine_ids`.
+
+**Do not use it when.** 
+* You want to send: nothing here writes to the registry. `BMRTool -m create` does, on the operator's word for that run.
+* You have to decide whether a candidate is the same work: that is BMR-Review's engine, and this module takes its answer.
+* Your rows are Compilations: they are refused.
+
+**Used by.**
+<!-- dict-usedby:eidr_core.bulk_registration -->
+No consumer imports it directly (scan of 2026-12-31).
+<!-- /dict-usedby -->
+
+### `combine_ids`
+
+<!-- dict:eidr_core.bulk_registration.combine_ids -->
+```python
+def combine_ids(rows: Sequence[Mapping[str, Any]], own_domains: Collection[str], *, on_record: Iterable[SourceId] = ()) -> CombinedIds
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `rows` | `Sequence[Mapping[str, Any]]` | required | The rows that are one work, as sheet rows. The surviving row (or the one registered or first matched) comes first. |
+| `own_domains` | `Collection[str]` | required | The domains of the source's OWN IDs, such as `{"tvmaze.com/episodes"}`. Only their IDs become `Duplicate`. |
+| `on_record` | `Iterable[SourceId]` | `()` (keyword-only) | The Alt IDs the record already has. |
+
+**Returns** `CombinedIds` -- what to add to the record, and what a person has to decide.
+<!-- /dict -->
+
+**Does.** Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): one of the source's own IDs is the master (`IsSameAs`), its others are `Duplicate`, and the rows' other Alt IDs are carried over with their relation. The master is the source's ID already on the record; if there is none, the first row's. A second identity value in another source's domain (two IMDb IDs) is a question and is not added, except in the domains `altidtool_io.multi_form_domains` lists. IDs already on the record are not repeated. Writes nothing.
+
+### `internal_duplicates`
+
+<!-- dict:eidr_core.bulk_registration.internal_duplicates -->
+```python
+def internal_duplicates(sheets: Mapping[str, Iterable[Mapping[str, Any]]], *, same_work: Mapping[str, str] | None = None, distinct: Iterable[tuple[str, str]] = ()) -> list[DuplicateGroup]
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `sheets` | `Mapping[str, Iterable[Mapping[str, Any]]]` | required | The whole set, `{template key: rows}`, each row `{header: value}` as `bmr_io.read_sheet` gives it. Rows that have their EIDR ID stay in it: the others are compared with them. |
+| `same_work` | `Mapping[str, str] \| None` | `None` (keyword-only) | Row ID -> the Row ID of the row it is the same work as, once settled. |
+| `distinct` | `Iterable[tuple[str, str]]` | `()` (keyword-only) | Pairs of Row IDs a person found to be different works. |
+
+**Returns** `list[DuplicateGroup]` -- the groups, each with its reasons.
+<!-- /dict -->
+
+**Does.** Finds the rows of a set that may be one work (section 4): the same number under one parent, the same title with no differing date, or the same identity Alt ID. `route` finds the same groups itself; call this to have them settled before you start.
+
+### `last_match_of`
+
+<!-- dict:eidr_core.bulk_registration.last_match_of -->
+```python
+def last_match_of(rows: Iterable[Mapping[str, Any]]) -> dict[str, list[str]]
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `rows` | `Iterable[Mapping[str, Any]]` | required | The rows of the output workbooks of the read-only Match of the CHECK sheets. |
+
+**Returns** `dict[str, list[str]]` -- Row ID -> the candidates named, for `route`'s `last_match`.
+<!-- /dict -->
+
+**Does.** Reads what the last Match named from the Assigned and Notes cells: `NO MATCH` gives an empty list, an EIDR ID that ID, `Candidates Found` every ID in the candidate line. A row Match did not answer (an error, a row it did not reach) is left out, so that `route` keeps it on `CHECK`.
+
+**Notes.** Use it rather than your own reading. An errored row given an empty list would be sent with forced accept.
+
+### `resemblance`
+
+<!-- dict:eidr_core.bulk_registration.resemblance -->
+```python
+def resemblance(a: Mapping[str, Any], b: Mapping[str, Any], *, template_a: str, template_b: str | None = None, child: bool) -> str
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `a` | `Mapping[str, Any]` | required | A sheet row. |
+| `b` | `Mapping[str, Any]` | required | Another sheet row, or a registry record as one. |
+| `template_a` | `str` | required (keyword-only) | Template key of `a`. |
+| `template_b` | `str \| None` | `None` (keyword-only) | Template key of `b`; None means the same. |
+| `child` | `bool` | required (keyword-only) | True when the two share a parent, False when neither has one. The rows cannot say it, so the caller does. |
+
+**Returns** `str` -- the reason in words, or `""` when they do not resemble each other.
+<!-- /dict -->
+
+**Does.** The comparison of section 4 on one pair. `route` uses it inside the set and against the registry's children.
+
+### `route`
+
+<!-- dict:eidr_core.bulk_registration.route -->
+```python
+def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryReader, *, judgements: Mapping[str, Judgement] | None = None, last_match: Mapping[str, Collection[str]] | None = None, created: Collection[str] = (), fresh_parents: Collection[str] = (), same_work: Mapping[str, str] | None = None, distinct: Iterable[tuple[str, str]] = ()) -> Plan
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `sheets` | `Mapping[str, Iterable[Mapping[str, Any]]]` | required | The whole set, `{template key: rows}`, each row `{header: value}` as `bmr_io.read_sheet` gives it. Rows that have their EIDR ID stay in it: the others are compared with them. |
+| `registry` | `RegistryReader` | required | Answers about the registry: the children of a record, a record as a row, the records that carry an Alt ID. |
+| `judgements` | `Mapping[str, Judgement] \| None` | `None` (keyword-only) | Row ID -> what Match and the audit concluded. |
+| `last_match` | `Mapping[str, Collection[str]] \| None` | `None` (keyword-only) | Row ID -> the candidates named by the read-only Match of the final sheets (`last_match_of`). A row that is not a key has not been through it. |
+| `created` | `Collection[str]` | `()` (keyword-only) | Every EIDR ID this program has registered (its journal). |
+| `fresh_parents` | `Collection[str]` | `()` (keyword-only) | EIDR IDs of the parents the run in progress has just registered; their children are not read here. |
+| `same_work` | `Mapping[str, str] \| None` | `None` (keyword-only) | Row ID -> the Row ID of the row it is the same work as, once settled. |
+| `distinct` | `Iterable[tuple[str, str]]` | `()` (keyword-only) | Pairs of Row IDs a person found to be different works. |
+
+**Returns** `Plan` -- every row's route with its rule and reason, in the order given, and the groups of possible duplicates.
+<!-- /dict -->
+
+**Does.** Puts every row of a set on its route by `specs/bulk-registration.md`. Call it again after each step with what that step found; it keeps no state. It reads the registry through `registry` and sends nothing. Any check without an answer holds the row. Raises ValueError when the set contradicts itself: a Row ID used twice, an answer for a row that is not there, two EIDR IDs for one row, a Compilation sheet.
+
+**Notes.** 102,000 rows take about 2 seconds without the registry reads. Each parent is read once per call.
+
+### `write_workbooks`
+
+<!-- dict:eidr_core.bulk_registration.write_workbooks -->
+```python
+def write_workbooks(plan: Plan, out_dir: str, templates: Mapping[str, str], *, extra_columns: Sequence[str] = (), limit: int = BMR_ROW_LIMIT) -> list[Workbook]
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `plan` | `Plan` | required | The answer of `route`. |
+| `out_dir` | `str` | required | The folder that gets `match`, `check` and `forced`. |
+| `templates` | `Mapping[str, str]` | required | `{template key: path of the blank Template-22 workbook}`. |
+| `extra_columns` | `Sequence[str]` | `()` (keyword-only) | Columns of your own that the rows carry, as for `bmr_io.write_sheet`. |
+| `limit` | `int` | `BMR_ROW_LIMIT` (keyword-only) | Most rows in one workbook. |
+
+**Returns** `list[Workbook]` -- the workbooks written, in the order to run them.
+<!-- /dict -->
+
+**Does.** Writes the rows on `MATCH`, `CHECK` and `FORCED`, one route, level and template to a workbook, with the Assigned and Notes cells empty and each child's Parent cell holding its parent's EIDR ID. The children of one parent stay in one workbook, so a workbook can exceed `limit` when one parent does. Only a FORCED workbook gets the document property `EIDR-Route` = `FORCED`, without which BMRTool refuses forced accept. Raises FileExistsError when a route's folder already holds files, and ValueError for a value with no column or a template that carries the mark.
+
+**Notes.** A FORCED workbook also lists the registry children the plan has seen, as rows that hold their EIDR ID. BMRTool never sends them, and stops a group only when a child appears that is not listed. Skip the rows whose Unique Row ID starts with `KNOWN_CHILD_PREFIX` when you read the output back.
+
+### `CombinedIds` (class)
+
+<!-- dict:eidr_core.bulk_registration.CombinedIds -->
+```python
+@dataclass(frozen=True)
+class CombinedIds
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `master` | `SourceId \| None` | required | The ID that identifies the record in the source, or None when the rows have none. |
+| `add` | `tuple[SourceId, ...]` | required | The Alt IDs to add, with their relations. |
+| `questions` | `tuple[str, ...]` | required | What a person has to decide, in words. Nothing named here is in `add`. |
+<!-- /dict -->
+
+**Does.** The answer of `combine_ids`.
+
+### `DuplicateGroup` (class)
+
+<!-- dict:eidr_core.bulk_registration.DuplicateGroup -->
+```python
+@dataclass(frozen=True)
+class DuplicateGroup
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `row_ids` | `tuple[str, ...]` | required | The rows of the group, in the set's order. |
+| `reasons` | `tuple[str, ...]` | required | One line per pair that resembles each other. |
+<!-- /dict -->
+
+**Does.** Rows of a set that may be one work.
+
+### `Judgement` (class)
+
+<!-- dict:eidr_core.bulk_registration.Judgement -->
+```python
+@dataclass(frozen=True)
+class Judgement
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `verdict` | `str` | required | `MATCHED`, `MISSING` or `UNDECIDED`. |
+| `eidr_id` | `str` | `""` | The record it is; only with `MATCHED`. |
+| `rejected` | `frozenset[str]` | `frozenset()` | Candidates looked at and found to be other works. A later Match that names one of them does not hold the row. |
+<!-- /dict -->
+
+**Does.** What Match, the audit and, where it held the row, a person concluded about one row. Raises ValueError for an unknown verdict, or an EIDR ID that is invalid or does not belong with the verdict.
+
+### `Plan` (class)
+
+<!-- dict:eidr_core.bulk_registration.Plan -->
+```python
+@dataclass
+class Plan
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `rows` | `dict[str, RoutedRow]` | `field(default_factory=dict)` | Row ID -> its route. |
+| `groups` | `list[DuplicateGroup]` | `field(default_factory=list)` | Possible duplicates inside the set. |
+| `same_record` | `dict[str, tuple[str, ...]]` | `field(default_factory=dict)` | EIDR ID -> the rows that ended with it, where there are several (section 4a). |
+| `children` | `dict[str, tuple[Child, ...]]` | `field(default_factory=dict)` | Parent EIDR ID, in capitals -> the children the registry listed. |
+| `cells` | `dict[str, Mapping[str, Any]]` | `field(default_factory=dict, repr=False)` | Row ID -> the row as given, for `write_workbooks`. |
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `counts` | `def counts() -> dict[str, int]` | Rows per route, every route named. |
+| `on` | `def on(*routes: str) -> list[RoutedRow]` | The rows on the routes named. |
+<!-- /dict -->
+
+**Does.** The answer of `route`.
+
+### `RegistryReader` (class)
+
+<!-- dict:eidr_core.bulk_registration.RegistryReader -->
+```python
+class RegistryReader(Protocol)
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `children` | `def children(eidr_id: str) -> Iterable[Child]` | The record's children, live: `registry.read_children`. |
+| `record_row` | `def record_row(eidr_id: str) -> Mapping[str, Any]` | The record as a sheet row: `bmr_map.row_from_record` with `system_titles="drop"`. |
+| `with_alt_id` | `def with_alt_id(domain: str, value: str) -> Iterable[str]` | The EIDR IDs of the live records that carry the Alt ID. |
+<!-- /dict -->
+
+**Does.** The protocol `route` reads the registry through; you supply an object with these three methods, and a test supplies a fake. Each raises `registry.RegistryUnreadable` when there was no answer, and never returns nothing for a failure.
+
+### `RoutedRow` (class)
+
+<!-- dict:eidr_core.bulk_registration.RoutedRow -->
+```python
+@dataclass(frozen=True)
+class RoutedRow
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `row_id` | `str` | required | Its Unique Row ID. |
+| `template` | `str` | required | Its template key. |
+| `route` | `str` | required | One of `ROUTES`. |
+| `rule` | `str` | required | The rule of the specification that decided it (`R3`, `5.2`), or empty when its own cells did. |
+| `reason` | `str` | required | Why, in words, for a report. |
+| `level` | `int` | `0` | Its depth in the set; 0 has no parent row. |
+| `eidr_id` | `str` | `""` | Its EIDR ID, or its surviving row's. |
+| `parent_id` | `str` | `""` | The EIDR ID written in its Parent cell. |
+<!-- /dict -->
+
+**Does.** One row's route.
+
+### `SourceId` (class)
+
+<!-- dict:eidr_core.bulk_registration.SourceId -->
+```python
+class SourceId(NamedTuple)
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `value` | `str` | required | The ID. |
+| `domain` | `str` | required | Its domain, or `IMDB` or `ISAN`. |
+| `relation` | `str` | `""` | Its relation; empty means identity. |
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `key` | `def key() -> tuple[str, str]` (property) | Domain (equivalent domains folded) and value: two Alt IDs with one key are the same. |
+<!-- /dict -->
+
+**Does.** One Alt ID of a row or a record, in a sheet's three columns.
+
+### `Workbook` (class)
+
+<!-- dict:eidr_core.bulk_registration.Workbook -->
+```python
+@dataclass(frozen=True)
+class Workbook
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str` | required | The file. |
+| `route` | `str` | required | Its route. |
+| `level` | `int` | required | Its level; send lower levels first. |
+| `template` | `str` | required | Its template key. |
+| `row_ids` | `tuple[str, ...]` | required | The rows to be processed, without the listed registry children. |
+| `report` | `WriteReport` | required | What `bmr_io.write_sheet` reported. |
+<!-- /dict -->
+
+**Does.** One workbook `write_workbooks` wrote.
+
+### `CHECK` (constant)
+
+<!-- dict:eidr_core.bulk_registration.CHECK -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `CHECK = "CHECK"` -- route: judged missing, and the final sheet needs its read-only Match.
+<!-- /dict -->
+
+### `DEFERRED` (constant)
+
+<!-- dict:eidr_core.bulk_registration.DEFERRED -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `DEFERRED = "DEFERRED"` -- route: held, for the reason given.
+<!-- /dict -->
+
+### `DONE` (constant)
+
+<!-- dict:eidr_core.bulk_registration.DONE -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `DONE = "DONE"` -- route: it has its EIDR ID.
+<!-- /dict -->
+
+### `DUPLICATE` (constant)
+
+<!-- dict:eidr_core.bulk_registration.DUPLICATE -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `DUPLICATE = "DUPLICATE"` -- route: settled as the same work as another row, which takes its IDs.
+<!-- /dict -->
+
+### `FORCED` (constant)
+
+<!-- dict:eidr_core.bulk_registration.FORCED -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `FORCED = "FORCED"` -- route: may be sent with forced accept. Also the value of `ROUTE_PROPERTY`.
+<!-- /dict -->
+
+### `KNOWN_CHILD_PREFIX` (constant)
+
+<!-- dict:eidr_core.bulk_registration.KNOWN_CHILD_PREFIX -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `KNOWN_CHILD_PREFIX = "known-child:"` -- how the Unique Row ID begins of a row that only lists a registry child.
+<!-- /dict -->
+
+### `MATCH` (constant)
+
+<!-- dict:eidr_core.bulk_registration.MATCH -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `MATCH = "MATCH"` -- route: ask the registry, then have the answer judged.
+<!-- /dict -->
+
+### `MATCHED` (constant)
+
+<!-- dict:eidr_core.bulk_registration.MATCHED -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `MATCHED = "MATCHED"` -- verdict: the row is the record named.
+<!-- /dict -->
+
+### `MISSING` (constant)
+
+<!-- dict:eidr_core.bulk_registration.MISSING -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `MISSING = "MISSING"` -- verdict: the work is confirmed not to be in the registry.
+<!-- /dict -->
+
+### `ROUTE_PROPERTY` (constant)
+
+<!-- dict:eidr_core.bulk_registration.ROUTE_PROPERTY -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `ROUTE_PROPERTY = "EIDR-Route"` -- the document property that lets BMRTool run a workbook with forced accept (R-CREATE-12).
+<!-- /dict -->
+
+### `ROUTES` (constant)
+
+<!-- dict:eidr_core.bulk_registration.ROUTES -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `ROUTES = (MATCH, CHECK, FORCED, WAITING, DEFERRED, DUPLICATE, DONE)` -- every route, in working order.
+<!-- /dict -->
+
+### `SPEC_VERSION` (constant)
+
+<!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `SPEC_VERSION = "1.0.0"` -- the version of `specs/bulk-registration.md` this module implements.
+<!-- /dict -->
+
+### `UNDECIDED` (constant)
+
+<!-- dict:eidr_core.bulk_registration.UNDECIDED -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `UNDECIDED = "UNDECIDED"` -- verdict: the candidates are not decided yet.
+<!-- /dict -->
+
+### `WAITING` (constant)
+
+<!-- dict:eidr_core.bulk_registration.WAITING -->
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+**Value** `WAITING = "WAITING"` -- route: its parent has no EIDR ID yet.
+<!-- /dict -->
+
 ## Specs and data files
 
 The `specs/` directory holds language-neutral contracts. Python and
@@ -12541,6 +13071,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.0.0 (2026-12-31); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

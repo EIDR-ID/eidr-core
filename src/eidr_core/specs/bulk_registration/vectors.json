@@ -1,0 +1,1873 @@
+{
+ "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children.",
+ "spec_version": "1.0.0",
+ "cases": [
+  {
+   "name": "root-not-yet-matched",
+   "section": "3 R1",
+   "why": "A root record is matched before anything else.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "MATCH",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "root-cleared-needs-the-last-match",
+   "section": "5.3",
+   "why": "Confirmed missing is not enough: the final sheet goes through one read-only Match.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "NO MATCH"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING"
+    }
+   },
+   "expect": {
+    "m1": {
+     "route": "CHECK",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "root-cleared-and-checked-is-forced",
+   "section": "3 R1",
+   "why": "The last Match named no candidate.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "m1": []
+   },
+   "expect": {
+    "m1": {
+     "route": "FORCED",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "last-match-names-only-a-rejected-candidate",
+   "section": "5.3",
+   "why": "A candidate already rejected does not send the row back.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING",
+     "rejected": [
+      "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     ]
+    }
+   },
+   "last_match": {
+    "m1": [
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "FORCED",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "last-match-names-a-new-candidate",
+   "section": "5.3",
+   "why": "A candidate nobody has looked at goes back to judgement.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING",
+     "rejected": [
+      "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     ]
+    }
+   },
+   "last_match": {
+    "m1": [
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+     "10.5240/7BBC-14D5-ADEE-4707-E020-U"
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": "5.3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "no-match-alone-does-not-clear",
+   "section": "3 R1",
+   "why": "Match found nothing, and the audit has not answered yet.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "NO MATCH"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": ""
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "candidates-wait-for-judgement",
+   "section": "3 R1",
+   "why": "A candidate list is not a decision.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "Candidates Found",
+      "Registration Errors & Notes": "ID: 10.5240/5CCD-F5E6-8EFF-2818-C131-9 Score:60 LowThreshold:45 HighThreshold:80, "
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": ""
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "matched-row-is-done",
+   "section": "3",
+   "why": "A row the audit matched has its EIDR ID and is never sent.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "Candidates Found"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MATCHED",
+     "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+    }
+   },
+   "expect": {
+    "m1": {
+     "route": "DONE",
+     "rule": ""
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "child-of-an-empty-parent",
+   "section": "3 R2",
+   "why": "Nothing to compare against, so no Match.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": [],
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ]
+  },
+  {
+   "name": "children-of-a-matched-series-row",
+   "section": "3 R2",
+   "why": "The parent is a row the audit matched; the registry record it matched has no children.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "show",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "show",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "judgements": {
+    "show": {
+     "verdict": "MATCHED",
+     "eidr_id": "10.5240/1EEF-B808-5121-EA3A-8353-T"
+    }
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "expect": {
+    "show": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": [],
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ]
+  },
+  {
+   "name": "episode-directly-under-a-series-fills-it",
+   "section": "3",
+   "why": "No child of ANY kind: a Series with one Episode and no Season is not empty.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "TV",
+       "title": "Special",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "MATCH",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "episode-directly-under-an-empty-series",
+   "section": "3 R2",
+   "why": "An Episode may hang on the Series itself.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Title": "Christmas Special",
+      "Release Date": "2004-12-25"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "child-of-a-parent-with-children",
+   "section": "3 R3",
+   "why": "The registry has something to compare it with.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "MATCH",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "cleared-child-of-a-parent-with-children",
+   "section": "3 R3",
+   "why": "Judged missing and unlike every child, it still takes the last Match.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "CHECK",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "cleared-and-checked-child-is-forced",
+   "section": "3 R3",
+   "why": "As R1 from there.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "FORCED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "cleared-child-has-the-number-of-a-registry-child",
+   "section": "5.1",
+   "why": "Match missed it; the number says it is there.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": "02"
+     }
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "registry-child-with-the-number-was-rejected",
+   "section": "5.1",
+   "why": "A person looked at that child and said it is another work.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING",
+     "rejected": [
+      "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     ]
+    }
+   },
+   "last_match": {
+    "s2": [
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2
+     }
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "FORCED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "two-episodes-one-number",
+   "section": "4 key 1",
+   "why": "The same number under one parent, whatever the titles.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "One"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": "05",
+      "Title": "Two"
+     },
+     {
+      "Unique Row ID": "e3",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 6,
+      "Title": "Three"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e3": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": [
+    [
+     "e1",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "name": "one-number-under-two-parents",
+   "section": "4",
+   "why": "Rows are compared only under one parent.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "One"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "One"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": [],
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "e2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "one-title-two-numbers",
+   "section": "4 key 2",
+   "why": "A multi-part story under one title and date: the numbers tell its parts apart.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Title": "The Siege",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 2,
+      "Title": "The Siege",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "e2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "one-title-one-number-missing",
+   "section": "4 key 2",
+   "why": "A missing number tells nothing apart.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Title": "The Siege",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Title": "The siege!",
+      "Release Date": "2001"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "e1",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "name": "numbers-of-two-numberings",
+   "section": "4 key 2",
+   "why": "5 in one numbering and 7 in another can be one Episode, so they do not tell two rows apart.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "The Siege",
+      "Dist. No. Domain": "a.com"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 7,
+      "Title": "The Siege",
+      "Dist. No. Domain": "b.com"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "e1",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "name": "remakes-share-a-title",
+   "section": "4 key 2",
+   "why": "The release dates differ.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Hamlet",
+      "Release Date": "1948"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "Hamlet",
+      "Release Date": "1996-12-25"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "MATCH",
+     "rule": "R1"
+    },
+    "m2": {
+     "route": "MATCH",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "alternate-title-and-no-date",
+   "section": "4 key 2",
+   "why": "An alternate title counts, and an absent date does not differ.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Le Samourai",
+      "Release Date": "1967"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "The Samurai",
+      "Alternate Title 1": "Le samouraï"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "m2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "m1",
+     "m2"
+    ]
+   ]
+  },
+  {
+   "name": "two-roots-share-an-identity-alt-id",
+   "section": "4 key 3",
+   "why": "One IMDb ID on two rows, once in its own column and once as an Alt ID group.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "One",
+      "Release Date": "1990",
+      "IMDb": "tt0000001"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "Two",
+      "Release Date": "2005",
+      "Alt ID 1": "tt0000001",
+      "Domain 1": "IMDB",
+      "Relation 1": "IsSameAs"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "m2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "m1",
+     "m2"
+    ]
+   ]
+  },
+  {
+   "name": "equivalent-domains-are-one",
+   "section": "4 key 3",
+   "why": "Warner's number under its old and its new domain.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "One",
+      "Release Date": "1990",
+      "Alt ID 1": "123",
+      "Domain 1": "warnerbros.com/MPM",
+      "Relation 1": "IsSameAs"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "Two",
+      "Release Date": "2005",
+      "Alt ID 1": "123",
+      "Domain 1": "wbd.com/MPM",
+      "Relation 1": ""
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "m2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "m1",
+     "m2"
+    ]
+   ]
+  },
+  {
+   "name": "a-number-on-two-sites-and-a-package",
+   "section": "4 key 3",
+   "why": "The same value in two domains is two IDs, and a package's ID identifies neither row.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "One",
+      "Release Date": "1990",
+      "Alt ID 1": "123",
+      "Domain 1": "a.com",
+      "Relation 1": "IsSameAs"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "Two",
+      "Release Date": "1995",
+      "Alt ID 1": "123",
+      "Domain 1": "b.com",
+      "Relation 1": "IsSameAs",
+      "Alt ID 2": "P9",
+      "Domain 2": "partner.example/parent",
+      "Relation 2": "IsEntirelyContainedBy"
+     },
+     {
+      "Unique Row ID": "m3",
+      "Referent Type": "Movie",
+      "Title": "Three",
+      "Release Date": "2005",
+      "Alt ID 1": "P9",
+      "Domain 1": "partner.example/parent",
+      "Relation 1": "IsEntirelyContainedBy"
+     }
+    ]
+   },
+   "expect": {
+    "m1": {
+     "route": "MATCH",
+     "rule": "R1"
+    },
+    "m2": {
+     "route": "MATCH",
+     "rule": "R1"
+    },
+    "m3": {
+     "route": "MATCH",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "nothing-to-tell-two-children-apart",
+   "section": "4 key 2",
+   "why": "With neither title nor number the registry would give both one generated title.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "e3",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "e3": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": [
+    [
+     "e1",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "name": "a-person-said-they-are-distinct",
+   "section": "4",
+   "why": "A settled pair is not held again.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "m2",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "distinct": [
+    [
+     "m1",
+     "m2"
+    ]
+   ],
+   "expect": {
+    "m1": {
+     "route": "MATCH",
+     "rule": "R1"
+    },
+    "m2": {
+     "route": "MATCH",
+     "rule": "R1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "new-row-like-a-registered-sibling",
+   "section": "4",
+   "why": "The rows already registered stay in the set, because forced accept would not catch this.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "One",
+      "Assigned EIDR ID": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 5,
+      "Title": "One"
+     }
+    ]
+   },
+   "created": [
+    "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": [
+      {
+       "eidr_id": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "e2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "e1",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "name": "settled-as-one-work",
+   "section": "4a",
+   "why": "One row is sent; the other gives it its IDs, and its children go under the survivor.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "10.5240/1EEF-B808-5121-EA3A-8353-T"
+     },
+     {
+      "Unique Row ID": "b",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "b",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "same_work": {
+    "b": "a"
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "expect": {
+    "a": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "b": {
+     "route": "DUPLICATE",
+     "rule": "4a"
+    },
+    "s1": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-third-row-like-the-settled-duplicate",
+   "section": "4a",
+   "why": "c resembles only the duplicate b, which is still compared; the survivor a goes on.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Movie",
+      "Title": "Seven",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "b",
+      "Referent Type": "Movie",
+      "Title": "Se7en",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "c",
+      "Referent Type": "Movie",
+      "Title": "Se7en",
+      "Release Date": "2001-05-03"
+     }
+    ]
+   },
+   "same_work": {
+    "b": "a"
+   },
+   "expect": {
+    "a": {
+     "route": "MATCH",
+     "rule": "R1"
+    },
+    "b": {
+     "route": "DUPLICATE",
+     "rule": "4a"
+    },
+    "c": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "b",
+     "c"
+    ]
+   ]
+  },
+  {
+   "name": "one-parent-in-two-spellings",
+   "section": "4",
+   "why": "The parent's EIDR ID is compared without regard to case.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1eef-b808-5121-ea3a-8353-t",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    }
+   },
+   "groups": [
+    [
+     "s1",
+     "s2"
+    ]
+   ]
+  },
+  {
+   "name": "child-of-a-deferred-parent",
+   "section": "3 R5",
+   "why": "Two Series rows may be one work, so neither's children move.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "b",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "a",
+      "Referent Type": "Season",
+      "Season No.": 1
+     },
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "s1",
+      "Referent Type": "TV",
+      "Distribution No.": 1
+     }
+    ]
+   },
+   "expect": {
+    "a": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "b": {
+     "route": "DEFERRED",
+     "rule": "R4"
+    },
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "R5"
+    },
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "R5"
+    }
+   },
+   "groups": [
+    [
+     "a",
+     "b"
+    ]
+   ]
+  },
+  {
+   "name": "child-of-a-failed-parent",
+   "section": "3 R5",
+   "why": "The parent ended in an error.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "ERROR",
+      "Registration Errors & Notes": "Sheet error: missing required field(s): Release Date"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "a",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "expect": {
+    "a": {
+     "route": "DEFERRED",
+     "rule": ""
+    },
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "R5"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "child-waits-for-its-parent",
+   "section": "3",
+   "why": "The parent is on its way; nothing is wrong and nothing can be sent.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "a",
+      "Referent Type": "Season",
+      "Season No.": 1
+     },
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "s1",
+      "Referent Type": "TV",
+      "Distribution No.": 1
+     }
+    ]
+   },
+   "judgements": {
+    "a": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "a": []
+   },
+   "expect": {
+    "a": {
+     "route": "FORCED",
+     "rule": "R1"
+    },
+    "s1": {
+     "route": "WAITING",
+     "rule": ""
+    },
+    "e1": {
+     "route": "WAITING",
+     "rule": ""
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "parent-not-in-the-set",
+   "section": "3 R5",
+   "why": "A parent cell that names nothing.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "gone",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "R5"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "child-of-a-parent-just-registered",
+   "section": "3 R6",
+   "why": "The run made the parent a moment ago, so no read is needed here.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "a",
+      "Referent Type": "Series",
+      "Title": "Show",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "10.5240/1EEF-B808-5121-EA3A-8353-T"
+     },
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "a",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "created": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "fresh_parents": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "expect": {
+    "a": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "s1": {
+     "route": "FORCED",
+     "rule": "R6"
+    }
+   },
+   "groups": [],
+   "children_read": []
+  },
+  {
+   "name": "the-tool-found-a-child-and-stopped",
+   "section": "5.1",
+   "why": "BMRTool's note sends the group back, so the parent is read however new it is.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Registration Errors & Notes": "Not processed: parent 10.5240/1EEF-B808-5121-EA3A-8353-T has a child 10.5240/5CCD-F5E6-8EFF-2818-C131-9 this workbook did not make; route it again"
+     }
+    ]
+   },
+   "created": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "fresh_parents": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "MATCH",
+     "rule": "R3"
+    }
+   },
+   "groups": [],
+   "children_read": [
+    "10.5240/1EEF-B808-5121-EA3A-8353-T"
+   ]
+  },
+  {
+   "name": "part-filled-by-this-program",
+   "section": "5.4",
+   "why": "Every child is ours and is in the set: still greenfield.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Assigned EIDR ID": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 2
+     }
+    ]
+   },
+   "created": [
+    "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": [
+      {
+       "eidr_id": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "e2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "part-filled-with-a-foreign-child",
+   "section": "5.4",
+   "why": "One child that is not ours moves the rest to R3.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Assigned EIDR ID": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 2
+     }
+    ]
+   },
+   "created": [
+    "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": [
+      {
+       "eidr_id": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      },
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "e1": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "e2": {
+     "route": "MATCH",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "our-child-whose-row-is-not-in-the-set",
+   "section": "5.4",
+   "why": "It was not compared with the others, so it counts as foreign.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 2
+     }
+    ]
+   },
+   "created": [
+    "10.5240/B99A-52B3-EBCC-84E5-1DFE-V"
+   ],
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": [
+      {
+       "eidr_id": "10.5240/B99A-52B3-EBCC-84E5-1DFE-V",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "e2": {
+     "route": "MATCH",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "children-unreadable",
+   "section": "5.1",
+   "why": "No answer is not an empty parent.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1
+     }
+    ]
+   },
+   "registry": {
+    "unreadable": [
+     "10.5240/1EEF-B808-5121-EA3A-8353-T"
+    ]
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.1"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "alt-id-already-on-a-record",
+   "section": "5.2",
+   "why": "Also for a child of an empty parent.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "e1",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 1,
+      "Alt ID 1": "77",
+      "Domain 1": "tvmaze.com/episodes",
+      "Relation 1": "IsSameAs"
+     },
+     {
+      "Unique Row ID": "e2",
+      "Parent EIDR/Row ID": "10.5240/3DDE-D6F7-7010-0929-A242-O",
+      "Referent Type": "TV",
+      "Distribution No.": 2,
+      "Alt ID 1": "78",
+      "Domain 1": "tvmaze.com/episodes",
+      "Relation 1": "IsSameAs"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/3DDE-D6F7-7010-0929-A242-O": []
+    },
+    "alt_ids": [
+     {
+      "domain": "tvmaze.com/episodes",
+      "value": "77",
+      "on": [
+       "10.5240/7BBC-14D5-ADEE-4707-E020-U"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "e1": {
+     "route": "DEFERRED",
+     "rule": "5.2"
+    },
+    "e2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "lost-answer",
+   "section": "5.5",
+   "why": "The first registration may have landed.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "ERROR",
+      "Registration Errors & Notes": "uncertainwrite: the request may have registered the record, but its answer was lost; match the row before sending it again"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "m1": []
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": "5.5"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "pending-token",
+   "section": "5.5",
+   "why": "Its registration has no verdict yet.",
+   "sheets": {
+    "non_episodic": [
+     {
+      "Unique Row ID": "m1",
+      "Referent Type": "Movie",
+      "Title": "Film",
+      "Release Date": "2001-05-03",
+      "Assigned EIDR ID": "1234567890123456789"
+     }
+    ]
+   },
+   "judgements": {
+    "m1": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "m1": []
+   },
+   "expect": {
+    "m1": {
+     "route": "DEFERRED",
+     "rule": ""
+    }
+   },
+   "groups": []
+  }
+ ]
+}

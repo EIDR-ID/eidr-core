@@ -26,7 +26,6 @@ BMR-Review's shim; eidr-core's own tests register
 its internal imports and the engine-tuning workflow are unchanged.
 """
 import math
-import re
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -46,8 +45,10 @@ from eidr_core.normalize import (
     norm_country,
     norm_lang,
     norm_name,
+    number_parts,
     parse_date,
     parse_minutes,
+    same_number,
 )
 from eidr_core.ordering import is_shortdoi as _is_shortdoi
 
@@ -1198,42 +1199,9 @@ def cmp_sequence_number(a: Any, b: Any) -> FieldResult:
 # discard rules need the parts themselves (an 'Episode 102/101' title is
 # generic for number '101/102'), which no comparator result carries; with
 # these it can drop its own copy.
-_NUMBER_SEPARATORS = re.compile(r"\s*[/-]\s*")
-
-
-def _number_key(value):
-    """One number token for comparison: trimmed, case folded, leading zeros
-    dropped ('005' -> '5', '0' stays '0', '16A' -> '16a'). Empty -> ''."""
-    s = str(value if value is not None else "").strip().casefold()
-    if not s:
-        return ""
-    return s.lstrip("0") or "0"
-
-
-def number_parts(value: Any) -> tuple[str, ...]:
-    """A Distribution Number as its sub-numbers, each trimmed, case folded and
-    without leading zeros, sorted: '101/102' and '102 / 101' -> ('101',
-    '102'); '1-2' -> ('1', '2'); '016A' -> ('16a',); None, '' or a bare
-    separator -> ().
-
-    Two numbers are the same number exactly when their parts are equal and
-    not empty (:func:`same_number`). The parts are sorted, so the order of
-    the sub-numbers never matters, and '101/102' is never '101' (a different
-    set). A separator with nothing on one side contributes no part, so
-    '5/' reads as '5'."""
-    s = str(value if value is not None else "").strip()
-    if not s:
-        return ()
-    return tuple(sorted(k for k in (_number_key(x) for x in _NUMBER_SEPARATORS.split(s)) if k))
-
-
-def same_number(a: Any, b: Any) -> bool:
-    """Two Distribution Numbers match: equal after trimming, case folding and
-    dropping leading zeros, or, when either has a separator ('/' or '-'), the
-    same sub-numbers in any order. Two empty numbers do not match: no number
-    is no evidence. The rule :func:`cmp_distribution_number` scores 1.0."""
-    pa = number_parts(a)
-    return bool(pa) and pa == number_parts(b)
+# They live in ``normalize`` since 0.134.0, which needs no third-party package:
+# ``bulk_registration`` reads the same numbers in programs that install no
+# ``compare`` extra. Re-exported here, so nothing changes for a caller.
 
 
 def _epnums(rec):

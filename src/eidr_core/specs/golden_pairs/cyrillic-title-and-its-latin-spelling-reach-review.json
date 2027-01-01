@@ -1,0 +1,78 @@
+{
+  "id": "cyrillic-title-and-its-latin-spelling-reach-review",
+  "added": "2027-01-01",
+  "why": "A Cyrillic title and the same title in Latin letters are one title (operator D190, 2027-01-01). The two scripts share no characters, so as written the title scores 0 and the pair is rejected; two of the three TVmaze series a 2026-12-31 sample found already registered were missed on exactly this shape. When one record has a Cyrillic title and the other a title in another script, the pair is scored a second time with the Cyrillic titles written in Latin letters (one table, BGN-like, no diacritics), every other rule unchanged, and that score may LIFT the pair into the Review band. The registry spells this one 'Zolotaja', the table gives 'Zolotaya': registrants use several schemes, so the two forms are compared by similarity and never by equality alone. Mutation-tested: with CYRILLIC_TITLES_IN_LATIN off the pair is a Reject.",
+  "submitted": {
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Золотая осень",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ]
+  },
+  "candidate": {
+    "eidr_id": "10.5240/FEED-0076-0000-0000-0001-Y",
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Zolotaja osen",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ]
+  },
+  "invariants": {
+    "verdict_in": [
+      "Review"
+    ],
+    "notes_match": [
+      "title compared in Latin letters"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.45.0",
+    "confidence": 79.0,
+    "verdict": "Review",
+    "field_qualities": {
+      "title": 0.923,
+      "director": null,
+      "actor": null,
+      "release_date": 1.0,
+      "country": 1.0,
+      "assoc_org": null,
+      "end_date": null,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "similar",
+      "director": "neutral",
+      "actor": "neutral",
+      "release_date": "identical",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "series_end_date": "neutral",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

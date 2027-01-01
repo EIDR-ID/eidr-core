@@ -1,0 +1,92 @@
+{
+  "id": "transliterated-title-never-reaches-accept",
+  "added": "2027-01-01",
+  "why": "The other half of cyrillic-title-and-its-latin-spelling-reach-review: the lift stops at REVIEW_TOP. Same title in two scripts, same date, country, language, director, actors and length; scored in Latin letters alone this pair is an Accept. A transliterated match may hold a row or show a candidate, and never makes an auto-match (eidr-core, 2027-01-01), so a reviewer confirms it. Mutation-tested: with the cap removed the verdict is Accept.",
+  "submitted": {
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Золотая осень",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016-02-28",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ],
+    "directors": [
+      "Anna Petrova"
+    ],
+    "actors": [
+      "Ivan Sokolov",
+      "Maria Orlova"
+    ],
+    "length_minutes": 52
+  },
+  "candidate": {
+    "eidr_id": "10.5240/FEED-0076-0000-0000-0002-W",
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Zolotaya osen",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016-02-28",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ],
+    "directors": [
+      "Anna Petrova"
+    ],
+    "actors": [
+      "Ivan Sokolov",
+      "Maria Orlova"
+    ],
+    "length_minutes": 52
+  },
+  "invariants": {
+    "verdict_in": [
+      "Review"
+    ],
+    "score_max": 79.0
+  },
+  "expected": {
+    "spec_version": "2.45.0",
+    "confidence": 79.0,
+    "verdict": "Review",
+    "field_qualities": {
+      "title": 1.0,
+      "director": 1.0,
+      "actor": 1.0,
+      "release_date": 1.0,
+      "country": 1.0,
+      "assoc_org": null,
+      "end_date": null,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "identical",
+      "director": "identical",
+      "actor": "identical",
+      "release_date": "identical",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "series_end_date": "neutral",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

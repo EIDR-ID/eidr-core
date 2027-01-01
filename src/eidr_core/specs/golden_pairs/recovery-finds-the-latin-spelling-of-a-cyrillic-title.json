@@ -1,0 +1,182 @@
+{
+  "id": "recovery-finds-the-latin-spelling-of-a-cyrillic-title",
+  "added": "2027-01-01",
+  "mode": "recovery_pool",
+  "creation_type": "Series",
+  "tamr_kind": "NOMATCH",
+  "why": "The registry search looks for a submission's Cyrillic title in Latin letters as well (operator D190, 2027-01-01). Without it nothing is found: the exact and trigram title probes compare characters, and the two scripts share none. The pool holds the work under its Latin spelling and an unrelated series; the search must return the first, and the row must reach a reviewer instead of closing as a terminal no-match. Main and alternate titles are both searched, exact first and then by trigram similarity (a pool replay has no trigram index, so this fixture pins the exact probe). Mutation-tested: with the Latin-letter probe removed the pool comes back empty and the row closes as 'Agree: no match'.",
+  "submitted": {
+    "eidr_id": null,
+    "creation_type": "Series",
+    "parent_id": null,
+    "is_root": true,
+    "titles": [
+      [
+        "Золотая осень",
+        "ru",
+        true,
+        false,
+        "",
+        true
+      ]
+    ],
+    "release_date": "2016",
+    "date_estimated": false,
+    "directors": [],
+    "actors": [],
+    "countries": [
+      [
+        "RU",
+        true
+      ]
+    ],
+    "languages": [
+      [
+        "ru",
+        true
+      ]
+    ],
+    "version_languages": [],
+    "assoc_orgs": [],
+    "alt_ids": [],
+    "length_minutes": null,
+    "length_estimated": false,
+    "distribution_number": null,
+    "sequence_number": null,
+    "house_sequence": null,
+    "time_slot": null,
+    "end_date": null,
+    "episode_class": null,
+    "series_class": null,
+    "season_class": null,
+    "compilation_class": null,
+    "structural_type": "Abstraction",
+    "referent_type": "Series"
+  },
+  "pool": [
+    {
+      "eidr_id": "10.5240/FEED-0076-0000-0000-0003-U",
+      "creation_type": "Series",
+      "parent_id": null,
+      "is_root": true,
+      "titles": [
+        [
+          "Zolotaya osen",
+          "ru",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2016",
+      "date_estimated": false,
+      "directors": [],
+      "actors": [],
+      "countries": [
+        [
+          "RU",
+          true
+        ]
+      ],
+      "languages": [
+        [
+          "ru",
+          true
+        ]
+      ],
+      "version_languages": [],
+      "assoc_orgs": [],
+      "alt_ids": [],
+      "length_minutes": null,
+      "length_estimated": false,
+      "distribution_number": null,
+      "sequence_number": null,
+      "house_sequence": null,
+      "time_slot": null,
+      "end_date": null,
+      "episode_class": null,
+      "series_class": null,
+      "season_class": null,
+      "compilation_class": null,
+      "structural_type": "Abstraction",
+      "referent_type": "Series"
+    },
+    {
+      "eidr_id": "10.5240/FEED-0076-0000-0000-0004-S",
+      "creation_type": "Series",
+      "parent_id": null,
+      "is_root": true,
+      "titles": [
+        [
+          "Rannyaya vesna",
+          "ru",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2016",
+      "date_estimated": false,
+      "directors": [],
+      "actors": [],
+      "countries": [
+        [
+          "RU",
+          true
+        ]
+      ],
+      "languages": [
+        [
+          "ru",
+          true
+        ]
+      ],
+      "version_languages": [],
+      "assoc_orgs": [],
+      "alt_ids": [],
+      "length_minutes": null,
+      "length_estimated": false,
+      "distribution_number": null,
+      "sequence_number": null,
+      "house_sequence": null,
+      "time_slot": null,
+      "end_date": null,
+      "episode_class": null,
+      "series_class": null,
+      "season_class": null,
+      "compilation_class": null,
+      "structural_type": "Abstraction",
+      "referent_type": "Series"
+    }
+  ],
+  "expect": {
+    "recall": "10.5240/FEED-0076-0000-0000-0003-U"
+  },
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/FEED-0076-0000-0000-0003-U",
+    "clears_without_review": false
+  },
+  "expected": {
+    "spec_version": "2.45.0",
+    "returned": [
+      "10.5240/FEED-0076-0000-0000-0003-U"
+    ],
+    "pool_size": 2,
+    "recall": true,
+    "unanswered_queries": [],
+    "assessment": "Review",
+    "proposed_id": "10.5240/FEED-0076-0000-0000-0003-U",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "title compared in Latin letters (Cyrillic transliterated; 10.6 as written): not above Review on that alone (T76)",
+      "recovered by registry search: 1 candidate(s) Tamr did not offer"
+    ],
+    "reason": "Tamr found no match, but a registry search found a candidate in the Review band — confirm it is the same work, or reject it."
+  }
+}

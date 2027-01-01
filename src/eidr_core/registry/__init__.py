@@ -91,8 +91,8 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
-# The one live read of a record's children. In its own top-level module for the
-# same reason: BMRTool vendors it (0.136.0).
+# The one live read of a record's children. In its own top-level module so
+# that BMRTool can vendor it alone (0.136.0).
 from ..registry_children import Child, RegistryUnreadable, read_children
 
 # The reading of a registry-side fault lives in the top-level registry_fault

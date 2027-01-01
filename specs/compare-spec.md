@@ -1500,6 +1500,50 @@ yet carries the shape).
       drift-guard row is an Edit pair, and none of the 2,338 Edit rows of
       audit rounds 2 to 16 has a release year at or before 1915.
 
+30. **A Cyrillic title and its Latin spelling are one title (2.45.0,
+    2027-01-01; operator D190; BMR-Review's T76, branch
+    `translit-2027-01-01`; numbered and executed by eidr-core).** One value
+    is added, `CYRILLIC_TITLES_IN_LATIN` = true, and none is moved (80).
+    * **The fault.** The two scripts share no characters, so a Cyrillic
+      title scored 0 against its own Latin spelling and the registry search
+      never found one from the other. Two of the three TVmaze Series that a
+      sample of 2026-12-31 found already registered had that shape.
+    * **Porting requirement, the score.** When one record has a Cyrillic
+      title (any letter of U+0400 to U+04FF) and the other a title in
+      another script, score the pair a second time on copies whose Cyrillic
+      titles are written in Latin letters, every other rule unchanged. Take
+      the second score only when it is higher AND reaches the Review band,
+      and then at most `REVIEW_TOP` (79.0). It never lowers a score, never
+      moves one inside Reject and never reaches Accept. Two exceptions: a
+      record that already carries the Latin spelling keeps its Cyrillic
+      title as it is, or one title would align twice and earn the
+      accumulation bonus; and a pair held by the Edit release-date rule
+      (entry 28) keeps its result. A note says that the title was compared
+      in Latin letters.
+    * **Porting requirement, the search.** Look for a submission's Cyrillic
+      titles in Latin letters too, system-made titles aside: exact against
+      main and alternate titles (normalized, and lower-cased as written),
+      then by trigram similarity. An exact find ranks with "title", a
+      similar one with "alternate title~".
+    * **The table.** Lower case; a capital gives a capital first letter
+      (`Щ` is `Shch`). A character outside it is kept.
+      а a, б b, в v, г g, д d, е e, ё yo, ж zh, з z, и i, й y, к k, л l,
+      м m, н n, о o, п p, р r, с s, т t, у u, ф f, х kh, ц ts, ч ch, ш sh,
+      щ shch, ъ (nothing), ы y, ь (nothing), э e, ю yu, я ya; і i, ї yi,
+      є ye, ґ g, ў u; ђ dj, ј j, љ lj, њ nj, ћ c, џ dz, ѓ gj, ќ kj, ѕ dz.
+      Registrants use several schemes, so the result is compared by the
+      title rules and by similarity, never by equality alone.
+    * **Corpus 143 -> 146** (57 `pair`, 86 `case`, 3 `recovery_pool`).
+      `cyrillic-title-and-its-latin-spelling-reach-review` and
+      `transliterated-title-never-reaches-accept` (pair);
+      `recovery-finds-the-latin-spelling-of-a-cyrillic-title`
+      (recovery_pool).
+    * **Measured by BMR-Review.** No cleared, false-positive or unseen count
+      moves on the ten labeled corpora or the 16,639-row drift guard. Three
+      NE4 rows stop clearing: in each, a second registered record with the
+      same director and a year within one rises into Review. Of 5,590
+      TVmaze Series with a Cyrillic title and judged missing, 417 are held.
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

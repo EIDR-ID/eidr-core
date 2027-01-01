@@ -64,24 +64,23 @@ policy bars sessions from it. Everything here goes to ``api.tvmaze.com``.
 """
 from __future__ import annotations
 
-import gzip
-import json
 import threading
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
-from eidr_core.external.failover import (
-    RETRY,
-    TRANSIENT_HTTP_STATUSES,
-    RequestPacer,
-    call_with_failover,
-    retry_after_seconds,
+from eidr_core.external._http import (
+    REDIRECTS,
+    Final,
+    Transient,
+    open_no_redirect,
+    paced_send,
+    positive_id,
+    utcnow,
 )
+from eidr_core.external.failover import RequestPacer
 
 __all__ = [
     "OPTIONAL_EMBEDS",
@@ -116,7 +115,6 @@ OPTIONAL_EMBEDS = frozenset({"nextepisode", "previousepisode"})
 
 _LOOKUP_KEYS = ("imdb", "thetvdb", "tvrage")
 _SINCE = ("day", "week", "month")
-_REDIRECTS = frozenset({301, 302, 303, 307, 308})
 
 
 class TvmazeError(RuntimeError):
@@ -200,85 +198,6 @@ def tvmaze_pacer(min_interval: float = TVMAZE_MIN_INTERVAL, *,
                         max_concurrent=1, shared_scope=TVMAZE_SCOPE, scope_dir=scope_dir)
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Makes urllib hand a 3xx back as an HTTPError instead of following it,
-    so the client decides (only the documented lookup redirect is followed,
-    and as a paced request of its own)."""
-
-    def redirect_request(self, req: Any, fp: Any, code: int, msg: str,
-                         headers: Any, newurl: str) -> None:
-        return None
-
-
-# Built once: an opener that follows no redirect. System trust stores and
-# proxies are picked up as urllib's default opener picks them up.
-_OPENER = urllib.request.build_opener(_NoRedirect())
-
-
-def _default_open(req: urllib.request.Request, timeout: float) -> Any:
-    return _OPENER.open(req, timeout=timeout)
-
-
-class _Transient(Exception):
-    """A status worth another try (429, 5xx), raised INSIDE the attempt so
-    ``call_with_failover`` retries it. ``status`` and ``retry_after`` are the
-    attributes the chassis reads."""
-
-    def __init__(self, status: int, retry_after: float | None) -> None:
-        super().__init__(f"HTTP {status}")
-        self.status, self.retry_after = status, retry_after
-
-
-@dataclass(frozen=True)
-class _Final:
-    """A final HTTP answer from one attempt: returned, never retried."""
-
-    status: int
-    body: bytes
-    headers: Mapping[str, str]
-    data: Any = None
-
-
-def _classify(exc: Exception) -> str:
-    # Only transient statuses and transport failures are raised inside the
-    # attempt (final statuses are returned), so every exception is a retry.
-    return RETRY
-
-
-def _read_body(resp: Any) -> bytes:
-    """The body, gunzipped when the server compressed it (urllib does not
-    decode Content-Encoding itself). A torn stream raises, and is retried."""
-    raw: bytes = resp.read()
-    headers = getattr(resp, "headers", None)
-    enc = (headers.get("Content-Encoding") or "").strip().lower() if headers is not None else ""
-    return gzip.decompress(raw) if enc in ("gzip", "x-gzip") else raw
-
-
-def _headers(resp: Any) -> dict[str, str]:
-    headers = getattr(resp, "headers", None)
-    if headers is None:
-        return {}
-    return {str(k): str(v) for k, v in headers.items()}
-
-
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _positive_id(value: Any, what: str) -> int:
-    """A TVmaze numeric ID, checked before any request is sent: a caller's
-    bad ID is the caller's bug (ValueError), not an answer from TVmaze."""
-    if isinstance(value, bool):
-        raise ValueError(f"{what} must be a positive integer: {value!r}")
-    try:
-        n = int(str(value).strip())
-    except (TypeError, ValueError):
-        raise ValueError(f"{what} must be a positive integer: {value!r}") from None
-    if n <= 0 or str(n) != str(value).strip():
-        raise ValueError(f"{what} must be a positive integer: {value!r}")
-    return n
-
-
 class TvmazeClient:
     """TVmaze's public API, read-only, raw answers.
 
@@ -310,7 +229,7 @@ class TvmazeClient:
         self._timeout = timeout
         self._attempts = max(1, int(attempts))
         self._backoff = backoff
-        self._open: Callable[..., Any] = opener if opener is not None else _default_open
+        self._open: Callable[..., Any] = opener if opener is not None else open_no_redirect
         self._counts = {"requests": 0, "rate_limited": 0, "transient": 0}
         self._counts_lock = threading.Lock()
 
@@ -340,51 +259,21 @@ class TvmazeClient:
             url += "?" + urllib.parse.urlencode(pairs, safe="[]")
         return url
 
-    def _send(self, url: str) -> _Final:
+    def _send(self, url: str) -> Final:
         """One paced GET with retries: the final answer, or TvmazeUnavailable."""
         headers = {"Accept": "application/json", "Accept-Encoding": "gzip",
                    "User-Agent": self._ua}
 
-        def attempt(target: str) -> _Final:
-            self._count("requests")
-            req = urllib.request.Request(target, headers=headers)
-            try:
-                with self._pacer.request(), self._open(req, self._timeout) as resp:
-                    status = int(getattr(resp, "status", 200) or 200)
-                    body = _read_body(resp)
-                    # A 200 must parse: a proxy's error page or a torn body is
-                    # a failed transfer, retried, never an empty answer.
-                    data = json.loads(body.decode("utf-8")) if status == 200 else None
-                    return _Final(status, body, _headers(resp), data)
-            except urllib.error.HTTPError as e:
-                if e.code in TRANSIENT_HTTP_STATUSES:
-                    self._count("rate_limited" if e.code == 429 else "transient")
-                    wait = retry_after_seconds(e)
-                    if wait:
-                        # The NEXT request waits too, whichever program sends it.
-                        self._pacer.back_off(wait)
-                    raise _Transient(e.code, wait) from None
-                try:
-                    body = _read_body(e)
-                except (OSError, EOFError, ValueError):
-                    body = b""
-                return _Final(e.code, body, _headers(e))
-            except Exception:
-                # A timeout, a dropped connection, a torn or non-JSON 200:
-                # the chassis retries it; counted here, then passed on.
-                self._count("transient")
-                raise
-
-        result, _used, last = call_with_failover(
-            [url], attempt, _classify, max_retries=self._attempts,
-            backoff=self._backoff, jitter=0.25, op_label="tvmaze")
-        if result is None:
-            status = last.status if isinstance(last, _Transient) else None
+        final, last = paced_send(
+            url, headers=headers, pacer=self._pacer, open_url=self._open,
+            timeout=self._timeout, attempts=self._attempts, backoff=self._backoff,
+            op_label="tvmaze", count=self._count)
+        if final is None:
+            status = last.status if isinstance(last, Transient) else None
             raise TvmazeUnavailable(
                 f"TVmaze did not answer {url} after {self._attempts} tries "
                 f"({type(last).__name__}: {last}); nothing is known about it",
                 status=status, url=url) from last
-        final: _Final = result
         return final
 
     def get(self, path: str, params: Iterable[tuple[str, str]] | None = None, *,
@@ -400,7 +289,7 @@ class TvmazeClient:
         """
         url = self._url(path, params)
         final = self._send(url)
-        if final.status in _REDIRECTS:
+        if final.status in REDIRECTS:
             target = ""
             for k, v in final.headers.items():
                 if k.casefold() == "location":
@@ -410,14 +299,14 @@ class TvmazeClient:
                                   f"to {target!r}; not followed", status=final.status, url=url)
             url = self._same_host(url, target, final.status)
             final = self._send(url)
-            if final.status in _REDIRECTS:
+            if final.status in REDIRECTS:
                 raise TvmazeError(f"TVmaze redirected twice from {url}; not followed",
                                   status=final.status, url=url)
         if final.status == 200:
-            return TvmazeResponse(True, 200, url, _utcnow(), final.body, final.data,
+            return TvmazeResponse(True, 200, url, utcnow(), final.body, final.data,
                                   final.headers)
         if final.status == 404:
-            return TvmazeResponse(False, 404, url, _utcnow(), final.body, None, final.headers)
+            return TvmazeResponse(False, 404, url, utcnow(), final.body, None, final.headers)
         if final.status == 400:
             raise TvmazeBadRequest(f"TVmaze rejected the request (400): {url}",
                                    status=400, url=url)
@@ -465,7 +354,7 @@ class TvmazeClient:
         ``_embedded`` or ``TvmazeIncomplete`` is raised, except the
         ``OPTIONAL_EMBEDS``, which TVmaze sends only when they exist.
         """
-        sid = _positive_id(show_id, "show_id")
+        sid = positive_id(show_id, "show_id")
         parts = [str(p).strip() for p in embed]
         if any(not p for p in parts) or len(set(parts)) != len(parts):
             raise ValueError(f"embed names must be non-empty and distinct: {parts!r}")
@@ -488,12 +377,12 @@ class TvmazeClient:
         """``/shows/{id}/episodes``: the episode list. Specials are included
         by default here (``specials=1``), because TVmaze's own default leaves
         them out and a caller who forgets would miss them."""
-        sid = _positive_id(show_id, "show_id")
+        sid = positive_id(show_id, "show_id")
         return self.get(f"shows/{sid}/episodes", [("specials", "1")] if specials else None)
 
     def episode(self, episode_id: int | str) -> TvmazeResponse:
         """``/episodes/{id}``: one episode."""
-        return self.get(f"episodes/{_positive_id(episode_id, 'episode_id')}")
+        return self.get(f"episodes/{positive_id(episode_id, 'episode_id')}")
 
     def lookup_show(self, *, imdb: str | None = None, thetvdb: int | str | None = None,
                     tvrage: int | str | None = None) -> TvmazeResponse:

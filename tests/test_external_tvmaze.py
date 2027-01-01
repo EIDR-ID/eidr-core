@@ -14,6 +14,7 @@ from datetime import timezone
 import pytest
 
 from eidr_core.external import RequestPacer
+from eidr_core.external import _http as H
 from eidr_core.external import tvmaze as V
 
 UA = "eidr-test/1.0 (+https://www.eidr.org)"
@@ -277,9 +278,9 @@ def test_a_redirect_where_none_is_documented_raises_and_is_not_followed():
 
 def test_the_default_opener_follows_no_redirect():
     # urllib follows 3xx by default; the client's own opener must not.
-    handlers = [type(h).__name__ for h in V._OPENER.handlers]
-    assert "_NoRedirect" in handlers and "HTTPRedirectHandler" not in handlers
-    assert V._NoRedirect().redirect_request(None, None, 301, "m", {}, "u") is None
+    handlers = [type(h).__name__ for h in H._OPENER.handlers]
+    assert "NoRedirect" in handlers and "HTTPRedirectHandler" not in handlers
+    assert H.NoRedirect().redirect_request(None, None, 301, "m", {}, "u") is None
 
 
 def test_lookup_takes_exactly_one_well_formed_id():

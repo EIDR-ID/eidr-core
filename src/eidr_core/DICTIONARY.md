@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.142.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.143.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.143.0 (2027-01-01)
+
+* **New module `eidr_core.external.thetvdb`: the shared transport for TheTVDB's API v4** (operator, 2027-01-01). Records, lists, a series' episodes, search, look-up by another database's ID, and updates, as raw answers, with the failure rules of `external.tvmaze`.
+* **One key for every program:** `D:\Software\shared\.secrets.json`, section `thetvdb`, read by `load_credentials`. No program keeps its own copy. Use is cleared for verify, flag, link and ingest, within the field allow-list (eidr-metadata-sources OD-59).
+* **Not yet run against the live service.** It is built from TheTVDB's published description (4.9.0) and tested with mocked answers; the first live run follows when the key is in the file. Wait for that note before building on the contents of `data`.
+* **What a consumer could notice:** nothing changes for existing calls. `external.tvmaze` now shares its request code with this module and behaves as before.
 
 ### 0.142.1 (2027-01-01)
 
@@ -2026,6 +2033,25 @@ edition's Changes entry.
 | [`eidr_core.external.failover.WIKIMEDIA_MIN_INTERVAL`](#wikimedia_min_interval-constant) | constant | Seconds between request starts under Wikimedia's 200-requests-a-minute limit; `RequestPacer`'s default `min_interval`. |
 | [`eidr_core.external.failover.WIKIMEDIA_SLOW_PAUSE`](#wikimedia_slow_pause-constant) | constant | Seconds to wait after a request that took longer than `WIKIMEDIA_SLOW_REQUEST` (Wikimedia: "please wait 5 seconds"); `RequestPacer`'s default `slow_pause`. |
 | [`eidr_core.external.failover.WIKIMEDIA_SLOW_REQUEST`](#wikimedia_slow_request-constant) | constant | A request slower than this many seconds counts as slow and triggers the pause; `RequestPacer`'s default `slow_threshold`. |
+| [`eidr_core.external.thetvdb.credentials_from_secrets`](#credentials_from_secrets) | function | Reads `THETVDB_API_KEY` (with `THETVDB_PIN`) from the environment; when the key is not there, the `api_key` and `pin` of the `thetvdb` section. |
+| [`eidr_core.external.thetvdb.load_credentials`](#load_credentials) | function | Reads the shared file and passes it to `credentials_from_secrets`. |
+| [`eidr_core.external.thetvdb.thetvdb_pacer`](#thetvdb_pacer) | function | One request in flight across every EIDR program on the machine, at least `min_interval` seconds apart and never less than `THETVDB_MIN_INTERVAL`. |
+| [`eidr_core.external.thetvdb.ThetvdbAuthError`](#thetvdbautherror-class) | class | Never retried. |
+| [`eidr_core.external.thetvdb.ThetvdbBadRequest`](#thetvdbbadrequest-class) | class | Never retried. |
+| [`eidr_core.external.thetvdb.ThetvdbClient`](#thetvdbclient-class) | class | Logs in before its first request and keeps the token in memory; a 401 later renews it once. |
+| [`eidr_core.external.thetvdb.ThetvdbCredentials`](#thetvdbcredentials-class) | class | False when there is no key, so `if not credentials:` switches the source off. |
+| [`eidr_core.external.thetvdb.ThetvdbError`](#thetvdberror-class) | class | Catch it to treat every failure alike; the subclasses say which kind. |
+| [`eidr_core.external.thetvdb.ThetvdbForbidden`](#thetvdbforbidden-class) | class | Never retried and not to be worked around: stop the run and report it. |
+| [`eidr_core.external.thetvdb.ThetvdbResponse`](#thetvdbresponse-class) | class | A raw answer, for the working store of the caller or for transient use. |
+| [`eidr_core.external.thetvdb.ThetvdbUnavailable`](#thetvdbunavailable-class) | class | 429 or a 5xx that outlasted the retries, a timeout, a dropped connection, a torn 200, or a 200 without `data`. |
+| [`eidr_core.external.thetvdb.ENV_API_KEY`](#env_api_key-constant) | constant | environment variable that overrides the key in the file. |
+| [`eidr_core.external.thetvdb.ENV_PIN`](#env_pin-constant) | constant | environment variable with the PIN that goes with `THETVDB_API_KEY`. |
+| [`eidr_core.external.thetvdb.KINDS`](#kinds-constant) | constant | the record kinds that can be read by ID or listed, as the API's paths name them. |
+| [`eidr_core.external.thetvdb.SECRETS_SECTION`](#secrets_section-constant) | constant | the section of the secrets file. |
+| [`eidr_core.external.thetvdb.SHARED_SECRETS`](#shared_secrets-constant) | constant | the secrets file every EIDR program on the machine shares, outside every repository; `load_credentials` reads it. |
+| [`eidr_core.external.thetvdb.THETVDB_API`](#thetvdb_api-constant) | constant | the API base; `ThetvdbClient(base_url=)` overrides it. |
+| [`eidr_core.external.thetvdb.THETVDB_MIN_INTERVAL`](#thetvdb_min_interval-constant) | constant | the shortest interval any pacer on the scope may use, and the default: four requests a second. |
+| [`eidr_core.external.thetvdb.THETVDB_SCOPE`](#thetvdb_scope-constant) | constant | the machine-wide `RequestPacer` scope every EIDR TheTVDB client shares. |
 | [`eidr_core.external.tmdb.credentials_from_secrets`](#credentials_from_secrets) | function | Reads TMDb credentials in eidr-dq's order: either environment variable wins; otherwise `bearer_token` and `api_key` from the `tmdb` section (the portfolio skeleton's block, `"tmdb": {"bearer_token": "..."}`). |
 | [`eidr_core.external.tmdb.tmdb_pacer`](#tmdb_pacer) | function | Builds a `RequestPacer` on the machine-wide TMDb scope: one request in flight across every EIDR program, `min_interval` apart, no slow-request pause (a Wikimedia rule, not TMDb's). |
 | [`eidr_core.external.tmdb.TmdbAuthError`](#tmdbautherror-class) | class | Raised by every `TmdbClient` method on HTTP 401 (credentials missing, wrong or revoked), so a caller can switch TMDb off for the run with a clear message instead of reading every id as not found. |
@@ -4516,6 +4542,7 @@ Source `src/eidr_core/compare/titles.py`. Public names: 9 functions, 2 constants
 **Used by.**
 <!-- dict-usedby:eidr_core.compare.titles -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
+* **BMR-Intake**: (the module)
 * **BMR-Review**: `date_tokens`, `is_internal`, `parse_part`, `parts_conflict`, `segments`, `select_titles`, `title_similarity`
 * **De-Dupe UI**: `COMBINATION_DIFFERS_QUALITY`, `date_tokens`, `dates_ambiguous`, `parse_part`, `PART_AMBIGUOUS_QUALITY`, `parts_conflict`, `segments`, `title_similarity`
 * **LanguageTool**: `title_similarity`
@@ -4746,7 +4773,7 @@ Source `src/eidr_core/db_schemas/__init__.py`. Public names: 5 functions, 1 cons
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Review**: `assert_tables`, `contract_version`, `DATABASES`, `load_manifest`, `table_columns`
 * **eidr-dq**: `assert_tables`, `contract_version`, `load_manifest`, `table_columns`
-* **eidr-imdb**: `assert_tables`, `load_manifest`
+* **eidr-imdb**: `assert_tables`, `load_manifest`, `table_columns`
 * **eidr-wikidata**: `assert_tables`, `contract_version`
 * **MCP**: `load_manifest`
 * **XML_to_JSON**: `assert_tables`, `load_manifest`
@@ -12719,7 +12746,7 @@ Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 7 functions,
 <!-- dict-usedby:eidr_core.bulk_registration -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `MATCH`, `route`, `write_workbooks`, (the module)
-* **eidr-tvmaze**: `CHECK`, `DEFERRED`, `DONE`, `DUPLICATE`, `FORCED`, `Judgement`, `MATCH`, `MATCHED`, `MISSING`, `route`, `ROUTES`, `UNDECIDED`, `write_workbooks`, (the module)
+* **eidr-tvmaze**: `CHECK`, `DEFERRED`, `DONE`, `DUPLICATE`, `FORCED`, `Judgement`, `known_episodes`, `MATCH`, `MATCHED`, `MISSING`, `route`, `ROUTES`, `UNDECIDED`, `write_workbooks`, (the module)
 * **eidr-wikidata**: `CHECK`, `DEFERRED`, `DUPLICATE`, `Judgement`, `last_match_of`, `MISSING`, `Plan`, `route`, `ROUTES`, `write_workbooks`, (the module)
 <!-- /dict-usedby -->
 
@@ -13158,6 +13185,275 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
 **Does.** Applies section 3a of `specs/bulk-registration.md` (operator, 2027-01-01). Same number, unique on both sides; no other ID of the source on the record; and either the same real title or the same full date that no other Episode of the Season has, with no conflicting titles. Call it once per Season. **The Season's own EIDR ID must have been settled by Match first**; the function cannot see whether it was. It adds no Alt ID.
 
+## `eidr_core.external.thetvdb`
+
+<!-- dict-module:eidr_core.external.thetvdb -->
+Source `src/eidr_core/external/thetvdb.py`. Public names: 3 functions, 8 classes, 8 constants (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** The shared transport for TheTVDB's API v4: one key, one login, one pace for every program on the machine.
+
+**Use it when.** A program reads TheTVDB at all: to copy it (`list_page`, then `updates`), to read one record with its IDs in other databases (`record`), to find a record by its IMDb ID (`find_remote_id`), or to search by title. Build it with `ThetvdbClient(load_credentials(), user_agent=...)`, and leave the source out of the run when the credentials are empty.
+
+**Do not use it when.** You need TheTVDB IDs an EIDR record already has (read the mirror), or only want the TheTVDB ID that TVmaze states (`external.tvmaze`). It picks out no values: mapping to EIDR fields and the allow-list filter are the caller's until a shared mapping is agreed.
+
+**Used by.**
+<!-- dict-usedby:eidr_core.external.thetvdb -->
+No consumer imports it directly (scan of 2027-01-01).
+<!-- /dict-usedby -->
+
+### `credentials_from_secrets`
+
+<!-- dict:eidr_core.external.thetvdb.credentials_from_secrets -->
+```python
+def credentials_from_secrets(secrets: Mapping[str, Any] | None, *, environ: Mapping[str, str] | None = None) -> ThetvdbCredentials
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `secrets` | `Mapping[str, Any] \| None` | required | a loaded secrets file, or `None`. |
+| `environ` | `Mapping[str, str] \| None` | `None` (keyword-only) | replaces `os.environ`; for tests. |
+
+**Returns** `ThetvdbCredentials` -- empty (false) when there is no key.
+<!-- /dict -->
+
+**Does.** Reads `THETVDB_API_KEY` (with `THETVDB_PIN`) from the environment; when the key is not there, the `api_key` and `pin` of the `thetvdb` section. Blank values count as missing. Opens no file.
+
+### `load_credentials`
+
+<!-- dict:eidr_core.external.thetvdb.load_credentials -->
+```python
+def load_credentials(path: str | os.PathLike[str] = SHARED_SECRETS, *, environ: Mapping[str, str] | None = None) -> ThetvdbCredentials
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `path` | `str \| os.PathLike[str]` | `SHARED_SECRETS` | the file to read. |
+| `environ` | `Mapping[str, str] \| None` | `None` (keyword-only) | replaces `os.environ`; for tests. |
+
+**Returns** `ThetvdbCredentials` -- empty (false) when there is no key.
+<!-- /dict -->
+
+**Does.** Reads the shared file and passes it to `credentials_from_secrets`. A missing file or empty fields give empty credentials, so a caller can switch the source off. A file that is not JSON raises `ValueError` naming the line and quoting nothing.
+
+### `thetvdb_pacer`
+
+<!-- dict:eidr_core.external.thetvdb.thetvdb_pacer -->
+```python
+def thetvdb_pacer(min_interval: float = THETVDB_MIN_INTERVAL, *, scope_dir: str | None = None) -> RequestPacer
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `min_interval` | `float` | `THETVDB_MIN_INTERVAL` | seconds between request starts; raised to the floor when lower. |
+| `scope_dir` | `str \| None` | `None` (keyword-only) | where the shared scope keeps its files; for tests. |
+
+**Returns** `RequestPacer` -- pass it as `ThetvdbClient(pacer=)`.
+<!-- /dict -->
+
+**Does.** One request in flight across every EIDR program on the machine, at least `min_interval` seconds apart and never less than `THETVDB_MIN_INTERVAL`.
+
+### `ThetvdbAuthError` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbAuthError -->
+```python
+class ThetvdbAuthError(ThetvdbError)
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+<!-- /dict -->
+
+**Does.** Never retried. Check the `thetvdb` section of the shared secrets file; a user-supported key also needs its PIN.
+
+### `ThetvdbBadRequest` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbBadRequest -->
+```python
+class ThetvdbBadRequest(ThetvdbError)
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+<!-- /dict -->
+
+**Does.** Never retried. For `updates` it means a time 90 days ago or older, or in the future: read the records again instead.
+
+### `ThetvdbClient` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbClient -->
+```python
+class ThetvdbClient
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(credentials: ThetvdbCredentials, *, user_agent: str, pacer: RequestPacer \| None = None, base_url: str = THETVDB_API, timeout: float = 60.0, attempts: int = 4, backoff: float = 2.0, opener: Callable[..., Any] \| None = None) -> None` | `credentials` from `load_credentials`; `user_agent` names the calling program; `pacer` defaults to `thetvdb_pacer()`; `opener` is for tests. |
+| `counts` | `def counts() -> dict[str, int]` (property) | What this client has sent and met, as a copy: `requests` (logins and retries included), `rate_limited`, `transient`. |
+| `get` | `def get(path: str, params: Iterable[tuple[str, str]] \| None = None) -> ThetvdbResponse` | One GET of a path under the API base; the methods below are this call with the path filled in. |
+| `record` | `def record(kind: str, thetvdb_id: int \| str, *, extended: bool = True, translations: bool = False, short: bool = False) -> ThetvdbResponse` | One record by kind and ID, extended by default (other databases' IDs, companies, characters). `translations` adds the titles in every language (not for seasons); `short` leaves out characters, artwork and trailers (movies and series only). |
+| `list_page` | `def list_page(kind: str, page: int = 0) -> ThetvdbResponse` | One page of every record of a kind, as base records; go on with `next_page`. The way to a full copy, which TheTVDB recommends. |
+| `series_episodes` | `def series_episodes(series_id: int \| str, page: int = 0, *, season_type: str = "default") -> ThetvdbResponse` | One page of a series' episodes in one season order: `data` is `{"series", "episodes"}`. `default` is the series' own default order, usually as aired. |
+| `find_remote_id` | `def find_remote_id(remote_id: str) -> ThetvdbResponse` | The records that carry another database's ID (an IMDb ID, for example): a list of `{"<kind>": base record}`, empty for none. Check that the kind is the one expected. |
+| `search` | `def search(query: str, *, kind: str \| None = None, year: int \| None = None, limit: int \| None = None, offset: int \| None = None) -> ThetvdbResponse` | Search by title; `kind` is `"movie"` or `"series"`. Episodes are not in the index. |
+| `updates` | `def updates(since: int, page: int = 0, *, kind: str \| None = None, action: str \| None = None) -> ThetvdbResponse` | One page of what was created, updated or deleted since a Unix time less than 90 days ago. A deleted double names the record it was merged into (`mergeToType`, `mergeToId`). |
+<!-- /dict -->
+
+**Does.** Logs in before its first request and keeps the token in memory; a 401 later renews it once. Every method returns a `ThetvdbResponse` (`found` false for a 404) or raises a `ThetvdbError`; none returns `None`. Retries 429, 5xx and dropped connections up to `attempts` times on the shared pace; follows no redirect; caches nothing. ValueError, before anything is sent, for empty credentials, an empty `user_agent` or arguments the API has no form for. Key and token are never in a URL, log line or exception. May be used from several threads.
+
+### `ThetvdbCredentials` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbCredentials -->
+```python
+@dataclass(frozen=True, repr=False)
+class ThetvdbCredentials
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `api_key` | `str \| None` | `None` | the API key. |
+| `pin` | `str \| None` | `None` | the subscriber PIN, only for a user-supported key. |
+<!-- /dict -->
+
+**Does.** False when there is no key, so `if not credentials:` switches the source off.
+
+### `ThetvdbError` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbError -->
+```python
+class ThetvdbError(RuntimeError)
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str, *, status: int \| None = None, url: str = "") -> None` | `status` is the HTTP status when there was one, `url` the address asked. |
+<!-- /dict -->
+
+**Does.** Catch it to treat every failure alike; the subclasses say which kind. Raised itself for a redirect, an unexpected status, and a next-page link that names no page.
+
+### `ThetvdbForbidden` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbForbidden -->
+```python
+class ThetvdbForbidden(ThetvdbError)
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+<!-- /dict -->
+
+**Does.** Never retried and not to be worked around: stop the run and report it.
+
+### `ThetvdbResponse` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbResponse -->
+```python
+@dataclass(frozen=True)
+class ThetvdbResponse
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `found` | `bool` | required | false only for HTTP 404. |
+| `status` | `int` | required | 200 or 404. |
+| `url` | `str` | required | the address asked. |
+| `fetched_at` | `datetime` | required | the time of the answer, UTC. |
+| `body` | `bytes` | `field(repr=False)` | the bytes as received, after gzip decoding; store or fingerprint these. |
+| `data` | `Any` | `field(repr=False)` | the answer's `data` member, parsed; `None` for a 404. An empty list is a valid answer. |
+| `links` | `Mapping[str, Any]` | `field(repr=False)` | the answer's page links, `{}` when it has none. |
+| `headers` | `Mapping[str, str]` | `field(repr=False)` | the response headers. |
+| `next_page` | `int \| None` | `None` | the number of the next page, `None` on the last. |
+<!-- /dict -->
+
+**Does.** A raw answer, for the working store of the caller or for transient use. Nothing from it reaches an EIDR record except through the allow-list filter of the caller: overviews, images, trailers, scores and personal details are never taken. Languages and countries are in TheTVDB's own three-letter codes.
+
+### `ThetvdbUnavailable` (class)
+
+<!-- dict:eidr_core.external.thetvdb.ThetvdbUnavailable -->
+```python
+class ThetvdbUnavailable(ThetvdbError)
+```
+
+Defined in `src/eidr_core/external/thetvdb.py`.
+<!-- /dict -->
+
+**Does.** 429 or a 5xx that outlasted the retries, a timeout, a dropped connection, a torn 200, or a 200 without `data`. Nothing is known about the thing asked for, so nothing may be stored about it.
+
+### `ENV_API_KEY` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.ENV_API_KEY -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `ENV_API_KEY = "THETVDB_API_KEY"` -- environment variable that overrides the key in the file.
+<!-- /dict -->
+
+### `ENV_PIN` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.ENV_PIN -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `ENV_PIN = "THETVDB_PIN"` -- environment variable with the PIN that goes with `THETVDB_API_KEY`.
+<!-- /dict -->
+
+### `KINDS` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.KINDS -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `KINDS = ("movies", "series", "seasons", "episodes")` -- the record kinds that can be read by ID or listed, as the API's paths name them.
+<!-- /dict -->
+
+### `SECRETS_SECTION` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.SECRETS_SECTION -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `SECRETS_SECTION = "thetvdb"` -- the section of the secrets file.
+<!-- /dict -->
+
+### `SHARED_SECRETS` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.SHARED_SECRETS -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `SHARED_SECRETS = Path(r"D:\Software\shared\.secrets.json")` -- the secrets file every EIDR program on the machine shares, outside every repository; `load_credentials` reads it.
+<!-- /dict -->
+
+### `THETVDB_API` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.THETVDB_API -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `THETVDB_API = "https://api4.thetvdb.com/v4"` -- the API base; `ThetvdbClient(base_url=)` overrides it.
+<!-- /dict -->
+
+### `THETVDB_MIN_INTERVAL` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.THETVDB_MIN_INTERVAL -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `THETVDB_MIN_INTERVAL = 0.25` -- the shortest interval any pacer on the scope may use, and the default: four requests a second. TheTVDB publishes no limit; the figure is the portfolio's own.
+<!-- /dict -->
+
+### `THETVDB_SCOPE` (constant)
+
+<!-- dict:eidr_core.external.thetvdb.THETVDB_SCOPE -->
+Defined in `src/eidr_core/external/thetvdb.py`.
+
+**Value** `THETVDB_SCOPE = "thetvdb-api"` -- the machine-wide `RequestPacer` scope every EIDR TheTVDB client shares.
+<!-- /dict -->
+
 ## Specs and data files
 
 The `specs/` directory holds language-neutral contracts. Python and
@@ -13176,7 +13472,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
-| `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
+| `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.2 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
 | `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.5.0 (2027-01-01); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |

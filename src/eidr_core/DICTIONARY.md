@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.143.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.144.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.144.0 (2027-01-01)
+
+* **New module `eidr_core.bulk_send`: the run that sends forced workbooks** (`specs/bulk-registration.md` 1.7.0, section 6), extracted from eidr-tvmaze's `register.py` and eidr-wikidata's `verify_registered_rows.py`. One workbook at a time: dry run, `BMRTool -m create`, questions until every row has its answer, every record read back, stop above 1%.
+* **Spec rule:** the record read back is compared with the record as sent, value by value, and has to be `valid`. Before, the spec named a list of fields to compare with the sheet row.
+* **What a consumer could notice:** nothing changes for existing calls. eidr-imdb starts with this module; eidr-tvmaze and eidr-wikidata adopt it between runs, never during one.
 
 ### 0.143.0 (2027-01-01)
 
@@ -1931,6 +1937,13 @@ edition's Changes entry.
 | [`eidr_core.bulk_registration.SPEC_VERSION`](#spec_version-constant) | constant | the version of `specs/bulk-registration.md` this module implements. |
 | [`eidr_core.bulk_registration.UNDECIDED`](#undecided-constant) | constant | verdict: the candidates are not decided yet. |
 | [`eidr_core.bulk_registration.WAITING`](#waiting-constant) | constant | route: its parent has no EIDR ID yet. |
+| [`eidr_core.bulk_send.differences`](#differences) | function | Compares every value with its place and attributes, without the name of the root element. |
+| [`eidr_core.bulk_send.read_back`](#read_back) | function | Reads each record with the function of the caller and compares it with `differences`. |
+| [`eidr_core.bulk_send.run_tool`](#run_tool) | function | Standard input is closed, so a tool that would ask a question fails instead of waiting. |
+| [`eidr_core.bulk_send.BulkSender`](#bulksender-class) | class | Keeps everything beside the workbooks: `dry`, `created`, `asked`, `done` and `send.log`. |
+| [`eidr_core.bulk_send.SendStopped`](#sendstopped-class) | class | The dry run is not clean or did not finish, more than `MOST_EXCEPTIONS` of a workbook failed, or the workbook changed after rows of it were sent. |
+| [`eidr_core.bulk_send.Sent`](#sent-class) | class | Also kept as `done/<name>.json`, which marks the workbook as finished. |
+| [`eidr_core.bulk_send.MOST_EXCEPTIONS`](#most_exceptions-constant) | constant | the operator's limit: when more than 1% of a workbook fails, the run stops. |
 | [`eidr_core.codes.country_list`](#country_list) | function | Normalises each code (`normalize_country_code`), drops blanks and repeats in order, and keeps `XX` only when it is the only code (register R1); no codes gives `["XX"]`. |
 | [`eidr_core.codes.normalize_country_code`](#normalize_country_code) | function | Returns the EIDR form of one country code, rewriting a dissolved or renamed country's alpha-2 code to alpha-4. |
 | [`eidr_core.codes.OBSOLETE_ALPHA2_TO_ALPHA4`](#obsolete_alpha2_to_alpha4-constant) | constant | The crosswalk from former ISO 3166-1 alpha-2 codes of dissolved or renamed countries to their ISO 3166-3 alpha-4 codes: SU to SUHH, YU to YUCS, CS to CSHH (Czechoslovakia, not Serbia and Montenegro's CSXX), DD to DDDE, BU to BUMM. |
@@ -12746,7 +12759,7 @@ Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 7 functions,
 <!-- dict-usedby:eidr_core.bulk_registration -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `MATCH`, `route`, `write_workbooks`, (the module)
-* **eidr-tvmaze**: `CHECK`, `DEFERRED`, `DONE`, `DUPLICATE`, `FORCED`, `Judgement`, `known_episodes`, `MATCH`, `MATCHED`, `MISSING`, `route`, `ROUTES`, `UNDECIDED`, `write_workbooks`, (the module)
+* **eidr-tvmaze**: `CHECK`, `DEFERRED`, `DONE`, `DUPLICATE`, `FORCED`, `Judgement`, `known_episodes`, `last_match_of`, `MATCH`, `MATCHED`, `MISSING`, `route`, `ROUTES`, `UNDECIDED`, `write_workbooks`, (the module)
 * **eidr-wikidata**: `CHECK`, `DEFERRED`, `DUPLICATE`, `Judgement`, `last_match_of`, `MISSING`, `Plan`, `route`, `ROUTES`, `write_workbooks`, (the module)
 <!-- /dict-usedby -->
 
@@ -13146,7 +13159,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.6.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.7.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13454,6 +13467,143 @@ Defined in `src/eidr_core/external/thetvdb.py`.
 **Value** `THETVDB_SCOPE = "thetvdb-api"` -- the machine-wide `RequestPacer` scope every EIDR TheTVDB client shares.
 <!-- /dict -->
 
+## `eidr_core.bulk_send`
+
+<!-- dict-module:eidr_core.bulk_send -->
+Source `src/eidr_core/bulk_send.py`. Public names: 3 functions, 3 classes, 1 constant (declared by `__all__`).
+<!-- /dict-module -->
+
+**Purpose.** The loop every bulk ingest needs between `bulk_registration.write_workbooks` and the next level: send, wait, read back, stop when too much fails (`specs/bulk-registration.md` sections 5 and 6).
+
+**Use it when.** Your forced workbooks are written and the operator has allowed the run. Give it the folder, a reader and the operator's words; take the new EIDR IDs from each `Sent` and route again. Use `read_back` alone to check records that were registered in another way.
+
+**Do not use it when.** The rows still have to be matched, or you only add Alt IDs (python-tools' `AltIDTool`). It needs python-tools' `BMRTool` and `StatusTool` on the path.
+
+**Used by.**
+<!-- dict-usedby:eidr_core.bulk_send -->
+No consumer imports it directly (scan of 2027-01-01).
+<!-- /dict-usedby -->
+
+### `differences`
+
+<!-- dict:eidr_core.bulk_send.differences -->
+```python
+def differences(sent: str | bytes, live: str | bytes) -> list[str]
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `sent` | `str \| bytes` | required | the record as sent, XML. |
+| `live` | `str \| bytes` | required | the live self-defined record, XML. |
+
+**Returns** `list[str]` -- `"<path> <value>"` each; empty when all is there.
+<!-- /dict -->
+
+**Does.** Compares every value with its place and attributes, without the name of the root element. What the registry adds itself does not count; lengths are compared as times (`PT60M` is `PT1H`); a live status other than `valid` is a difference.
+
+### `read_back`
+
+<!-- dict:eidr_core.bulk_send.read_back -->
+```python
+def read_back(read: Callable[[str], str | bytes], sent: Iterable[tuple[str, str | bytes]], threads: int = 8) -> dict[str, list[str]]
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `read` | `Callable[[str], str \| bytes]` | required | returns the live self-defined record of an EIDR ID; called from several threads. |
+| `sent` | `Iterable[tuple[str, str \| bytes]]` | required | pairs of EIDR ID and record as sent. |
+| `threads` | `int` | `8` | how many are read at the same time. |
+
+**Returns** `dict[str, list[str]]` -- empty when every record is right.
+<!-- /dict -->
+
+**Does.** Reads each record with the function of the caller and compares it with `differences`. A record that cannot be read, for any reason, is listed as `not read: ...`, because an unconfirmed record must not pass as a good one.
+
+### `run_tool`
+
+<!-- dict:eidr_core.bulk_send.run_tool -->
+```python
+def run_tool(args: Sequence[str]) -> tuple[int, str]
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `args` | `Sequence[str]` | required | the command and its arguments. |
+
+**Returns** `tuple[int, str]` -- the exit code and what it printed.
+<!-- /dict -->
+
+**Does.** Standard input is closed, so a tool that would ask a question fails instead of waiting.
+
+### `BulkSender` (class)
+
+<!-- dict:eidr_core.bulk_send.BulkSender -->
+```python
+class BulkSender
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(folder: str \| Path, *, registry: str, read: Callable[[str], str \| bytes], permissions: Mapping[str, str], queue_party: str, production_phrase: str \| None = None, tool: Callable[[Sequence[str]], tuple[int, str]] = run_tool, sleep: Callable[[float], None] = time.sleep) -> None` | `folder` has the workbooks in `forced`; `registry` is BMRTool's name of it, or `production`; `permissions` maps the start of a workbook's name to the operator's words that allow it; `queue_party` is the party whose waiting operations tell the length of the queue; `production_phrase` is what BMRTool asks for on production, written out by the caller. |
+| `send` | `def send(book: str \| Path) -> Sent` | One workbook, from the dry run to the read-back; the earlier result at once when it is finished. |
+| `run` | `def run(on_done: Callable[[Sent], None] \| None = None) -> list[Sent]` | Every workbook in the order of the names, each finished before the next starts; `on_done` gets each result at once. |
+<!-- /dict -->
+
+**Does.** Keeps everything beside the workbooks: `dry`, `created`, `asked`, `done` and `send.log`. For each workbook: a dry run that must give one record per row, `BMRTool -m create` with forced accept in batches of 100, questions until every row sent has its answer, another pass while rows are open, then the read-back. It waits while another program creates. The same call after a stop goes on where it stopped and never sends an answered row again. It holds no credentials and approves nothing: `ValueError` without `production_phrase` on production, or for a workbook that no permission covers, before anything is sent.
+
+### `SendStopped` (class)
+
+<!-- dict:eidr_core.bulk_send.SendStopped -->
+```python
+class SendStopped(RuntimeError)
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Method | Signature | Purpose |
+|---|---|---|
+| `__init__` | `def __init__(message: str, sent: Sent \| None = None) -> None` | `sent` is `None` when nothing was sent. |
+<!-- /dict -->
+
+**Does.** The dry run is not clean or did not finish, more than `MOST_EXCEPTIONS` of a workbook failed, or the workbook changed after rows of it were sent. `sent` holds the result when the workbook was sent.
+
+### `Sent` (class)
+
+<!-- dict:eidr_core.bulk_send.Sent -->
+```python
+@dataclass(frozen=True)
+class Sent
+```
+
+Defined in `src/eidr_core/bulk_send.py`.
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `workbook` | `str` | required | the file name. |
+| `rows` | `int` | required | how many rows it has. |
+| `registered` | `dict[str, str]` | `field(default_factory=dict)` | Unique Row ID -> new EIDR ID, only for records that read back as sent. |
+| `different` | `dict[str, list[str]]` | `field(default_factory=dict)` | EIDR ID -> what is missing from its record. |
+| `not_registered` | `dict[str, str]` | `field(default_factory=dict)` | Unique Row ID -> the registry's or the tool's reason. |
+<!-- /dict -->
+
+**Does.** Also kept as `done/<name>.json`, which marks the workbook as finished.
+
+### `MOST_EXCEPTIONS` (constant)
+
+<!-- dict:eidr_core.bulk_send.MOST_EXCEPTIONS -->
+Defined in `src/eidr_core/bulk_send.py`.
+
+**Value** `MOST_EXCEPTIONS = 0.01` -- the operator's limit: when more than 1% of a workbook fails, the run stops.
+<!-- /dict -->
+
 ## Specs and data files
 
 The `specs/` directory holds language-neutral contracts. Python and
@@ -13475,7 +13625,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.2 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
-| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.5.0 (2027-01-01); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.7.0 (2027-01-01); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

@@ -1,8 +1,8 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.6.0 (2027-01-01, eidr-core 0.142.0).
-**Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
-`eidr_core.registry.read_children` (the live read).
+**Version:** 1.7.0 (2027-01-01, eidr-core 0.144.0).
+**Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
+`eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
 **Binds:** eidr-wikidata, eidr-tvmaze, eidr-imdb and every later bulk ingest.
 **Vectors:** `src/eidr_core/specs/bulk_registration/vectors.json`.
@@ -231,9 +231,15 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
 
 ## 6. After a send
 
-Every registered record is read back and compared with its sheet row (title, release date, length, referent
-type, Registrant, Registrant Extra, status, every Alt ID) before its EIDR ID is recorded as a confirmed pair
-or used as a parent for the next level. Comparing the read-back is not shared code yet.
+Implemented by `eidr_core.bulk_send`.
+
+1. Every registered record is read back and compared with the record as it was sent, value by value, before its
+   EIDR ID is recorded as a confirmed pair or used as a parent for the next level. What the registry adds itself
+   does not count. The record has to be `valid`. One that cannot be read is not confirmed.
+2. A workbook is finished when every row sent has its answer and every new record has been read back. The next
+   workbook of the same program starts after that.
+3. The run stops, and the operator is told, when more than 1% of a workbook was refused, has no answer or reads
+   back differently. Below that, the rows concerned are left out and listed.
 
 ## 7. One set, step by step
 
@@ -248,6 +254,9 @@ for each row.
 
 ## 8. History
 
+- **1.7.0** (2027-01-01). Section 6 is shared code: the comparison is with the record as sent, every value of it,
+  where 1.6.0 named a list of fields of the sheet row; the 1% rule and "one workbook at a time" are written down
+  (from eidr-tvmaze's and eidr-wikidata's runs).
 - **1.6.0** (2027-01-01). Section 3a: Episodes of a settled Season that need no Match (operator D192; measured
   by eidr-tvmaze).
 - **1.5.0** (2027-01-01). Section 5, point 10: a Season held for its own dates no longer holds its siblings by

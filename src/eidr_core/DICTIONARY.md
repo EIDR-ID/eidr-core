@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.144.2<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.144.3<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.144.3 (2027-01-01)
+
+* **`bulk_send` waits 30 seconds for a batch, never 15 minutes.** A few operations of a batch can stay pending for minutes after the rest; they get their answer after the last batch. Measured by eidr-imdb on Sandbox 2 in the trial that also confirmed the restart after two hard stops (400 films, each on one record).
+* **What a consumer could notice:** large workbooks go out faster. Nothing else changes.
 
 ### 0.144.2 (2027-01-01)
 
@@ -13563,7 +13568,7 @@ Defined in `src/eidr_core/bulk_send.py`.
 
 | Method | Signature | Purpose |
 |---|---|---|
-| `__init__` | `def __init__(folder: str \| Path, *, registry: str, read: Callable[[str], str \| bytes], permissions: Mapping[str, str], queue_party: str, production_phrase: str \| None = None, tool: Callable[[Sequence[str]], tuple[int, str]] = run_tool, sleep: Callable[[float], None] = time.sleep) -> None` | `folder` has the workbooks in `forced`; `registry` is BMRTool's name of it, or `production`; `permissions` maps the start of a workbook's name to the operator's words that allow it; `queue_party` is the party whose waiting operations tell the length of the queue; `production_phrase` is what BMRTool asks for on production, written out by the caller. |
+| `__init__` | `def __init__(folder: str \| Path, *, registry: str, read: Callable[[str], str \| bytes], permissions: Mapping[str, str], queue_party: str, production_phrase: str \| None = None, tool: Callable[[Sequence[str]], tuple[int, str]] = run_tool, sleep: Callable[[float], None] = time.sleep) -> None` | `folder` has the workbooks in `forced`; `registry` is BMRTool's name of it, or `production`; `permissions` maps the start of a workbook's name to the operator's words that allow it; `queue_party` is the party whose waiting operations are counted for the log; `production_phrase` is what BMRTool asks for on production, written out by the caller. |
 | `send` | `def send(book: str \| Path) -> Sent` | One workbook, from the dry run to the read-back; the earlier result at once when it is finished. |
 | `run` | `def run(on_done: Callable[[Sent], None] \| None = None) -> list[Sent]` | Every workbook in the order of the names, each finished before the next starts; `on_done` gets each result at once. |
 <!-- /dict -->

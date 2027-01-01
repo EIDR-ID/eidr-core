@@ -61,10 +61,11 @@ __all__ = [
 PRODUCTION = "production"
 #: The operator's limit for what may fail: above 1% of a workbook, the run stops.
 MOST_EXCEPTIONS = 0.01
-#: How long BMRTool waits for a batch before it sends the workbook's next one. Short while the
-#: registry's queue is long: it answers in order, so waiting would only put the next batch further
-#: back. A later WORKBOOK never starts before this one is answered and read back.
-_SHORT_WAIT, _LONG_WAIT, _LONG_QUEUE = 60, 900, 1000
+#: How long BMRTool waits for a batch before it sends the workbook's next one, in seconds. Short:
+#: one to five of 100 operations stay pending for minutes after the rest (eidr-imdb, Sandbox 2,
+#: 2027-01-01), and meanwhile nothing is sent and no other program can create. The rest gets its
+#: answer from ``_ask``. A later WORKBOOK never starts before this one is answered and read back.
+_BATCH_WAIT = 30
 #: Seconds between two rounds of asking about rows the registry has not answered for.
 _ASK_AGAIN = (60, 120, 240, 480, 600)
 _PASSES_WITHOUT_CHANGE = 3
@@ -236,8 +237,8 @@ class BulkSender:
     example ``lambda i: client.resolve_xml(i, resolution_type="self")``; it is
     called from several threads. ``permissions`` maps the start of a workbook's
     name (``"forced_L0_"``) to the operator's words that allow it, which go in
-    the log. ``queue_party`` is the party whose waiting operations say how long
-    the queue is. ``production_phrase`` is what BMRTool asks for on
+    the log. ``queue_party`` is the party whose waiting operations are counted for
+    the log. ``production_phrase`` is what BMRTool asks for on
     production; the caller writes it out, never this module.
 
     One sender per folder. ``tool`` and ``sleep`` are for tests.
@@ -326,8 +327,7 @@ class BulkSender:
                 continue
             waiting = self._queue()
             self._say(f"{source.name}: starts with {waiting} operations waiting at the registry")
-            wait = _SHORT_WAIT if waiting is None or waiting > _LONG_QUEUE else _LONG_WAIT
-            code = self._bmrtool("create", source, *more, "-w", str(wait))
+            code = self._bmrtool("create", source, *more, "-w", str(_BATCH_WAIT))
             self._say(f"{source.name}: BMRTool ended with exit code {code}")
             hold = registry_hold.current(registry_hold.create_hold_path())
             if journal.exists() or not (hold and hold.alive):

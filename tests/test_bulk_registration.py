@@ -84,6 +84,13 @@ def test_vector(case):
         assert registry.read == case["children_read"]
 
 
+@pytest.mark.parametrize("case", VECTORS["known_episodes"], ids=lambda c: c["name"])
+def test_known_episodes(case):
+    got = br.known_episodes(case["rows"], case["records"], own_domains={"tvmaze.com/episodes"})
+    assert {i: j.eidr_id for i, j in got.items()} == case["expect"]
+    assert all(j.verdict == br.MATCHED for j in got.values())
+
+
 def test_a_parent_whose_date_nobody_gave_is_named():
     """Otherwise a check that was never asked looks like one that passed."""
     rows = [{"Unique Row ID": "s1", "Parent EIDR/Row ID": SERIES, "Referent Type": "Season",

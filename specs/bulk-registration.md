@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.5.0 (2027-01-01, eidr-core 0.141.0).
+**Version:** 1.6.0 (2027-01-01, eidr-core 0.142.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -88,6 +88,31 @@ row of the set, a registry record, or none.
   matching, never toward forcing.
 - The rules hold for any child record. Today only Seasons and Episodes are processed. Compilations are not
   routed: one is a header row with its entries, not one row.
+
+## 3a. Episodes that need no Match
+
+The operator, 2027-01-01, on the rule below: "The TVmaze Episodes can skip Match."
+
+Under a Season **whose EIDR ID Match and the audit settled**, an Episode of the set is the registry's Episode
+when all of these hold:
+
+1. both have the same number, compared as in section 4, and no other Episode of the Season has it, on either
+   side;
+2. the record has no other ID of the source's own Episode domain, whatever its relation, and the row's own ID
+   is on no other record of the Season;
+3. and one of
+   - **the same real title**: they share a title, primary or alternate, after the shared normalization, that
+     says more than the number. "Episode 5", "Jakso 5", "TBA" and a bare date are not real titles;
+   - **the same date**: the same full release date, which no other Episode of the Season has on either side,
+     unless both primary titles are real and differ. This one does not count in a Season where more of the
+     same-number pairs have differing real titles than share one: the two sides then number it differently.
+
+It only ever says that an Episode IS in the registry. An Episode it does not settle is not missing: it goes to
+Match. Every Episode of the Season, on both sides, has to be given to it, or "no other Episode has it" means
+nothing. An Episode settled this way gets its Alt ID through the Alt ID tool, as any matched row.
+
+Measured by eidr-tvmaze on 34,636 Seasons: it settles about 276,000 Episodes, 256,000 by title and 19,000 by
+date; 50 of 50 drawn at random were right for each.
 
 ## 4. Possible duplicates inside the set
 
@@ -223,6 +248,8 @@ for each row.
 
 ## 8. History
 
+- **1.6.0** (2027-01-01). Section 3a: Episodes of a settled Season that need no Match (operator D192; measured
+  by eidr-tvmaze).
 - **1.5.0** (2027-01-01). Section 5, point 10: a Season held for its own dates no longer holds its siblings by
   the order rule (eidr-tvmaze, on 27,224 real Seasons); an Episode dated after its parent's End Date is held.
 - **1.4.0** (2027-01-01). Section 5, point 10: a Season the registry would refuse is held (eidr-tvmaze, 144

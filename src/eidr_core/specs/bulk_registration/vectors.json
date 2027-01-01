@@ -1,6 +1,6 @@
 {
- "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children.",
- "spec_version": "1.5.0",
+ "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children. `known_episodes` are the cases of section 3a, one Season each: the set's Episodes, the registry's, and the rows that need no Match with the record each one is.",
+ "spec_version": "1.6.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -2550,6 +2550,458 @@
     }
    },
    "groups": []
+  }
+ ],
+ "known_episodes": [
+  {
+   "name": "same-number-and-real-title",
+   "why": "The dates may differ or be absent: the title is the second witness.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": "01",
+     "Title": "The Pilot",
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "Pilot",
+     "Release Date": "2001-05-04"
+    }
+   },
+   "expect": {
+    "e1": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+   }
+  },
+  {
+   "name": "an-alternate-title-counts",
+   "why": "The record's own title is a translation.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Devil's Pact",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "Le pacte",
+     "Alternate Title 1": "The Devil's Pact"
+    }
+   },
+   "expect": {
+    "e1": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+   }
+  },
+  {
+   "name": "a-numbering-title-is-no-witness",
+   "why": "Both say only which number it is, in any language.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "Jakso 1",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    },
+    {
+     "Unique Row ID": "e2",
+     "Referent Type": "TV",
+     "Distribution No.": 2,
+     "Title": "Episode 2",
+     "Alt ID 1": "2",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "Jakso 1"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "2",
+     "Title": "Episode 2"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "a-date-no-other-episode-has",
+   "why": "With no title on one side the date decides.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Release Date": "2001-05-03"
+    }
+   },
+   "expect": {
+    "e1": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+   }
+  },
+  {
+   "name": "a-date-another-episode-has",
+   "why": "Two Episodes of one evening: the date does not say which.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    },
+    {
+     "Unique Row ID": "e2",
+     "Referent Type": "TV",
+     "Distribution No.": 2,
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "2",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Release Date": "2001-05-03"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "2",
+     "Release Date": "2001-05-10"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "a-year-is-not-a-date",
+   "why": "Every Episode of the Season has the year.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Release Date": "2001",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Release Date": "2001"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "two-real-titles-that-differ",
+   "why": "The date agrees, and the titles say they are two Episodes.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Storm",
+     "Release Date": "2001-05-03"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "a-number-used-twice",
+   "why": "The number does not say which.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Storm"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "no-number",
+   "why": "A special has none, and a title alone goes to Match.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": null,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": null,
+     "Title": "The Pilot"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "the-record-is-another-episode-of-the-source",
+   "why": "Whatever the relation of the ID it holds.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot",
+     "Alt ID 1": "99",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "Duplicate"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "the-rows-id-is-on-another-record",
+   "why": "One ID would be on two records.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "2",
+     "Title": "The Storm",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "Duplicate"
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "the-record-has-this-id-already",
+   "why": "It is settled, and nothing is left to add.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "Duplicate"
+    }
+   },
+   "expect": {
+    "e1": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+   }
+  },
+  {
+   "name": "a-season-numbered-differently",
+   "why": "Two titles differ and one agrees, so the date of the fourth is no witness; the title still is.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Release Date": "2001-05-01",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    },
+    {
+     "Unique Row ID": "e2",
+     "Referent Type": "TV",
+     "Distribution No.": 2,
+     "Title": "The Storm",
+     "Release Date": "2001-05-02",
+     "Alt ID 1": "2",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    },
+    {
+     "Unique Row ID": "e3",
+     "Referent Type": "TV",
+     "Distribution No.": 3,
+     "Title": "The Return",
+     "Release Date": "2001-05-03",
+     "Alt ID 1": "3",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    },
+    {
+     "Unique Row ID": "e4",
+     "Referent Type": "TV",
+     "Distribution No.": 4,
+     "Release Date": "2001-05-04",
+     "Alt ID 1": "4",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot",
+     "Release Date": "2001-05-01"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "2",
+     "Title": "The Return",
+     "Release Date": "2001-05-02"
+    },
+    "10.5240/9223-2B3C-C455-5D6E-F687-T": {
+     "Referent Type": "TV",
+     "Distribution No.": "3",
+     "Title": "The Storm",
+     "Release Date": "2001-05-03"
+    },
+    "10.5240/B112-4A2B-E344-7C5D-1576-3": {
+     "Referent Type": "TV",
+     "Distribution No.": "4",
+     "Release Date": "2001-05-04"
+    }
+   },
+   "expect": {
+    "e1": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+   }
+  },
+  {
+   "name": "a-row-with-its-id-gets-no-judgement",
+   "why": "It still counts for whether a number is unique.",
+   "rows": [
+    {
+     "Unique Row ID": "e1",
+     "Referent Type": "TV",
+     "Distribution No.": 1,
+     "Title": "The Pilot",
+     "Alt ID 1": "1",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs",
+     "Assigned EIDR ID": "10.5240/5445-ED5E-8677-1F90-B8A9-E"
+    },
+    {
+     "Unique Row ID": "e2",
+     "Referent Type": "TV",
+     "Distribution No.": 2,
+     "Title": "The Storm",
+     "Alt ID 1": "2",
+     "Domain 1": "tvmaze.com/episodes",
+     "Relation 1": "IsSameAs"
+    }
+   ],
+   "records": {
+    "10.5240/5445-ED5E-8677-1F90-B8A9-E": {
+     "Referent Type": "TV",
+     "Distribution No.": "1",
+     "Title": "The Pilot"
+    },
+    "10.5240/7334-0C4D-A566-3E7F-D798-X": {
+     "Referent Type": "TV",
+     "Distribution No.": "2",
+     "Title": "The Storm"
+    }
+   },
+   "expect": {
+    "e2": "10.5240/7334-0C4D-A566-3E7F-D798-X"
+   }
   }
  ]
 }

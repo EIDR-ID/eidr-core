@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.141.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.142.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.142.0 (2027-01-01)
+
+* **New `bulk_registration.known_episodes`** (`specs/bulk-registration.md` 1.6.0, section 3a; operator, 2027-01-01: "The TVmaze Episodes can skip Match"; the rule was measured by eidr-tvmaze on 34,636 Seasons). It says which Episodes of one settled Season the registry has already, by number and by title or date, as judgements for `route`. 14 vectors under `known_episodes` in `specs/bulk_registration/vectors.json`.
+* **What a consumer could notice:** nothing changes for existing calls.
 
 ### 0.141.0 (2027-01-01)
 
@@ -1742,6 +1747,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Copy chosen rows of a BMR sheet, or fill one column | `bmr_io.subset_rows`, `bmr_io.fill_column`; `bmr_io.check_sheet` first | |
 | Resolve a BMR row's parent | `bmr_io.index_rows`, then `bmr_io.resolve_parent` or `bmr_io.parent_chain` | |
 | Register a set of new records in bulk: what to match, what may be forced, what to hold | `bulk_registration.route`, `bulk_registration.write_workbooks`, `bulk_registration.last_match_of` | `specs/bulk-registration.md`; it sends nothing |
+| Find the Episodes of a settled Season that the registry has already, without Match | `bulk_registration.known_episodes` | one Season per call, with every Episode of both sides |
 | Give one record the Alt IDs of several rows that are one work | `bulk_registration.combine_ids` | section 4a: one master row, the other rows' own IDs `Duplicate` |
 | Read a record's children from the registry, live | `registry.read_children` | a failure raises, never an empty list |
 | Route a creation type to its Template-22 template | `bmr_io.template_for_creation_type` | |
@@ -1886,6 +1892,7 @@ edition's Changes entry.
 | [`eidr_core.bmr_rows.UNCONFIRMED_ID_COLUMNS`](#unconfirmed_id_columns-constant) | constant | both R1 columns, in order, for `write_sheet`'s `extra_columns`. |
 | [`eidr_core.bulk_registration.combine_ids`](#combine_ids) | function | Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): the source's own IDs of one row, the master row, are `IsSameAs`, one in each own domain; every other row's are `Duplicate`; and the rows' other Alt IDs are carried over with their relation. |
 | [`eidr_core.bulk_registration.internal_duplicates`](#internal_duplicates) | function | Finds the rows of a set that may be one work (section 4): the same number under one parent, the same title with no differing date, or the same identity Alt ID. |
+| [`eidr_core.bulk_registration.known_episodes`](#known_episodes) | function | Applies section 3a of `specs/bulk-registration.md` (operator, 2027-01-01). |
 | [`eidr_core.bulk_registration.last_match_of`](#last_match_of) | function | Reads what the last Match named from the Assigned and Notes cells: `NO MATCH` gives an empty list, an EIDR ID that ID, `Candidates Found` every ID in the candidate line. |
 | [`eidr_core.bulk_registration.resemblance`](#resemblance) | function | The comparison of section 4 on one pair. |
 | [`eidr_core.bulk_registration.route`](#route) | function | Puts every row of a set on its route by `specs/bulk-registration.md`. |
@@ -2391,9 +2398,9 @@ Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Review**: `domain_key`, `equivalent_domains`, `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `multi_form_domains`, `offered_once`
 * **eidr-dq**: `canonical_domain`, `domain_key`, `identity_relation_sql`, `is_identity_relation`
-* **eidr-imdb**: `AltIdAction`, `AltIdRow`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`, `write_lines`
+* **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-tvmaze**: `action_problem`, `AltIdAction`, `domain_key`, `write_actions`, (the module)
-* **eidr-wikidata**: `ALT_ID_RELATIONS`, `AltIdRow`, `apply_altid_corrections`, `canonical_domain`, `equivalent_domains`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
+* **eidr-wikidata**: `ALT_ID_RELATIONS`, `AltIdRow`, `apply_altid_corrections`, `canonical_domain`, `domain_key`, `equivalent_domains`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
 * **python-tools**: (vendors the module, pin `465c8ab`)
 <!-- /dict-usedby -->
 
@@ -5907,6 +5914,7 @@ Source `src/eidr_core/normalize/__init__.py`. Public names: 15 functions (declar
 **Used by.**
 <!-- dict-usedby:eidr_core.normalize -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
+* **BMR-Intake**: `norm_title`
 * **BMR-Review**: `ascii_fold`, `cmp_key`, `days_between`, `nfkc`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **De-Dupe UI**: `ascii_fold`, `cmp_key`, `norm_code`, `norm_country`, `norm_lang`, `norm_name`, `norm_title`, `parse_date`, `parse_minutes`, `parse_registrant_extra`
 * **eidr-imdb**: `norm_title`
@@ -6552,7 +6560,7 @@ Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Review**: `build_registry_credentials`, `get_registry_client`, (the module)
 * **eidr-dq**: `build_registry_credentials`, `get_registry_client`
 * **eidr-imdb**: `get_registry_client`, `RegistryUnreadable`
-* **eidr-tvmaze**: `Child`, `RegistryUnreadable`
+* **eidr-tvmaze**: `Child`, `get_registry_client`, `read_children`, `RegistryUnreadable`
 * **eidr-wikidata**: `build_registry_credentials`, `CODE_SUCCESS`, `DEFAULT_REGISTRY`, `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `parse_operation_statuses`, `read_children`, `RegistryUnreadable`, `token_operation_status`
 * **LanguageTool**: `get_registry_client`, `is_registry_fault`, `OperationStatus`, `parse_operation_status`, `token_operation_status`
 * **ShortDOI**: `get_registry_client`, `is_registry_fault`, `OperationStatus`, `token_operation_status`
@@ -8644,6 +8652,7 @@ Source `src/eidr_core/bmr_rows/__init__.py`. Public names: 8 functions, 9 consta
 <!-- dict-usedby:eidr_core.bmr_rows -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **eidr-imdb**: `chunk_rows`, `IMDB_PARTY`, `join_notes`, `original_languages`, `registrant_party`, `registry_ids_cell`, `REGISTRY_IDS_COLUMN`, `title_language`, `UNCONFIRMED_ID_COLUMNS`, (the module)
+* **eidr-tvmaze**: `registrant_party`
 * **eidr-wikidata**: `EIDR_CATALOG_PARTY`, `original_languages`, `registrant_party`
 <!-- /dict-usedby -->
 
@@ -12001,8 +12010,8 @@ Source `src/eidr_core/registry_hold.py`. Public names: 7 functions, 3 classes, 3
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Intake**: `holding`, (the module)
 * **eidr-imdb**: `acquire`, `current`, `HoldError`, `release`, (the module)
-* **eidr-tvmaze**: `current`, `holding`, (the module)
-* **eidr-wikidata**: `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
+* **eidr-tvmaze**: `create_hold_path`, `current`, `holding`, (the module)
+* **eidr-wikidata**: `create_hold_path`, `EXIT_HELD`, `Held`, `HoldError`, `holding`, `update`, (the module)
 * **LanguageTool**: `current`, `EXIT_HELD`, `Held`, `Hold`, `HoldError`, `holding`, `update`, (the module)
 * **python-tools**: (vendors the module, pin `465c8ab`)
 * **ShortDOI**: `acquire`, `current`, `EXIT_HELD`, `Held`, `HoldError`, `release`, (the module)
@@ -12437,7 +12446,7 @@ Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Review**: `seconds_timecode`
 * **De-Dupe UI**: `seconds_timecode`
 * **eidr-imdb**: `add_flag`, `episode_estimate`, `estimate`, `movie_or_short`, `PROVISIONAL_FLAG`, `refusal`, `series_slot`, `SERIES_UNROUNDED_MAX`, (the module)
-* **eidr-tvmaze**: `add_flag`, `episode_estimate`, `refusal`, `series_slot`, (the module)
+* **eidr-tvmaze**: `add_flag`, `episode_estimate`, `PROVISIONAL_FLAG`, `refusal`, `series_slot`, (the module)
 * **eidr-wikidata**: `estimate`, `MOVIE_MIN_MINUTES`, `movie_or_short`, `refusal`, `SECONDS_LENGTH_BELOW`, `under_30_seconds`
 <!-- /dict-usedby -->
 
@@ -12686,7 +12695,7 @@ Defined in `src/eidr_core/length.py`.
 ## `eidr_core.bulk_registration`
 
 <!-- dict-module:eidr_core.bulk_registration -->
-Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 6 functions, 8 classes, 14 constants (declared by `__all__`).
+Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 7 functions, 8 classes, 14 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.2.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
@@ -13105,7 +13114,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.5.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.6.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13123,6 +13132,26 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
 **Value** `WAITING = "WAITING"` -- route: its parent has no EIDR ID yet.
 <!-- /dict -->
+
+### `known_episodes`
+
+<!-- dict:eidr_core.bulk_registration.known_episodes -->
+```python
+def known_episodes(rows: Iterable[Mapping[str, Any]], records: Mapping[str, Mapping[str, Any]], *, own_domains: Collection[str]) -> dict[str, Judgement]
+```
+
+Defined in `src/eidr_core/bulk_registration/__init__.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `rows` | `Iterable[Mapping[str, Any]]` | required | EVERY Episode row of the Season as sheet cells, also those that have their EIDR ID. Those count for what is unique and get no judgement. |
+| `records` | `Mapping[str, Mapping[str, Any]]` | required | EIDR ID -> the record as a sheet row, for every live Episode of the Season. Leave out titles the registry made up (`bmr_map.row_from_record(..., system_titles="drop")`). |
+| `own_domains` | `Collection[str]` | required (keyword-only) | The domains of the source's own Episode IDs, such as `{"tvmaze.com/episodes"}`. |
+
+**Returns** `dict[str, Judgement]` -- Row ID -> a `MATCHED` judgement with the EIDR ID, to pass to `route(judgements=...)`. No other verdict is given: a row left out goes to Match.
+<!-- /dict -->
+
+**Does.** Applies section 3a of `specs/bulk-registration.md` (operator, 2027-01-01). Same number, unique on both sides; no other ID of the source on the record; and either the same real title or the same full date that no other Episode of the Season has, with no conflicting titles. Call it once per Season. **The Season's own EIDR ID must have been settled by Match first**; the function cannot see whether it was. It adds no Alt ID.
 
 ## Specs and data files
 

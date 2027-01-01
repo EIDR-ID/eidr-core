@@ -56,12 +56,12 @@ __all__ = [
     "MATCHED", "MISSING", "ROUTES", "ROUTE_PROPERTY", "SPEC_VERSION", "UNDECIDED", "WAITING",
     "CombinedIds", "DuplicateGroup", "Judgement", "Plan", "RegistryReader",
     "RoutedRow", "SourceId", "Workbook",
-    "combine_ids", "internal_duplicates", "last_match_of", "resemblance", "route",
-    "write_workbooks",
+    "combine_ids", "internal_duplicates", "known_episodes", "last_match_of", "resemblance",
+    "route", "write_workbooks",
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.5.0"
+SPEC_VERSION = "1.6.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -826,6 +826,91 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
             holders[row.eidr_id.upper()].append(row.row_id)
     plan.same_record = {i: tuple(r) for i, r in holders.items() if len(r) > 1}
     return plan
+
+
+# --------------------------------------------------------------------------
+# Episodes that need no Match (section 3a)
+# --------------------------------------------------------------------------
+
+# Normalized titles that only number the Episode or stand in for a title. Two
+# Episodes sharing one share nothing the number did not say already.
+_NUMBERING_TITLE = re.compile(
+    r"(?:episode|episodio|folge|aflevering|part|teil|avsnitt|afsnit|osa|chapter|kapitel|"
+    r"capitulo|week|day|show)?[\d\W]*|tb[acd]|unknown|unnamed|untitled")
+# One word beside the Episode's own number, in any language ('jakso 5', 'ep 5').
+# It also catches 'First Love' as Episode 1, which costs that row a Match.
+_WORD_AND_NUMBER = re.compile(r"[^\W\d]*\W*0*(\d+)\W*[^\W\d]*")
+
+
+def _names_it(title: str, number: tuple[str, ...]) -> bool:
+    """A normalized title that says more than which number the Episode has."""
+    if len(title) <= 2 or _NUMBERING_TITLE.fullmatch(title):
+        return False
+    m = _WORD_AND_NUMBER.fullmatch(title)
+    return not (m and (m.group(1),) == number)
+
+
+def _is_named(row: Mapping[str, Any], number: tuple[str, ...]) -> bool:
+    return _names_it(norm_title(_text(row.get("Title"))), number)
+
+
+def known_episodes(rows: Iterable[Mapping[str, Any]],
+                   records: Mapping[str, Mapping[str, Any]], *,
+                   own_domains: Collection[str]) -> dict[str, Judgement]:
+    """The Episodes of ONE Season that the registry has under the same number
+    (section 3a), as judgements for :func:`route`.
+
+    The operator, 2027-01-01: "The TVmaze Episodes can skip Match." The Season
+    itself must have been settled by Match: this function cannot see that, and
+    under a wrong Season every answer is wrong.
+
+    Only MATCHED is ever said. A row left out is not missing; it goes to Match.
+
+    Args:
+        rows: EVERY Episode row of the Season, also those that have their EIDR
+            ID: a number or a date is only evidence when one Episode has it.
+        records: EIDR ID -> sheet row, for every live Episode of the Season
+            (``bmr_map.row_from_record`` with ``system_titles="drop"``).
+        own_domains: The domains of the source's own Episode IDs
+            (``{"tvmaze.com/episodes"}``). A record that holds another ID of
+            the source is another Episode of the source.
+    """
+    own = {domain_key(d) for d in own_domains}
+
+    def read(cells: Mapping[str, Any]) -> tuple[_Facts, frozenset[str]]:
+        # Whatever the relation: a Duplicate of the source is also taken.
+        return _facts(cells, "episodic"), frozenset(
+            a.value for a in _alt_ids(cells) if a.key[0] in own)
+
+    ours = [(_text(r.get(ROW_ID_COLUMN)), r, *read(r)) for r in rows]
+    theirs = [(i, r, *read(r)) for i, r in records.items()]
+    numbers = [Counter(f.number for _i, _r, f, _ids in side) for side in (ours, theirs)]
+    dates = [Counter(f.when for _i, _r, f, _ids in side) for side in (ours, theirs)]
+    by_number = {f.number: (i, r, f, ids) for i, r, f, ids in theirs if f.number}
+    holder = {v: i for i, _r, _f, ids in theirs for v in ids}
+
+    by_title: dict[str, str] = {}
+    by_date: dict[str, str] = {}
+    conflicts = 0
+    for row_id, cells, f, ids in ours:
+        if f.number not in by_number or any(n[f.number] != 1 for n in numbers):
+            continue
+        eidr_id, record, g, held = by_number[f.number]
+        if f.kind != "Episode" or g.kind != "Episode" or held - ids \
+                or any(holder.get(v, eidr_id) != eidr_id for v in ids):
+            continue
+        if any(_names_it(t, f.number) for t in f.titles & g.titles):
+            by_title[row_id] = eidr_id
+        elif _is_named(cells, f.number) and _is_named(record, f.number):
+            conflicts += 1
+        elif len(f.when) == 10 and f.when == g.when and all(d[f.when] == 1 for d in dates):
+            by_date[row_id] = eidr_id
+    # Where the titles mostly disagree, the two sides number the Season
+    # differently, and a date beside a number there is no second witness.
+    found = by_title if conflicts > len(by_title) else {**by_title, **by_date}
+    assigned = {_text(r.get(ROW_ID_COLUMN)) for r in (c for _i, c, _f, _a in ours)
+                if _text(r.get(ASSIGNED_ID_COLUMN))}
+    return {i: Judgement(MATCHED, e) for i, e in found.items() if i not in assigned}
 
 
 # --------------------------------------------------------------------------

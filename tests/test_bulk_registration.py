@@ -220,6 +220,17 @@ def test_rows_that_all_came_later_than_the_record_give_only_duplicates():
     assert [a.relation for a in got.add] == ["Duplicate", "Duplicate"]
 
 
+def test_a_master_the_record_holds_as_duplicate_is_a_question():
+    """Adding an ID cannot change its relation, so without the question the
+    record would be left with no master and nobody told."""
+    got = br.combine_ids([_file_and_title(1), _file_and_title(2)], OWN,
+                         on_record=[br.SourceId("F1", "src.example", "Duplicate")])
+    assert [m.value for m in got.masters] == ["T1"]
+    assert [(a.value, a.relation) for a in got.add] == [
+        ("T1", "IsSameAs"), ("T2", "Duplicate"), ("F2", "Duplicate")]
+    assert len(got.questions) == 1 and "F1" in got.questions[0]
+
+
 def test_two_identities_of_one_own_domain_on_the_record_are_a_question():
     have = [br.SourceId("T0", "src.example/title", ""), br.SourceId("F0", "src.example", "")]
     assert br.combine_ids([], OWN, on_record=have).questions == ()
@@ -344,6 +355,21 @@ def test_a_template_that_carries_the_mark_is_refused(tmp_path, templates):
 def _answer(*children):
     return ('<Response xmlns="http://www.eidr.org/schema"><Status><Code>0</Code></Status>'
             + "".join(children) + "</Response>").encode()
+
+
+def test_an_alt_id_check_without_an_answer_holds_the_row():
+    """5.2: a reader whose mirror is too far behind raises, and the row that
+    was ready for forced accept is held."""
+    class Behind(Fake):
+        def with_alt_id(self, domain, value):
+            raise RegistryUnreadable("the mirror is 30 hours behind")
+
+    sheets = {"non_episodic": [{"Unique Row ID": "m1", "Referent Type": "Movie", "Title": "One",
+                                "Alt ID 1": "7", "Domain 1": "a.com"}]}
+    given = {"judgements": {"m1": br.Judgement(br.MISSING)}, "last_match": {"m1": []}}
+    assert br.route(sheets, Fake(), **given).rows["m1"].route == br.FORCED
+    held = br.route(sheets, Behind(), **given).rows["m1"]
+    assert held.route == br.DEFERRED and "30 hours behind" in held.reason
 
 
 def test_read_children_never_turns_a_failure_into_none():

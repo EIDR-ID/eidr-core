@@ -684,6 +684,45 @@ def test_real_registry_fault_vendors_alone_and_agrees_with_the_package(tmp_path,
     assert vendored == installed == [False, True, False, False, True, False]
 
 
+def test_real_registry_children_vendors_alone(tmp_path, source):
+    """0.136.0: BMRTool vendors the children read without the registry package.
+
+    Run with a stand-in for the SDK, because the point is that the copy needs
+    nothing else of eidr-core; the installed names must be the same objects."""
+    import shutil
+
+    from eidr_core import registry, registry_children
+    for name in registry_children.__all__:
+        assert getattr(registry, name) is getattr(registry_children, name)
+    pkg = source / "src" / "eidr_core"
+    shutil.copy(_SRC / "registry_children.py", pkg / "registry_children.py")
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A", cwd=source)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "children", cwd=source)
+    sync(_manifest(tmp_path, source, ["registry_children"]), source_path=source)
+    code = (
+        "import sys, types\n"
+        "sys.modules['eidr_core'] = None\n"
+        f"sys.path.insert(0, {str(tmp_path / 'consumer' / 'src')!r})\n"
+        "from eidr._core.registry_children import RegistryUnreadable, read_children\n"
+        "import eidr\n"
+        "class E(Exception): pass\n"
+        "eidr.EIDRError, eidr.EIDRClientError = E, type('C', (E,), {})\n"
+        "eidr.EIDRAuthenticationError = type('A', (E,), {})\n"
+        "eidr.GraphTraversalType = types.SimpleNamespace(GET_CHILDREN='c')\n"
+        "def ask(answer):\n"
+        "    def call(kind, eidr_id):\n"
+        "        if isinstance(answer, Exception): raise answer\n"
+        "        return answer\n"
+        "    return read_children(types.SimpleNamespace(graph_traversal_xml=call), 'P')\n"
+        "print(ask('<r><SimpleMetadata><ID>C</ID></SimpleMetadata></r>')[0].eidr_id)\n"
+        "print(ask(E('no children')))\n"
+        "try: ask(E('timed out'))\n"
+        "except RegistryUnreadable: print('unreadable')\n")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["C", "[]", "unreadable"]
+
+
 # -- every manifest or tree error is a VendorError, exit 2 (0.68.0) ----------
 # Dictionary audit 2026-10-02: a missing vendor.toml, a TOML syntax error, an
 # unparseable MANIFEST.json and a missing git each escaped as a raw traceback

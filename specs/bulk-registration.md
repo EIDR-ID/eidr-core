@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.1.0 (2026-12-31, eidr-core 0.135.0).
+**Version:** 1.2.0 (2026-12-31, eidr-core 0.136.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -132,7 +132,9 @@ The operator, 2026-12-30:
 3. **The master row** is the one whose own ID is already on the record as its identity; if the record has none,
    the surviving row (or the row that was registered or first matched). When the record's ID is in none of the
    rows, all of their own IDs are `Duplicate`. An ID that only another row has is `Duplicate` too, also in a
-   domain where the record has none.
+   domain where the record has none. When the ID that would be the master is already on the record under
+   another relation, such as `Duplicate`, no program changes it: the record has no master in that domain, and a
+   person decides.
 4. **The rows' other Alt IDs** go on the record with the relation they had.
 5. **A second identity value in a domain that is not the source's own** (two IMDb IDs) is not added and not
    marked by a program: it can mean the rows are not one work, so a person looks first. The domains that
@@ -149,7 +151,10 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
    later. When either cannot read them, nothing under that parent is sent.
 2. **The Alt ID check, for every forced row.** Each identity Alt ID on the row is on no live record. One that
    is on a record holds the row, also when that record was rejected as a match: one ID on two records is
-   wrong whichever is right.
+   wrong whichever is right. The EIDR mirror may answer this one, since a set can have a million IDs. When the
+   forced workbooks are written from the answer, the mirror is no more than 24 hours behind the registry, read
+   from the mirror's own feed position; otherwise the check has no answer and the row is held. For planning any
+   mirror does. The last Match (5.3) and the children (5.1) are always asked of the registry itself.
 3. **The last Match, for R1 and R3.** A read-only Match of the final sheets, just before the send. A candidate
    nobody has rejected holds the row. A row the Match did not answer has not been through it.
 4. **A parent whose children are all this program's own** still counts as empty, so a run that stopped halfway
@@ -166,7 +171,7 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
      that hold their EIDR ID and are therefore never sent. `BMRTool` stops a group when the registry lists a
      child that is not in the workbook's Assigned cells; with the known ones listed, it stops exactly when a
      child has appeared since. A listed child that has no row in the set has a Unique Row ID starting
-     `known-child:`.
+     `known-child:`. The IDs are compared as text, so they are written exactly as the registry lists them.
    - A stopped group comes back with a note ending `route it again`, and its parent is then read however new
      it is.
 7. **Order.** Parents before children, level by level. A child's Parent cell is written with its parent's
@@ -195,6 +200,9 @@ for each row.
 
 ## 8. History
 
+- **1.2.0** (2026-12-31). 5.2 says when the mirror may answer the Alt ID check (asked by eidr-tvmaze); 5.6
+  says that a listed child's ID is written as the registry lists it (python-tools). 4a point 3: a master that
+  the record holds under another relation is a question (BMR-Intake, 5 of 3,166 groups).
 - **1.1.0** (2026-12-31). Section 4a, points 2 and 3: the master is a row, with one ID in each of the source's
   own domains. 1.0.0 allowed one ID over all of them, which marked the surviving row's second own ID
   `Duplicate`, against the operator's words of 2026-12-22 (found by BMR-Intake on 3,166 real groups).

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.135.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.136.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.136.0 (2026-12-31)
+
+* **`registry.read_children`, `registry.Child` and `registry.RegistryUnreadable` can be vendored alone.** They now live in a new top-level module, `eidr_core.registry_children` (standard library only; the SDK is the caller's), and `eidr_core.registry` re-exports them. A vendoring consumer lists `registry_children`. Asked for by python-tools, which cannot vendor `registry`.
+* **`combine_ids` asks when the ID that should be the master is already on the record under another relation** (BMR-Intake, 5 records that hold it as `Duplicate`). Until now it was named in `masters` with nothing in `add` and no question, so the record would have stayed without a master. It is now in `questions` and not in `masters`.
+* **What a consumer could notice:** the new question above; nothing when it imports from `eidr_core.registry`. The submodule `eidr_core.registry.children` of 0.134.0 and 0.135.0 is gone.
+* **`specs/bulk-registration.md` 1.2.0, section 5.2:** the EIDR mirror may answer the Alt ID check (`RegistryReader.with_alt_id`). For the forced workbooks it may be at most 24 hours behind; a reader over an older mirror raises `RegistryUnreadable`, which holds the row. The function itself is unchanged.
 
 ### 0.135.0 (2026-12-31)
 
@@ -6485,7 +6492,7 @@ Defined in `src/eidr_core/ordering/__init__.py`.
 ## `eidr_core.registry`
 
 <!-- dict-module:eidr_core.registry -->
-Source `src/eidr_core/registry/__init__.py`. Public names: 8 functions, 5 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/children.py`, `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`, `src/eidr_core/registry_fault.py`.
+Source `src/eidr_core/registry/__init__.py`. Public names: 8 functions, 5 classes, 3 constants (declared by `__all__`). Some are defined in, and also importable from: `src/eidr_core/registry/operation_status.py`, `src/eidr_core/registry/waiting.py`, `src/eidr_core/registry_children.py`, `src/eidr_core/registry_fault.py`.
 <!-- /dict-module -->
 
 **Purpose.** The one place the portfolio builds an EIDR Python SDK `Client` (package `eidr`, from PyPI) for live registry calls. Credential precedence, target selection (sandbox2 by default; production only by explicit choice) and the superparty gate live here (TLS trust is the SDK's `trust="auto"` default since 0.96.0, which the `registry` extra makes system trust by installing `eidr[trust]`), so there is one import path to audit for registry writes. It also re-exports `operation_status`, the parse that tells a rejected write from a pending one when the SDK's own token status cannot. Extracted from eidr-wikidata `eidr/registry_client.py` (2026-08-05, register R5); the SDK is imported lazily (extra `eidr-core[registry]`), and the operation-status half is stdlib only. Since 0.94.0 it also holds the verdict poller `await_operation_statuses` and the Ctrl-C handler `Stopper` (FCR sdoiA-03, sdoiA-02(b); ruled into this module, not `eidr_core.scripts`, which is the writing-systems detector), both stdlib only.
@@ -6775,7 +6782,7 @@ Defined in `src/eidr_core/registry_fault.py`.
 def read_children(client: _SDKClient, eidr_id: str) -> list[Child]
 ```
 
-Defined in `src/eidr_core/registry/children.py`.
+Defined in `src/eidr_core/registry_children.py`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
@@ -6785,7 +6792,7 @@ Defined in `src/eidr_core/registry/children.py`.
 **Returns** `list[Child]` -- every child the registry lists, whatever its kind and status; empty only when it says there are none.
 <!-- /dict -->
 
-**Does.** Reads a record's children live (GetChildren). Raises `RegistryUnreadable` when there is no usable answer, a success that lists no child included, and lets a wrong credential or a wrong call raise as itself. Extracted from python-tools' BMRTool (R-CREATE-11).
+**Does.** Reads a record's children live (GetChildren). Raises `RegistryUnreadable` when there is no usable answer, a success that lists no child included, and lets a wrong credential or a wrong call raise as itself. Extracted from python-tools' BMRTool (R-CREATE-11). A consumer that vendors lists `registry_children` (0.136.0).
 
 **Notes.** Made for deciding whether rows may be registered with the registry's duplicate check off, so a failure is never an empty list.
 
@@ -6796,7 +6803,7 @@ Defined in `src/eidr_core/registry/children.py`.
 class Child(NamedTuple)
 ```
 
-Defined in `src/eidr_core/registry/children.py`.
+Defined in `src/eidr_core/registry_children.py`.
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
@@ -6816,7 +6823,7 @@ Defined in `src/eidr_core/registry/children.py`.
 class RegistryUnreadable(Exception)
 ```
 
-Defined in `src/eidr_core/registry/children.py`.
+Defined in `src/eidr_core/registry_children.py`.
 <!-- /dict -->
 
 **Does.** Raised when the registry gave no answer that can be used. It never means "there are none".
@@ -12626,7 +12633,7 @@ Defined in `src/eidr_core/length.py`.
 Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 6 functions, 8 classes, 14 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.1.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
+**Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.2.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
 
 **Use it when.** 
 * Your program registers records in bulk from an outside source: `route`, then `write_workbooks`, then `BMRTool`, and `route` again after each step.
@@ -12661,7 +12668,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 **Returns** `CombinedIds` -- what to add to the record, and what a person has to decide.
 <!-- /dict -->
 
-**Does.** Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): the source's own IDs of one row, the master row, are `IsSameAs`, one in each own domain; every other row's are `Duplicate`; and the rows' other Alt IDs are carried over with their relation. The master row is the one whose ID the record already has; if the record has none, the first row. When the record's ID is in none of the rows, all their own IDs are `Duplicate`. A second identity value in another source's domain (two IMDb IDs) is a question and is not added, except in the domains `altidtool_io.multi_form_domains` lists. IDs already on the record are not repeated. Writes nothing.
+**Does.** Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): the source's own IDs of one row, the master row, are `IsSameAs`, one in each own domain; every other row's are `Duplicate`; and the rows' other Alt IDs are carried over with their relation. The master row is the one whose ID the record already has; if the record has none, the first row. When the record's ID is in none of the rows, all their own IDs are `Duplicate`. A master the record already holds under another relation is a question. A second identity value in another source's domain (two IMDb IDs) is a question and is not added, except in the domains `altidtool_io.multi_form_domains` lists. IDs already on the record are not repeated. Writes nothing.
 
 ### `internal_duplicates`
 
@@ -12871,7 +12878,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 |---|---|---|
 | `children` | `def children(eidr_id: str) -> Iterable[Child]` | The record's children, live: `registry.read_children`. |
 | `record_row` | `def record_row(eidr_id: str) -> Mapping[str, Any]` | The record as a sheet row: `bmr_map.row_from_record` with `system_titles="drop"`. |
-| `with_alt_id` | `def with_alt_id(domain: str, value: str) -> Iterable[str]` | The EIDR IDs of the live records that carry the Alt ID. |
+| `with_alt_id` | `def with_alt_id(domain: str, value: str) -> Iterable[str]` | The EIDR IDs of the live records that carry the Alt ID. The mirror may answer, at most 24 hours behind for a forced send (5.2). |
 <!-- /dict -->
 
 **Does.** The protocol `route` reads the registry through; you supply an object with these three methods, and a test supplies a fake. Each raises `registry.RegistryUnreadable` when there was no answer, and never returns nothing for a failure.
@@ -13037,7 +13044,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.1.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.2.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13077,7 +13084,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
-| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.1.0 (2026-12-31); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.2.0 (2026-12-31); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

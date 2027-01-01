@@ -91,13 +91,14 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
+# The one live read of a record's children. In its own top-level module for the
+# same reason: BMRTool vendors it (0.136.0).
+from ..registry_children import Child, RegistryUnreadable, read_children
+
 # The reading of a registry-side fault lives in the top-level registry_fault
 # module so that it can be vendored alone (0.106.0); this is its public path
 # for every consumer that installs the package.
 from ..registry_fault import is_registry_fault
-
-# The one live read of a record's children (0.134.0), for bulk_registration.
-from .children import Child, RegistryUnreadable, read_children
 
 # Re-exported so callers get the factory and the verdict reader from one
 # import. Stdlib-only, so this costs nothing to consumers that never write

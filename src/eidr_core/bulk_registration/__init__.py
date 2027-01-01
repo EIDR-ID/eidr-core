@@ -49,7 +49,7 @@ from ..bmr_map import creation_type_from_row
 from ..bmr_rows import BMR_ROW_LIMIT, chunk_rows
 from ..ids import find_content_ids, is_valid_eidr_id
 from ..normalize import norm_title, number_parts
-from ..registry import Child, RegistryUnreadable
+from ..registry_children import Child, RegistryUnreadable
 
 __all__ = [
     "CHECK", "DEFERRED", "DONE", "DUPLICATE", "FORCED", "KNOWN_CHILD_PREFIX", "MATCH",
@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.1.0"
+SPEC_VERSION = "1.2.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -135,7 +135,11 @@ class RegistryReader(Protocol):
         parent and the number says nothing the number does not."""
 
     def with_alt_id(self, domain: str, value: str) -> Iterable[str]:
-        """The EIDR IDs of the live records that carry this Alt ID."""
+        """The EIDR IDs of the live records that carry this Alt ID.
+
+        The EIDR mirror may answer it. In the call whose forced workbooks will
+        be sent, a mirror more than 24 hours behind is no answer: raise
+        :class:`RegistryUnreadable` (5.2)."""
 
 
 # --------------------------------------------------------------------------
@@ -940,8 +944,21 @@ def combine_ids(rows: Sequence[Mapping[str, Any]], own_domains: Collection[str],
     for alts in row_ids:
         mine = [a for a in alts if a.key[0] in own and is_identity_relation(a.relation)]
         if mine and (not on_master or any(a.key in on_master for a in mine)):
+            asked = set()
             for alt in mine:
-                masters.setdefault(alt.key[0], alt._replace(relation="IsSameAs"))
+                domain = alt.key[0]
+                if domain in masters or domain in asked:
+                    continue
+                if alt.key in held:
+                    # On the record, but not as its identity. Adding cannot
+                    # change a relation, so the record would silently stay
+                    # without a master here; a person decides.
+                    asked.add(domain)
+                    relation = next(a.relation for a in have if a.key == alt.key)
+                    questions.append(f"{alt.value} ({alt.domain}) should identify the record, "
+                                     f"which holds it as {relation}")
+                else:
+                    masters[domain] = alt._replace(relation="IsSameAs")
             break
     master_keys = {a.key for a in masters.values()}
 

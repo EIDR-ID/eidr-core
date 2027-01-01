@@ -2,7 +2,7 @@
 
 Extracted from python-tools ``eidr_tools.bmr.functions.children`` (BMRTool's
 R-CREATE-11) and ``eidr_tools.records`` (2026-12-31). The second consumer is
-``eidr_core.bulk_registration``, which reads the children when it routes a
+the ``bulk_registration`` module, which reads the children when it routes a
 set; BMRTool reads them again just before it sends. Both must read the answer
 the same way, or a parent is empty to one and not to the other.
 
@@ -10,7 +10,11 @@ The answer is dangerous in one direction only. "No children" lets rows be
 registered with the registry's duplicate check off, so nothing here may turn
 a failure, or a body it does not understand, into an empty list.
 
-Stdlib-only like its neighbors; the SDK is imported when a read is made.
+A top-level module with nothing but the standard library, so that python-tools
+can vendor it alone (0.136.0, its request of 2026-12-31): the ``registry``
+package cannot be vendored. ``registry`` re-exports all three names, and a
+consumer that installs the package imports them from there. The SDK is imported
+when a read is made.
 """
 from __future__ import annotations
 

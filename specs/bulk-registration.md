@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.8.0 (2027-01-01, eidr-core 0.144.1).
+**Version:** 1.8.1 (2027-01-01, eidr-core 0.144.2).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
 `eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -243,8 +243,9 @@ Implemented by `eidr_core.bulk_send`.
 
 4. **A create that was cut short is never simply started again** (a killed process, a closed window, a power
    cut). Rows may be registered although no answer reached this machine, and with forced accept the registry
-   registers them a second time. Every row without an answer is first looked up at the registry itself, not the
-   mirror, by its own Alt ID.
+   registers them a second time. Every row that may have gone out without an answer is first looked up at the
+   registry itself, not the mirror. `BMRTool` does it from 2027-01-01 on (R-CREATE-13), for journals that say
+   what was sent; for an older journal a person or a program looks each row up by its own Alt ID.
 
 ## 7. One set, step by step
 
@@ -259,6 +260,7 @@ for each row.
 
 ## 8. History
 
+- **1.8.1** (2027-01-01). Wording: who does the look-up of point 4.
 - **1.8.0** (2027-01-01). Section 6, point 4: a create that was cut short (eidr-imdb, Sandbox 2: 97 of 100 films
   registered twice by starting it again).
 - **1.7.0** (2027-01-01). Section 6 is shared code: the comparison is with the record as sent, every value of it,

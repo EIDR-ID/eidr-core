@@ -243,3 +243,27 @@ def test_a_row_without_any_answer_is_listed(tmp_path):
     _book(tmp_path)
     sent, = _sender(tmp_path, Tool(100, [_all(99)])).run()
     assert sent.not_registered == {"row 99": "no answer"}
+
+
+def test_a_cut_create_goes_on_when_its_journal_says_what_was_on_its_way(tmp_path):
+    _book(tmp_path)
+    lost = {5: ("uncertain write", "uncertainwrite: batch k item 6 was sent, no answer")}
+    tool = Tool(100, [_all(5), {**_all(100), **lost}, lost, lost, lost, lost])
+    cuts = []
+
+    def cut(args):
+        code = tool(args)
+        if "create" in args and "--dryrun" not in args and not cuts:
+            cuts.append(1)
+            j, = (tmp_path / "created").glob("*.jsonl")
+            run = {"kind": "run", "run": {"journal": 2}}
+            sending = {"kind": "sending", "sending": {"key": "k", "rows": []}}
+            j.write_text("\n".join([json.dumps(run), *j.read_text("utf-8").splitlines()[:-1],
+                                    json.dumps(sending)]), "utf-8")
+        return code
+
+    with pytest.raises(B.SendStopped, match="cut short"):
+        _sender(tmp_path, cut).run()
+    sent, = _sender(tmp_path, cut).run()
+    # The row the registry cannot settle is never taken as registered.
+    assert len(sent.registered) == 99 and list(sent.not_registered) == ["row5"]

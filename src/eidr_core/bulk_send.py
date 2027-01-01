@@ -23,8 +23,8 @@ not "valid" counts as different is from eidr-wikidata
   interrupted one would otherwise stop every later run, and one of an older
   workbook would be compared with records it does not describe. When the
   workbook changed after rows of it were sent, the run stops.
-* **A create that was cut short is not started again.** ``register.py`` did, as
-  BMRTool's ``--finish`` allows; see ``_CUT_SHORT`` for what that did.
+* **A create that was cut short is started again only when its journal says
+  what was on its way.** ``register.py`` always did; see ``_CUT_SHORT``.
 
 What is compared is the record as sent (the dry run writes it from the sheet
 row) with the live record. That a sheet row becomes the right record is
@@ -71,13 +71,16 @@ _PASSES_WITHOUT_CHANGE = 3
 _FORCED = ("-dd", "accept", "-b", "-bs", "100")
 _LENGTH = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?")
 
-#: Why a create that was cut short is never simply started again: BMRTool writes a row's answer
-#: when it comes, not that the row is on its way. Sent again, a batch whose answer was lost is
-#: registered twice, because forced accept switches off the check that would catch it (eidr-imdb,
-#: Sandbox 2, 2027-01-01: 97 of 100 films on two records).
+#: Why a create that was cut short is started again only when its journal says what was on its
+#: way: BMRTool once wrote a row's answer when it came, not that the row had gone out. Sent again,
+#: a batch whose answer was lost is registered twice, because forced accept switches off the check
+#: that would catch it (eidr-imdb, Sandbox 2, 2027-01-01: 97 of 100 films). Since python-tools
+#: 11cf720 a batch is in the journal before it leaves ("journal": 2 in the run line), and --finish
+#: asks the registry about it and never sends an unsettled row.
 _CUT_SHORT = ("{book}: BMRTool was cut short, and rows may be registered without an answer here. "
               "Do not send it again: look up every row without an answer at the registry itself, "
               "by its own Alt ID ({journal})")
+_JOURNAL_WITH_SENDING = 2
 
 Outcomes = dict[int, dict[str, Any]]
 
@@ -188,6 +191,20 @@ def _ended(journal: Path) -> bool:
         return False
     lines = journal.read_text("utf-8").splitlines()
     return bool(lines) and '"kind": "end"' in lines[-1]
+
+
+def _knows_what_was_sent(journal: Path) -> bool:
+    """Whether every run in the journal wrote its batches down before sending."""
+    shapes = []
+    with journal.open(encoding="utf-8") as f:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if entry["kind"] == "run":
+                shapes.append(int(entry["run"].get("journal") or 1))
+    return bool(shapes) and min(shapes) >= _JOURNAL_WITH_SENDING
 
 
 def _is_open(outcome: Mapping[str, Any]) -> bool:
@@ -344,7 +361,7 @@ class BulkSender:
             output = self._created / f"{source.name}.modified.xlsx"
             journal = _journal_of(output)
             if not _ended(journal):
-                if not journal.exists():
+                if not journal.exists() or _knows_what_was_sent(journal):
                     self._one_pass(source, journal)
                 if not _ended(journal):
                     raise SendStopped(_CUT_SHORT.format(book=book.name, journal=journal))
@@ -367,9 +384,10 @@ class BulkSender:
         """One workbook, from the dry run to the read-back. Returns the earlier
         result without sending or reading anything when the workbook is
         finished. ``SendStopped`` when it must not go on. The same call goes on
-        where it stopped, except after a create that was cut short (a killed
-        process, a closed window): that stops, because rows of it may be
-        registered without this PC knowing it."""
+        where it stopped. After a create that was cut short (a killed process,
+        a closed window) it goes on only when BMRTool wrote each batch down
+        before sending it; rows the registry cannot settle are not sent again
+        and count as not registered."""
         book = Path(book).resolve()
         words = self._permission(book)
         mark = self.folder / "done" / f"{book.stem}.json"

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.134.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.135.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.135.0 (2026-12-31)
+
+* **`bulk_registration.combine_ids` keeps one master ID in each of the source's own domains** (specs/bulk-registration.md 1.1.0, section 4a; found by BMR-Intake on 3,166 real groups). A source can have two domains of its own, one for the title and one for the file. 0.134.0 allowed one master over both and marked the surviving row's second ID `Duplicate`, against the operator's ruling of 2026-12-22 ("the record's original Alt ID must have the Relation IsSameAs"; `Duplicate` is for IDs "from other records"). The masters now all come from one row: the one whose ID the record already has, else the first. An ID that only another row has is `Duplicate`.
+* **`CombinedIds.master` is replaced by `CombinedIds.masters`,** a tuple.
+* **What a consumer could notice:** code written against 0.134.0 reads `masters` instead of `master`. For a source with one own domain the IDs and relations are the same as before. Routes and workbooks are unchanged.
 
 ### 0.134.0 (2026-12-31)
 
@@ -1699,7 +1705,7 @@ notes that were comments at the top of `pyproject.toml` until 2026-12-02).
 | Copy chosen rows of a BMR sheet, or fill one column | `bmr_io.subset_rows`, `bmr_io.fill_column`; `bmr_io.check_sheet` first | |
 | Resolve a BMR row's parent | `bmr_io.index_rows`, then `bmr_io.resolve_parent` or `bmr_io.parent_chain` | |
 | Register a set of new records in bulk: what to match, what may be forced, what to hold | `bulk_registration.route`, `bulk_registration.write_workbooks`, `bulk_registration.last_match_of` | `specs/bulk-registration.md`; it sends nothing |
-| Give one record the Alt IDs of several rows that are one work | `bulk_registration.combine_ids` | section 4a: one master, the others `Duplicate` |
+| Give one record the Alt IDs of several rows that are one work | `bulk_registration.combine_ids` | section 4a: one master row, the other rows' own IDs `Duplicate` |
 | Read a record's children from the registry, live | `registry.read_children` | a failure raises, never an empty list |
 | Route a creation type to its Template-22 template | `bmr_io.template_for_creation_type` | |
 | Write or read an AltIDTool line | `altidtool_io.format_line`, `altidtool_io.write_lines`, `altidtool_io.parse_line`, `altidtool_io.parse_edit_line` | `specs/altidtool-format.md` |
@@ -1841,7 +1847,7 @@ edition's Changes entry.
 | [`eidr_core.bmr_rows.REGISTRY_IDS_COLUMN`](#registry_ids_column-constant) | constant | R1's column of the EIDR records that carry the source ID. |
 | [`eidr_core.bmr_rows.SOURCE_ASSERTED_COLUMN`](#source_asserted_column-constant) | constant | R1's column of the EIDR ID the source itself asserts (Wikidata P2704; empty for IMDb). |
 | [`eidr_core.bmr_rows.UNCONFIRMED_ID_COLUMNS`](#unconfirmed_id_columns-constant) | constant | both R1 columns, in order, for `write_sheet`'s `extra_columns`. |
-| [`eidr_core.bulk_registration.combine_ids`](#combine_ids) | function | Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): one of the source's own IDs is the master (`IsSameAs`), its others are `Duplicate`, and the rows' other Alt IDs are carried over with their relation. |
+| [`eidr_core.bulk_registration.combine_ids`](#combine_ids) | function | Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): the source's own IDs of one row, the master row, are `IsSameAs`, one in each own domain; every other row's are `Duplicate`; and the rows' other Alt IDs are carried over with their relation. |
 | [`eidr_core.bulk_registration.internal_duplicates`](#internal_duplicates) | function | Finds the rows of a set that may be one work (section 4): the same number under one parent, the same title with no differing date, or the same identity Alt ID. |
 | [`eidr_core.bulk_registration.last_match_of`](#last_match_of) | function | Reads what the last Match named from the Assigned and Notes cells: `NO MATCH` gives an empty list, an EIDR ID that ID, `Candidates Found` every ID in the candidate line. |
 | [`eidr_core.bulk_registration.resemblance`](#resemblance) | function | The comparison of section 4 on one pair. |
@@ -12620,7 +12626,7 @@ Defined in `src/eidr_core/length.py`.
 Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 6 functions, 8 classes, 14 constants (declared by `__all__`).
 <!-- /dict-module -->
 
-**Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.0.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
+**Purpose.** One registration process for every bulk ingest (operator, 2026-12-29 and 2026-12-31): which rows of a set are matched, which may be sent with forced accept, which are held and why, and the workbooks for python-tools' `BMRTool`. Forced accept switches the registry's own duplicate check off, so every check that stands in for it is here once. The specification is `specs/bulk-registration.md` 1.1.0. The keys for duplicates inside a set are extracted from eidr-wikidata's `check_registration_siblings.py`.
 
 **Use it when.** 
 * Your program registers records in bulk from an outside source: `route`, then `write_workbooks`, then `BMRTool`, and `route` again after each step.
@@ -12655,7 +12661,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 **Returns** `CombinedIds` -- what to add to the record, and what a person has to decide.
 <!-- /dict -->
 
-**Does.** Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): one of the source's own IDs is the master (`IsSameAs`), its others are `Duplicate`, and the rows' other Alt IDs are carried over with their relation. The master is the source's ID already on the record; if there is none, the first row's. A second identity value in another source's domain (two IMDb IDs) is a question and is not added, except in the domains `altidtool_io.multi_form_domains` lists. IDs already on the record are not repeated. Writes nothing.
+**Does.** Applies section 4a of `specs/bulk-registration.md` (operator, 2026-12-30): the source's own IDs of one row, the master row, are `IsSameAs`, one in each own domain; every other row's are `Duplicate`; and the rows' other Alt IDs are carried over with their relation. The master row is the one whose ID the record already has; if the record has none, the first row. When the record's ID is in none of the rows, all their own IDs are `Duplicate`. A second identity value in another source's domain (two IMDb IDs) is a question and is not added, except in the domains `altidtool_io.multi_form_domains` lists. IDs already on the record are not repeated. Writes nothing.
 
 ### `internal_duplicates`
 
@@ -12782,7 +12788,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
-| `master` | `SourceId \| None` | required | The ID that identifies the record in the source, or None when the rows have none. |
+| `masters` | `tuple[SourceId, ...]` | required | The source's own IDs that identify the record, one per own domain at most; empty when there are none. |
 | `add` | `tuple[SourceId, ...]` | required | The Alt IDs to add, with their relations. |
 | `questions` | `tuple[str, ...]` | required | What a person has to decide, in words. Nothing named here is in `add`. |
 <!-- /dict -->
@@ -13031,7 +13037,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.0.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.1.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13071,7 +13077,7 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.1 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
-| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.0.0 (2026-12-31); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.1.0 (2026-12-31); `bulk_registration.SPEC_VERSION` | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

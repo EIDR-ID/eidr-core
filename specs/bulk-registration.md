@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.0.0 (2026-12-31, eidr-core 0.134.0).
+**Version:** 1.1.0 (2026-12-31, eidr-core 0.135.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks) and
 `eidr_core.registry.read_children` (the live read).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -124,10 +124,15 @@ The operator, 2026-12-30:
 
 1. It applies however the sameness is found: settled by a person, marked by the source, or seen because two
    rows ended with one EIDR ID.
-2. **The source's own IDs** (`partner.example`, `wikidata.org`, `tvmaze.com/...`) all go on the one record. One is
-   the master, with `IsSameAs`; each other is `Duplicate`.
-3. **The master** is the source's ID already on the record as its identity; if there is none, the ID of the
-   surviving row (or of the row that was registered or first matched).
+2. **The source's own IDs** (`partner.example`, `wikidata.org`, `tvmaze.com/...`) all go on the one record. Those of
+   the master row are `IsSameAs`; each other is `Duplicate`. A source can have several ID domains of its own,
+   such as one for the title and one for the file: the master row then keeps one ID in each. The operator,
+   2026-12-22: "the record's original Alt ID must have the Relation IsSameAs", and `Duplicate` is for the IDs
+   "from other records".
+3. **The master row** is the one whose own ID is already on the record as its identity; if the record has none,
+   the surviving row (or the row that was registered or first matched). When the record's ID is in none of the
+   rows, all of their own IDs are `Duplicate`. An ID that only another row has is `Duplicate` too, also in a
+   domain where the record has none.
 4. **The rows' other Alt IDs** go on the record with the relation they had.
 5. **A second identity value in a domain that is not the source's own** (two IMDb IDs) is not added and not
    marked by a program: it can mean the rows are not one work, so a person looks first. The domains that
@@ -190,6 +195,9 @@ for each row.
 
 ## 8. History
 
+- **1.1.0** (2026-12-31). Section 4a, points 2 and 3: the master is a row, with one ID in each of the source's
+  own domains. 1.0.0 allowed one ID over all of them, which marked the surviving row's second own ID
+  `Duplicate`, against the operator's words of 2026-12-22 (found by BMR-Intake on 3,166 real groups).
 - **1.0.0** (2026-12-31). From draft 3 (eidr-core-ops `designs/bulk-registration-DRAFT-2026-12-29.md`), which
   holds the comments of eidr-wikidata, eidr-tvmaze, eidr-imdb and python-tools. Settled while building:
   `CHECK`, `WAITING`, `DUPLICATE` and `DONE` are routes of their own, where the draft had three routes; the

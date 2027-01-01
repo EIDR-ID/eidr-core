@@ -170,7 +170,7 @@ def test_one_id_is_the_master_and_the_others_are_duplicates():
                           _ids(("D2", "Src.example", "IsSameAs"),
                                ("x", "other.com", "IsDerivedFrom")),
                           _ids(("D2", "src.example", "IsSameAs"), IMDb="tt1")], {"src.example"})
-    assert got.master == ("D1", "src.example", "IsSameAs")
+    assert got.masters == (("D1", "src.example", "IsSameAs"),)
     assert [(a.value, a.relation) for a in got.add] == [
         ("D1", "IsSameAs"), ("P1", "IsEntirelyContainedBy"), ("D2", "Duplicate"),
         ("x", "IsDerivedFrom"), ("tt1", "")]
@@ -180,8 +180,51 @@ def test_one_id_is_the_master_and_the_others_are_duplicates():
 def test_the_id_already_on_the_record_stays_the_master():
     got = br.combine_ids([_ids(("D1", "src.example", "IsSameAs")), _ids(("D0", "src.example", ""))],
                          {"src.example"}, on_record=[br.SourceId("D0", "src.example", "")])
-    assert got.master is not None and got.master.value == "D0"
+    assert [m.value for m in got.masters] == ["D0"]
     assert [(a.value, a.relation) for a in got.add] == [("D1", "Duplicate")]
+
+
+OWN = {"src.example", "src.example/title"}
+
+
+def _file_and_title(n):
+    return _ids((f"T{n}", "src.example/title", "IsSameAs"), (f"F{n}", "src.example", ""))
+
+
+def test_a_source_with_two_domains_has_one_master_in_each():
+    """Operator, 2026-12-22: only IDs from OTHER records become Duplicate, so
+    the surviving row keeps both of its own."""
+    got = br.combine_ids([_file_and_title(1), _file_and_title(2)], OWN)
+    assert [m.value for m in got.masters] == ["T1", "F1"]
+    assert [(a.value, a.relation) for a in got.add] == [
+        ("T1", "IsSameAs"), ("F1", "IsSameAs"), ("T2", "Duplicate"), ("F2", "Duplicate")]
+    assert got.questions == ()
+
+
+def test_the_masters_come_from_the_row_the_record_was_made_from():
+    got = br.combine_ids([_file_and_title(1), _file_and_title(2)], OWN,
+                         on_record=[br.SourceId("T2", "src.example/title", "IsSameAs")])
+    assert [(a.value, a.relation) for a in got.add] == [
+        ("T1", "Duplicate"), ("F1", "Duplicate"), ("F2", "IsSameAs")]
+
+
+def test_an_id_only_another_row_has_is_still_a_duplicate():
+    got = br.combine_ids([_ids(("T1", "src.example/title", "")), _file_and_title(2)], OWN)
+    assert [(a.value, a.relation) for a in got.add] == [
+        ("T1", "IsSameAs"), ("T2", "Duplicate"), ("F2", "Duplicate")]
+
+
+def test_rows_that_all_came_later_than_the_record_give_only_duplicates():
+    got = br.combine_ids([_file_and_title(1)], OWN,
+                         on_record=[br.SourceId("T0", "src.example/title", "")])
+    assert [a.relation for a in got.add] == ["Duplicate", "Duplicate"]
+
+
+def test_two_identities_of_one_own_domain_on_the_record_are_a_question():
+    have = [br.SourceId("T0", "src.example/title", ""), br.SourceId("F0", "src.example", "")]
+    assert br.combine_ids([], OWN, on_record=have).questions == ()
+    have.append(br.SourceId("F9", "src.example", "IsSameAs"))
+    assert len(br.combine_ids([], OWN, on_record=have).questions) == 1
 
 
 def test_a_second_id_from_another_source_is_a_question_and_is_not_added():

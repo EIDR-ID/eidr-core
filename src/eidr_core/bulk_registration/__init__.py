@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.0.0"
+SPEC_VERSION = "1.1.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -886,11 +886,12 @@ def last_match_of(rows: Iterable[Mapping[str, Any]]) -> dict[str, list[str]]:
 class CombinedIds:
     """What one record takes from the rows that are the same work.
 
-    ``add`` are the Alt IDs to add, with their relations. ``questions`` are
-    for a person, and nothing they name is in ``add``.
+    ``masters`` are the source's own IDs that identify the record, one per own
+    domain at most. ``add`` are the Alt IDs to add, with their relations.
+    ``questions`` are for a person, and nothing they name is in ``add``.
     """
 
-    master: SourceId | None
+    masters: tuple[SourceId, ...]
     add: tuple[SourceId, ...]
     questions: tuple[str, ...]
 
@@ -901,11 +902,17 @@ def combine_ids(rows: Sequence[Mapping[str, Any]], own_domains: Collection[str],
 
     Operator, 2026-12-30: "One of the [source's] IDs is the master, all others are
     flagged Duplicate ... Any other alt IDs associated with the duplicate
-    records are also carried forward to the target EIDR ID."
+    records are also carried forward to the target EIDR ID." And 2026-12-22:
+    "the record's original Alt ID must have the Relation IsSameAs", with
+    ``Duplicate`` for the IDs "from other records".
+
+    A source can have several ID domains of its own (a title's and a file's).
+    The IDs of ONE row are then the master together, one per domain: none of
+    them came from another record, so none may become ``Duplicate``.
 
     Args:
         rows: The rows, the surviving (or registered, or first matched) one
-            first: its ID is the master when the record has none.
+            first: its IDs are the master when the record has none.
         own_domains: The domains of the source's OWN IDs
             (``{"tvmaze.com/episodes"}``). Only their IDs become ``Duplicate``.
         on_record: The Alt IDs the record already has.
@@ -915,30 +922,38 @@ def combine_ids(rows: Sequence[Mapping[str, Any]], own_domains: Collection[str],
     have = list(on_record)
     held = {a.key for a in have}
     identity: dict[str, str] = {}       # domain -> the identity value it has
-    masters = []
+    masters: dict[str, SourceId] = {}   # own domain -> its master
+    questions = []
     for alt in have:
         if is_identity_relation(alt.relation):
-            identity.setdefault(alt.key[0], alt.value)
-            if alt.key[0] in own:
-                masters.append(alt)
-    questions = []
-    if len(masters) > 1:
-        questions.append("the record already has more than one of the source's own IDs as "
-                         f"its identity: {', '.join(a.value for a in masters)}")
-    master = masters[0] if masters else None
+            domain = alt.key[0]
+            identity.setdefault(domain, alt.value)
+            if domain in own and masters.setdefault(domain, alt).value != alt.value:
+                questions.append(f"the record already has two {alt.domain} IDs as its "
+                                 f"identity: {masters[domain].value}, {alt.value}")
+
+    # The master row: the one the record's own IDs came from, else the first
+    # that has any. When the record's ID is in none of the rows, every row is
+    # another record's, and there is no master row.
+    row_ids = [_alt_ids(row) for row in rows]
+    on_master = {a.key for a in masters.values()}
+    for alts in row_ids:
+        mine = [a for a in alts if a.key[0] in own and is_identity_relation(a.relation)]
+        if mine and (not on_master or any(a.key in on_master for a in mine)):
+            for alt in mine:
+                masters.setdefault(alt.key[0], alt._replace(relation="IsSameAs"))
+            break
+    master_keys = {a.key for a in masters.values()}
+
     add: list[SourceId] = []
-    for alt in (a for row in rows for a in _alt_ids(row)):
+    for alt in (a for alts in row_ids for a in alts):
         domain = alt.key[0]
         if alt.key in held:
             continue
         if is_identity_relation(alt.relation):
             if domain in own:
-                # One master for the record, whichever of the source's own
-                # domains it is in.
-                if master is None:
-                    master = alt = alt._replace(relation="IsSameAs")
-                else:
-                    alt = alt._replace(relation="Duplicate")
+                alt = alt._replace(
+                    relation="IsSameAs" if alt.key in master_keys else "Duplicate")
             elif identity.get(domain, alt.value) != alt.value and domain not in several:
                 # Two IMDb IDs can mean the rows are not one work.
                 questions.append(f"a second {alt.domain} ID: {alt.value} beside "
@@ -948,4 +963,4 @@ def combine_ids(rows: Sequence[Mapping[str, Any]], own_domains: Collection[str],
                 identity.setdefault(domain, alt.value)
         held.add(alt.key)
         add.append(alt)
-    return CombinedIds(master, tuple(add), tuple(questions))
+    return CombinedIds(tuple(masters.values()), tuple(add), tuple(questions))

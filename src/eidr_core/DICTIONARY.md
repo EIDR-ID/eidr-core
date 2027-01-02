@@ -2469,7 +2469,7 @@ Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **BMR-Review**: `domain_key`, `equivalent_domains`, `identity_relation_sql`, `is_identity_relation`
 * **BMRtoAltID**: `multi_form_domains`, `offered_once`
 * **eidr-dq**: `canonical_domain`, `domain_key`, `identity_relation_sql`, `is_identity_relation`
-* **eidr-imdb**: `AltIdAction`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
+* **eidr-imdb**: `AltIdAction`, `domain_key`, `format_line`, `format_removal`, `is_identity_relation`, `parse_actions`, `parse_edit_line`, `parse_line`, `write_actions`
 * **eidr-tvmaze**: `action_problem`, `AltIdAction`, `domain_key`, `write_actions`, (the module)
 * **eidr-wikidata**: `ALT_ID_RELATIONS`, `AltIdRow`, `apply_altid_corrections`, `canonical_domain`, `domain_key`, `equivalent_domains`, `format_line`, `identity_relation_sql`, `is_identity_relation`, `multi_form_domains`, `parse_line`, `value_uri_problem`
 * **python-tools**: (vendors the module, pin `465c8ab`)
@@ -2948,7 +2948,7 @@ Scan of 2027-01-01; regenerated at each release from the consumer trees.
 * **eidr-dq**: `pad_groups`, `RepeatPlan`
 * **eidr-imdb**: `DATA_START`, `HEADER_ROW`, `read_sheet`, `SCHEMA_MAX`, `TEMPLATES`, `write_sheet`
 * **eidr-tvmaze**: `read_sheet`, `write_sheet`, (the module)
-* **eidr-wikidata**: `ASSIGNED_ID_COLUMN`, `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `ROW_ID_COLUMN`, `SCHEMA_MAX`, `transplant`, `write_sheet`
+* **eidr-wikidata**: `ASSIGNED_ID_COLUMN`, `count_family`, `DATA_START`, `expand_family`, `families_for`, `family_layout`, `fix_shared_strings`, `HEADER_ROW`, `pad_groups`, `read_headers`, `read_sheet`, `RepeatPlan`, `rightmost_in`, `ROW_ID_COLUMN`, `SCHEMA_MAX`, `subset_rows`, `transplant`, `write_sheet`
 * **python-tools**: (vendors the module, pin `465c8ab`)
 * **XML_to_JSON**: `DATA_START`, `HEADER_ROW`, `index_rows`, `read_headers`, `read_sheet`, `resolve_parent`, `SHEET_TO_TEMPLATE`, `template_for_creation_type`, `TEMPLATES`, `write_sheet`
 <!-- /dict-usedby -->
@@ -12785,7 +12785,7 @@ Source `src/eidr_core/bulk_registration/__init__.py`. Public names: 7 functions,
 **Used by.**
 <!-- dict-usedby:eidr_core.bulk_registration -->
 Scan of 2027-01-01; regenerated at each release from the consumer trees.
-* **eidr-imdb**: `MATCH`, `route`, `write_workbooks`, (the module)
+* **eidr-imdb**: `DEFERRED`, `FORCED`, `Judgement`, `MATCH`, `MISSING`, `route`, `write_workbooks`, (the module)
 * **eidr-tvmaze**: `CHECK`, `DEFERRED`, `DONE`, `DUPLICATE`, `FORCED`, `Judgement`, `known_episodes`, `last_match_of`, `MATCH`, `MATCHED`, `MISSING`, `route`, `ROUTES`, `UNDECIDED`, `write_workbooks`, (the module)
 * **eidr-wikidata**: `CHECK`, `DEFERRED`, `DUPLICATE`, `Judgement`, `last_match_of`, `MISSING`, `Plan`, `route`, `ROUTES`, `write_workbooks`, (the module)
 <!-- /dict-usedby -->
@@ -13508,7 +13508,8 @@ Source `src/eidr_core/bulk_send.py`. Public names: 3 functions, 3 classes, 1 con
 
 **Used by.**
 <!-- dict-usedby:eidr_core.bulk_send -->
-No consumer imports it directly (scan of 2027-01-01).
+Scan of 2027-01-01; regenerated at each release from the consumer trees.
+* **eidr-imdb**: `BulkSender`, `SendStopped`
 <!-- /dict-usedby -->
 
 ### `differences`

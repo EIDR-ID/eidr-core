@@ -1612,6 +1612,22 @@ yet carries the shape).
       never among the candidates). Audit rounds 3 to 16: right clears 247 ->
       270, wrong clears unchanged.
 
+32. **Fixtures only (2.47.0, 2027-01-01; De-Dupe UI's check of entry 31,
+    built by BMR-Review on branch `rule8-fixtures-2027-01-01`, numbered and
+    executed by eidr-core).** No rule, value, string or result changes (81).
+    Mutants of five parts of rule 8 and of the glyph fix passed the whole
+    corpus; these fixtures fail them:
+    * `another-director-inherited-says-nothing` (an `ancestry` block: a
+      director inherited from the Series says nothing),
+    * `another-director-same-title-unknown-year-stays`,
+    * `another-director-same-title-in-cyrillic-stays` (case), and
+    * `cyrillic-title-on-the-candidate-reads-as-similar` (pair; the view's
+      titles are mapped to the copies, not only the submission's).
+    `another-director-is-another-film` now pins the reason sentence, and
+    `person-names.json` has 41 cases (was 37): a doubled letter, a Cyrillic
+    letter outside the table, a modifier letter and a full-width letter.
+    Corpus 153 -> 157 (59 `pair`, 95 `case`, 3 `recovery_pool`).
+
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 
 `DATE_PROFILES` (compare-spec 2.8.0) maps a creation type to a table; a type

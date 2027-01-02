@@ -1,0 +1,90 @@
+{
+  "id": "another-director-inherited-says-nothing",
+  "added": "2027-01-02",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (discard.py, rule 8; De-Dupe UI's check of 2027-01-01: nothing pinned it). The candidate is an Episode with its own title and no director of its own; the director it carries is its Series', inherited. An inherited director is not a statement about this work, so it does not rule the candidate out, although the year is two away. The Series' class is what makes the Episode a candidate for a Basic record, so a loader that ignores the `ancestry` block fails too.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Road",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Episode",
+      "titles": [
+        {
+          "text": "The Long Road",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1976",
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0011-D",
+      "parent_id": "10.5240/D200-0000-0000-0000-0012-B"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/D200-0000-0000-0000-0012-B",
+      "creation_type": "Series",
+      "titles": [
+        [
+          "Story Hour",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "1970",
+      "series_class": "Anthology",
+      "directors": [
+        "Ann Lee"
+      ]
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D200-0000-0000-0000-0011-D",
+    "notes_not_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.47.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D200-0000-0000-0000-0011-D",
+    "confidence": 79.0,
+    "clears_without_review": false,
+    "notes": [
+      "inherited mismatch not counted: director (candidate)",
+      "episode<->basic: anthology series - review only (no auto-accept)"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

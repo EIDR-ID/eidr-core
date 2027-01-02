@@ -162,7 +162,7 @@
     "clears_without_review": false
   },
   "expected": {
-    "spec_version": "2.46.0",
+    "spec_version": "2.47.0",
     "returned": [
       "10.5240/FEED-0076-0000-0000-0003-U"
     ],

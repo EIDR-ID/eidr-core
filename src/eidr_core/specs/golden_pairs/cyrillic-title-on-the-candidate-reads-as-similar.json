@@ -1,0 +1,94 @@
+{
+  "id": "cyrillic-title-on-the-candidate-reads-as-similar",
+  "added": "2027-01-02",
+  "why": "De-Dupe UI, 2027-01-01 (S-63): `cyrillic-title-and-its-latin-spelling-reach-review` with the two titles exchanged, so that the CANDIDATE has the Cyrillic title. The per-title states are built from the Latin-letter copies the score was computed on, and each state must still be given to the title as the record writes it: an implementation that builds the states from the copies and looks them up under the written title finds none and shows 'neutral'.",
+  "submitted": {
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Zolotaja osen",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ]
+  },
+  "candidate": {
+    "eidr_id": "10.5240/FEED-0076-0000-0000-0002-W",
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Золотая осень",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ]
+  },
+  "invariants": {
+    "verdict_in": [
+      "Review"
+    ],
+    "notes_match": [
+      "title compared in Latin letters"
+    ],
+    "item_states": {
+      "titles": [
+        "similar"
+      ]
+    }
+  },
+  "expected": {
+    "spec_version": "2.47.0",
+    "confidence": 79.0,
+    "verdict": "Review",
+    "field_qualities": {
+      "title": 0.923,
+      "director": null,
+      "actor": null,
+      "release_date": 1.0,
+      "country": 1.0,
+      "assoc_org": null,
+      "end_date": null,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "similar",
+      "director": "neutral",
+      "actor": "neutral",
+      "release_date": "identical",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "series_end_date": "neutral",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0,
+    "field_item_states": {
+      "titles": [
+        "similar"
+      ],
+      "country_of_origin": [
+        "identical"
+      ],
+      "original_language": [
+        "identical"
+      ]
+    }
+  }
+}

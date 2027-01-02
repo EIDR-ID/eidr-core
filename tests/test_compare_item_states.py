@@ -206,7 +206,8 @@ def _record_pairs():
 
 # Their states come from the Latin-letter copies of the Cyrillic lift (compare-spec.md
 # entry 31). Making those copies is BMR-Review's part, and its suite checks these fixtures.
-_LIFTED = {"cyrillic-title-and-its-latin-spelling-reach-review"}
+_LIFTED = {"cyrillic-title-and-its-latin-spelling-reach-review",
+           "cyrillic-title-on-the-candidate-reads-as-similar"}
 
 
 @pytest.mark.parametrize("fx", [f for f in _corpus()

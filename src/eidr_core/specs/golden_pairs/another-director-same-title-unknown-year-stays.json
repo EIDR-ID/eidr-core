@@ -1,0 +1,70 @@
+{
+  "id": "another-director-same-title-unknown-year-stays",
+  "added": "2027-01-02",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (discard.py, rule 8; De-Dupe UI's check of 2027-01-01: nothing pinned it). The record has the submission's title and no release date. An unknown year does not tell two films of one title apart, so the candidate stays, whoever directed it.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Road",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Long Road",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "directors": [
+        "Ann Lee"
+      ],
+      "actors": [
+        "Bob Roe"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0013-9"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D200-0000-0000-0000-0013-9",
+    "notes_not_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.47.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D200-0000-0000-0000-0013-9",
+    "confidence": 71.4,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

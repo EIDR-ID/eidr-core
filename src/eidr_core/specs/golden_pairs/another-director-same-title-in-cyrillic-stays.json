@@ -1,0 +1,73 @@
+{
+  "id": "another-director-same-title-in-cyrillic-stays",
+  "added": "2027-01-02",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (discard.py, rule 8; De-Dupe UI's check of 2027-01-01: nothing pinned it). The submission's title is in Cyrillic and the record's is its Latin spelling, in the same year. They are one title (operator D190, compare-spec 2.45.0), so the candidate stays, whoever directed it. An implementation that compares the titles as written discards it.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "Долгая дорога",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "Dolgaya doroga",
+          "lang": "ru",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1974",
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "directors": [
+        "Ann Lee"
+      ],
+      "actors": [
+        "Bob Roe"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0014-7"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D200-0000-0000-0000-0014-7",
+    "notes_not_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.47.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D200-0000-0000-0000-0014-7",
+    "confidence": 75.9,
+    "clears_without_review": false,
+    "notes": [
+      "title compared in Latin letters (Cyrillic transliterated; 14.1 as written): not above Review on that alone (T76)"
+    ],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

@@ -362,6 +362,46 @@
     "Θόδωρος Παράδειγμα"
    ],
    "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Mohammed Example"
+   ],
+   "theirs": [
+    "Mohamed Roe"
+   ],
+   "nobody_in_common": false,
+   "why": "a doubled letter is one letter, so the two share a name"
+  },
+  {
+   "ours": [
+    "Сәуле Мысал"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false,
+   "why": "ә is Cyrillic but not in the transliteration table, so the name cannot be read"
+  },
+  {
+   "ours": [
+    "Phʰan Example"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false,
+   "why": "a modifier letter is not a Latin letter by its Unicode name, so the name cannot be read"
+  },
+  {
+   "ours": [
+    "Ｊane Example"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false,
+   "why": "a fullwidth letter: the same"
   }
  ]
 }

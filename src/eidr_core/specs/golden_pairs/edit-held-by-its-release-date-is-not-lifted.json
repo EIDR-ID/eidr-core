@@ -91,7 +91,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.46.0",
+    "spec_version": "2.47.0",
     "assessment": "Review",
     "proposed_id": "10.5240/ED17-2812-0002-0000-0004-Y",
     "confidence": 75.0,

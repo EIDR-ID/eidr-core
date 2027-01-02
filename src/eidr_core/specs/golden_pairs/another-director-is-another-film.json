@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator D200 (2027-01-01: 'Yes, rule out candidates that name only other directors'; discard.py, rule 8): same title, four years apart, and the record names another director and another cast. It is not shown, and the row closes as a no-match.",
+  "why": "BMR-Review, operator D200 (2027-01-01: 'Yes, rule out candidates that name only other directors'; discard.py, rule 8): same title, four years apart, and the record names another director and another cast. It is not shown, and the row closes as a no-match. The reason says which rule it was, in a sentence of its own (added 2027-01-02).",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -56,11 +56,12 @@
     ],
     "clears_without_review": true,
     "notes_match": [
-      "other director"
+      "other director",
+      "names only other directors is another film"
     ]
   },
   "expected": {
-    "spec_version": "2.46.0",
+    "spec_version": "2.47.0",
     "assessment": "Disagree: all candidates rejected",
     "proposed_id": "NO MATCH",
     "confidence": 0.0,

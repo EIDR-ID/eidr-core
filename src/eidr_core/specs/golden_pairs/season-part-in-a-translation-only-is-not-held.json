@@ -48,7 +48,7 @@
     "score_min": 80
   },
   "expected": {
-    "spec_version": "2.45.0",
+    "spec_version": "2.46.0",
     "confidence": 80.8,
     "verdict": "Accept",
     "field_qualities": {

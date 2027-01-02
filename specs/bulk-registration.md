@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.9.0 (2027-01-01, eidr-core 0.146.0).
+**Version:** 1.10.0 (2027-01-01, eidr-core 0.147.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
 `eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -80,9 +80,12 @@ row of the set, a registry record, or none.
   such an Episode and no Seasons is not empty.
 - **A `NO MATCH` cell alone does not clear a row.** The audit has to answer too, as the operator's words
   say. A candidate list, a pending token and an error hold the row until they are resolved.
-- **For a film, the audit's name screen is part of the answer** (the operator, 2026-12-31: "Keep the name
-  screen for films"). A film is judged missing only when it passed the screen; one the screen holds is
-  undecided.
+- **For a record without a parent, the registry screens are part of the answer.** The operator, 2026-12-31:
+  "Keep the name screen for films". The name screen looks for a record with the same director or two of the same
+  actors, in any spelling; the title screen, since 2027-01-01, for the same title in Latin letters. A film or a
+  Series is judged missing only when it passed both, or when a person saw what they found and said so; one that a
+  screen holds, or that no screen has seen, is undecided. BMR-Review's `judgement()` answers so. A row that closed
+  only because every candidate names other directors (compare-spec 2.46.0, rule 8) is no exception.
 - **Every child listed counts as a child**, whatever its status. A deleted child is not listed (Sandbox 2,
   2026-12-30). Whether an alias of a live record is listed is not measured; counting it errs toward
   matching, never toward forcing.
@@ -181,8 +184,9 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
    is on a record holds the row, also when that record was rejected as a match: one ID on two records is
    wrong whichever is right. The EIDR mirror may answer this one, since a set can have a million IDs. When the
    forced workbooks are written from the answer, the mirror is no more than 24 hours behind the registry, read
-   from the mirror's own feed position; otherwise the check has no answer and the row is held. For planning any
-   mirror does. The last Match (5.3) and the children (5.1) are always asked of the registry itself.
+   from the mirror's own feed position, **and it has passed the last workbook of every other ingest that
+   registers works of the same kind**: what another program registered an hour ago is the likeliest double.
+   Otherwise the check has no answer and the row is held. For planning any mirror does. The last Match (5.3) and the children (5.1) are always asked of the registry itself.
 3. **The last Match, for R1 and R3.** A read-only Match of the final sheets, just before the send. A candidate
    nobody has rejected holds the row. A row the Match did not answer has not been through it.
 4. **A parent whose children are all this program's own** still counts as empty, so a run that stopped halfway
@@ -237,7 +241,10 @@ Implemented by `eidr_core.bulk_send`.
 
 1. Every registered record is read back and compared with the record as it was sent, value by value, before its
    EIDR ID is recorded as a confirmed pair or used as a parent for the next level. What the registry adds itself
-   does not count, and neither does the kind of a space: the registry stores every space as a plain one. The record has to be `valid`. One that cannot be read is not confirmed.
+   does not count, and neither does the kind of a space: the registry stores every space as a plain one. The
+   source's own ID on a new record has the relation `IsSameAs` (the operator, 2026-12-22: "the record's original
+   Alt ID must have the Relation IsSameAs"; 4a says it for rows that are one work, and it holds for every
+   registration). The record has to be `valid`. One that cannot be read is not confirmed.
 2. A workbook is finished when every row sent has its answer and every new record has been read back. The next
    workbook of the same program starts after that.
 3. The run stops, and the operator is told, when more than 1% of a workbook was refused, has no answer or reads
@@ -262,6 +269,10 @@ for each row.
 
 ## 8. History
 
+- **1.10.0** (2027-01-01). Section 3: both registry screens are part of "missing" for every record without a
+  parent (BMR-Review, on 1,518 films that readers matched to a record: the title screen found 54%, the name screen
+  91%, both together 94%). 5.2: the mirror has passed the other ingests' last workbooks. Section 6, point 1: the
+  source's own ID is `IsSameAs` on every new record. No code of `eidr_core` changes.
 - **1.9.0** (2027-01-01). Section 5, point 10: a Season with its parent's title is held; section 6, point 1:
   spaces compare alike (eidr-tvmaze, its first 988 Seasons and 1,000 Series in production).
 - **1.8.1** (2027-01-01). Wording: who does the look-up of point 4.

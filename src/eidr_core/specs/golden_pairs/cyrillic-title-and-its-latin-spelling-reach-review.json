@@ -1,7 +1,7 @@
 {
   "id": "cyrillic-title-and-its-latin-spelling-reach-review",
   "added": "2027-01-01",
-  "why": "A Cyrillic title and the same title in Latin letters are one title (operator D190, 2027-01-01). The two scripts share no characters, so as written the title scores 0 and the pair is rejected; two of the three TVmaze series a 2026-12-31 sample found already registered were missed on exactly this shape. When one record has a Cyrillic title and the other a title in another script, the pair is scored a second time with the Cyrillic titles written in Latin letters (one table, BGN-like, no diacritics), every other rule unchanged, and that score may LIFT the pair into the Review band. The registry spells this one 'Zolotaja', the table gives 'Zolotaya': registrants use several schemes, so the two forms are compared by similarity and never by equality alone. Mutation-tested: with CYRILLIC_TITLES_IN_LATIN off the pair is a Reject.",
+  "why": "A Cyrillic title and the same title in Latin letters are one title (operator D190, 2027-01-01). The two scripts share no characters, so as written the title scores 0 and the pair is rejected; two of the three TVmaze series a 2026-12-31 sample found already registered were missed on exactly this shape. When one record has a Cyrillic title and the other a title in another script, the pair is scored a second time with the Cyrillic titles written in Latin letters (one table, BGN-like, no diacritics), every other rule unchanged, and that score may LIFT the pair into the Review band. The registry spells this one 'Zolotaja', the table gives 'Zolotaya': registrants use several schemes, so the two forms are compared by similarity and never by equality alone. Mutation-tested: with CYRILLIC_TITLES_IN_LATIN off the pair is a Reject. Amended 2027-01-01 (De-Dupe UI S-63): the per-title state is built from the Latin-letter copies the score was computed on, so the candidate's title is 'similar', not 'neutral' (no counterpart) on a pair that is in Review because of it. Mutation-tested: with the states built from the records as written the title is neutral.",
   "submitted": {
     "creation_type": "Series",
     "titles": [
@@ -43,10 +43,15 @@
     ],
     "notes_match": [
       "title compared in Latin letters"
-    ]
+    ],
+    "item_states": {
+      "titles": [
+        "similar"
+      ]
+    }
   },
   "expected": {
-    "spec_version": "2.45.0",
+    "spec_version": "2.46.0",
     "confidence": 79.0,
     "verdict": "Review",
     "field_qualities": {
@@ -73,6 +78,17 @@
       "version_language": "neutral",
       "alternate_id": "neutral"
     },
-    "alt_id_conflicts": 0
+    "alt_id_conflicts": 0,
+    "field_item_states": {
+      "titles": [
+        "similar"
+      ],
+      "country_of_origin": [
+        "identical"
+      ],
+      "original_language": [
+        "identical"
+      ]
+    }
   }
 }

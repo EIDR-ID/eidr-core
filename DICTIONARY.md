@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.146.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.147.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.147.0 (2027-01-01)
+
+* **compare-spec 2.46.0: a film that names only other directors is another film** (discard rule 8, operator D200), **and the per-title glyphs follow the Cyrillic lift** (De-Dupe UI S-63). BMR-Review's branch `name-screen-2027-01-01`; numbered and executed by eidr-core. One value is added, `OTHER_DIRECTORS_RULE_OUT`, and none is moved (81). **No code in `eidr_core` changes.** `specs/compare-spec.md` entry 31, with what keeps a candidate (a name word, an actor, the same title and year, an Alt ID, a placeholder, an unreadable script).
+* **Golden corpus 146 -> 153** (58 `pair`, 92 `case`, 3 `recovery_pool`); seven older fixtures are amended. **New package data `specs/discard_vectors/person-names.json`**, 37 cases for a port of the name test.
+* **`specs/bulk-registration.md` 1.10.0:** a film or Series is "missing" only after both registry screens; the mirror of the Alt ID check (5.2) must have passed the last workbook of every other ingest of the same kind; the source's own ID is `IsSameAs` on every new record. `SPEC_VERSION` moves, the functions do not.
+* **What a consumer could notice:** audited films show fewer candidates and more rows close without a reviewer. Such a row is not yet missing: register nothing on it before the screens have answered. An engine that loads the spec must implement entry 31 before it takes this version.
 
 ### 0.146.0 (2027-01-01)
 
@@ -13186,7 +13193,7 @@ Defined in `src/eidr_core/bulk_registration/__init__.py`.
 <!-- dict:eidr_core.bulk_registration.SPEC_VERSION -->
 Defined in `src/eidr_core/bulk_registration/__init__.py`.
 
-**Value** `SPEC_VERSION = "1.9.0"` -- the version of `specs/bulk-registration.md` this module implements.
+**Value** `SPEC_VERSION = "1.10.0"` -- the version of `specs/bulk-registration.md` this module implements.
 <!-- /dict -->
 
 ### `UNDECIDED` (constant)
@@ -13646,14 +13653,14 @@ alert that a spec moved. `merge-rules.md` joined the versioned specs at
 | `specs/normalized-record.md` | The field model of an EIDR record and its canonical ordering (titles, Alt IDs, credits) | SPEC v1.4 (2026-12-04; v1 ratified 2026-07-29) | none | `eidr_core.ordering`; consumers XML_to_JSON, BMR-Review, eidr-wikidata, De-Dupe UI |
 | `specs/unified-scoring.md` | The design of the one match-candidate scoring engine: layers, banded states, per-creation-type weights | approved 2026-07-27 | its runtime config is the compare-spec | BMR-Review's engine (reference), De-Dupe UI (JavaScript) |
 | `specs/compare-spec.md` | The engine's tuning surface: weights, values, states, rationale, and the porting requirements | the version is the JSON's `$spec.version`: 2.33.0 on 2026-12-15 | `src/eidr_core/specs/compare-spec.json`, loaded by `eidr_core.compare.spec.load_spec` (override with `EIDR_COMPARE_SPEC`) | Authored in BMR-Review `eidr_dedup_score/config.py` and regenerated, never hand-edited; conforming: BMR-Review, De-Dupe UI |
-| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 146 fixtures at compare-spec 2.45.0 (57 `pair`, 86 `case`, 3 `recovery_pool`; four carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 61 cases since 2.36.0) and `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
+| `specs/golden-pairs.md` | The conformance corpus formats (`pair`, `case`, `recovery_pool`), invariants, and the optional `ancestry` block | landed; 153 fixtures at compare-spec 2.46.0 (58 `pair`, 92 `case`, 3 `recovery_pool`; eight carry `ancestry`) | `src/eidr_core/specs/golden_pairs/*.json`; `golden_pairs_pending/` holds fixtures that wait on an engine version; `src/eidr_core/specs/discard_vectors/discard-rules.json` (since 2.27.0; 61 cases since 2.36.0) `line-and-work-rules.json` (rules 6 and 7; 27 cases, since 2.33.0) and `person-names.json` (the name test of rule 8; 37 cases, since 2.46.0) | Evaluator: BMR-Review `eidr_dedup_score/golden.py`; conforming: BMR-Review, De-Dupe UI |
 | `specs/dedupe-worklist.md` | The De-Dupe work-list, results and supplement JSONL formats, including the per-candidate scoring payload | SPEC v2.1 (2026-11-29; `format_version` "2.0") | none | Producer BMR-Review `run_worklist.py`; consumer De-Dupe UI |
 | `specs/altidtool-format.md` | The AltIDTool input line (3, 4 or 5 tab-separated columns), the actions dialect (a header-led TSV of edits, v1.7; `CLEAR_RELATION` v1.8) and the portfolio's Alt ID rules (relation, presence, rule 6) | SPEC v1.8 (2026-12-11) | `src/eidr_core/altidtool_io/multi_form_kinds.json`, read by `multi_form_domains()` | `eidr_core.altidtool_io`; producers eidr-wikidata and BMRtoAltID; vendored by python-tools |
 | `specs/altid-display-order.md`, `specs/title-display-order.md` | The display order of Alt IDs and titles that the API Shim must emit | handoffs to the API Shim team, 2026-07-29 and 2026-07-30 | none | the API Shim (outside this portfolio) |
 | `specs/db-schema-contracts.md` | The schema contracts of the portfolio databases: mirror, DQ, language registry, IMDb snapshot, TVmaze copy | approved and landed 2026-08-03; v1.1.2 | `src/eidr_core/specs/db_schemas/<db>/` (manifest, DDL, CHANGES), regenerated by `D:\Software\eidr-core-ops\tools\dump_db_schema.py` | `eidr_core.db_schemas.assert_tables`; every program that reads one of those databases |
 | `specs/vendoring.md` | How a package that cannot depend on eidr-core carries one implementation anyway (`vendor.toml`, `sync`, `check`) | 1.1.1 (2026-11-29; contract 1.1.0) | the consumer's `vendor.toml` | `python -m eidr_core.vendor`; python-sdk vendors `ids`, python-tools vendors `altidtool_io` |
 | `specs/merge-rules.md` | The MergeTool rule table: merging a supplied record into the registry record, the field keys of its report | document 1.1.1 (2026-11-29); engine `merge.SPEC_VERSION` 1.1.0; values pin `tests/merge_rules_values_pin.json` | `src/eidr_core/specs/merge_pairs/<set>/<fixture>/` (current.xml, supplied.xml or supplied_row.json, full.xml, expected.json), authored by `tools/gen_merge_pairs.py` | `eidr_core.merge`, checked by `tests/test_merge_pairs.py`; adopters python-tools (MergeTool), eidr-wikidata, BMRtoAltID |
-| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.9.0 (2027-01-01); `bulk_registration.SPEC_VERSION` (1.8.0) | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
+| `specs/bulk-registration.md` | One registration process for every bulk ingest: the routes, possible duplicates inside a set, the checks before a forced send | 1.10.0 (2027-01-01); `bulk_registration.SPEC_VERSION` (1.8.0) | `src/eidr_core/specs/bulk_registration/vectors.json` | `eidr_core.bulk_registration`, checked by `tests/test_bulk_registration.py`; adopters eidr-wikidata, eidr-tvmaze, eidr-imdb; `BMRTool` sends |
 
 ## Conventions every consumer follows
 

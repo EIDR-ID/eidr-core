@@ -204,8 +204,14 @@ def _record_pairs():
 
 # --- the corpus ---------------------------------------------------------------
 
+# Their states come from the Latin-letter copies of the Cyrillic lift (compare-spec.md
+# entry 31). Making those copies is BMR-Review's part, and its suite checks these fixtures.
+_LIFTED = {"cyrillic-title-and-its-latin-spelling-reach-review"}
+
+
 @pytest.mark.parametrize("fx", [f for f in _corpus()
-                                if "item_states" in (f.get("invariants") or {})],
+                                if "item_states" in (f.get("invariants") or {})
+                                and f["id"] not in _LIFTED],
                          ids=lambda f: f["id"])
 def test_fixtures_that_declare_item_states_are_reproduced_exactly(fx):
     sub, cand = _build(fx["submitted"]), _build(fx["candidate"])

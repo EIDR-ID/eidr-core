@@ -1,0 +1,73 @@
+{
+  "id": "another-director-is-another-film",
+  "added": "2027-01-01",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (2027-01-01: 'Yes, rule out candidates that name only other directors'; discard.py, rule 8): same title, four years apart, and the record names another director and another cast. It is not shown, and the row closes as a no-match.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Road",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Long Road",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1978",
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "directors": [
+        "Ann Lee"
+      ],
+      "actors": [
+        "Bob Roe"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0001-H"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Disagree: all candidates rejected"
+    ],
+    "clears_without_review": true,
+    "notes_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.46.0",
+    "assessment": "Disagree: all candidates rejected",
+    "proposed_id": "NO MATCH",
+    "confidence": 0.0,
+    "clears_without_review": true,
+    "notes": [
+      "1 candidate(s) not shown (other director rule): it names only other directors, no actor of the submission, and not its title and year -- 10.5240/D200-0000-0000-0000-0001-H"
+    ],
+    "reason": "Every candidate is discarded by rule (different family with no common identity Alt ID, an Episode under another parent with no real title, or a same-parent Episode told apart by its number or release date): no match. A record that names only other directors is another film, unless it has the same title and year or a common Alt ID."
+  }
+}

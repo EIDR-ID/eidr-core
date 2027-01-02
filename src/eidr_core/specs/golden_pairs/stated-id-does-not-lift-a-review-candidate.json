@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): a refusal. The only candidate is the stated ID but scores in the Review band. The statement never raises a candidate.",
+  "why": "BMR-Review, operator 2026-12-13 ('Yes, accept the Wikidata ID rule'): a refusal. The only candidate is the stated ID but scores in the Review band. The statement never raises a candidate. 2027-01-01 (rule 8, operator D200): the rival's director now shares a name with the submission's, since a film that names only other directors is no longer shown.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -53,7 +53,7 @@
       ],
       "directors": [
         {
-          "display": "Karl Muster"
+          "display": "Karl Example"
         }
       ],
       "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
@@ -67,7 +67,7 @@
     "clears_without_review": false
   },
   "expected": {
-    "spec_version": "2.45.0",
+    "spec_version": "2.46.0",
     "assessment": "Review",
     "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
     "confidence": 69.7,

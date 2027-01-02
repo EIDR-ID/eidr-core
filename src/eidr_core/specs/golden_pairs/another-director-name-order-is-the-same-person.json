@@ -1,0 +1,71 @@
+{
+  "id": "another-director-name-order-is-the-same-person",
+  "added": "2027-01-01",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (2027-01-01: 'Yes, rule out candidates that name only other directors'; discard.py, rule 8): the same three-part name with the surname last is the same director (the fault of 2027-01-01: the surname first on one side and last on the other). The record stays a candidate.",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Road",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Long Road",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1978",
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "directors": [
+        "Seo-yeon Han"
+      ],
+      "actors": [
+        "Bob Roe"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0002-F"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D200-0000-0000-0000-0002-F",
+    "notes_not_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.46.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D200-0000-0000-0000-0002-F",
+    "confidence": 72.2,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

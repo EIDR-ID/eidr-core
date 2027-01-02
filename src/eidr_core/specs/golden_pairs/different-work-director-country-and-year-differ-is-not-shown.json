@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator 2026-12-13 (rule 7, different work; from the notes on his list of tied candidates): another film with the same title. It differs from the submission and from the match on director, country and year, and shares no Alt ID.",
+  "why": "BMR-Review, operator 2026-12-13 (rule 7, different work; from the notes on his list of tied candidates): another film with the same title. It differs from the submission and from the match on director, country and year, and shares no Alt ID. 2027-01-01 (rule 8, operator D200): all three now name one actor, since a film that names only other directors and no actor in common is no longer shown at all.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -34,6 +34,11 @@
         "id_type": "IMDB",
         "domain": "IMDB",
         "relation": "IsSameAs"
+      }
+    ],
+    "actors": [
+      {
+        "display": "Sam Player"
       }
     ]
   },
@@ -69,7 +74,12 @@
           "relation": "IsSameAs"
         }
       ],
-      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0"
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00F1-0",
+      "actors": [
+        {
+          "display": "Sam Player"
+        }
+      ]
     },
     {
       "creation_type": "Basic",
@@ -94,7 +104,12 @@
           "display": "Karl Muster"
         }
       ],
-      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3"
+      "eidr_id": "10.5240/FA11-0000-0000-0000-00E1-3",
+      "actors": [
+        {
+          "display": "Sam Player"
+        }
+      ]
     }
   ],
   "invariants": {
@@ -108,7 +123,7 @@
     ]
   },
   "expected": {
-    "spec_version": "2.45.0",
+    "spec_version": "2.46.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/FA11-0000-0000-0000-00F1-0",
     "confidence": 100.0,

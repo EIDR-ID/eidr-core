@@ -1,0 +1,71 @@
+{
+  "id": "another-director-with-an-actor-in-common-stays",
+  "added": "2027-01-01",
+  "mode": "case",
+  "creation_type": "Basic",
+  "tamr_kind": "CANDIDATES",
+  "why": "BMR-Review, operator D200 (2027-01-01: 'Yes, rule out candidates that name only other directors'; discard.py, rule 8): a record can name a wrong director or a pseudonym; with an actor of the submission it stays a candidate (10 of 11 right records the rule would have hidden on one labeled corpus).",
+  "submitted": {
+    "creation_type": "Basic",
+    "titles": [
+      {
+        "text": "The Long Road",
+        "lang": "en",
+        "is_resource": true
+      }
+    ],
+    "release_date": "1974",
+    "length_minutes": 95,
+    "countries": [
+      "KR"
+    ],
+    "directors": [
+      "Han Seo-yeon"
+    ],
+    "actors": [
+      "Sam Player"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Basic",
+      "titles": [
+        {
+          "text": "The Long Road",
+          "lang": "en",
+          "is_resource": true
+        }
+      ],
+      "release_date": "1978",
+      "length_minutes": 95,
+      "countries": [
+        "KR"
+      ],
+      "directors": [
+        "Ann Lee"
+      ],
+      "actors": [
+        "Sam Player"
+      ],
+      "eidr_id": "10.5240/D200-0000-0000-0000-0003-D"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/D200-0000-0000-0000-0003-D",
+    "notes_not_match": [
+      "other director"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.46.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/D200-0000-0000-0000-0003-D",
+    "confidence": 72.2,
+    "clears_without_review": false,
+    "notes": [],
+    "reason": "Tamr returned candidates; none scores Accept, so no confident single match — confirm No Match or pick from the list."
+  }
+}

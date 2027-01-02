@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "NOMATCH",
-  "why": "Operator ruling, 2026-09-26 (compare-spec 2.16.0): a single Accept on its own or accompanied only by Rejects is processed as an auto-match decision -- also when registry-search recovery, not the vendor, supplied the candidates. Until then the NOMATCH branch sent every recovered Accept to a reviewer as 'Disagree: Tamr missed', even with an anchoring identity Alt ID and nothing else credible in the pool. The SAME auto-match gates apply as for a sole Accept on a vendor shortlist (anchor, participants, duration, year gap, registry-side Alt-ID multiplicity), so a gated sole Accept is still reported for review.\n\nSCOPE: pins that a clean sole Accept with only Reject rivals CLEARS. Its companion recovered-accept-with-review-rival-is-reviewed pins that any Review-band rival keeps the row with a reviewer.",
+  "why": "Operator ruling, 2026-09-26 (compare-spec 2.16.0): a single Accept on its own or accompanied only by Rejects is processed as an auto-match decision -- also when registry-search recovery, not the vendor, supplied the candidates. Until then the NOMATCH branch sent every recovered Accept to a reviewer as 'Disagree: Tamr missed', even with an anchoring identity Alt ID and nothing else credible in the pool. The SAME auto-match gates apply as for a sole Accept on a vendor shortlist (anchor, participants, duration, year gap, registry-side Alt-ID multiplicity), so a gated sole Accept is still reported for review.\n\nSCOPE: pins that a clean sole Accept with only Reject rivals CLEARS. Its companion recovered-accept-with-review-rival-is-reviewed pins that any Review-band rival keeps the row with a reviewer. 2027-01-01 (rule 8, operator D200): the rival's director now shares a name with the submission's, since a film that names only other directors is no longer shown.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -63,7 +63,7 @@
       "release_date": "1961",
       "length_minutes": 95,
       "directors": [
-        "Zed Q"
+        "Zed Lee"
       ],
       "eidr_id": "10.5240/FEED-0001-0002-0003-0007-G"
     }
@@ -76,7 +76,7 @@
     "clears_without_review": true
   },
   "expected": {
-    "spec_version": "2.45.0",
+    "spec_version": "2.46.0",
     "assessment": "Accept: sole match",
     "proposed_id": "10.5240/FEED-0001-0002-0003-0005-K",
     "confidence": 100.0,

@@ -1,0 +1,85 @@
+{
+  "id": "cyrillic-lift-inside-reject-is-not-taken",
+  "added": "2027-01-01",
+  "why": "Written in Latin letters, 'Золотая осень' (Golden Autumn) is a little like 'Zolotoe koltso' (Golden Ring): the pair scores 27.6 instead of 8.9, still a Reject. The Cyrillic lift is taken only INTO the Review band (operator D190, 2027-01-01): a move inside Reject changes nothing a reviewer decides, and it would put a note about transliteration on unrelated pairs. Found missing by De-Dupe UI (S-63): its mutant without the floor passed the whole corpus. Mutation-tested: with the floor at BAND_REJECT_BELOW removed the score is 27.6 and the note appears.",
+  "submitted": {
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Золотая осень",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ],
+    "directors": [
+      "Ivan Petrov"
+    ]
+  },
+  "candidate": {
+    "eidr_id": "10.5240/FEED-0077-0000-0000-0001-J",
+    "creation_type": "Series",
+    "titles": [
+      {
+        "text": "Zolotoe koltso",
+        "lang": "ru",
+        "is_resource": true
+      }
+    ],
+    "release_date": "2016",
+    "countries": [
+      "RU"
+    ],
+    "original_languages": [
+      "ru"
+    ],
+    "directors": [
+      "Anna Sidorova"
+    ]
+  },
+  "invariants": {
+    "verdict_in": [
+      "Reject"
+    ],
+    "score_max": 15,
+    "notes_not_match": [
+      "title compared in Latin letters"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.46.0",
+    "confidence": 8.9,
+    "verdict": "Reject",
+    "field_qualities": {
+      "title": 0.074,
+      "director": 0.0,
+      "actor": null,
+      "release_date": 1.0,
+      "country": 1.0,
+      "assoc_org": null,
+      "end_date": null,
+      "original_language": 1.0,
+      "version_language": null,
+      "alt_id": null
+    },
+    "field_states": {
+      "titles": "neutral",
+      "director": "neutral",
+      "actor": "neutral",
+      "release_date": "identical",
+      "country_of_origin": "identical",
+      "associated_org": "neutral",
+      "series_end_date": "neutral",
+      "original_language": "identical",
+      "version_language": "neutral",
+      "alternate_id": "neutral"
+    },
+    "alt_id_conflicts": 0
+  }
+}

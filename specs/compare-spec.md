@@ -270,7 +270,8 @@ BMR-Review.
    * Discarding never raises the remaining candidate's verdict: a candidate
      left alone keeps the verdict its own score gives (operator, 2026-11-29).
 
-   The discard rules have language-neutral vectors in
+   The discard rules have language-neutral vectors (rule 8's name test:
+   `person-names.json`, entry 31) in
    `src/eidr_core/specs/discard_vectors/discard-rules.json` (S-46a, the API
    Shim's test set): 43 cases at 2.27.0, 46 at 2.28.0, 57 at 2.29.0, which
    added rules 3 and 4 (entry 11), and 58 since 2.30.0 (entry 13; unchanged
@@ -1543,6 +1544,70 @@ yet carries the shape).
       NE4 rows stop clearing: in each, a second registered record with the
       same director and a year within one rises into Review. Of 5,590
       TVmaze Series with a Cyrillic title and judged missing, 417 are held.
+
+31. **A film that names only other directors is another film; the per-title
+    glyphs follow the Cyrillic lift (2.46.0, 2027-01-01; operator D200 and
+    De-Dupe UI S-63; BMR-Review's T78 and T77, branch
+    `name-screen-2027-01-01`; numbered and executed by eidr-core).** One
+    value is added, `OTHER_DIRECTORS_RULE_OUT` = true, and none is moved (81).
+    * **Discard rule 8, other director** (operator, 2027-01-01: "Yes, rule out
+      candidates that name only other directors"). The submission is a Basic
+      record, both records name a director themselves (an inherited name does
+      not count), and nobody on one side may be anybody on the other. The
+      candidate is then not shown; `discarded` names the rule
+      `other director`. It stays a candidate when any of these holds:
+      - a name on each side share one word of two or more letters, or are one
+        person in two spellings (below);
+      - a name is a placeholder ("Unknown", "n/a", "anonymous", "none",
+        "anonyme", "inconnu", "anónimo", "unbekannt") or has a letter that is
+        neither Latin nor Cyrillic: it may be anybody;
+      - an actor is in common, by the same test of two spellings (a record
+        can name a wrong director or a pseudonym; added by BMR-Review after
+        its first measurement, it only keeps more candidates);
+      - a title is the same, compared in Latin letters, and the years are
+        within one or one is unknown;
+      - an identity Alt ID is in common: the exception to every rule;
+      - a registry screen found the record (2027-01-01, BMR-Review's
+        `run_screens.py`; an engine without screens has no such case).
+      It runs last of the rules that look at one candidate.
+    * **Porting requirement, the names.** Compare names by their words in any
+      order, never by opening letters. Write Cyrillic in Latin letters (entry
+      30), drop accents, lower-case, map ı i, ł l, ø o, đ d, ß ss, and split at
+      everything but a to z. In each word replace, in this order, sch s, ch s,
+      sh s, kh k, ph f, ou u, dh d, th t, y i, w v; then write a doubled
+      letter once. Two names are one person when the surnames are alike and
+      the given names are alike or one is an initial, with the surname last
+      or first. `specs/discard_vectors/person-names.json` (37 cases, new) is
+      the test of a port: `same_person` and `nobody_in_common`, both
+      symmetric.
+    * **Rule 8 never makes a film "missing".** A row that closes as a
+      no-match because of it is undecided for registration until the
+      registry screens or a person have answered (`bulk-registration.md`,
+      section 3).
+    * **Porting requirement, the glyphs (S-63).** When the Cyrillic lift was
+      taken, the per-title states are built from the Latin-letter copies the
+      score was computed on, and shown against the titles as the record
+      writes them. Before, a title said "no counterpart" on a pair that was
+      in Review because of that very title.
+    * **Corpus 146 -> 153** (58 `pair`, 92 `case`, 3 `recovery_pool`). New:
+      `another-director-is-another-film`,
+      `another-director-name-order-is-the-same-person`,
+      `another-director-with-an-actor-in-common-stays`,
+      `another-director-same-title-and-year-stays`,
+      `another-director-placeholder-is-nobody`,
+      `edit-held-by-its-release-date-is-not-lifted` (case) and
+      `cyrillic-lift-inside-reject-is-not-taken` (pair).
+      `cyrillic-title-and-its-latin-spelling-reach-review` gains an
+      `item_states` invariant. Six older fixtures had a rival with an
+      unrelated director, which rule 8 would remove before the rule they pin
+      could act; the rival now shares a name word or an actor, and every
+      verdict is as before.
+    * **Measured by BMR-Review.** Reviewed rows: 2 of 2,204 right records and
+      1,992 of 5,341 wrong candidates ruled out. Labeled corpora: fewer rows
+      wait for a reviewer on six sets, no wrong clear is added on any, and
+      nine rows no longer show their right record (in six of them it was
+      never among the candidates). Audit rounds 3 to 16: right clears 247 ->
+      270, wrong clears unchanged.
 
 ## Date profiles: one profile for every type since 2.29.0; the SHAPE is measured
 

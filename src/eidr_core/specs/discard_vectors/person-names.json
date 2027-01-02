@@ -1,0 +1,367 @@
+{
+ "about": "names.py: same_person(a, b) for one name a side, and other_directors(ours, theirs) as nobody_in_common. Both are symmetric. Operator D200, 2027-01-01.",
+ "cases": [
+  {
+   "ours": [
+    "Han Seo-yeon"
+   ],
+   "theirs": [
+    "Seo-yeon Han"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Han Seo-yeon"
+   ],
+   "theirs": [
+    "Seo Yeon Han"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Han Seo-yeon"
+   ],
+   "theirs": [
+    "Han Seoyeon"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Han Seo-yeon"
+   ],
+   "theirs": [
+    "Park Min-jun"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "Example Jane"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "J. Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "J. Muster"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "Karl Example"
+   ],
+   "same_person": false,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "Karl Muster"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Adel Imran"
+   ],
+   "theirs": [
+    "Adil Emran"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Isaad Example"
+   ],
+   "theirs": [
+    "Essaad Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Mohamed Salem"
+   ],
+   "theirs": [
+    "Muhammad Salim"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Юрий Примеров"
+   ],
+   "theirs": [
+    "Yuri Primerov"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Юрий Примеров"
+   ],
+   "theirs": [
+    "Iurii Primerov"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "José Ejemplo"
+   ],
+   "theirs": [
+    "Jose Ejemplo"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Q. Example"
+   ],
+   "theirs": [
+    "Jane Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Anna Example"
+   ],
+   "theirs": [
+    "Jane Beate Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Examplar"
+   ],
+   "theirs": [
+    "Jane Examplar"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Janet"
+   ],
+   "theirs": [
+    "Janet Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane"
+   ],
+   "theirs": [
+    "Jane Example"
+   ],
+   "same_person": false,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Bo"
+   ],
+   "theirs": [
+    "Bo Example"
+   ],
+   "same_person": false,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jo Roe"
+   ],
+   "theirs": [
+    "Jo Rae"
+   ],
+   "same_person": false,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Karaman"
+   ],
+   "theirs": [
+    "Vikraman"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "K. Ann"
+   ],
+   "theirs": [
+    "K. Roe"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Ann Lee"
+   ],
+   "theirs": [
+    "Anne Leigh"
+   ],
+   "same_person": false,
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Łukasz Przykład"
+   ],
+   "theirs": [
+    "Lukasz Przyklad"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Chaim Schreiber"
+   ],
+   "theirs": [
+    "Haim Shreiber"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Wanda Example"
+   ],
+   "theirs": [
+    "Vanda Example"
+   ],
+   "same_person": true,
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example",
+    "Karl Muster"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": true
+  },
+  {
+   "ours": [
+    "Jane Example",
+    "Karl Muster"
+   ],
+   "theirs": [
+    "Ann Lee",
+    "Muster, Karl"
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "Unknown"
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example",
+    "Anonymous"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    ""
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "黒澤明"
+   ],
+   "theirs": [
+    "Ann Lee"
+   ],
+   "nobody_in_common": false
+  },
+  {
+   "ours": [
+    "Jane Example"
+   ],
+   "theirs": [
+    "Ann Lee",
+    "Θόδωρος Παράδειγμα"
+   ],
+   "nobody_in_common": false
+  }
+ ]
+}

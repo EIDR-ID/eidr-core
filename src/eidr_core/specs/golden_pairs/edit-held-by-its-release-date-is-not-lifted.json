@@ -1,0 +1,105 @@
+{
+  "id": "edit-held-by-its-release-date-is-not-lifted",
+  "added": "2027-01-01",
+  "mode": "case",
+  "creation_type": "Edit",
+  "tamr_kind": "AUTO",
+  "why": "Two Edits of an Episode whose full release dates differ are held for a reviewer whatever their EditInfo (operator, 2026-12-28), and the held result carries the flag that tells the Edit boolean not to decide the pair. The Cyrillic lift (T76) scores a pair again without that rule, so it must leave a held pair alone. Here the submission also has the title in Cyrillic and the registry record has it in Latin letters, and the lifted score (79.0) is higher than the held one: taken, it would drop the flag, and the Edit boolean would close the pair on its Edit Use with nobody looking. Found missing by De-Dupe UI (S-63). Mutation-tested: without the skip for a pair the release-date rule holds, the row closes as a rejected candidate. With the ancestry block ignored no guard applies, and the fixture fails.",
+  "submitted": {
+    "creation_type": "Edit",
+    "parent_id": "10.5240/ED17-2812-0002-0000-0003-0",
+    "titles": [
+      {
+        "text": "Golden Stress",
+        "lang": "en",
+        "is_resource": true
+      },
+      {
+        "text": "Золотой стресс",
+        "lang": "ru",
+        "is_resource": false
+      }
+    ],
+    "release_date": "2013-05-01",
+    "length_minutes": 60,
+    "edit_use": "Broadcast",
+    "edit_details": [],
+    "edit_classes": [],
+    "color_type": "color",
+    "three_d": false,
+    "directors": [
+      "John Smith"
+    ]
+  },
+  "candidates": [
+    {
+      "creation_type": "Edit",
+      "parent_id": "10.5240/ED17-2812-0002-0000-0003-0",
+      "titles": [
+        {
+          "text": "Gold Stres",
+          "lang": "en",
+          "is_resource": true
+        },
+        {
+          "text": "Zolotoy stress",
+          "lang": "ru",
+          "is_resource": false
+        }
+      ],
+      "release_date": "2013-06-01",
+      "length_minutes": 60,
+      "edit_use": "Theatrical",
+      "edit_details": [],
+      "edit_classes": [],
+      "color_type": "color",
+      "three_d": false,
+      "directors": [
+        "Mary Jones"
+      ],
+      "eidr_id": "10.5240/ED17-2812-0002-0000-0004-Y"
+    }
+  ],
+  "ancestry": [
+    {
+      "eidr_id": "10.5240/ED17-2812-0002-0000-0003-0",
+      "creation_type": "Episode",
+      "titles": [
+        [
+          "Gold Stress",
+          "en",
+          true,
+          false,
+          "",
+          true
+        ]
+      ],
+      "release_date": "2013"
+    }
+  ],
+  "invariants": {
+    "assessment_in": [
+      "Review"
+    ],
+    "proposed_id_is": "10.5240/ED17-2812-0002-0000-0004-Y",
+    "clears_without_review": false,
+    "notes_match": [
+      "held for review on its release dates"
+    ],
+    "notes_not_match": [
+      "demonstrably different"
+    ]
+  },
+  "expected": {
+    "spec_version": "2.46.0",
+    "assessment": "Review",
+    "proposed_id": "10.5240/ED17-2812-0002-0000-0004-Y",
+    "confidence": 75.0,
+    "clears_without_review": false,
+    "notes": [
+      "Edit release dates: full release dates differ (2013-05-01 vs 2013-06-01), which holds an Episode for review -- manual review regardless of EditInfo (operator, 2026-12-28)",
+      "editinfo: 10.5240/ED17-2812-0002-0000-0004-Y is held for review on its release dates, whatever its EditInfo"
+    ],
+    "reason": "Tamr auto-matched, but the match scores in the Review band — confirm or correct."
+  }
+}

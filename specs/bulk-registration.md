@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.10.0 (2027-01-01, eidr-core 0.147.0).
+**Version:** 1.11.0 (2027-01-01, eidr-core 0.153.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
 `eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -185,10 +185,18 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
    wrong whichever is right. The EIDR mirror may answer this one, since a set can have a million IDs. When the
    forced workbooks are written from the answer, the mirror is no more than 24 hours behind the registry, read
    from the mirror's own feed position, **and it has passed the last workbook of every other ingest that
-   registers works of the same kind**: what another program registered an hour ago is the likeliest double.
+   registers records without a parent, of any Referent Type**: what another program registered an hour ago is the
+   likeliest double, and one source's film is another's Series. A new record takes about an hour to reach it.
    Otherwise the check has no answer and the row is held. For planning any mirror does. The last Match (5.3) and the children (5.1) are always asked of the registry itself.
 3. **The last Match, for R1 and R3.** A read-only Match of the final sheets, just before the send. A candidate
    nobody has rejected holds the row. A row the Match did not answer has not been through it.
+   **Then the look at new records, for R1, before each workbook goes out.** Every audit is right only about the
+   records that existed when it ran, and forced accept registers whatever it is given. So each row is compared
+   with the records without a parent that were created since its audit or last Match, by anybody and **of any
+   Referent Type**: every identity Alt ID of the row, and its titles, also in Latin letters, with the year give
+   or take one. A hit holds the row and sends it back to the audit; it decides nothing. The mirror answers under
+   the condition of point 2. BMR-Review's program does the look; no ingest keeps its own. It is not needed when
+   no other ingest has registered such a record since.
 4. **A parent whose children are all this program's own** still counts as empty, so a run that stopped halfway
    is finished the way it began. A child is the program's own when its EIDR ID is in the program's journal
    **and its row is in the set**; without the row nothing compared it with the others, and it counts as
@@ -269,6 +277,10 @@ for each row.
 
 ## 8. History
 
+- **1.11.0** (2027-01-01). 5.2: the mirror has passed the other ingests' workbooks of records of any type, where
+  1.10.0 said "of the same kind". 5.3: the look at new records before each workbook (proposed by BMR-Review: two
+  ingests that ran the same evening registered 19 works twice, once as a film and once as a Series; the same
+  outside ID would have stopped 12, the same title and year the other 7). No code of `eidr_core` changes.
 - **1.10.0** (2027-01-01). Section 3: both registry screens are part of "missing" for every record without a
   parent (BMR-Review, on 1,518 films that readers matched to a record: the title screen found 54%, the name screen
   91%, both together 94%). 5.2: the mirror has passed the other ingests' last workbooks. Section 6, point 1: the

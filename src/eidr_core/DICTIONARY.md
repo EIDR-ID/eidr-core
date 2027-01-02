@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.154.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.155.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.155.0 (2027-01-01)
+
+* **`length.SHORT_DEFAULT_MINUTES` is 10, was 20** (operator D205, on eidr-imdb's comparison with IMDb's stated lengths): the estimate for a Short of 1920 or later, or with no year. The values before 1920 stay.
+* **`short_estimates=True` now covers IMDb's Shorts too,** not only Wikidata's works. IMDb films before 1923 with no stated length stay out, so a caller for IMDb passes it for the titles IMDb calls shorts and not for its films.
+* **What a consumer could notice:** sheets built with the 20-minute estimate and not sent yet have to be built again.
 
 ### 0.154.0 (2027-01-01)
 
@@ -12659,12 +12665,12 @@ Defined in `src/eidr_core/length.py`.
 | `referent` | `str \| None` | required | The EIDR Referent Type of the work. |
 | `year` | `int \| None` | required | The release year, or `None` when unknown. |
 | `tv_kind` | `str \| None` | `None` (keyword-only) | For a standalone TV program: `movie` or `special` (a key of `TV_ESTIMATES`, case ignored), mapped by the caller from its own data. Ignored for any other type. Since 0.132.0 `comedy` and `drama` give None. |
-| `short_estimates` | `bool` | `False` (keyword-only) | `True` says that the operator's ruling of 2027-01-01 (D198) covers the caller's works: a Short with no stated length gets an estimate. |
+| `short_estimates` | `bool` | `False` (keyword-only) | `True` says that the operator's rulings of 2027-01-01 (D198 for Wikidata, D205 for IMDb) cover the caller's works: a Short with no stated length gets an estimate. For IMDb pass it for the titles IMDb calls shorts, never for its films. |
 
 **Returns** `int | None` -- estimated minutes, or `None` when no ruling gives this work a default.
 <!-- /dict -->
 
-**Does.** For a root record only. Returns `None` for every Referent Type but Movie and TV (a Series included: it may carry an estimate, but its value comes from the caller's data) and, with `short_estimates=True`, Short (1 before 1900, 5 before 1910, 12 before 1920, else 20), and for a TV program whose `tv_kind` is not a key of `TV_ESTIMATES`. For a standalone TV program of a known kind: 90 minutes for `movie`, 60 for `special`, whatever the year (operator, 2026-12-30; until 0.132.0 the kinds were `comedy` 30, `drama` 60, `movie` 90). For an Episode see `episode_estimate`. For a Movie: 1 before 1900, the `EARLY_YEARS` value from 1900 through 1925, and `MOVIE_DEFAULT_MINUTES` after 1925 or when the year is unknown. The value is an estimate: mark the row with `add_flag`, pass the value through `movie_or_short` without raising it, then ask `refusal`. Differs from eidr-imdb's original, which returned 20, 60, 5 and 2 for Short, TV, Web and Supplemental and 90 for an unknown type; no ruling allows those. Pure.
+**Does.** For a root record only. Returns `None` for every Referent Type but Movie and TV (a Series included: it may carry an estimate, but its value comes from the caller's data) and, with `short_estimates=True`, Short (1 before 1900, 5 before 1910, 12 before 1920, else 10; 20 until 0.155.0), and for a TV program whose `tv_kind` is not a key of `TV_ESTIMATES`. For a standalone TV program of a known kind: 90 minutes for `movie`, 60 for `special`, whatever the year (operator, 2026-12-30; until 0.132.0 the kinds were `comedy` 30, `drama` 60, `movie` 90). For an Episode see `episode_estimate`. For a Movie: 1 before 1900, the `EARLY_YEARS` value from 1900 through 1925, and `MOVIE_DEFAULT_MINUTES` after 1925 or when the year is unknown. The value is an estimate: mark the row with `add_flag`, pass the value through `movie_or_short` without raising it, then ask `refusal`. Differs from eidr-imdb's original, which returned 20, 60, 5 and 2 for Short, TV, Web and Supplemental and 90 for an unknown type; no ruling allows those. Pure.
 
 ### `movie_or_short`
 
@@ -12875,7 +12881,7 @@ Defined in `src/eidr_core/length.py`.
 <!-- dict:eidr_core.length.SHORT_DEFAULT_MINUTES -->
 Defined in `src/eidr_core/length.py`.
 
-**Value** `SHORT_DEFAULT_MINUTES = 20` -- the estimate in minutes for a Short released in 1920 or later, or with no known release year.
+**Value** `SHORT_DEFAULT_MINUTES = 10` -- the estimate in minutes for a Short released in 1920 or later, or with no known release year.
 <!-- /dict -->
 
 ### `SHORT_ESTIMATES` (constant)

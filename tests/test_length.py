@@ -18,11 +18,11 @@ NEVER_ESTIMATED = ["Short", "Web", "Supplemental", "Series", "Episode", "", None
 
 
 class TestShortEstimates:
-    """Operator, 2027-01-01 (D198), for the works of a caller that says so."""
+    """Operator, 2027-01-01 (D198, D205), for the works of a caller that says so."""
 
     @pytest.mark.parametrize("year,minutes", [
-        (1888, 1), (1899, 1), (1900, 5), (1909, 5), (1910, 12), (1919, 12), (1920, 20),
-        (2026, 20), (None, 20)])
+        (1888, 1), (1899, 1), (1900, 5), (1909, 5), (1910, 12), (1919, 12), (1920, 10),
+        (2026, 10), (None, 10)])
     def test_by_year(self, year, minutes):
         assert L.estimate("Short", year, short_estimates=True) == minutes
         assert L.movie_or_short("Short", minutes) == "Short"

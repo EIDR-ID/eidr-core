@@ -66,11 +66,22 @@ marked, and used before any average.
 2027-01-01 (work-list D198, questions 4 and 10, asked by eidr-wikidata about
 new works from Wikidata: *"Yes to all"*): a Short with no stated length is
 estimated at 1 minute before 1900, 5 before 1910, 12 before 1920 and 20 after
-that (``SHORT_ESTIMATES``), and a film before 1923 with no stated length is
-registered as a Short with its value from the film table. Both are marked.
+that (``SHORT_ESTIMATES``; the 20 became 10 the same day, below), and a film
+before 1923 with no stated length is registered as a Short with its value from
+the film table. Both are marked.
 The questions named no other source, so a caller has to say that the ruling
 covers its works: ``short_estimates=True`` on ``estimate`` and ``refusal``.
 Without it nothing changes.
+
+2027-01-01, later (work-list D205: *"Yes to the IMDb films and the Shorts
+lengths"*), on eidr-imdb's comparison with the lengths its Shorts state: the
+values before 1920 fit (medians 1, 4 and 11), and from 1920 on, or with no
+year, a Short is estimated at 10 minutes instead of 20 (medians 10 to 13). It
+covers new works from Wikidata and from IMDb. An IMDb FILM before 1923 with no
+stated length stays out: IMDb calls it a film, and its films of those years
+that state a length run 50 to 60 minutes. So a caller for IMDb passes
+``short_estimates=True`` for the titles IMDb itself calls shorts, and not for
+its films.
 
 2027-01-01 (given to eidr-metadata-sources, OD-105a), on when the marker goes
 on: *"When a source provides a direct value, do not mark it, even if it's a
@@ -254,7 +265,7 @@ EARLY_YEARS: dict[int, int] = {
 SHORT_ESTIMATES: tuple[tuple[int, int], ...] = ((1900, 1), (1910, 5), (1920, 12))
 
 #: The same for a Short released later, or with no known release year.
-SHORT_DEFAULT_MINUTES = 20
+SHORT_DEFAULT_MINUTES = 10
 
 _FIRST_YEAR = min(EARLY_YEARS)
 _LAST_YEAR = max(EARLY_YEARS)

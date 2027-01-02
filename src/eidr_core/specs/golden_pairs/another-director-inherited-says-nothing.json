@@ -4,7 +4,7 @@
   "mode": "case",
   "creation_type": "Basic",
   "tamr_kind": "CANDIDATES",
-  "why": "BMR-Review, operator D200 (discard.py, rule 8; De-Dupe UI's check of 2027-01-01: nothing pinned it). The candidate is an Episode with its own title and no director of its own; the director it carries is its Series', inherited. An inherited director is not a statement about this work, so it does not rule the candidate out, although the year is two away. The Series' class is what makes the Episode a candidate for a Basic record, so a loader that ignores the `ancestry` block fails too.",
+  "why": "BMR-Review, operator D200 (discard.py, rule 8; De-Dupe UI's check of 2027-01-01: nothing pinned it). The candidate is an Episode with its own title and no director of its own; the director it carries is its Series', inherited. An inherited director is not a statement about this work, so it does not rule the candidate out, although the year is two away. A loader that ignores the `ancestry` block never sees that director, so the note that it was not counted is missing, and the fixture fails.",
   "submitted": {
     "creation_type": "Basic",
     "titles": [
@@ -71,6 +71,9 @@
       "Review"
     ],
     "proposed_id_is": "10.5240/D200-0000-0000-0000-0011-D",
+    "notes_match": [
+      "inherited mismatch not counted: director"
+    ],
     "notes_not_match": [
       "other director"
     ]

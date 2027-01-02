@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.149.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.149.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,10 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.149.1 (2027-01-01)
+
+* **The fixture `another-director-inherited-says-nothing` fails as it should when a loader ignores its `ancestry` block:** it now also requires the note that the inherited director was not counted. Same compare-spec version (2.47.0).
 
 ### 0.149.0 (2027-01-01)
 

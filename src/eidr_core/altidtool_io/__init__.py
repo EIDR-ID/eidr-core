@@ -327,7 +327,7 @@ def format_removal(eidr_id: str, alt_type: str, domain: str = "") -> str:
 
 @functools.lru_cache(maxsize=1)
 def multi_form_domains() -> frozenset[str]:
-    """Proprietary domains exempt from rule 6 (altidtool-format v1.5), lowercase.
+    """Proprietary domains exempt from rule 6 (altidtool-format v1.9), lowercase.
 
     Rule 6 withholds a second ``IsSameAs`` value of one Kind as a conflict.
     A handful of Kinds are multi-valued BY REGISTRY PRACTICE -- most records
@@ -351,7 +351,9 @@ def multi_form_domains() -> frozenset[str]:
     (v1.5, 2026-10-02): ``measured`` (the registry's own practice, above) or
     ``ruled`` -- the operator declares a Kind two-form when its identifiers
     come in two forms nobody outside the registrant can reconcile
-    (``mediafilm.ca``: numeric and ``mf-tt-N``, disjoint number ranges).
+    (``mediafilm.ca``: numeric and ``mf-tt-N``, disjoint number ranges), or
+    many-valued when one work has several valid identifiers of it (v1.9:
+    ``fandom.com``, where a work has pages in several wikis and languages).
     Callers see one set either way; the basis matters only to whoever
     reviews the list.
 

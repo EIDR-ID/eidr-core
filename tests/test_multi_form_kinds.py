@@ -43,6 +43,14 @@ def test_mediafilm_is_ruled_two_form_and_its_film_kind_is_not():
     assert entry["basis"] == "ruled"
 
 
+def test_fandom_is_ruled_many_valued_kind_by_kind():
+    """Operator 2027-01-01 (D198 question 6): a record may hold a work's pages
+    in several Fandom wikis and languages. Listed Kind by Kind: a prefix rule
+    would exempt a Kind nobody has ruled on."""
+    fandom = {d for d in multi_form_domains() if d.startswith("fandom.com")}
+    assert len(fandom) == 16 and {"fandom.com", "fandom.com/de", "fandom.com/ja"} <= fandom
+
+
 def test_returns_lowercase_bare_domains():
     got = multi_form_domains()
     assert isinstance(got, frozenset) and got

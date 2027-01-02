@@ -1,4 +1,4 @@
-# AltIDTool Input File Format (SPEC v1.8)
+# AltIDTool Input File Format (SPEC v1.9)
 
 **Status:** landed 2026-08-04 (register R9 / Phase 3 item 3). The reference
 implementation is **`eidr_core.altidtool_io`** (`format_line` / `write_lines`
@@ -278,6 +278,13 @@ consumer a wrong answer.
    are one identifier or one is retired. The separate Kind
    `mediafilm.ca/film` (727 values, all `mf-tt`) is single-form and not
    listed.
+   **v1.9 (2027-01-01): a ruling may also declare a Kind many-valued,** when
+   one work has several valid identifiers of it. First entries: `fandom.com`
+   and its 15 language Kinds (`/ca`, `/cs`, `/da`, `/de`, `/es`, `/fr`,
+   `/it`, `/ja`, `/nb`, `/nl`, `/no`, `/pl`, `/pt`, `/ru`, `/sv`). Operator,
+   asked "Fandom: a work has pages in several wikis and languages. May a
+   record hold all of them?": "Yes to all". A new language Kind of
+   fandom.com is added to the list, never matched by its prefix.
 
 ## For consumers/readers
 
@@ -295,6 +302,11 @@ Earlier versions are marked in the section headings they introduced (v1.1
 removal lines, v1.2 identity and relation rules, v1.3-v1.5 rule 6 and the
 multi-form Kinds).
 
+- **v1.9 (2027-01-01)** -- rule 6: a Kind may be ruled many-valued;
+  `fandom.com` and its 15 language Kinds join `multi_form_kinds.json`
+  (operator D198 question 6, asked for by eidr-wikidata). The line format,
+  the actions dialect and their readers are unchanged. Reference: eidr-core
+  0.152.0.
 - **v1.8 (2026-12-11)** -- a seventh canonical action, `CLEAR_RELATION`
   (ruled by eidr-core 2026-12-11 after eidr-imdb's request, operator D104:
   a Deprecated IMDb ID found to resolve has its Deprecated relation removed,

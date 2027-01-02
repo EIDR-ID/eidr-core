@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.11.0 (2027-01-01, eidr-core 0.153.0).
+**Version:** 1.12.0 (2027-01-01, eidr-core 0.154.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
 `eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -71,7 +71,7 @@ row of the set, a registry record, or none.
 |---|---|---|
 | R1 | No parent (Series, Movie, TV, Short, ...) | `MATCH`. Judged missing: the Alt ID check (5.2), then `CHECK`, then `FORCED`. |
 | R2 | The parent has no children in the registry but this program's own (5.4) | `FORCED`, without Match, after 5.2. |
-| R3 | The parent already has other children | `MATCH`; then as R1, and also compared with those children by section 4. |
+| R3 | The parent already has other children | `MATCH`; then as R1, and also compared with those children by section 4. A Season: also the numbering rule below. |
 | R4 | It may be the same work as another row of the set (section 4) | `DEFERRED`, every row of the group. |
 | R5 | Its parent row is deferred, is not in the set, or is in a loop | `DEFERRED`. |
 | R6 | Its parent was registered by the run in progress | as R2, without a read by the shared function (the tool still reads). |
@@ -80,6 +80,12 @@ row of the set, a registry record, or none.
   such an Episode and no Seasons is not empty.
 - **A `NO MATCH` cell alone does not clear a row.** The audit has to answer too, as the operator's words
   say. A candidate list, a pending token and an error hold the row until they are resolved.
+- **A Season beside other Seasons: the numbering rule.** One source numbers by year (2019) where the registry
+  counts (7), or the two start at different Seasons. Then Match names no candidate and a Season the registry has
+  looks missing. So a Season goes as missing under R3 only when **every Season the registry has under that parent
+  is known to be another one**: another row of the set by its EIDR ID; or another row, not judged missing itself,
+  by the same number and a year inside that row's own years; or a candidate that was looked at and rejected, for
+  more than its number. Otherwise it is held. This is why the set carries the rows that already have an EIDR ID.
 - **For a record without a parent, the registry screens are part of the answer.** The operator, 2026-12-31:
   "Keep the name screen for films". The name screen looks for a record with the same director or two of the same
   actors, in any spelling; the title screen, since 2027-01-01, for the same title in Latin letters. A film or a
@@ -235,7 +241,10 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
       is identical to parent's"). The cure is to leave the title off: the registry then makes its standard one;
     - Season numbers and release dates of one parent that run in different orders. Every row of such a pair is
       held, since a number or a date is wrong and nothing says which. A row already held by one of the points
-      above is left out of this comparison, or its one wrong date would hold all its siblings.
+      above is left out of this comparison, or its one wrong date would hold all its siblings. A Season beside
+      other Seasons (R3) is compared with the registry's too, by the dates the registry has (production, the same
+      day: "A season exists with the same parent, and either an earlier 'SequenceNumber' and a later
+      'ReleaseDate'").
 
     And for Episodes: a Release Date after the parent's End Date.
 
@@ -277,6 +286,9 @@ for each row.
 
 ## 8. History
 
+- **1.12.0** (2027-01-01). Section 3, the numbering rule for Seasons under R3, and 5.10, the order rule against the
+  registry's own Seasons (eidr-tvmaze, the first 233 Seasons beside others in production: 14 registered twice under
+  another number, 103 refused for the order; the first rule is its `registration.unaccounted`).
 - **1.11.0** (2027-01-01). 5.2: the mirror has passed the other ingests' workbooks of records of any type, where
   1.10.0 said "of the same kind". 5.3: the look at new records before each workbook (proposed by BMR-Review: two
   ingests that ran the same evening registered 19 works twice, once as a film and once as a Series; the same

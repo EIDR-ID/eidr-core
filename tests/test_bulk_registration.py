@@ -330,7 +330,8 @@ def test_a_forced_workbook_names_the_children_the_plan_has_seen(tmp_path, templa
                                            {"eidr_id": FOREIGN, "referent_type": "Season"}]},
                      "records": {FOREIGN: {"Referent Type": "Season", "Season No.": 9}}})
     plan = br.route({"episodic": rows}, registry, created=[OURS],
-                    judgements={"s2": br.Judgement(br.MISSING)}, last_match={"s2": []})
+                    judgements={"s2": br.Judgement(br.MISSING, rejected=frozenset({FOREIGN}))},
+                    last_match={"s2": []})
     [book] = br.write_workbooks(plan, str(tmp_path / "out"), templates)
     assert book.row_ids == ("s2",)
     assert [(r["Unique Row ID"], r.get("Assigned EIDR ID")) for r in _sheet(book.path)] == [

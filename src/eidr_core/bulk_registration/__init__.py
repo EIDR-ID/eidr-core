@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.11.0"
+SPEC_VERSION = "1.12.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -104,7 +104,9 @@ class Judgement:
 
     ``rejected`` are the candidates that were looked at and are NOT this work.
     They are what lets a later Match name the same record again without
-    sending the row back to be judged twice.
+    sending the row back to be judged twice. They also answer for a Season the
+    registry may have under another number (R3), so a Season turned down ONLY
+    because its number differs does not belong here.
     """
 
     verdict: str
@@ -610,6 +612,14 @@ def _refused_by_parent(row: _Row, parent: Mapping[str, Any]) -> str:
     return ""
 
 
+def _counted(facts: _Facts) -> int | None:
+    """The number of a dated Season; None when the order rule cannot use it."""
+    if facts.kind != "Season" or not facts.when or len(facts.number) != 1:
+        return None
+    number = facts.number[0]
+    return int(number) if number.isascii() and number.isdigit() else None
+
+
 def _out_of_order(rows: Iterable[_Row]) -> dict[str, str]:
     """Seasons of one parent whose numbers and dates run in different orders.
     The registry takes the first of such a pair and refuses the second. Either
@@ -657,6 +667,10 @@ class _Router:
         self.disordered = _out_of_order(
             r for k, r in rows.items() if k not in masters
             and (r.eidr_id or not _refused_by_parent(r, self._parent_cells(r))))
+        self.families: dict[tuple[str, str], list[_Row]] = defaultdict(list)
+        for r in rows.values():
+            if r.facts.kind == "Season":
+                self.families[r.family].append(r)
         # Families with a row whose record may exist already without the set
         # knowing its ID (5.5). A root has no family: Match is its check.
         self.open = {r.family for r in rows.values() if _unanswered(r)} - {("root", "")}
@@ -713,8 +727,11 @@ class _Router:
                 if judged is None:
                     return to(MATCH, rule, "its parent already has children in the registry"
                               if foreign else "it has no parent", parent_id)
-                if why := self._like_a_child(row, foreign, judged):
+                if why := (self._like_a_child(row, foreign, judged)
+                           or self._renumbered(row, foreign, judged)):
                     return to(DEFERRED, rule, why, parent_id)
+                if why := self._out_of_order_there(row, foreign):
+                    return to(DEFERRED, "5.10", why, parent_id)
             if why := self._would_be_refused(row, parent_id):
                 return to(DEFERRED, "5.10", why, parent_id)
             if why := self._id_in_use(row):
@@ -749,11 +766,70 @@ class _Router:
         for child in foreign:
             if child.eidr_id.upper() in rejected:
                 continue
-            if child.eidr_id not in self.records:
-                self.records[child.eidr_id] = _facts(
-                    self.registry.record_row(child.eidr_id), row.template)
-            if why := _resemblance(row.facts, self.records[child.eidr_id], True):
+            if why := _resemblance(row.facts, self._record(child, row), True):
                 return f"may be the registry's {child.eidr_id}: {why}"
+        return ""
+
+    def _record(self, child: Child, row: _Row) -> _Facts:
+        if child.eidr_id not in self.records:
+            self.records[child.eidr_id] = _facts(
+                self.registry.record_row(child.eidr_id), row.template)
+        return self.records[child.eidr_id]
+
+    def _renumbered(self, row: _Row, foreign: Iterable[Child], judged: Judgement) -> str:
+        """R3, Seasons: the registry may have this one under another number.
+
+        One source numbers by year (2019) where the registry counts (7), or
+        the two start at different Seasons. Then the numbers differ, Match
+        names no candidate, and the row looks missing. So every Season the
+        registry has there must be known to be something else: another row of
+        the set, by its EIDR ID or by number and year, or a candidate that was
+        looked at and rejected.
+        """
+        if row.facts.kind != "Season":
+            return ""
+        others = [r for r in self.families[row.family] if r is not row]
+        ids = {r.eidr_id.upper() for r in others if r.eidr_id}
+        rejected = {i.upper() for i in judged.rejected}
+        for child in foreign:
+            if child.eidr_id.upper() in ids | rejected:
+                continue
+            there = self._record(child, row)
+            # A row that is itself judged missing vouches for no record.
+            if there.kind != "Season" or any(
+                    self._has(r, there) for r in others
+                    if (j := self.judgements.get(_key(r.row_id))) is None
+                    or j.verdict != MISSING):
+                continue
+            return (f"the registry's Season {child.eidr_id} (number "
+                    f"{'/'.join(there.number) or 'none'}, {there.when or 'no date'}) is no other "
+                    "row of the set, so it may be this one under another number")
+        return ""
+
+    @staticmethod
+    def _has(row: _Row, there: _Facts) -> bool:
+        """The row's number is the record's, and the record's year lies in it."""
+        first, last = row.facts.when[:4], _iso(_text(row.cells.get("End Date")))[:4]
+        return bool(there.number and first and there.when) and row.facts.number == there.number \
+            and first <= there.when[:4] <= max(first, last)
+
+    def _out_of_order_there(self, row: _Row, foreign: Iterable[Child]) -> str:
+        """5.10, the order rule against the Seasons the registry already has.
+        With the registry's dates, also for a child that is a row of the set:
+        its own dates are what the registry compares."""
+        mine = _counted(row.facts)
+        if mine is None:
+            return ""
+        for child in foreign:
+            there = self._record(child, row)
+            number = _counted(there)
+            if number is None or number == mine:
+                continue
+            early, late = (there, row.facts) if number < mine else (row.facts, there)
+            if _before(late.when, early.when):
+                return (f"the registry's Season {number} ({there.when}, {child.eidr_id}) and this "
+                        f"Season {mine} ({row.facts.when}) run in different orders by number and "
+                        "by date")
         return ""
 
     def _parent_cells(self, row: _Row) -> Mapping[str, Any]:

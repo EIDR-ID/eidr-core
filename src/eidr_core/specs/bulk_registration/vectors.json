@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children. `known_episodes` are the cases of section 3a, one Season each: the set's Episodes, the registry's, and the rows that need no Match with the record each one is.",
- "spec_version": "1.11.0",
+ "spec_version": "1.12.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -419,9 +419,17 @@
   {
    "name": "cleared-child-of-a-parent-with-children",
    "section": "3 R3",
-   "why": "Judged missing and unlike every child, it still takes the last Match.",
+   "why": "Judged missing, unlike every child, and the registry's only Season is another row of the set: it still takes the last Match.",
    "sheets": {
     "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2000",
+      "Assigned EIDR ID": "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     },
      {
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
@@ -458,6 +466,10 @@
     }
    },
    "expect": {
+    "s1": {
+     "route": "DONE",
+     "rule": ""
+    },
     "s2": {
      "route": "CHECK",
      "rule": "R3"
@@ -471,6 +483,14 @@
    "why": "As R1 from there.",
    "sheets": {
     "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2000",
+      "Assigned EIDR ID": "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     },
      {
       "Unique Row ID": "s2",
       "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
@@ -510,6 +530,10 @@
     }
    },
    "expect": {
+    "s1": {
+     "route": "DONE",
+     "rule": ""
+    },
     "s2": {
      "route": "FORCED",
      "rule": "R3"
@@ -621,6 +645,373 @@
     "s2": {
      "route": "FORCED",
      "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "the-registry-may-have-the-season-under-another-number",
+   "section": "3 R3",
+   "why": "The source numbers by year, the registry counts: 14 Seasons were registered twice on 2027-01-01. Match named no candidate.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2019",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2019,
+      "Release Date": "2019"
+     }
+    ]
+   },
+   "judgements": {
+    "s2019": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2019": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Release Date": "2019-03-01",
+      "Season No.": 7
+     }
+    }
+   },
+   "expect": {
+    "s2019": {
+     "route": "DEFERRED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-registry-season-another-row-has-by-number-and-year",
+   "section": "3 R3",
+   "why": "That row is not judged yet and has no EIDR ID, but its number is the record's and its years hold the record's.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2000",
+      "End Date": "2001-02-01"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2003"
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Release Date": "2001",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "MATCH",
+     "rule": "R3"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-season-judged-missing-vouches-for-no-record",
+   "section": "3 R3",
+   "why": "Both are judged missing, so the registry's Season is accounted for by neither.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2001"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2003"
+     }
+    ]
+   },
+   "judgements": {
+    "s1": {
+     "verdict": "MISSING"
+    },
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s1": [],
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Release Date": "2001",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "R3"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "another-number-and-another-year-is-not-that-row",
+   "section": "3 R3",
+   "why": "The number is the row's, the year is not: the registry's Season 1 stays unaccounted for.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "1990"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2003"
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Release Date": "2001",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "MATCH",
+     "rule": "R3"
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "an-episode-beside-the-season-says-nothing-about-its-number",
+   "section": "3 R3",
+   "why": "Only a Season can be this Season under another number.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2003"
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "TV",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "TV",
+      "Release Date": "2001"
+     }
+    }
+   },
+   "expect": {
+    "s2": {
+     "route": "FORCED",
+     "rule": "R3"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "out-of-order-with-a-season-of-the-registry",
+   "section": "5.10",
+   "why": "The registry's Season 1 is dated 2005 there, whatever the set says; it refused 103 Seasons for this on 2027-01-01.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2000",
+      "Assigned EIDR ID": "10.5240/5CCD-F5E6-8EFF-2818-C131-9"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2003"
+     }
+    ]
+   },
+   "judgements": {
+    "s2": {
+     "verdict": "MISSING"
+    }
+   },
+   "last_match": {
+    "s2": []
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": [
+      {
+       "eidr_id": "10.5240/5CCD-F5E6-8EFF-2818-C131-9",
+       "referent_type": "Season",
+       "title": "",
+       "release_date": "",
+       "status": "valid"
+      }
+     ]
+    },
+    "records": {
+     "10.5240/5CCD-F5E6-8EFF-2818-C131-9": {
+      "Unique Row ID": "x",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Release Date": "2005",
+      "Season No.": 1
+     }
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DONE",
+     "rule": ""
+    },
+    "s2": {
+     "route": "DEFERRED",
+     "rule": "5.10"
     }
    },
    "groups": []

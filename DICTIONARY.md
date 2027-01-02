@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.149.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.150.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,13 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.150.0 (2027-01-01)
+
+* **When a value is marked provisional** (operator, 2027-01-01; quoted in `specs/merge-rules.md` section 4, document 1.4.4): a value a source gives directly is NOT marked, a slot length included. Marked are a value estimated or defaulted by a rule, a value the source itself marks as estimated, and a length converted from feet, meters or reels. No rule of `merge` or `length` changes; each program that writes `RD:Pro;` or `AL:Pro;` applies this.
+* **`external.wikidata` reads Wikidata's own mark of doubt:** new `is_uncertain`, `duration_is_uncertain` and `UNCERTAIN`. `release_date` gives `estimate=True` for a date marked "circa" and the like, and `bmr_facts` adds `RD:Pro;` or `AL:Pro;`.
+* **`external.wikidata.release_date` takes the earliest of several territory-specific dates** (operator D198, question 5; before, the first listed). It is still an estimate.
+* **What a consumer could notice:** a caller of `release_date` or `bmr_facts` gets a flag on marked values, and an earlier date where only country dates exist. A program with its own date or length reader has to adopt the mark itself.
 
 ### 0.149.1 (2027-01-01)
 
@@ -2147,14 +2154,16 @@ edition's Changes entry.
 | [`eidr_core.external.wikidata.alternate_titles`](#alternate_titles) | function | Aliases then labels, de-duplicated with case and punctuation folded, the primary title excluded; never P2441 (a literal translation is not a title the work is known by). |
 | [`eidr_core.external.wikidata.bmr_facts`](#bmr_facts) | function | Reads the entity into BMR fields. |
 | [`eidr_core.external.wikidata.claims`](#claims) | function | Reads a property's statements under the package's rank rule; every other reader goes through it. |
+| [`eidr_core.external.wikidata.duration_is_uncertain`](#duration_is_uncertain) | function | Says whether a row with this length needs `AL:Pro;`. |
 | [`eidr_core.external.wikidata.duration_minutes`](#duration_minutes) | function | Approx Length from P2047, stated in minutes, seconds or hours, rounded to whole minutes. |
 | [`eidr_core.external.wikidata.duration_seconds`](#duration_seconds) | function | Reads the same P2047 statement as `duration_minutes`, in exact seconds. |
 | [`eidr_core.external.wikidata.external_ids`](#external_ids) | function | Reads an external identifier under the OD-43 rule (operator, 2026-10-18): normal and preferred statements are identity; a deprecated statement becomes `Deprecated` only when its P2241 reason says the identifier was retired (no longer resolves, redirects), and is dropped otherwise. |
 | [`eidr_core.external.wikidata.imdb_qids`](#imdb_qids) | function | Resolves IMDb IDs to Wikidata items by P345, batched over `SPARQL_CHAIN`; the lowest QID wins a tie; a failed batch is skipped. |
+| [`eidr_core.external.wikidata.is_uncertain`](#is_uncertain) | function | Reads Wikidata's own mark of doubt ("circa") on any statement. |
 | [`eidr_core.external.wikidata.item_ids`](#item_ids) | function | Reads the items a property names. |
 | [`eidr_core.external.wikidata.label`](#label) | function | Reads one label. |
 | [`eidr_core.external.wikidata.references`](#references) | function | Says where Wikidata got the value (stated in, imported from), so a caller can tell an IMDb-derived value from an independent one (OD-31). |
-| [`eidr_core.external.wikidata.release_date`](#release_date) | function | Picks the Release Date: P577, then P580, then P571; within a property general statements before territory-specific ones, preferred before normal, deprecated never. |
+| [`eidr_core.external.wikidata.release_date`](#release_date) | function | Picks the Release Date: P577, then P580, then P571; within a property general statements before territory-specific ones, preferred before normal, deprecated never; of several territory-specific dates the earliest, whatever their rank. |
 | [`eidr_core.external.wikidata.title`](#title) | function | P1476, else the English label; the language as two letters, `und` when none. |
 | [`eidr_core.external.wikidata.ReleaseDate`](#releasedate-class) | class | A picked Release Date and how it was picked. |
 | [`eidr_core.external.wikidata.P_CAST_MEMBER`](#p_cast_member-constant) | constant | cast member. |
@@ -2173,6 +2182,7 @@ edition's Changes entry.
 | [`eidr_core.external.wikidata.P_START_TIME`](#p_start_time-constant) | constant | start time. |
 | [`eidr_core.external.wikidata.P_STATED_IN`](#p_stated_in-constant) | constant | stated in (a reference). |
 | [`eidr_core.external.wikidata.RETIRED_ID_REASONS`](#retired_id_reasons-constant) | constant | the P2241 reasons that mean the identifier was retired, chosen by eidr-wikidata from a survey of 26,561 statements (92% kept). |
+| [`eidr_core.external.wikidata.UNCERTAIN`](#uncertain-constant) | constant | item to label: circa, presumably, probably, possibly, allegedly, disputed. |
 | [`eidr_core.external.wikimedia.action_api_json`](#action_api_json) | function | Sends one request under the rules and retries what is transient (maxlag, 429, 5xx, network errors) through `call_with_failover`, which honours `Retry-After` and a maxlag interval; `pacer.back_off` makes the next request wait too, whichever program sends it. |
 | [`eidr_core.external.wikimedia.action_api_pacer`](#action_api_pacer) | function | Builds a `RequestPacer` on the machine-wide Action API scope: one request in flight across every EIDR program, 0.3 s apart, 5 s after a request slower than 1 s. |
 | [`eidr_core.external.wikimedia.classify_action_api`](#classify_action_api) | function | Retries maxlag, 429, 5xx, network errors and timeouts; stops on anything else (a 400 for a bad request). |
@@ -9294,7 +9304,7 @@ Defined in `src/eidr_core/external/wikimedia.py`.
 ## `eidr_core.external.wikidata`
 
 <!-- dict-module:eidr_core.external.wikidata -->
-Source `src/eidr_core/external/wikidata.py`. Public names: 12 functions, 1 class, 16 constants (declared by `__all__`).
+Source `src/eidr_core/external/wikidata.py`. Public names: 14 functions, 1 class, 17 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** A Wikidata entity read into BMR template fields (Template-22 headers, operator 2026-10-18), with the rules eidr-metadata-sources' integration package sets: deprecated rank never used, preferred before normal, the Release Date tiers with `RD:Pro;` for estimates and the P580 exception for Series and Season, P2441 never an Alternate Title, and each statement's references readable for OD-31. The second part of the shared Wikidata client (C8), extracted from eidr-wikidata's readers; on 200 live entities it gave the same dates, lengths, titles, alternate titles and item lists, except two cast lists where it drops a deprecated cast member, as the rule says. Pure: no network.
@@ -9354,7 +9364,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 **Returns** `dict[str, Any]` -- `{Template-22 header: value}`: Title, Title Language, Alternate Title, Release Date, Registrant Extra (`RD:Pro;` for an estimate), Approx Length, Original Language, Country of Origin, Director, Actor, Associated Org.
 <!-- /dict -->
 
-**Does.** Reads the entity into BMR fields. Every director and actor is returned, for matching; cut them for a row with `bmr_rows.cap_credits`. Language codes are the items' ISO 639-1 (else Wikimedia) codes, unvalidated; countries are normalised (SU to SUHH). P407 is the language fallback unless P364 says "no value".
+**Does.** Reads the entity into BMR fields. Every director and actor is returned, for matching; cut them for a row with `bmr_rows.cap_credits`. Language codes are the items' ISO 639-1 (else Wikimedia) codes, unvalidated; countries are normalised (SU to SUHH). P407 is the language fallback unless P364 says "no value". `Registrant Extra` carries `RD:Pro;` for an estimated date and `AL:Pro;` for a length Wikidata marks as uncertain.
 
 ### `claims`
 
@@ -9469,7 +9479,7 @@ Defined in `src/eidr_core/external/wikidata.py`.
 **Returns** `ReleaseDate` -- date, estimate flag and source.
 <!-- /dict -->
 
-**Does.** Picks the Release Date: P577, then P580, then P571; within a property general statements before territory-specific ones, preferred before normal, deprecated never. Territory-specific dates, P571 and P580 (except on a Series or Season) are estimates (`RD:Pro;`).
+**Does.** Picks the Release Date: P577, then P580, then P571; within a property general statements before territory-specific ones, preferred before normal, deprecated never; of several territory-specific dates the earliest, whatever their rank. Territory-specific dates, P571, P580 (except on a Series or Season) and a date Wikidata marks as uncertain (`is_uncertain`) are estimates (`RD:Pro;`).
 
 ### `title`
 
@@ -9696,6 +9706,50 @@ Defined in `src/eidr_core/external/wikidata.py`.
 <!-- /dict -->
 
 **Does.** Reads the same P2047 statement as `duration_minutes`, in exact seconds. None when there is no usable statement or it is not positive. Use it where `duration_minutes` gave None, to tell "no length stated" from "a length under 30 seconds".
+
+### `duration_is_uncertain`
+
+<!-- dict:eidr_core.external.wikidata.duration_is_uncertain -->
+```python
+def duration_is_uncertain(entity: Mapping[str, Any]) -> bool
+```
+
+Defined in `src/eidr_core/external/wikidata.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `entity` | `Mapping[str, Any]` | required | A Wikidata entity as `wbgetentities` returns it. |
+
+**Returns** `bool` -- `True` when the statement `duration_minutes` reads is marked uncertain; `False` when there is no length.
+<!-- /dict -->
+
+**Does.** Says whether a row with this length needs `AL:Pro;`. It looks at the one statement the length comes from, never at another. `bmr_facts` already applies it.
+
+### `is_uncertain`
+
+<!-- dict:eidr_core.external.wikidata.is_uncertain -->
+```python
+def is_uncertain(claim: Mapping[str, Any]) -> bool
+```
+
+Defined in `src/eidr_core/external/wikidata.py`.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `claim` | `Mapping[str, Any]` | required | One statement, as `claims` returns it. |
+
+**Returns** `bool` -- `True` when a P1480 or P5102 qualifier names an item of `UNCERTAIN`.
+<!-- /dict -->
+
+**Does.** Reads Wikidata's own mark of doubt ("circa") on any statement. A date or length taken from such a statement is marked provisional (operator, 2027-01-01). `release_date` and `bmr_facts` already apply it.
+
+### `UNCERTAIN` (constant)
+
+<!-- dict:eidr_core.external.wikidata.UNCERTAIN -->
+Defined in `src/eidr_core/external/wikidata.py`.
+
+**Value** `UNCERTAIN: dict[str, str] = { "Q5727902": "circa", "Q18122778": "presumably", "Q56644435": "probably", "Q30230067":...` -- item to label: circa, presumably, probably, possibly, allegedly, disputed.
+<!-- /dict -->
 
 ## `eidr_core.mddf_json`
 

@@ -22,7 +22,13 @@ integration package (2026-10-17) sets for the shared client:
 * Release Date by the tiers: P577 general, then territory-specific (P291)
   only as an estimate, P580, P571 inception (an estimate), with the P580
   exception: on a Series or Season it is the first broadcast, not an
-  estimate (``RD:Pro;`` goes on estimates);
+  estimate (``RD:Pro;`` goes on estimates). Of several territory-specific
+  dates the earliest (operator, 2027-01-01, D198 question 5), because EIDR
+  wants the first release anywhere;
+* a value Wikidata itself marks as uncertain is provisional whatever its
+  property (operator, 2027-01-01: "In rare cases, a source itself may mark a
+  value as estimated/provisional, in which case so will we"):
+  ``is_uncertain`` reads the mark;
 * P2441 (literal translation) is never an Alternate Title. Labels and
   aliases are, as eidr-wikidata uses them, until the operator rules on
   their examples (OD-47);
@@ -71,14 +77,17 @@ __all__ = [
     "P_STATED_IN",
     "P_START_TIME",
     "RETIRED_ID_REASONS",
+    "UNCERTAIN",
     "ReleaseDate",
     "alternate_titles",
     "bmr_facts",
     "claims",
+    "duration_is_uncertain",
     "duration_minutes",
     "duration_seconds",
     "external_ids",
     "imdb_qids",
+    "is_uncertain",
     "item_ids",
     "label",
     "references",
@@ -125,6 +134,18 @@ RETIRED_ID_REASONS: dict[str, str] = {
     "Q23009439": "replacement",
     "Q107356532": "obsolete",
 }
+# What P1480 (sourcing circumstances) or P5102 (nature of statement) can say of
+# a value that is not certain; labels read from Wikidata on 2027-01-01. Not
+# here: "near" (Q21818619), which is for places.
+UNCERTAIN: dict[str, str] = {
+    "Q5727902": "circa",
+    "Q18122778": "presumably",
+    "Q56644435": "probably",
+    "Q30230067": "possibly",
+    "Q32188232": "allegedly",
+    "Q18912752": "disputed",
+}
+_P_UNCERTAIN = ("P1480", "P5102")
 _P_ISO639_1 = "P218"
 _P_WIKIMEDIA_LANG = "P424"
 _P_ISO3166_1 = "P297"
@@ -188,6 +209,15 @@ def references(claim: Mapping[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
+def is_uncertain(claim: Mapping[str, Any]) -> bool:
+    """Whether the statement itself says that its value is not certain: a
+    P1480 or P5102 qualifier with one of ``UNCERTAIN`` ("circa"). A date or a
+    length taken from it is marked provisional (``RD:Pro;``, ``AL:Pro;``)."""
+    qualifiers = claim.get("qualifiers") or {}
+    return any(_get(snak, "datavalue", "value", "id") in UNCERTAIN
+               for prop in _P_UNCERTAIN for snak in qualifiers.get(prop) or [])
+
+
 def label(entity: Mapping[str, Any] | None, lang: str = "en") -> str:
     """The entity's label in ``lang``, or ""."""
     return (_get(entity, "labels", lang, "value") or "") if entity else ""
@@ -225,12 +255,18 @@ class ReleaseDate(NamedTuple):
 def release_date(entity: Mapping[str, Any], referent_type: str = "") -> ReleaseDate:
     """The Release Date by the tiers (P577, then P580, then P571; within a
     property, general statements before territory-specific ones, preferred
-    before normal; deprecated never), and whether it is an estimate."""
+    before normal; deprecated never), and whether it is an estimate.
+
+    Of territory-specific dates the earliest is taken and rank does not
+    count: "preferred" marks a country there, not the first release. A year
+    alone sorts before a day in it. A statement that ``is_uncertain`` is an
+    estimate from any property."""
     for prop in (P_PUBLICATION_DATE, P_START_TIME, P_INCEPTION):
         stmts = claims(entity, prop)
         general = [c for c in stmts if not (c.get("qualifiers") or {}).get(P_PLACE_OF_PUB)]
         territorial = [c for c in stmts if (c.get("qualifiers") or {}).get(P_PLACE_OF_PUB)]
         for tier, source in ((general, prop), (territorial, f"{prop}+{P_PLACE_OF_PUB}")):
+            dated = []
             for c in tier:
                 dv = _value(c)
                 if not dv or dv.get("type") != "time":
@@ -238,7 +274,11 @@ def release_date(entity: Mapping[str, Any], referent_type: str = "") -> ReleaseD
                 v = dv.get("value") or {}
                 date = _parse_time(v.get("time", ""), v.get("precision"))
                 if date:
-                    return ReleaseDate(date, _is_estimate(source, referent_type), source)
+                    dated.append((date, c))
+            if dated:
+                date, c = dated[0] if tier is general else min(dated, key=lambda d: d[0])
+                return ReleaseDate(date, _is_estimate(source, referent_type)
+                                   or is_uncertain(c), source)
     return ReleaseDate("", False, "")
 
 
@@ -252,8 +292,12 @@ def _is_estimate(source: str, referent_type: str) -> bool:
     return False
 
 
-def _duration_in_minutes(entity: Mapping[str, Any]) -> float | None:
-    """The first P2047 statement in a unit we know, as exact minutes; or the
+def _duration(entity: Mapping[str, Any]) -> tuple[float | None, bool]:
+    """``(minutes, uncertain)``: the length, and whether the statement it was
+    read from ``is_uncertain``. Both from one pass, so the mark can never
+    describe another statement than the one used.
+
+    The length is the first P2047 statement in a unit we know, as exact minutes; or the
     sum, when the statements are ONE length split over its units.
 
     Some editors enter 2 h 45 min as two statements, "2 hour" and "45 minute";
@@ -264,7 +308,8 @@ def _duration_in_minutes(entity: Mapping[str, Any]) -> float | None:
     to the smaller, each part is less than one of the unit before it, and none
     has a qualifier. "50 minute, 1 hour" are two claims, and the first stands.
     """
-    read: list[tuple[float, float, str, bool]] = []     # amount, factor, rank, plain
+    # amount, factor, rank, no qualifiers, uncertain
+    read: list[tuple[float, float, str, bool, bool]] = []
     for c in claims(entity, P_DURATION):
         rank = str(c.get("rank") or "normal")
         dv = _value(c)
@@ -276,17 +321,25 @@ def _duration_in_minutes(entity: Mapping[str, Any]) -> float | None:
             factor = None
             amount = 0.0
         # A statement that cannot be read still counts against "one length".
-        read.append((amount, factor or 0.0, rank, factor is not None and not c.get("qualifiers")))
+        read.append((amount, factor or 0.0, rank, factor is not None and not c.get("qualifiers"),
+                     is_uncertain(c)))
     first = next((r for r in read if r[1]), None)
     if first is None:
-        return None
+        return None, False
     parts = [r for r in read if r[2] == first[2]]
     one_length = len(parts) > 1 and all(r[3] and r[0] >= 0 for r in parts) and all(
         below[1] < above[1] and below[0] * below[1] < above[1]
         for above, below in zip(parts, parts[1:], strict=False))
     if one_length:
-        return sum(amount * factor for amount, factor, _, _ in parts)
-    return first[0] * first[1]
+        return sum(r[0] * r[1] for r in parts), False     # a part has no qualifier
+    return first[0] * first[1], first[4]
+
+
+def duration_is_uncertain(entity: Mapping[str, Any]) -> bool:
+    """Whether Wikidata marks the length ``duration_minutes`` reads as
+    uncertain ("circa"): the row then carries ``AL:Pro;``. ``False`` when there
+    is no length."""
+    return _duration(entity)[1]
 
 
 def duration_minutes(entity: Mapping[str, Any]) -> int | None:
@@ -302,7 +355,7 @@ def duration_minutes(entity: Mapping[str, Any]) -> int | None:
     "Never round to zero"). For a length under 30 seconds read
     ``duration_seconds`` and apply ``eidr_core.length.under_30_seconds``.
     """
-    minutes = _duration_in_minutes(entity)
+    minutes = _duration(entity)[0]
     if minutes is None:
         return None
     whole = int(round(minutes))
@@ -318,7 +371,7 @@ def duration_seconds(entity: Mapping[str, Any]) -> float | None:
     Wikidata as seconds, and what to do with one depends on the work's type
     (``eidr_core.length.under_30_seconds``). Rounded to the millisecond.
     """
-    minutes = _duration_in_minutes(entity)
+    minutes = _duration(entity)[0]
     if minutes is None or minutes <= 0:
         return None
     return round(minutes * 60, 3)
@@ -393,11 +446,16 @@ def bmr_facts(entity: Mapping[str, Any], related: Mapping[str, Any] | None = Non
     a sheet. Language codes are the items' ISO 639-1 (else Wikimedia) codes,
     unvalidated: pass them through ``bmr_rows.original_languages`` and the
     language authority. Country codes are normalised (SU -> SUHH).
-    ``Registrant Extra`` carries ``RD:Pro;`` for an estimated date.
+    ``Registrant Extra`` carries ``RD:Pro;`` for an estimated date and
+    ``AL:Pro;`` for a length Wikidata marks as uncertain.
     """
     rel = related or {}
     main, main_lang = title(entity)
     rd = release_date(entity, referent_type)
+    minutes = duration_minutes(entity)
+    flags = ["RD:Pro;"] if rd.estimate else []
+    if minutes is not None and duration_is_uncertain(entity):
+        flags.append("AL:Pro;")
     lang_ids = item_ids(entity, P_ORIGINAL_LANGUAGE)
     if not lang_ids and not any(_get(c, "mainsnak", "snaktype") == "novalue"
                                 for c in claims(entity, P_ORIGINAL_LANGUAGE)):
@@ -413,8 +471,8 @@ def bmr_facts(entity: Mapping[str, Any], related: Mapping[str, Any] | None = Non
         "Title Language": main_lang if main else "",
         "Alternate Title": alternate_titles(entity, main),
         "Release Date": rd.date,
-        "Registrant Extra": "RD:Pro;" if rd.estimate else "",
-        "Approx Length": duration_minutes(entity),
+        "Registrant Extra": " ".join(flags),
+        "Approx Length": minutes,
         "Original Language": _codes(rel, lang_ids, _P_ISO639_1, _P_WIKIMEDIA_LANG),
         "Country of Origin": [c for c in countries if c],
         "Director": names(P_DIRECTOR),

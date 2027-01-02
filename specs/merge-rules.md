@@ -1,6 +1,6 @@
 # merge-rules — merging a supplied record into the current registry record
 
-**Status: LANDED 1.4.0 (2026-12-13, eidr-core 0.103.0); document 1.4.3 (2026-12-31, fixture inputs only).** Implemented by
+**Status: LANDED 1.4.0 (2026-12-13, eidr-core 0.103.0); document 1.4.4 (2027-01-01, wording only).** Implemented by
 `eidr_core.merge` (S3, `merge.SPEC_VERSION` 1.4.0; a wording-only change
 bumps this document's patch level and never the engine's version, operator
 ruling 2026-11-29); golden fixtures under
@@ -297,6 +297,17 @@ The operator, 2026-09-30, verbatim (relayed by eidr-wikidata):
 > available for a required field, so the situation of a Pro-flagged value
 > populating an Empty field in an EIDR registry record will never come up.
 
+The operator, 2027-01-01, verbatim (given to eidr-metadata-sources, OD-105a),
+on which supplied values carry the flags. The programs that write the rows
+apply it; nothing in this engine changes:
+
+> When a source provides a direct value, do not mark it, even if it's a
+> timeslot duration. When a value has been estimated or defaulted based on
+> other rules, mark it as provisional. In rare cases, a source itself may mark
+> a value as estimated/provisional, in which case so will we. We must also do
+> this when converting from durations given in feet, meters, or reels to
+> minutes (...).
+
 ### 4.1 Effect on the rules
 
 | Rule | Supplied row carries | Effect |
@@ -482,3 +493,4 @@ The plan the sets were built to:
 | 1.4.1 | 2026-12-30 | Fixture inputs only; `merge.SPEC_VERSION` and the values pin stay 1.4.0 (eidr-core 0.132.1). Four `current.xml` files of Series records that hold no Series field gain `<ExtraObjectMetadata><SeriesInfo/>` (r19-series-info-flags-not-merged, r20-series-class-added, r21-end-date-added, net6-series-info-flags-never-written), because `bmr_map.record_to_xml` now always writes the element the schema requires on a Series. No rule, value, expected result or refusal changes; the fixtures now show a record the registry could hold. |
 | 1.4.2 | 2026-12-30 | 1.4.1 withdrawn; `merge.SPEC_VERSION` and the values pin stay 1.4.0 (eidr-core 0.132.2). The four `current.xml` files are as they were at 1.4.0: the registry refuses an empty `<SeriesInfo/>`, so the writer no longer produces one. No rule, value, expected result or refusal changes. |
 | 1.4.3 | 2026-12-31 | Fixture inputs only; `merge.SPEC_VERSION` and the values pin stay 1.4.0 (eidr-core 0.133.0). Four `current.xml` files of Series records that hold no Series field gain `<SeriesInfo><NumberRequired>false</NumberRequired></SeriesInfo>` (r19-series-info-flags-not-merged, r20-series-class-added, r21-end-date-added, net6-series-info-flags-never-written): the writer now gives such a Series the operator's default (D185, 2026-12-31), without which the registry refuses it. No rule, value, expected result or refusal changes. |
+| 1.4.4 | 2027-01-01 | Wording only; `merge.SPEC_VERSION` and the values pin stay 1.4.0 (eidr-core 0.150.0). Section 4 quotes the operator's ruling on which supplied values carry `RD:Pro;` and `AL:Pro;`. |

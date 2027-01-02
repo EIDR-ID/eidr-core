@@ -44,6 +44,38 @@ def test_release_date_tiers_and_the_p580_exception():
     assert WD.release_date(made).estimate is True
 
 
+def test_the_earliest_of_several_territory_dates():
+    e = {"claims": {"P577": [time_("+1999-05-01T00:00:00Z", territory=True, rank="preferred"),
+                             time_("+1998-11-20T00:00:00Z", territory=True),
+                             time_("+1997-01-01T00:00:00Z", territory=True, rank="deprecated")]}}
+    assert WD.release_date(e) == WD.ReleaseDate("1998-11-20", True, "P577+P291")
+
+
+def test_a_value_wikidata_marks_as_uncertain_is_provisional():
+    # Operator, 2027-01-01: a value the source itself marks as estimated is
+    # marked by us too. The plain twin shows that the mark decides, not the
+    # property; "near" is for places and "official" is no doubt at all.
+    def marked(claim, prop, q):
+        return {**claim, "qualifiers": {prop: [{"datavalue": {"value": {"id": q}}}]}}
+    plain = time_("+1912-00-00T00:00:00Z", prec=9)
+    length = {"rank": "normal", "mainsnak": {"datavalue": {"type": "quantity", "value": {
+        "amount": "+12", "unit": "http://www.wikidata.org/entity/Q7727"}}}}
+    for prop, q, want in (("P1480", "Q5727902", True), ("P5102", "Q56644435", True),
+                          ("P1480", "Q21818619", False), ("P1810", "Q5727902", False)):
+        e = {"claims": {"P577": [marked(plain, prop, q)], "P2047": [marked(length, prop, q)]}}
+        assert WD.release_date(e) == WD.ReleaseDate("1912", want, "P577")
+        assert WD.duration_is_uncertain(e) is want
+        assert WD.bmr_facts(e)["Registrant Extra"] == ("RD:Pro; AL:Pro;" if want else "")
+    # The mark of a statement that is not used says nothing about the value.
+    e = {"claims": {"P577": [plain], "P2047": [length, marked(length, "P1480", "Q5727902")]}}
+    assert WD.bmr_facts(e)["Registrant Extra"] == ""
+    # A length that cannot be stated carries no mark.
+    zero = {**length, "mainsnak": {"datavalue": {"type": "quantity", "value": {
+        "amount": "+0", "unit": "http://www.wikidata.org/entity/Q7727"}}}}
+    e = {"claims": {"P2047": [marked(zero, "P1480", "Q5727902")]}}
+    assert WD.bmr_facts(e)["Registrant Extra"] == ""
+
+
 def test_deprecated_is_dropped_and_preferred_comes_first():
     e = {"claims": {"P161": [item("Q1"), item("Q2", "deprecated"), item("Q3", "preferred")]}}
     assert WD.item_ids(e, "P161") == ["Q3", "Q1"]

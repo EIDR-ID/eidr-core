@@ -72,6 +72,15 @@ The questions named no other source, so a caller has to say that the ruling
 covers its works: ``short_estimates=True`` on ``estimate`` and ``refusal``.
 Without it nothing changes.
 
+2027-01-01 (given to eidr-metadata-sources, OD-105a), on when the marker goes
+on: *"When a source provides a direct value, do not mark it, even if it's a
+timeslot duration. When a value has been estimated or defaulted based on other
+rules, mark it as provisional. In rare cases, a source itself may mark a value
+as estimated/provisional, in which case so will we. We must also do this when
+converting from durations given in feet, meters, or reels to minutes"*. No
+function here converts feet, meters or reels; a caller that does marks the
+result with ``add_flag``.
+
 Together:
 
 1. ``movie_or_short``: a Movie or Short of 45 minutes or more is a Movie, a

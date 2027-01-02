@@ -76,6 +76,25 @@ def test_a_value_wikidata_marks_as_uncertain_is_provisional():
     assert WD.bmr_facts(e)["Registrant Extra"] == ""
 
 
+def test_a_range_is_uncertain_but_the_editors_default_range_is_not():
+    # +/- 1 on a number and ``after`` 1 on a date were saved by software, not
+    # stated by anybody; marking them would mark direct values.
+    def length(lower, upper):
+        return {"claims": {"P2047": [{"rank": "normal", "mainsnak": {"datavalue": {
+            "type": "quantity", "value": {"amount": "+57.5", "lowerBound": lower,
+                                          "upperBound": upper,
+                                          "unit": "http://www.wikidata.org/entity/Q7727"}}}}]}}
+    for lower, upper, want in (("+47", "+68", True), ("+57.5", "+60", True), ("+50", "+57.5", True),
+                               ("+56.5", "+58.5", False), ("+57.5", "+57.5", False),
+                               (None, None, False)):
+        assert WD.duration_is_uncertain(length(lower, upper)) is want
+    for before, after, want in ((0, 0, False), (0, 1, False), (1, 0, False),
+                                (0, 2, True), (5, 0, True)):
+        c = time_("+1968-01-01T00:00:00Z", prec=9)
+        c["mainsnak"]["datavalue"]["value"].update(before=before, after=after)
+        assert WD.release_date({"claims": {"P577": [c]}}).estimate is want
+
+
 def test_deprecated_is_dropped_and_preferred_comes_first():
     e = {"claims": {"P161": [item("Q1"), item("Q2", "deprecated"), item("Q3", "preferred")]}}
     assert WD.item_ids(e, "P161") == ["Q3", "Q1"]

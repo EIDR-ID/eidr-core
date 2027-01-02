@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.150.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.151.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.151.0 (2027-01-01)
+
+* **`external.wikidata.is_uncertain` also reads a range around the value** (asked for by eidr-wikidata and eidr-metadata-sources): a length whose `upperBound` or `lowerBound` is more than 1 from the amount, in the statement's unit, or a date with `before` or `after` above 1. A range of exactly 1 does not count, on a date either: software saved it with plain values.
+* **What a consumer could notice:** `release_date`, `duration_is_uncertain` and `bmr_facts` mark a few more values (one of about 2,500 lengths in a sample).
 
 ### 0.150.0 (2027-01-01)
 
@@ -2159,7 +2164,7 @@ edition's Changes entry.
 | [`eidr_core.external.wikidata.duration_seconds`](#duration_seconds) | function | Reads the same P2047 statement as `duration_minutes`, in exact seconds. |
 | [`eidr_core.external.wikidata.external_ids`](#external_ids) | function | Reads an external identifier under the OD-43 rule (operator, 2026-10-18): normal and preferred statements are identity; a deprecated statement becomes `Deprecated` only when its P2241 reason says the identifier was retired (no longer resolves, redirects), and is dropped otherwise. |
 | [`eidr_core.external.wikidata.imdb_qids`](#imdb_qids) | function | Resolves IMDb IDs to Wikidata items by P345, batched over `SPARQL_CHAIN`; the lowest QID wins a tie; a failed batch is skipped. |
-| [`eidr_core.external.wikidata.is_uncertain`](#is_uncertain) | function | Reads Wikidata's own mark of doubt ("circa") on any statement. |
+| [`eidr_core.external.wikidata.is_uncertain`](#is_uncertain) | function | Reads Wikidata's own mark of doubt on any statement: "circa" and the like, or a range (57.5 +/- 10.5 minutes). |
 | [`eidr_core.external.wikidata.item_ids`](#item_ids) | function | Reads the items a property names. |
 | [`eidr_core.external.wikidata.label`](#label) | function | Reads one label. |
 | [`eidr_core.external.wikidata.references`](#references) | function | Says where Wikidata got the value (stated in, imported from), so a caller can tell an IMDb-derived value from an independent one (OD-31). |
@@ -9738,10 +9743,10 @@ Defined in `src/eidr_core/external/wikidata.py`.
 |---|---|---|---|
 | `claim` | `Mapping[str, Any]` | required | One statement, as `claims` returns it. |
 
-**Returns** `bool` -- `True` when a P1480 or P5102 qualifier names an item of `UNCERTAIN`.
+**Returns** `bool` -- `True` when a P1480 or P5102 qualifier names an item of `UNCERTAIN`, or the value states a range wider than one unit.
 <!-- /dict -->
 
-**Does.** Reads Wikidata's own mark of doubt ("circa") on any statement. A date or length taken from such a statement is marked provisional (operator, 2027-01-01). `release_date` and `bmr_facts` already apply it.
+**Does.** Reads Wikidata's own mark of doubt on any statement: "circa" and the like, or a range (57.5 +/- 10.5 minutes). A range of one unit does not count, because software saved it with plain values. A date or length taken from such a statement is marked provisional (operator, 2027-01-01). `release_date` and `bmr_facts` already apply it.
 
 ### `UNCERTAIN` (constant)
 

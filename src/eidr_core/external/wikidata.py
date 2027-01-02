@@ -28,7 +28,7 @@ integration package (2026-10-17) sets for the shared client:
 * a value Wikidata itself marks as uncertain is provisional whatever its
   property (operator, 2027-01-01: "In rare cases, a source itself may mark a
   value as estimated/provisional, in which case so will we"):
-  ``is_uncertain`` reads the mark;
+  ``is_uncertain`` reads the mark, or a range wider than one unit;
 * P2441 (literal translation) is never an Alternate Title. Labels and
   aliases are, as eidr-wikidata uses them, until the operator rules on
   their examples (OD-47);
@@ -211,11 +211,39 @@ def references(claim: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def is_uncertain(claim: Mapping[str, Any]) -> bool:
     """Whether the statement itself says that its value is not certain: a
-    P1480 or P5102 qualifier with one of ``UNCERTAIN`` ("circa"). A date or a
-    length taken from it is marked provisional (``RD:Pro;``, ``AL:Pro;``)."""
+    P1480 or P5102 qualifier with one of ``UNCERTAIN`` ("circa"), or a range
+    around its value. A date or a length taken from it is marked provisional
+    (``RD:Pro;``, ``AL:Pro;``)."""
     qualifiers = claim.get("qualifiers") or {}
-    return any(_get(snak, "datavalue", "value", "id") in UNCERTAIN
-               for prop in _P_UNCERTAIN for snak in qualifiers.get(prop) or [])
+    return _has_range(claim) or any(
+        _get(snak, "datavalue", "value", "id") in UNCERTAIN
+        for prop in _P_UNCERTAIN for snak in qualifiers.get(prop) or [])
+
+
+def _has_range(claim: Mapping[str, Any]) -> bool:
+    """Whether the value states a range wider than one unit (57.5 +/- 10.5).
+
+    A range of one unit is no statement by anybody: Wikidata's editor used to
+    save a plain number as +/- 1, and some tools saved a plain date with
+    ``after`` 1. In a sample of 10,600 works of the 2026-12 dump, 22 lengths
+    were exactly +/- 1 and one was wider; 11 dates had ``before`` 0 and
+    ``after`` 1, most of them exact days, and no date had another range. To
+    mark those would mark values the source gives directly.
+    """
+    dv = _value(claim) or {}
+    v = dv.get("value")
+    if not isinstance(v, dict):
+        return False
+    try:
+        if dv.get("type") == "quantity":
+            amount = float(v["amount"])
+            return any(abs(float(v[b]) - amount) > 1
+                       for b in ("upperBound", "lowerBound") if v.get(b) is not None)
+        if dv.get("type") == "time":
+            return any(int(v.get(k) or 0) > 1 for k in ("before", "after"))
+    except (KeyError, TypeError, ValueError):
+        pass        # an unreadable value is the value reader's to refuse
+    return False
 
 
 def label(entity: Mapping[str, Any] | None, lang: str = "en") -> str:
@@ -331,14 +359,14 @@ def _duration(entity: Mapping[str, Any]) -> tuple[float | None, bool]:
         below[1] < above[1] and below[0] * below[1] < above[1]
         for above, below in zip(parts, parts[1:], strict=False))
     if one_length:
-        return sum(r[0] * r[1] for r in parts), False     # a part has no qualifier
+        return sum(r[0] * r[1] for r in parts), any(r[4] for r in parts)
     return first[0] * first[1], first[4]
 
 
 def duration_is_uncertain(entity: Mapping[str, Any]) -> bool:
-    """Whether Wikidata marks the length ``duration_minutes`` reads as
-    uncertain ("circa"): the row then carries ``AL:Pro;``. ``False`` when there
-    is no length."""
+    """Whether Wikidata gives the length ``duration_minutes`` reads as
+    uncertain ("circa", or 57.5 +/- 10.5): the row then carries
+    ``AL:Pro;``. ``False`` when there is no length."""
     return _duration(entity)[1]
 
 

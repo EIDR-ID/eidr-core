@@ -1,6 +1,6 @@
 # Bulk registration: one process for every bulk ingest
 
-**Version:** 1.8.1 (2027-01-01, eidr-core 0.144.2).
+**Version:** 1.9.0 (2027-01-01, eidr-core 0.146.0).
 **Implemented by:** `eidr_core.bulk_registration` (routes and workbooks),
 `eidr_core.registry.read_children` (the live read) and `eidr_core.bulk_send` (the run).
 **Sent by:** python-tools' `BMRTool` (requirements R-CREATE-9 to R-CREATE-12, R-SAFE-8).
@@ -219,6 +219,8 @@ Points 3 and 5 are eidr-core's readings, put to the operator on 2026-12-30.
     - no Release Date; a Release Date before the parent's, or after the parent's End Date; an End Date after the
       parent's;
     - no title, where the parent has Original Title Required;
+    - the parent's own title, without regard to case and spacing (production, the same day: "Child resource name
+      is identical to parent's"). The cure is to leave the title off: the registry then makes its standard one;
     - Season numbers and release dates of one parent that run in different orders. Every row of such a pair is
       held, since a number or a date is wrong and nothing says which. A row already held by one of the points
       above is left out of this comparison, or its one wrong date would hold all its siblings.
@@ -235,7 +237,7 @@ Implemented by `eidr_core.bulk_send`.
 
 1. Every registered record is read back and compared with the record as it was sent, value by value, before its
    EIDR ID is recorded as a confirmed pair or used as a parent for the next level. What the registry adds itself
-   does not count. The record has to be `valid`. One that cannot be read is not confirmed.
+   does not count, and neither does the kind of a space: the registry stores every space as a plain one. The record has to be `valid`. One that cannot be read is not confirmed.
 2. A workbook is finished when every row sent has its answer and every new record has been read back. The next
    workbook of the same program starts after that.
 3. The run stops, and the operator is told, when more than 1% of a workbook was refused, has no answer or reads
@@ -260,6 +262,8 @@ for each row.
 
 ## 8. History
 
+- **1.9.0** (2027-01-01). Section 5, point 10: a Season with its parent's title is held; section 6, point 1:
+  spaces compare alike (eidr-tvmaze, its first 988 Seasons and 1,000 Series in production).
 - **1.8.1** (2027-01-01). Wording: who does the look-up of point 4.
 - **1.8.0** (2027-01-01). Section 6, point 4: a create that was cut short (eidr-imdb, Sandbox 2: 97 of 100 films
   registered twice by starting it again).

@@ -82,6 +82,9 @@ def test_only_what_was_sent_has_to_be_in_the_record_and_it_has_to_be_valid():
     assert B.differences(sent, _live(7, year=11)) == ["/B/D 2007"]
     assert B.differences(sent, _live(7).replace('"x"', '"y"')) == ["/B/A 7"]
     assert B.differences(sent, _live(7, length="PT1H1M")) == ["/B/ApproximateLength 3600 s"]
+    # The registry stores every kind of space as a plain one.
+    spaced = sent.replace("</B>", "<T>a\u202fb</T></B>", 1)
+    assert B.differences(spaced, _live(7).replace("</B>", "<T>a b</T></B>", 1)) == []
     no_status = sent.replace("<Status>valid</Status>", "")
     assert B.differences(no_status, _live(7, status="in development")) == [
         "/B/Status is in development"]

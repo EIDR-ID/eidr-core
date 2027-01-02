@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The version of ``specs/bulk-registration.md`` this module implements.
-SPEC_VERSION = "1.8.0"
+SPEC_VERSION = "1.9.0"
 
 # The routes (section 3). Three of them are work for BMRTool, in three folders.
 MATCH = "MATCH"          # ask the registry and have the candidates judged
@@ -576,9 +576,15 @@ def _before(a: str, b: str) -> bool:
     return bool(shared) and a[:shared] < b[:shared]
 
 
+def _alike(title: Any) -> str:
+    """Case and spacing are not told apart: whether the registry does is not
+    known, and a row held too much costs less than a refusal nobody foresaw."""
+    return " ".join(_text(title).split()).casefold()
+
+
 def _refused_by_parent(row: _Row, parent: Mapping[str, Any]) -> str:
-    """The reasons seen on Sandbox 2 on 2027-01-01. An Episode has been seen
-    refused for one of them only, so it is asked no other."""
+    """The reasons seen on 2027-01-01, on Sandbox 2 and in production. An
+    Episode has been seen refused for one of them only, so it is asked no other."""
     if row.facts.kind not in ("Season", "Episode"):
         return ""
     starts, ends = row.facts.when, _iso(_text(row.cells.get("End Date")))
@@ -595,9 +601,12 @@ def _refused_by_parent(row: _Row, parent: Mapping[str, Any]) -> str:
         return f"it begins {starts}, after its parent's end date ({closes})"
     if _before(closes, ends):
         return f"it ends {ends}, after its parent's end date ({closes})"
-    if not _text(row.cells.get("Title")) \
-            and _text(parent.get("Original Title Required")).casefold() in _TRUE:
+    title = _alike(row.cells.get("Title"))
+    if not title and _text(parent.get("Original Title Required")).casefold() in _TRUE:
         return "its parent requires an original title and the row has none"
+    if title and title == _alike(parent.get("Title")):
+        return ("its title is its parent's title: leave the title off, and the registry makes "
+                "its standard one")
     return ""
 
 
@@ -795,8 +804,8 @@ def route(sheets: Mapping[str, Iterable[Mapping[str, Any]]], registry: RegistryR
         same_work: Row ID -> the row it is the same work as, once settled.
         distinct: Pairs of rows a person has found to be different works.
         parent_rows: EIDR ID -> that record as a sheet row, for the parents of
-            Seasons and Episodes (5.10): Release Date, End Date, Original
-            Title Required.
+            Seasons and Episodes (5.10): Title, Release Date, End Date,
+            Original Title Required.
             The mirror may answer, since a wrong answer costs a refusal and
             not a duplicate. Without it a parent's row in the set is used, and
             a parent whose date is unknown is named in

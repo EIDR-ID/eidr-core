@@ -1,6 +1,6 @@
 {
  "_doc": "Vectors of specs/bulk-registration.md. Each case is one call of the routing function: the set (`sheets`), what is known about it, what the registry would answer, and the route and rule of every row. `groups` are the possible internal duplicates; `children_read`, when present, the parents whose children are read. An Alt ID or a parent the `registry` block does not name is on no record and has no children. `known_episodes` are the cases of section 3a, one Season each: the set's Episodes, the registry's, and the rows that need no Match with the record each one is.",
- "spec_version": "1.8.0",
+ "spec_version": "1.9.0",
  "cases": [
   {
    "name": "root-not-yet-matched",
@@ -2311,6 +2311,65 @@
      "rule": "5.10"
     },
     "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    }
+   },
+   "groups": []
+  },
+  {
+   "name": "a-season-with-its-parents-title",
+   "section": "5.10",
+   "why": "Refused in production. A title that only contains the parent's is another title, and an Episode has not been seen refused for it.",
+   "sheets": {
+    "episodic": [
+     {
+      "Unique Row ID": "s1",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 1,
+      "Release Date": "2016",
+      "Title": "The Long  Road"
+     },
+     {
+      "Unique Row ID": "s2",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 2,
+      "Release Date": "2017",
+      "Title": "The Long Road: Year Two"
+     },
+     {
+      "Unique Row ID": "s3",
+      "Parent EIDR/Row ID": "10.5240/1EEF-B808-5121-EA3A-8353-T",
+      "Referent Type": "Season",
+      "Season No.": 3,
+      "Release Date": "2018"
+     }
+    ]
+   },
+   "registry": {
+    "children": {
+     "10.5240/1EEF-B808-5121-EA3A-8353-T": []
+    }
+   },
+   "parent_rows": {
+    "10.5240/1EEF-B808-5121-EA3A-8353-T": {
+     "Referent Type": "Series",
+     "Title": "The long road",
+     "Release Date": "2015"
+    }
+   },
+   "expect": {
+    "s1": {
+     "route": "DEFERRED",
+     "rule": "5.10"
+    },
+    "s2": {
+     "route": "FORCED",
+     "rule": "R2"
+    },
+    "s3": {
      "route": "FORCED",
      "rule": "R2"
     }

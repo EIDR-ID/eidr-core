@@ -127,7 +127,9 @@ def _facts(xml: str | bytes) -> Counter[tuple[str, str, str]]:
     found: Counter[tuple[str, str, str]] = Counter()
 
     def walk(element: ET.Element, path: str) -> None:
-        text = (element.text or "").strip()
+        # Every run of spaces is one plain space: the registry stores U+202F as
+        # U+0020 (eidr-tvmaze, production, 2027-01-01).
+        text = " ".join((element.text or "").split())
         if element.tag.rsplit("}", 1)[-1] == "ApproximateLength":
             text = _same_length(text)
         if text:
@@ -142,7 +144,7 @@ def _facts(xml: str | bytes) -> Counter[tuple[str, str, str]]:
 def differences(sent: str | bytes, live: str | bytes) -> list[str]:
     """What was sent and is not in the live record, as ``"<path> <value>"``,
     and a status other than ``valid``. What the registry adds itself (its ID, a
-    system title) does not count."""
+    system title) does not count, and neither does the kind or number of spaces."""
     there = _facts(live)
     out = [f"{path} {text}" for path, _attributes, text in _facts(sent) - there]
     out += [f"{path} is {text}" for path, _attributes, text in there

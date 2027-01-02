@@ -27,8 +27,12 @@ What is TheTVDB's own:
   line, an exception or a repr.
 * **The PIN is left out when empty.** TheTVDB's documentation: with a key that
   is not user-supported, "completely remove 'pin' from your call".
-* **Pages.** The list endpoints answer in pages and name the next one;
+* **Pages.** The list endpoints answer in pages of 500 and name the next one;
   ``ThetvdbResponse.next_page`` is its number, ``None`` on the last.
+  ``links["total_items"]`` counts all records: on 2027-01-01, the day of the
+  first live run, 360,088 movies, 176,524 series, 775,080 seasons and
+  7,854,070 episodes. A base record has no IDs of other databases; they are
+  in the extended record (one request each) and in a search hit.
   TheTVDB recommends a full copy made from the lists and kept current with
   ``updates``, which accepts a time less than 90 days ago.
 * **Pace.** TheTVDB publishes no request limit, so the floor is our own:

@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.147.0<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.147.1<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -81,6 +81,12 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 
 Newest first. Each entry says what a consumer could notice.
 
+### 0.147.1 (2027-01-01)
+
+* **`external.thetvdb` has run against the live service.** Login, one record of each kind, a series' episodes, the look-up by IMDb ID (found and not found), a 404, one list page of each kind, a search and one updates page: every answer has the shape the module expects, and no code changed. TheTVDB sent no request-limit headers.
+* **What to know before you build on it:** a list page holds 500 base records, and `links["total_items"]` counts them all (360,088 movies, 176,524 series, 775,080 seasons, 7,854,070 episodes). A base record has no IDs of other databases: read the extended record for them. Ask eidr-core before you make a full copy, so that there is one and not several.
+* **Wording:** `specs/compare-spec.md` entry 31 says more exactly which names cannot be read.
+
 ### 0.147.0 (2027-01-01)
 
 * **compare-spec 2.46.0: a film that names only other directors is another film** (discard rule 8, operator D200), **and the per-title glyphs follow the Cyrillic lift** (De-Dupe UI S-63). BMR-Review's branch `name-screen-2027-01-01`; numbered and executed by eidr-core. One value is added, `OTHER_DIRECTORS_RULE_OUT`, and none is moved (81). **No code in `eidr_core` changes.** `specs/compare-spec.md` entry 31, with what keeps a candidate (a name word, an actor, the same title and year, an Alt ID, a placeholder, an unreadable script).
@@ -125,7 +131,7 @@ Newest first. Each entry says what a consumer could notice.
 
 * **New module `eidr_core.external.thetvdb`: the shared transport for TheTVDB's API v4** (operator, 2027-01-01). Records, lists, a series' episodes, search, look-up by another database's ID, and updates, as raw answers, with the failure rules of `external.tvmaze`.
 * **One key for every program:** `D:\Software\shared\.secrets.json`, section `thetvdb`, read by `load_credentials`. No program keeps its own copy. Use is cleared for verify, flag, link and ingest, within the field allow-list (eidr-metadata-sources OD-59).
-* **Not yet run against the live service.** It is built from TheTVDB's published description (4.9.0) and tested with mocked answers; the first live run follows when the key is in the file. Wait for that note before building on the contents of `data`.
+* Built from TheTVDB's published description (4.9.0) and tested with mocked answers; first run live in 0.147.1.
 * **What a consumer could notice:** nothing changes for existing calls. `external.tvmaze` now shares its request code with this module and behaves as before.
 
 ### 0.142.1 (2027-01-01)

@@ -1559,8 +1559,11 @@ yet carries the shape).
       - a name on each side share one word of two or more letters, or are one
         person in two spellings (below);
       - a name is a placeholder ("Unknown", "n/a", "anonymous", "none",
-        "anonyme", "inconnu", "anónimo", "unbekannt") or has a letter that is
-        neither Latin nor Cyrillic: it may be anybody;
+        "anonyme", "inconnu", "anónimo", "unbekannt"), or cannot be read: after
+        entry 30's table it still has a letter whose Unicode name does not
+        begin with LATIN. That includes a Cyrillic letter outside the table, a
+        modifier letter and a full-width one. It may be anybody (worded more
+        exactly in document 2.46.1, from De-Dupe UI's check; no rule moved);
       - an actor is in common, by the same test of two spellings (a record
         can name a wrong director or a pseudonym; added by BMR-Review after
         its first measurement, it only keeps more candidates);

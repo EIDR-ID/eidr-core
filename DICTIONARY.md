@@ -1,6 +1,6 @@
 # eidr-core dictionary
 
-Documents eidr-core <!-- dict-version -->0.147.1<!-- /dict-version -->. The canonical
+Documents eidr-core <!-- dict-version -->0.148.0<!-- /dict-version -->. The canonical
 copy is `DICTIONARY.md` at the root of
 [EIDR-ID/eidr-core](https://github.com/EIDR-ID/eidr-core) (public); on the
 portfolio machine, `D:\Software\eidr-core\DICTIONARY.md`. A file named
@@ -80,6 +80,11 @@ it reads the checkout's `pyproject.toml`, so it is never stale.
 ## Changes
 
 Newest first. Each entry says what a consumer could notice.
+
+### 0.148.0 (2027-01-01)
+
+* **`length.estimate` and `length.refusal` take `short_estimates=`** (asked for by eidr-wikidata; operator D198, questions 4 and 10). With `True`, a Short with no stated length is estimated at 1, 5, 12 or 20 minutes by release year (`SHORT_ESTIMATES`, `SHORT_DEFAULT_MINUTES`), and an estimate may stand on a Short, so a film before 1923 that becomes a Short passes too. The bar beside both `und` and `XX` stays.
+* **What a consumer could notice:** nothing without the new argument. The operator was asked about new works from Wikidata only, so only eidr-wikidata passes it until the operator says more.
 
 ### 0.147.1 (2027-01-01)
 
@@ -2256,6 +2261,8 @@ edition's Changes entry.
 | [`eidr_core.length.SECONDS_LENGTH_REFERENTS`](#seconds_length_referents-constant) | constant | the Referent Types on which a length under 30 seconds is kept; on any other type it is not used. |
 | [`eidr_core.length.SERIES_SLOTS`](#series_slots-constant) | constant | the lengths an estimated Series length is rounded to (operator, 2026-12-30). |
 | [`eidr_core.length.SERIES_UNROUNDED_MAX`](#series_unrounded_max-constant) | constant | the longest average, in minutes, that `series_slot` leaves as it is (operator, 2026-12-31). |
+| [`eidr_core.length.SHORT_DEFAULT_MINUTES`](#short_default_minutes-constant) | constant | the estimate in minutes for a Short released in 1920 or later, or with no known release year. |
+| [`eidr_core.length.SHORT_ESTIMATES`](#short_estimates-constant) | constant | the estimate for an earlier Short, as (released before this year, minutes), in order. |
 | [`eidr_core.length.TV_ESTIMATES`](#tv_estimates-constant) | constant | estimated minutes for a standalone TV program with no stated length, by kind (operator, 2026-12-30): a TV movie 90, a TV special 60. |
 | [`eidr_core.lookup.claimants`](#claimants) | function | Returns every record that carries the value as an identity Alt ID (relation blank or IsSameAs), with its live status and alias resolution. |
 | [`eidr_core.lookup.claimants_of`](#claimants_of) | function | The batched form of `claimants`: one identity query, one status query and one alias walk for the whole batch. |
@@ -12515,12 +12522,12 @@ Defined in `src/eidr_core/external/tvmaze.py`.
 ## `eidr_core.length`
 
 <!-- dict-module:eidr_core.length -->
-Source `src/eidr_core/length.py`. Public names: 8 functions, 11 constants (declared by `__all__`).
+Source `src/eidr_core/length.py`. Public names: 8 functions, 13 constants (declared by `__all__`).
 <!-- /dict-module -->
 
 **Purpose.** The operator's rule for classing a work Movie or Short by its length, and for estimating the length of a Movie that states none (rulings of 2026-12-27 and 2026-12-28, verbatim in the module docstring). Extracted from eidr-imdb when eidr-wikidata and BMR-Intake were found drawing the line elsewhere (`<= 45`, and 40 minutes). Stdlib only.
 
-**Use it when.** You build a row or record for a NEW work and must decide Movie or Short, fill a missing length, mark it provisional, or decide whether the row may be registered. For a Series or an Episode with no length: `series_slot` for an average, `episode_estimate` for the genre value, in the order its entry gives. Call in this order: `estimate` (only when no length is stated), `add_flag`, `movie_or_short`, `refusal`. A Movie of 1922 or earlier with no stated length estimates under 45 minutes, becomes a Short, and is then refused: that is the two rulings together, not a fault.
+**Use it when.** You build a row or record for a NEW work and must decide Movie or Short, fill a missing length, mark it provisional, or decide whether the row may be registered. For a Series or an Episode with no length: `series_slot` for an average, `episode_estimate` for the genre value, in the order its entry gives. Call in this order: `estimate` (only when no length is stated), `add_flag`, `movie_or_short`, `refusal`. A Movie of 1922 or earlier with no stated length estimates under 45 minutes, becomes a Short, and is then refused unless the caller passes `short_estimates=True`: that is the rulings together, not a fault.
 
 **Do not use it when.** You merge a sheet into an EXISTING record: `merge` rule 15 applies the same line itself. You need to read a length from text (`normalize.parse_minutes`) or to read the flag (`normalize.parse_registrant_extra`). You need to decide that a source's type is TV or home video: that mapping is each program's own, and this module only sees the Referent Type you arrived at. Do not keep your own copy of the line or the table.
 
@@ -12558,7 +12565,7 @@ Defined in `src/eidr_core/length.py`.
 
 <!-- dict:eidr_core.length.estimate -->
 ```python
-def estimate(referent: str | None, year: int | None, *, tv_kind: str | None = None) -> int | None
+def estimate(referent: str | None, year: int | None, *, tv_kind: str | None = None, short_estimates: bool = False) -> int | None
 ```
 
 Defined in `src/eidr_core/length.py`.
@@ -12568,11 +12575,12 @@ Defined in `src/eidr_core/length.py`.
 | `referent` | `str \| None` | required | The EIDR Referent Type of the work. |
 | `year` | `int \| None` | required | The release year, or `None` when unknown. |
 | `tv_kind` | `str \| None` | `None` (keyword-only) | For a standalone TV program: `movie` or `special` (a key of `TV_ESTIMATES`, case ignored), mapped by the caller from its own data. Ignored for any other type. Since 0.132.0 `comedy` and `drama` give None. |
+| `short_estimates` | `bool` | `False` (keyword-only) | `True` says that the operator's ruling of 2027-01-01 (D198) covers the caller's works: a Short with no stated length gets an estimate. |
 
 **Returns** `int | None` -- estimated minutes, or `None` when no ruling gives this work a default.
 <!-- /dict -->
 
-**Does.** For a root record only. Returns `None` for every Referent Type but Movie and TV (a Series included: it may carry an estimate, but its value comes from the caller's data), and for a TV program whose `tv_kind` is not a key of `TV_ESTIMATES`. For a standalone TV program of a known kind: 90 minutes for `movie`, 60 for `special`, whatever the year (operator, 2026-12-30; until 0.132.0 the kinds were `comedy` 30, `drama` 60, `movie` 90). For an Episode see `episode_estimate`. For a Movie: 1 before 1900, the `EARLY_YEARS` value from 1900 through 1925, and `MOVIE_DEFAULT_MINUTES` after 1925 or when the year is unknown. The value is an estimate: mark the row with `add_flag`, pass the value through `movie_or_short` without raising it, then ask `refusal`. Differs from eidr-imdb's original, which returned 20, 60, 5 and 2 for Short, TV, Web and Supplemental and 90 for an unknown type; no ruling allows those. Pure.
+**Does.** For a root record only. Returns `None` for every Referent Type but Movie and TV (a Series included: it may carry an estimate, but its value comes from the caller's data) and, with `short_estimates=True`, Short (1 before 1900, 5 before 1910, 12 before 1920, else 20), and for a TV program whose `tv_kind` is not a key of `TV_ESTIMATES`. For a standalone TV program of a known kind: 90 minutes for `movie`, 60 for `special`, whatever the year (operator, 2026-12-30; until 0.132.0 the kinds were `comedy` 30, `drama` 60, `movie` 90). For an Episode see `episode_estimate`. For a Movie: 1 before 1900, the `EARLY_YEARS` value from 1900 through 1925, and `MOVIE_DEFAULT_MINUTES` after 1925 or when the year is unknown. The value is an estimate: mark the row with `add_flag`, pass the value through `movie_or_short` without raising it, then ask `refusal`. Differs from eidr-imdb's original, which returned 20, 60, 5 and 2 for Short, TV, Web and Supplemental and 90 for an unknown type; no ruling allows those. Pure.
 
 ### `movie_or_short`
 
@@ -12597,7 +12605,7 @@ Defined in `src/eidr_core/length.py`.
 
 <!-- dict:eidr_core.length.refusal -->
 ```python
-def refusal(length: Any, provisional: bool, referent: str | None, languages: Iterable[str] | None, countries: Iterable[str] | None, *, has_parent: bool = False) -> str | None
+def refusal(length: Any, provisional: bool, referent: str | None, languages: Iterable[str] | None, countries: Iterable[str] | None, *, has_parent: bool = False, short_estimates: bool = False) -> str | None
 ```
 
 Defined in `src/eidr_core/length.py`.
@@ -12610,11 +12618,12 @@ Defined in `src/eidr_core/length.py`.
 | `languages` | `Iterable[str] \| None` | required | The row's Original Language codes, compared exactly with `und`. |
 | `countries` | `Iterable[str] \| None` | required | The row's Country of Origin codes, compared exactly with `XX`. |
 | `has_parent` | `bool` | `False` (keyword-only) | `True` for a record with a parent in the registry or in the same set. Such a record is never refused here. |
+| `short_estimates` | `bool` | `False` (keyword-only) | `True` lets an estimate stand on a Short. Pass it only together with the same argument of `estimate`. |
 
 **Returns** `str | None` -- the reason the row may not be registered, or `None` when its length does not stop it.
 <!-- /dict -->
 
-**Does.** Returns None at once when `has_parent` is true (since 0.131.0): a child inherits or adopts its parent's length, and the `und`/`XX` rule is for root records. Otherwise checks three things in order and returns the first that applies: the row has no length; the length is an estimate and the type is outside `ESTIMATED_REFERENTS` (Movie, TV and, since 0.132.0, Series); the length is an estimate and the row carries BOTH `und` and `XX` (since 0.130.0, operator 2026-12-29; until then either one refused it). This is the rule for a tool: the operator may register such a row by hand. A stated length is never refused, whatever stands beside it, and a Series or Season at 0 passes. The wording of a reason is for a person and may change; test for `None`, not for text. Pure.
+**Does.** Returns None at once when `has_parent` is true (since 0.131.0): a child inherits or adopts its parent's length, and the `und`/`XX` rule is for root records. Otherwise checks three things in order and returns the first that applies: the row has no length; the length is an estimate and the type is outside `ESTIMATED_REFERENTS` (Movie, TV and, since 0.132.0, Series) and is not a Short allowed by `short_estimates=True`; the length is an estimate and the row carries BOTH `und` and `XX` (since 0.130.0, operator 2026-12-29; until then either one refused it). This is the rule for a tool: the operator may register such a row by hand. A stated length is never refused, whatever stands beside it, and a Series or Season at 0 passes. The wording of a reason is for a person and may change; test for `None`, not for text. Pure.
 
 ### `EARLY_YEARS` (constant)
 
@@ -12775,6 +12784,22 @@ Defined in `src/eidr_core/length.py`.
 Defined in `src/eidr_core/length.py`.
 
 **Value** `SERIES_UNROUNDED_MAX = 22` -- the longest average, in minutes, that `series_slot` leaves as it is (operator, 2026-12-31). The slots apply above it.
+<!-- /dict -->
+
+### `SHORT_DEFAULT_MINUTES` (constant)
+
+<!-- dict:eidr_core.length.SHORT_DEFAULT_MINUTES -->
+Defined in `src/eidr_core/length.py`.
+
+**Value** `SHORT_DEFAULT_MINUTES = 20` -- the estimate in minutes for a Short released in 1920 or later, or with no known release year.
+<!-- /dict -->
+
+### `SHORT_ESTIMATES` (constant)
+
+<!-- dict:eidr_core.length.SHORT_ESTIMATES -->
+Defined in `src/eidr_core/length.py`.
+
+**Value** `SHORT_ESTIMATES: tuple[tuple[int, int], ...] = ((1900, 1), (1910, 5), (1920, 12))` -- the estimate for an earlier Short, as (released before this year, minutes), in order.
 <!-- /dict -->
 
 ## `eidr_core.bulk_registration`

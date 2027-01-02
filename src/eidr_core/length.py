@@ -63,6 +63,15 @@ slots apply from 23 minutes up. And a length the source itself states for
 the series (TVmaze's ``runtime``) is a stated length: not rounded, not
 marked, and used before any average.
 
+2027-01-01 (work-list D198, questions 4 and 10, asked by eidr-wikidata about
+new works from Wikidata: *"Yes to all"*): a Short with no stated length is
+estimated at 1 minute before 1900, 5 before 1910, 12 before 1920 and 20 after
+that (``SHORT_ESTIMATES``), and a film before 1923 with no stated length is
+registered as a Short with its value from the film table. Both are marked.
+The questions named no other source, so a caller has to say that the ruling
+covers its works: ``short_estimates=True`` on ``estimate`` and ``refusal``.
+Without it nothing changes.
+
 Together:
 
 1. ``movie_or_short``: a Movie or Short of 45 minutes or more is a Movie, a
@@ -89,8 +98,8 @@ Together:
 The order matters and is the caller's: estimate, then ``movie_or_short``,
 then ``refusal``. A Movie of 1922 or earlier with no stated length estimates
 under 45 minutes, becomes a Short at step 1, and is refused at step 3,
-because a Short may not carry an estimate. That is the ruling's consequence,
-not a fault.
+because a Short may carry an estimate only with ``short_estimates=True``. That
+is the rulings' consequence, not a fault.
 
 Which source type counts as "TV or home video" is each program's own mapping
 (IMDb's ``tvMovie``, Wikidata's classes); this module only sees the EIDR
@@ -120,6 +129,8 @@ __all__ = [
     "SECONDS_LENGTH_REFERENTS",
     "SERIES_SLOTS",
     "SERIES_UNROUNDED_MAX",
+    "SHORT_DEFAULT_MINUTES",
+    "SHORT_ESTIMATES",
     "TV_ESTIMATES",
     "add_flag",
     "episode_estimate",
@@ -157,7 +168,8 @@ SECONDS_LENGTH_REFERENTS: tuple[str, ...] = ("Short", "Supplemental", "Web")
 #: Membership says an estimate is ALLOWED on the type, and ``refusal`` reads
 #: it for that. It does not say ``estimate`` returns one: a TV program of
 #: unknown kind and every Series get ``None`` there, because a Series' value
-#: comes from the caller's data, never from a table.
+#: comes from the caller's data, never from a table. A Short is not here: it
+#: may carry one only for a caller that passes ``short_estimates=True``.
 ESTIMATED_REFERENTS: tuple[str, ...] = ("Movie", "TV", "Series")
 
 #: The estimate in minutes for a standalone (non-episodic) TV program with
@@ -227,6 +239,14 @@ EARLY_YEARS: dict[int, int] = {
     1925: 50,
 }
 
+#: The estimate for a Short with no stated length, as (released before this
+#: year, minutes), in order (operator, 2027-01-01, D198). Only for a caller
+#: that passes ``short_estimates=True``.
+SHORT_ESTIMATES: tuple[tuple[int, int], ...] = ((1900, 1), (1910, 5), (1920, 12))
+
+#: The same for a Short released later, or with no known release year.
+SHORT_DEFAULT_MINUTES = 20
+
 _FIRST_YEAR = min(EARLY_YEARS)
 _LAST_YEAR = max(EARLY_YEARS)
 
@@ -252,7 +272,11 @@ def movie_or_short(referent: str | None, minutes: Any) -> str | None:
 
 
 def estimate(
-    referent: str | None, year: int | None, *, tv_kind: str | None = None
+    referent: str | None,
+    year: int | None,
+    *,
+    tv_kind: str | None = None,
+    short_estimates: bool = False,
 ) -> int | None:
     """The estimated length in minutes for a root work with no stated length.
 
@@ -260,7 +284,10 @@ def estimate(
     let a caller register a guess nobody approved: every Referent Type but
     Movie and TV (a Series included, although it may CARRY an estimate: see
     ``ESTIMATED_REFERENTS``), and a TV program whose ``tv_kind`` is not a
-    key of ``TV_ESTIMATES``.
+    key of ``TV_ESTIMATES``. A Short has one only with
+    ``short_estimates=True``, which says that the ruling of 2027-01-01 covers
+    the caller's works: ``SHORT_ESTIMATES`` by release year, then
+    ``SHORT_DEFAULT_MINUTES``, also when ``year`` is ``None``.
 
     For a Movie: 1 before 1900, the ``EARLY_YEARS`` value through 1925,
     ``MOVIE_DEFAULT_MINUTES`` after that or when ``year`` is ``None``;
@@ -279,6 +306,12 @@ def estimate(
     """
     if referent == "TV":
         return TV_ESTIMATES.get((tv_kind or "").strip().lower())
+    if referent == "Short" and short_estimates:
+        if year is not None:
+            for before, minutes in SHORT_ESTIMATES:
+                if year < before:
+                    return minutes
+        return SHORT_DEFAULT_MINUTES
     if referent != "Movie":
         return None
     if year is None or year > _LAST_YEAR:
@@ -351,12 +384,15 @@ def refusal(
     countries: Iterable[str] | None,
     *,
     has_parent: bool = False,
+    short_estimates: bool = False,
 ) -> str | None:
     """Why a row may not be registered for its length, or ``None``.
 
     Call it last, with the Referent Type AFTER ``movie_or_short``: a Movie
     whose estimate fell under 45 minutes is a Short by then, and is refused
-    here as an estimate on a Short.
+    here as an estimate on a Short unless ``short_estimates`` is true. Pass
+    ``True`` only for works the ruling of 2027-01-01 covers (see the module
+    docstring), and then to ``estimate`` as well.
 
     ``length`` is the row's length as the caller holds it; only ``None`` and
     ``""`` count as missing, so a Series or Season submitted at 0 passes.
@@ -391,7 +427,8 @@ def refusal(
         return "no length, and none could be estimated for this type"
     if not provisional:
         return None
-    if referent not in ESTIMATED_REFERENTS:
+    allowed = (*ESTIMATED_REFERENTS, "Short") if short_estimates else ESTIMATED_REFERENTS
+    if referent not in allowed:
         return (
             f"estimated length on a {referent or 'work'}; "
             "only a Movie's, a TV program's or a Series' length is estimated"

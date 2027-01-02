@@ -17,6 +17,32 @@ NEVER_SWITCHED = ["TV", "Web", "Supplemental", "Series", "Season", "", None]
 NEVER_ESTIMATED = ["Short", "Web", "Supplemental", "Series", "Episode", "", None]
 
 
+class TestShortEstimates:
+    """Operator, 2027-01-01 (D198), for the works of a caller that says so."""
+
+    @pytest.mark.parametrize("year,minutes", [
+        (1888, 1), (1899, 1), (1900, 5), (1909, 5), (1910, 12), (1919, 12), (1920, 20),
+        (2026, 20), (None, 20)])
+    def test_by_year(self, year, minutes):
+        assert L.estimate("Short", year, short_estimates=True) == minutes
+        assert L.movie_or_short("Short", minutes) == "Short"
+        assert L.refusal(minutes, True, "Short", ["fr"], ["FR"], short_estimates=True) is None
+
+    def test_an_early_film_becomes_a_short_and_passes(self):
+        for year in (1895, 1905, 1922):
+            minutes = L.estimate("Movie", year, short_estimates=True)
+            assert minutes == L.estimate("Movie", year)  # the film table, as before
+            assert L.movie_or_short("Movie", minutes) == "Short"
+            assert L.refusal(minutes, True, "Short", ["fr"], ["FR"], short_estimates=True) is None
+
+    def test_nothing_else_opens(self):
+        for referent in ("Web", "Supplemental", "Episode", None):
+            assert L.estimate(referent, 1950, short_estimates=True) is None
+            assert L.refusal(20, True, referent, ["fr"], ["FR"], short_estimates=True)
+        assert L.refusal(20, True, "Short", ["und"], ["XX"], short_estimates=True)
+        assert L.refusal(None, False, "Short", ["fr"], ["FR"], short_estimates=True)
+
+
 class TestMovieOrShort:
     @pytest.mark.parametrize(
         ("referent", "minutes", "expected"),
